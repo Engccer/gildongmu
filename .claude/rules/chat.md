@@ -2,6 +2,7 @@
 paths:
   - "src/lib/chat/**"
   - "src/lib/gemini/**"
+  - "src/lib/vergilius/**"
   - "src/components/chat/**"
   - "src/hooks/useChat*.ts"
   - "src/hooks/useFollowUpSuggestions.ts"
@@ -60,5 +61,6 @@ Claude Code는 위 `paths`에 맞는 파일을 읽을 때 이 파일을 자동�
 - **채팅 도구는 27개(여정 도구 포함)이고 목록 정본은 코드다**(`declarations.ts`·`router.ts`). 지명→좌표는 `resolveCoord` 한 곳(실패는 `placeNotFound`, 현재 위치 폴백 금지), 지명·앵커 조회는 기기 위치 self-fetch 카드 금지(`placeMode`). 버스 노선 `get_bus_route`는 지명 좌표를 지역 가리기에만 쓰고, 찾아본 범위(`searched`)를 찾았을 때도 싣는다(spec `2026-11-14-e87-chat-bus-route-tool-design.md`). 말한 출발지의 경로 답에는 렌더가 없고(지금 위치에서 100m 안이면 지금 위치로 보고 카드를 낸다, 없을 때는 `guideStart`로 모델에게 알린다, A84) 베르길리우스는 `origin`을 닫으며, 입구 기준 좌우 `get_entrance_sides`는 장소 이름이 필수다(현재 위치로 부르지 못한다, spec `2026-11-14-e88-chat-tool-gaps-design.md`). → PATTERNS
 - **채팅 답변 모델(E89, 3.0 정식판 E92)은 `/api/chat` 본문 `chatModel`의 다섯 값만 다른 회사로 간다**: 없거나 모르는 값은 종전 Gemini 경로이고(2.8 이하 앱 보호, byte-identical 테스트 `chat-model-route.test.ts`), 값을 채우는 자리는 iOS `ChatModel.swift`(값은 Kit `ChatAnswerModel.requestValue`)와 웹 `useChat.ts`·CLI `chat-client.ts`(고르는 자리 없이 `openai` 고정)이다(처음 값 Terra `openai`, Gemini는 필드 없음, 정식판 선택지 둘·실험판 여섯은 `experimentalChatModelEnabled`, 가드 `chat-model-seal.test.ts`). 다른 회사 루프는 `runChatModelLoop`(Gemini `runAgentLoop`의 거울, 하네스 러너와 같은 모양), 실패는 `chat_failed`이고 Gemini로 돌리지 않는다. 모델 상수를 바꾸면 Kit `ChatAnswerModel.displayName`도(`chat-model-names.test.ts`). → spec `2026-11-23-e89-chat-model-choice-design.md`
 - **모델 교체는 `npm run eval:ab`로 판정한다 — 벤더 벤치마크로 올리지 말 것**(날조 축은 `src/__ab__/grounding.ts` 자동 판정, pass^k 게이트). systemInstruction 정본은 `system-instruction.ts` 하나. 비용은 `candidatesTokenCount`+`thoughtsTokenCount`. → PATTERNS
+- **특정 모델의 오작동 때문에 지침에 덧붙인 문구는 그 줄 바로 위에 `// 모델 보정:` 주석으로 모델·날짜·관찰을 단다**(채팅 `system-instruction.ts`·베르길리우스 `instruction.ts`): 주력 모델에는 군더더기일 수 있어서다. 그 모델을 선택지에서 뺄 때 `grep -rn "모델 보정:" src`로 찾아, 남는 모델로 그 문구 없이 실호출해 같은 실패가 없을 때만 지운다(다른 모델도 같은 실수를 하는 일이 있어 주석만 보고 지우지 않는다).
 - **iOS 채팅 AI 동의 게이트**(`ChatConsentView` + `ChatModel.send` 가드 이중 방어 — 새 전송 경로는 우회 여부 확인). → PATTERNS
 - **음성 전사를 검색어로 쓰기 전 `normalizeVoiceQuery` 필수**(웹 `format.ts` ↔ Kit `VoiceQuery.swift`) — STT 후행 마침표에 juso가 0건이 된다. 소비 여부 판정은 별개 층 `hasSpeechContent`(Kit, `SpeechService.stop()` 한 곳). 채팅은 미적용. → INTEGRATIONS
