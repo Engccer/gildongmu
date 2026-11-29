@@ -62,7 +62,7 @@ function run(
     session: s.session,
     execute,
     ctx,
-    allowedTools: new Set(["get_bus_arrivals", "get_walk_route"]),
+    allowedTools: new Set(["get_bus_arrivals", "get_walk_route", "search_places"]),
     proposableIds: new Set(["k101", "k102"]),
     listedPlaceNames: new Set(["가나카페", "다라약국"]),
     emit: (e) => events.push(e),
@@ -203,6 +203,20 @@ describe("runVergiliusLoop", () => {
     });
     expect(JSON.stringify(r.pushed)).not.toMatch(/"lat"|"lng"|37\.57|126\.98/);
     expect(result.renders).toEqual([routeStart]);
+  });
+
+  it("장소 검색 결과는 지금 위치에서 가까운 순으로 모델에 간다(거리 없는 결과는 순서 그대로)", async () => {
+    const far = { name: "아름다운약국", distanceMeters: 125 };
+    const near = { name: "백제약국", distanceMeters: 114 };
+    const execute = vi.fn(async (): Promise<ToolResult> => ({ data: { count: 2, places: [far, near] } }));
+    const r = run([[call("search_places")], [text("백제약국이 가깝습니다.")]], execute);
+    await r.promise;
+    expect(r.pushed[0][0].response).toEqual({ count: 2, places: [near, far] });
+
+    const noDist = vi.fn(async (): Promise<ToolResult> => ({ data: { count: 2, places: [{ name: "가" }, { name: "나" }] } }));
+    const r2 = run([[call("search_places")], [text("가가 있습니다.")]], noDist);
+    await r2.promise;
+    expect(r2.pushed[0][0].response).toEqual({ count: 2, places: [{ name: "가" }, { name: "나" }] });
   });
 
   it("route-start 렌더만 결과에 남는다", async () => {
