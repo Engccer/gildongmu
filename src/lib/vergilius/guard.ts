@@ -43,3 +43,17 @@ export function withoutCoordinates<T>(value: T): T {
   }
   return out as T;
 }
+
+/**
+ * 장소 검색 결과(`places[]`)를 지금 위치에서 가까운 순으로 놓는다. 카카오 순서는 정확도와 거리를 섞은 것이라, 「가까운 순으로
+ * 세 곳까지」(지침)를 모델의 정렬에 맡기면 가까운 곳을 건너뛴다(Haiku 실호출). `distanceMeters`가 없는 결과는 그대로 둔다.
+ */
+export function placesNearestFirst<T>(data: T): T {
+  if (data === null || typeof data !== "object") return data;
+  const places = (data as { places?: unknown }).places;
+  if (!Array.isArray(places)) return data;
+  const dist = (p: unknown) => (p as { distanceMeters?: unknown } | null)?.distanceMeters;
+  if (!places.every((p) => typeof dist(p) === "number")) return data;
+  const sorted = [...places].sort((a, b) => (dist(a) as number) - (dist(b) as number));
+  return { ...data, places: sorted };
+}

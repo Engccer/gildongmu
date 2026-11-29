@@ -339,7 +339,9 @@ export async function executeFunction(
         lng: anchor?.lng,
         sort,
       });
-      return { data: placesToData(result.places), render: placesToRender(result.places, sort), source: src };
+      // 거리는 지금 위치에서 잰 것만 싣는다(장소 채팅의 앵커 기준 거리는 싣지 않는다).
+      const from = ctx.placeAnchor ? undefined : ctx.userLocation;
+      return { data: placesToData(result.places, from), render: placesToRender(result.places, sort), source: src };
     }
     case "search_address": {
       const keyword = String(args.keyword ?? "");

@@ -143,6 +143,20 @@ describe("executeFunction — 실데이터 + render + source", () => {
     expect(r.render).toEqual({ type: "places", places: expect.any(Array) });
   });
 
+  it("search_places: 지금 위치에서의 거리를 곳마다 싣고, 장소 채팅(앵커)과 위치 없음에서는 싣지 않는다", async () => {
+    // 가게 좌표(37.5, 127.1)에서 위도 0.001도 북쪽 ≈ 111m.
+    const here = await executeFunction("search_places", { query: "약국" }, { ...ctxKo, userLocation: { lat: 37.501, lng: 127.1 } });
+    expect(dig(here.data, "places", "0", "distanceMeters")).toBe(111);
+    const anchored = await executeFunction(
+      "search_places",
+      { query: "약국" },
+      { ...ctxKo, placeAnchor: { lat: 37.6, lng: 127.0, name: "앵커" } },
+    );
+    expect(dig(anchored.data, "places", "0")).not.toHaveProperty("distanceMeters");
+    const noLoc = await executeFunction("search_places", { query: "약국" }, ctxNoLoc);
+    expect(dig(noLoc.data, "places", "0")).not.toHaveProperty("distanceMeters");
+  });
+
   it("search_places: 위치 없으면 좌표 없이 검색(현행 동작)", async () => {
     await executeFunction("search_places", { query: "맥도날드" }, ctxNoLoc);
     expect(vi.mocked(searchPlaces)).toHaveBeenCalledWith(

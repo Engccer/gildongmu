@@ -17,7 +17,7 @@
  */
 import type { ExecutionContext, RenderPayload, RouteStartRenderPayload, ToolResult } from "@/lib/chat/types";
 import { annotateFastestRoute, type RouteMinutesSeen } from "./fastest";
-import { routeStartRendersOnly, validateProposal, withoutCoordinates } from "./guard";
+import { placesNearestFirst, routeStartRendersOnly, validateProposal, withoutCoordinates } from "./guard";
 import { PROPOSE_GUIDE_NAME, withoutClosedArgs } from "./tools";
 import type { VergiliusModelSession, VergiliusStreamEvent, VergiliusToolCall, VergiliusToolOutcome } from "./types";
 
@@ -158,7 +158,8 @@ export async function runVergiliusLoop(opts: VergiliusLoopOptions): Promise<Verg
     try {
       const result = await execute(call.name, withoutClosedArgs(call.args), ctx);
       if (result.render) renders.push(result.render);
-      return { call, response: withoutCoordinates(result.data) };
+      const data = call.name === "search_places" ? placesNearestFirst(result.data) : result.data;
+      return { call, response: withoutCoordinates(data) };
     } catch (e) {
       return { call, response: { error: e instanceof Error ? e.message : String(e) } };
     }
