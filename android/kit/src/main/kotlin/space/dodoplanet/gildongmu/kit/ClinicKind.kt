@@ -10,3 +10,10 @@ fun clinicKindKey(kind: String): String? = when (kind.trimSwiftWhitespacesAndNew
     "병원" -> "hospital"
     else -> null
 }
+
+/**
+ * 마감 시각(`android.nearby.untilTime`)의 분 인자. 한국어 문장은 "21시 0분까지"라 원래 숫자 그대로이고,
+ * 그 밖의 언어는 시각 꼴("until 21:00")이라 두 자리로 맞춘다(E94 3.1). Kit `ClinicKind.swift` 미러.
+ */
+fun clinicClosingMinutes(minutes: Int, language: String): String =
+    if (language == "ko") minutes.toString() else minutes.toString().padStart(2, '0')

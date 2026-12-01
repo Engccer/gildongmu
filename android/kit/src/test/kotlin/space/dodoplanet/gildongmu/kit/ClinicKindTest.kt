@@ -13,4 +13,13 @@ class ClinicKindTest {
         assertNull(clinicKindKey("보건소"))
         assertNull(clinicKindKey(""))
     }
+
+    /** 마감 시각의 분: 한국어는 숫자 그대로, 그 밖은 두 자리. Kit `ClinicKindTests` 미러. */
+    @Test fun clinicClosingMinutesPadsOnlyOutsideKorean() {
+        assertEquals("0", clinicClosingMinutes(0, "ko"))
+        assertEquals("5", clinicClosingMinutes(5, "ko"))
+        assertEquals("00", clinicClosingMinutes(0, "en"))
+        assertEquals("05", clinicClosingMinutes(5, "ja"))
+        assertEquals("30", clinicClosingMinutes(30, "fr"))
+    }
 }

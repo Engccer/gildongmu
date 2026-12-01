@@ -395,6 +395,27 @@ iOS 지도 버튼·검색 로터 액션은 URL 빌더가 성공할 때만 만들
 
 **ko 문장의 플레이스홀더 순서는 iOS 위치 인자 ABI이고 `ios/i18n/arg-order.json`이 그것을 잠근다**(2026-09-02, §8 게이트): `messages-to-xcstrings.mjs`가 로케일별 `%N$@` 인덱스를 **ko 등장 순서**로 고정하므로 호출부(`appLocalized`·`kitLocalized`)는 로케일과 무관하게 ko 순서 하나만 지킨다 — ko 번역을 자연스럽게 재배열하기만 해도 호출부 인자가 뒤바뀌는데 빌드·린터·테스트가 전부 통과한다(메모리 `gildongmu-ios-i18n-architecture` 함정 6). 그래서 스크립트가 키별 순서를 manifest로 생성·대조하고 **기존 키의 순서가 바뀌면 exit 1**이다(`xcstrings-arg-order.test.ts`도 저장본 동조를 본다). ko 어순을 바꿔야 하면 그 키의 호출부 인자 순서를 같이 고친 뒤 `node ios/scripts/messages-to-xcstrings.mjs all --update-arg-order`로 manifest를 갱신한다 — 플래그 없이 통과시키는 길은 없다. 안드로이드는 별도 manifest `android/i18n/arg-order.json`이 같은 규칙으로 잠기므로 `node android/scripts/messages-to-android-strings.mjs --update-arg-order`로 함께 갱신한다(`android/README.md` §6). 신규 키·사라진 키는 자동 반영(계약의 생성·소멸이지 변경이 아니다 — 그래서 **키 개명은 게이트 밖이다**: 개명하며 ko 어순을 바꾸면 "제거 1·등록 1"로 통과하니 개명 때는 호출부 인자 순서를 눈으로 본다). 인자 없는 키는 manifest에 없다(0 → 1인자는 호출부가 어차피 바뀐다). ⚠ 인자를 문장 **중간**에 더하는 것도 순서 변경이다(뒤 인자 인덱스가 밀린다). 게이트는 카탈로그를 쓰기 **전에** 돌아 실패하면 두 카탈로그 다 그대로이고, manifest가 없을 때의 부트스트랩도 플래그로만 한다(지우고 재생성하면 재기준선이 되므로). manifest는 앱·Kit 두 타깃 공용 한 벌이라 같은 키가 extra 오버라이드로 타깃마다 순서가 다르면 생성이 throw한다.
 
+### 영어 문구는 용어표를 따른다
+
+**영어 문구는 용어표를 따른다**(E94, 2026-12-02, 진단 `docs/ux-audits/2026-12-02-lang-english.md` 3.11): 한국어만 다듬는 사이 영어에 같은 것을 가리키는 표기가 여럿 쌓였다(KRW와 won, segment와 leg 등). 새 영어 문장은 아래 표기를 쓰고, 표에 없는 낱말은 한국어 문장의 뜻을 따르되 개발자 말(candidate, coordinates, query, fetch)을 쓰지 않는다. 섞이면 낭독에서 바로 티가 나는 것은 `english-terms.test.ts`가 잠근다.
+
+| 대상 | 표기 | 쓰지 않는 표기 |
+|---|---|---|
+| 통화 | `15,000 won` | `KRW`(철자로 읽힌다), `₩` |
+| 카카오 지도 앱 | `KakaoMap`(네이버는 `Naver Map`) | `Kakao Map` |
+| 위치를 찾는 중 | `Getting your location…`, 다시 찾을 때 `Getting your location again…` | `Checking your location…`, `Locating you…` |
+| 실패 문장의 머리 | `Couldn't …` | `Could not …`, `Failed to …` |
+| 경로의 한 구간 | `segment` | `leg` |
+| 나들이 | 기능 이름은 언제나 `Stroll`, 베타는 `(beta)` | `stroll (beta)`, `(Beta)` |
+| 대중교통 | `Transit` | `Public transit` |
+| 자동차 | 수단 이름은 `Car`(동사 `driving`은 그대로) | `Driving directions` 같은 수단 이름 |
+| 아이 놀 곳 | `Places for kids` | `Kids play places`, `Kids places` |
+| 음향신호기 | `audible pedestrian signal`(서버 도보 안내 문장과 같다) | `audio traffic signal` |
+| 제목 대소문자 | 문장형(첫 낱말만), 고유 명칭과 iOS 설정 이름은 그대로 | `Air Quality` 같은 낱말별 대문자 |
+| 교차로 | 미국식 `intersection`, `T-intersection`, `fork`, `crosswalk` | `crossroads`, `T-junction`, `junction` |
+| 기관 이름 | 약어를 풀어 쓴다: `Ministry of Land, Infrastructure and Transport`, `Ministry of the Interior and Safety`, `Korea Meteorological Administration`, `Korea National Railway`(2020년 개칭) | `MOLIT`, `MOIS`, `KMA`, `Korea Rail Network Authority` |
+| 대기질 등급 | 에어코리아 영문 `Good`, `Moderate`, `Unhealthy`, `Very unhealthy` | `Bad`, `Very bad` |
+
 ### iOS 피커는 언어가 바뀌어도 현재 값·선택지를 다시 그리지 않는다
 
 **iOS 피커는 언어가 바뀌어도 현재 값·선택지를 다시 그리지 않는다**(A51, 2026-09-30; 메뉴 피커도 같다 — E59 2026-10-02 실측): 설정 시트는 앱 루트 `.id` 재생성 밖이라 열린 채 언어가 바뀌고, 본문은 `@AppStorage(AppLanguage.selectionKey)` 관찰로 다시 계산돼 제목·피커 라벨은 새 언어가 되지만 `.pickerStyle(.inline)`의 선택지 행은 태그 정체성이 같아 옛 문자열로 남는다(미러링 관찰: Español → 한국어 전환 뒤 "Claro"·"1,5x"). 언어 피커 밖의 피커마다(E59 뒤로 설정의 피커는 전부 메뉴 스타일이고 인라인은 가드가 금지한다) `.id("<피커>-\(AppLanguage.current)")`로 언어를 정체성에 넣는다. 이름은 형제 행끼리 겹치지 않게 붙이고, 커서가 있는 언어 메뉴 피커에는 걸지 않는다(재생성이 커서를 옮긴다). 가드 `settings-language-relabel.test.ts`. ⚠ 동작 판정은 실기기(§2 A51) — 가드는 배선만 본다.

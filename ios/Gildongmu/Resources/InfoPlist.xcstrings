@@ -52,31 +52,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your location is used to find nearby transit, places, and local information."
+            "value": "Your location is used to find nearby transit, places, and local information, and to tell you by voice how far you are from your destination."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tu ubicación se usa para encontrar transporte, lugares e información local cercanos."
+            "value": "Tu ubicación se usa para encontrar transporte, lugares e información local cercanos, y para indicarte por voz la distancia que queda hasta tu destino."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Votre position sert à trouver les transports, lieux et informations locales à proximité."
+            "value": "Votre position sert à trouver les transports, lieux et informations locales à proximité, et à vous annoncer à voix haute la distance restante jusqu'à votre destination."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "La tua posizione è usata per trovare trasporti, luoghi e informazioni locali nelle vicinanze."
+            "value": "La tua posizione è usata per trovare trasporti, luoghi e informazioni locali nelle vicinanze, e per dirti a voce quanta strada manca alla destinazione."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "現在地の近くの交通・場所・生活情報を探すために位置情報を使用します。"
+            "value": "現在地の近くの交通・場所・生活情報を探し、目的地までの残りの距離を音声で案内するために位置情報を使用します。"
           }
         }
       }

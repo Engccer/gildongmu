@@ -2,7 +2,9 @@ package space.dodoplanet.gildongmu.nearby
 
 import android.content.res.Resources
 import space.dodoplanet.gildongmu.R
+import space.dodoplanet.gildongmu.i18n.AppLocale
 import space.dodoplanet.gildongmu.i18n.appLocalized
+import space.dodoplanet.gildongmu.kit.clinicClosingMinutes
 import space.dodoplanet.gildongmu.kit.clinicKindKey
 import space.dodoplanet.gildongmu.kit.joinText
 import space.dodoplanet.gildongmu.kit.models.CultureEvent
@@ -67,5 +69,5 @@ fun clinicWords(res: Resources) = ClinicWords(
     closed = res.getString(R.string.android_nearby_clinicClosed),
     unknown = res.getString(R.string.android_nearby_clinicUnknown),
     untilMidnight = res.getString(R.string.android_nearby_untilMidnight),
-    untilTime = { h, m -> appLocalized(res, R.string.android_nearby_untilTime, h, m) },
+    untilTime = { h, m -> appLocalized(res, R.string.android_nearby_untilTime, h, clinicClosingMinutes(m.toInt(), AppLocale.current(res))) },
 )

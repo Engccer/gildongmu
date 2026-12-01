@@ -251,7 +251,7 @@
     },
     "route.briefing.geoError": {
       "ko": "현재 위치를 가져올 수 없습니다. 브라우저의 위치 권한을 확인해 주세요.",
-      "en": "Could not get your location. Please check the browser's location permission.",
+      "en": "Couldn't get your location. Please check the browser's location permission.",
       "es": "No se pudo obtener tu ubicación. Revisa el permiso de ubicación del navegador.",
       "fr": "Impossible d'obtenir votre position. Veuillez vérifier l'autorisation de localisation du navigateur.",
       "it": "Impossibile ottenere la tua posizione. Controlla le autorizzazioni di localizzazione del browser.",
@@ -347,7 +347,7 @@
     },
     "route.briefing.notConfigured": {
       "ko": "자동차 경로 안내를 사용할 수 없습니다.",
-      "en": "Driving directions are unavailable.",
+      "en": "Car directions are unavailable.",
       "es": "Las indicaciones en coche no están disponibles.",
       "fr": "L'itinéraire en voiture n'est pas disponible.",
       "it": "Le indicazioni in auto non sono disponibili.",
@@ -371,7 +371,7 @@
     },
     "route.briefing.summary": {
       "ko": "총 거리 %1$s, 약 %2$s분 소요. 예상 택시 요금 %3$s원.",
-      "en": "Total %1$s, about %2$s min. Estimated taxi fare %3$s KRW.",
+      "en": "Total %1$s, about %2$s min. Estimated taxi fare %3$s won.",
       "es": "Total %1$s, aprox. %2$s min. Tarifa de taxi estimada %3$s KRW.",
       "fr": "Total %1$s, environ %2$s min. Tarif estimé du taxi %3$s KRW.",
       "it": "Totale %1$s, circa %2$s min. Tariffa taxi stimata %3$s KRW.",
@@ -379,7 +379,7 @@
     },
     "route.briefing.toll": {
       "ko": "통행료 %1$s원 별도.",
-      "en": "Toll %1$s KRW not included.",
+      "en": "Toll %1$s won not included.",
       "es": "Peaje de %1$s KRW no incluido.",
       "fr": "Péage %1$s KRW non inclus.",
       "it": "Pedaggio %1$s KRW non incluso.",
@@ -515,7 +515,7 @@
     },
     "route.transit.button": {
       "ko": "여기까지 대중교통 길찾기",
-      "en": "Public transit to here",
+      "en": "Transit to here",
       "es": "Transporte público hasta aquí",
       "fr": "Transports en commun jusqu'ici",
       "it": "Mezzi pubblici fin qui",
@@ -651,7 +651,7 @@
     },
     "route.transit.locating": {
       "ko": "현재 위치를 확인하는 중입니다.",
-      "en": "Locating you…",
+      "en": "Getting your location…",
       "es": "Localizándote…",
       "fr": "Localisation en cours…",
       "it": "Localizzazione in corso…",
@@ -795,7 +795,7 @@
     },
     "route.transit.walkSummary": {
       "ko": "도보 %1$s분 포함",
-      "en": "incl. %1$s min walking",
+      "en": "including %1$s min walking",
       "es": "incl. %1$s min a pie",
       "fr": "dont %1$s min de marche",
       "it": "inclusi %1$s min a piedi",
@@ -875,7 +875,7 @@
     },
     "whereAmI.overview.failed": {
       "ko": "한눈에 보기 정보를 가져오지 못했습니다",
-      "en": "Could not load the at-a-glance summary",
+      "en": "Couldn't load the at-a-glance summary",
       "es": "No se pudo cargar el resumen",
       "fr": "Impossible de charger le résumé",
       "it": "Impossibile caricare il riepilogo",
@@ -1011,7 +1011,7 @@
     },
     "whereAmI.overview.transitBusFailed": {
       "ko": "버스 정류소 정보를 가져오지 못했습니다.",
-      "en": "Could not load bus stops.",
+      "en": "Couldn't load bus stops.",
       "es": "No se pudieron cargar las paradas.",
       "fr": "Impossible de charger les arrêts.",
       "it": "Impossibile caricare le fermate.",
@@ -1035,7 +1035,7 @@
     },
     "whereAmI.overview.transitLead": {
       "ko": "%1$s",
-      "en": "Transit: %1$s",
+      "en": "%1$s",
       "es": "Transporte: %1$s",
       "fr": "Transports : %1$s",
       "it": "Trasporti: %1$s",

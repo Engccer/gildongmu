@@ -296,7 +296,7 @@
     <string name="android_nearby_routeStopsLoading">경유 정류소 조회 중</string>
     <string name="android_nearby_routeStopsTitle">%1$s번 경유 정류소</string>
     <string name="android_nearby_skyLine">하늘, %1$s</string>
-    <string name="android_nearby_skyPartly">구름 조금</string>
+    <string name="android_nearby_skyPartly">구름많음</string>
     <string name="android_nearby_stopsBefore">%1$s정류장 전</string>
     <string name="android_nearby_subway">지하철 도착</string>
     <string name="android_nearby_subwayClosed">운행 시간이 아닙니다. 첫차 %1$s</string>

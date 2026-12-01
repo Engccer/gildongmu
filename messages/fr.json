@@ -523,7 +523,7 @@
     "unknown": "Pas de données",
     "sky": {
       "clear": "Dégagé",
-      "partlyCloudy": "Partiellement nuageux",
+      "partlyCloudy": "Très nuageux",
       "cloudy": "Couvert"
     },
     "precipitation": {

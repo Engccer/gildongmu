@@ -532,7 +532,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nearby information: real-time subway arrivals, buses, late-night pediatric clinics, barrier-free tourist sites, and pedestrian infrastructure such as audible signals, based on your current location. Some data, including bike share, cultural events, and crowd levels, covers Seoul."
+            "value": "Nearby information: real-time subway arrivals, buses, late-night pediatric clinics, barrier-free tourist sites, and pedestrian infrastructure such as audible pedestrian signals, based on your current location. Some data, including bike share, cultural events, and crowd levels, covers Seoul."
           }
         },
         "es": {
@@ -1132,7 +1132,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bad"
+            "value": "Unhealthy"
           }
         },
         "es": {
@@ -1252,7 +1252,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Very bad"
+            "value": "Very unhealthy"
           }
         },
         "es": {
@@ -1292,7 +1292,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Air Quality"
+            "value": "Air quality"
           }
         },
         "es": {
@@ -1732,7 +1732,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Could not load look-around."
+            "value": "Couldn't look around."
           }
         },
         "es": {
@@ -2012,7 +2012,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Loading look-around…"
+            "value": "Looking around…"
           }
         },
         "es": {
@@ -2052,7 +2052,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Checking your location…"
+            "value": "Getting your location…"
           }
         },
         "es": {
@@ -2092,7 +2092,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Could not load nearby shops and facilities"
+            "value": "Couldn't load nearby shops and facilities"
           }
         },
         "es": {
@@ -2172,7 +2172,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Look-around is ready"
+            "value": "Here's what's around you"
           }
         },
         "es": {
@@ -2212,7 +2212,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Surroundings of the set location are ready"
+            "value": "Surroundings of the location you set are ready"
           }
         },
         "es": {
@@ -2332,7 +2332,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Source: Kakao Map. Directions are compass bearings from north."
+            "value": "Source: KakaoMap. Directions are compass bearings from north."
           }
         },
         "es": {
@@ -4932,7 +4932,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Stop guidance"
+            "value": "End guidance"
           }
         },
         "es": {
@@ -4972,7 +4972,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Live guidance stopped"
+            "value": "Live guidance ended"
           }
         },
         "es": {
@@ -5212,7 +5212,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ available, {2, plural, one {%2$@ rack} other {%2$@ racks}}"
+            "value": "{1, plural, one {%1$@ bike} other {%1$@ bikes}} available, {2, plural, one {%2$@ dock} other {%2$@ docks}}"
           }
         },
         "es": {
@@ -5332,7 +5332,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Could not load bike information."
+            "value": "Couldn't load bike information."
           }
         },
         "es": {
@@ -5812,7 +5812,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Could not load arrival info for this stop."
+            "value": "Couldn't load arrival info for this stop."
           }
         },
         "es": {
@@ -5972,7 +5972,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Failed to load bus info."
+            "value": "Couldn't load bus info."
           }
         },
         "es": {
@@ -6492,7 +6492,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Failed to load stops on route %1$@."
+            "value": "Couldn't load stops on route %1$@."
           }
         },
         "es": {
@@ -6612,7 +6612,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Source: MOLIT TAGO and Seoul TOPIS."
+            "value": "Source: TAGO, Ministry of Land, Infrastructure and Transport, and Seoul TOPIS."
           }
         },
         "es": {
@@ -7732,7 +7732,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "driving route"
+            "value": "car route"
           }
         },
         "es": {
@@ -7812,7 +7812,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "kids places"
+            "value": "places for kids"
           }
         },
         "es": {
@@ -8572,7 +8572,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "MOIS Road Name Address"
+            "value": "Road Name Address, Ministry of the Interior and Safety"
           }
         },
         "es": {
@@ -8772,7 +8772,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Korea Rail Network Authority"
+            "value": "Korea National Railway"
           }
         },
         "es": {
@@ -9092,7 +9092,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "MOLIT TAGO"
+            "value": "TAGO, Ministry of Land, Infrastructure and Transport"
           }
         },
         "es": {
@@ -9652,7 +9652,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Failed to load clinic info."
+            "value": "Couldn't load clinic info."
           }
         },
         "es": {
@@ -11012,7 +11012,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Found {1, plural, one {%1$@ candidate} other {%1$@ candidates}}."
+            "value": "Found {1, plural, one {%1$@ result} other {%1$@ results}}."
           }
         },
         "es": {
@@ -11052,7 +11052,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Candidate search failed."
+            "value": "Search failed."
           }
         },
         "es": {
@@ -11092,7 +11092,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No candidates found."
+            "value": "No results found."
           }
         },
         "es": {
@@ -11132,7 +11132,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Couldn't determine coordinates for the selected address."
+            "value": "Couldn't find the location of the selected address."
           }
         },
         "es": {
@@ -11452,7 +11452,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Locating you…"
+            "value": "Getting your location…"
           }
         },
         "es": {
@@ -11572,7 +11572,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Re-checking current location"
+            "value": "Getting your location again"
           }
         },
         "es": {
@@ -12852,7 +12852,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Could not load cultural events."
+            "value": "Couldn't load cultural events."
           }
         },
         "es": {
@@ -13052,7 +13052,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Checking your location…"
+            "value": "Getting your location…"
           }
         },
         "es": {
@@ -13652,7 +13652,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "In about %1$@. %2$@"
+            "value": "In about %1$@: %2$@"
           }
         },
         "es": {
@@ -18532,7 +18532,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Location confidence is low. Last instruction, %1$@"
+            "value": "Your location is uncertain. Last instruction, %1$@"
           }
         },
         "es": {
@@ -18572,7 +18572,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Re-locating you on the route"
+            "value": "Getting your location again…"
           }
         },
         "es": {
@@ -18732,7 +18732,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Re-query route, in progress"
+            "value": "Refresh route, in progress"
           }
         },
         "es": {
@@ -18772,7 +18772,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Re-query route"
+            "value": "Refresh route"
           }
         },
         "es": {
@@ -18852,7 +18852,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Route query failed. Keeping the current route"
+            "value": "Couldn't refresh the route. Keeping the current route"
           }
         },
         "es": {
@@ -19292,7 +19292,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Location confidence is low"
+            "value": "Your location is uncertain"
           }
         },
         "es": {
@@ -19332,7 +19332,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Location confidence recovered"
+            "value": "Found your location again"
           }
         },
         "es": {
@@ -20092,7 +20092,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "You walked {1, plural, one {%1$@ step} other {%1$@ steps}} on this leg and burned about %2$@ kcal."
+            "value": "You walked {1, plural, one {%1$@ step} other {%1$@ steps}} on this segment and burned about %2$@ kcal."
           }
         },
         "es": {
@@ -20132,7 +20132,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "You walked {1, plural, one {%1$@ step} other {%1$@ steps}} on this leg and burned about %3$@ kcal, based on %2$@ kg."
+            "value": "You walked {1, plural, one {%1$@ step} other {%1$@ steps}} on this segment and burned about %3$@ kcal, based on %2$@ kg."
           }
         },
         "es": {
@@ -20252,7 +20252,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@. Walking guidance could not start; moving straight to boarding wait."
+            "value": "%1$@. Couldn't start walking guidance, so going straight to waiting for your ride."
           }
         },
         "es": {
@@ -20492,7 +20492,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@. Walking guidance stopped; moving to boarding wait."
+            "value": "%1$@. Walking guidance stopped, so going to waiting for your ride."
           }
         },
         "es": {
@@ -20772,7 +20772,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "About AI Chat"
+            "value": "About AI chat"
           }
         },
         "es": {
@@ -22692,7 +22692,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Waypoint %1$@ removed, re-fetching the route"
+            "value": "Waypoint %1$@ removed, finding the route again"
           }
         },
         "es": {
@@ -22732,7 +22732,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Waypoint %1$@, fetching the route again"
+            "value": "Waypoint %1$@, finding the route again"
           }
         },
         "es": {
@@ -24302,7 +24302,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Look-around is ready"
+            "value": "Here's what's around you"
           }
         },
         "es": {
@@ -24382,7 +24382,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Could not load nearby shops and facilities"
+            "value": "Couldn't load nearby shops and facilities"
           }
         },
         "es": {
@@ -25262,7 +25262,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kids places"
+            "value": "Places for kids"
           }
         },
         "es": {
@@ -25302,7 +25302,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No kids play places (kids cafes, playgrounds, parks) nearby"
+            "value": "No places for kids (kids cafes, playgrounds, parks) nearby"
           }
         },
         "es": {
@@ -25822,7 +25822,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Failed to load route stops"
+            "value": "Couldn't load route stops"
           }
         },
         "es": {
@@ -26016,37 +26016,37 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "구름 조금"
+            "value": "구름많음"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Partly cloudy"
+            "value": "Mostly cloudy"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Parcialmente nublado"
+            "value": "Mayormente nublado"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Partiellement nuageux"
+            "value": "Très nuageux"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Parzialmente nuvoloso"
+            "value": "Molto nuvoloso"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "晴れ時々くもり"
+            "value": "くもり多め"
           }
         }
       }
@@ -26462,31 +26462,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "until %1$@ h %2$@ min"
+            "value": "until %1$@:%2$@"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "hasta las %1$@ h %2$@ min"
+            "value": "hasta las %1$@:%2$@"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "jusqu'à %1$@ h %2$@ min"
+            "value": "jusqu'à %1$@ h %2$@"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "fino alle %1$@ h %2$@ min"
+            "value": "fino alle %1$@:%2$@"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@時%2$@分まで"
+            "value": "%1$@:%2$@まで"
           }
         }
       }
@@ -27302,7 +27302,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Crosswalk ahead, with audible signal"
+            "value": "Crosswalk ahead, with audible pedestrian signal"
           }
         },
         "es": {
@@ -27942,7 +27942,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Passed places"
+            "value": "Places you passed"
           }
         },
         "es": {
@@ -28182,7 +28182,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Junction ahead"
+            "value": "Fork ahead"
           }
         },
         "es": {
@@ -28222,7 +28222,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Crossroads ahead"
+            "value": "Intersection ahead"
           }
         },
         "es": {
@@ -28302,7 +28302,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Way on your left"
+            "value": "Path on your left"
           }
         },
         "es": {
@@ -28382,7 +28382,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Way on your right"
+            "value": "Path on your right"
           }
         },
         "es": {
@@ -28422,7 +28422,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "T-junction ahead"
+            "value": "T-intersection ahead"
           }
         },
         "es": {
@@ -28902,7 +28902,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "junction"
+            "value": "fork"
           }
         },
         "es": {
@@ -28942,7 +28942,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "crossroads"
+            "value": "intersection"
           }
         },
         "es": {
@@ -29022,7 +29022,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "way on your left"
+            "value": "path on your left"
           }
         },
         "es": {
@@ -29102,7 +29102,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "way on your right"
+            "value": "path on your right"
           }
         },
         "es": {
@@ -29142,7 +29142,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "T-junction"
+            "value": "T-intersection"
           }
         },
         "es": {
@@ -29382,7 +29382,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "About stroll (beta)"
+            "value": "About Stroll (beta)"
           }
         },
         "es": {
@@ -29822,7 +29822,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Stroll (Beta)"
+            "value": "Stroll (beta)"
           }
         },
         "es": {
@@ -29862,7 +29862,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Start stroll (beta)"
+            "value": "Start Stroll (beta)"
           }
         },
         "es": {
@@ -29942,7 +29942,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "End stroll"
+            "value": "End Stroll"
           }
         },
         "es": {
@@ -31262,7 +31262,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "fare %1$@ KRW"
+            "value": "fare %1$@ won"
           }
         },
         "es": {
@@ -31582,7 +31582,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "taxi fare about %1$@ KRW"
+            "value": "taxi fare about %1$@ won"
           }
         },
         "es": {
@@ -31622,7 +31622,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "tolls %1$@ KRW"
+            "value": "tolls %1$@ won"
           }
         },
         "es": {
@@ -32102,7 +32102,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "AI Chat"
+            "value": "AI chat"
           }
         },
         "es": {
@@ -33062,7 +33062,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hear stroll (beta) guidance in device voice"
+            "value": "Hear Stroll (beta) guidance in device voice"
           }
         },
         "es": {
@@ -33102,7 +33102,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "During a stroll, speaks nearby places, junctions, and crosswalks in the device voice instead of VoiceOver, even with the screen on."
+            "value": "During a stroll, speaks nearby places, intersections, and crosswalks in the device voice instead of VoiceOver, even with the screen on."
           }
         },
         "es": {
@@ -33182,7 +33182,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Could not load release notes"
+            "value": "Couldn't load release notes"
           }
         },
         "es": {
@@ -35742,7 +35742,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No transit route from here can be guided in real time."
+            "value": "There's no transit route from here with live guidance."
           }
         },
         "es": {
@@ -36502,7 +36502,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Press and hold to speak; release to send. Slide up while holding to lock: what you said so far goes into the text field, where you can edit it, then press and hold again to continue dictating. Slide left while holding to cancel"
+            "value": "Hold and speak. Lift your finger to send. Slide up while holding to lock dictation, and what you have said so far goes into the text field. Slide left while holding to cancel."
           }
         },
         "es": {
@@ -36542,7 +36542,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Press and hold to speak; release to search"
+            "value": "Hold and speak. Lift your finger to search."
           }
         },
         "es": {
@@ -39502,7 +39502,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kids play places near me"
+            "value": "Places for kids near me"
           }
         },
         "es": {
@@ -39622,7 +39622,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No kids play places (kids cafes, playgrounds, parks) nearby."
+            "value": "No places for kids (kids cafes, playgrounds, parks) nearby."
           }
         },
         "es": {
@@ -39662,7 +39662,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Couldn't load kids play places."
+            "value": "Couldn't load places for kids."
           }
         },
         "es": {
@@ -40062,7 +40062,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Finding kids play places nearby…"
+            "value": "Finding places for kids nearby…"
           }
         },
         "es": {
@@ -40102,7 +40102,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Checking your location…"
+            "value": "Getting your location…"
           }
         },
         "es": {
@@ -40182,7 +40182,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kids play places near you."
+            "value": "Places for kids near you."
           }
         },
         "es": {
@@ -40302,7 +40302,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No coordinates are registered for that address."
+            "value": "No location is registered for that address."
           }
         },
         "es": {
@@ -40622,7 +40622,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Checking current location"
+            "value": "Getting your location"
           }
         },
         "es": {
@@ -40662,7 +40662,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Set location, %1$@"
+            "value": "Location you set, %1$@"
           }
         },
         "es": {
@@ -40702,7 +40702,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Set location, %1$@ (cannot verify)"
+            "value": "Location you set, %1$@ (can't verify)"
           }
         },
         "es": {
@@ -41742,7 +41742,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Open in Kakao Map"
+            "value": "Open in KakaoMap"
           }
         },
         "es": {
@@ -44862,7 +44862,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Could not get your location. Please check the browser's location permission."
+            "value": "Couldn't get your location. Please check the browser's location permission."
           }
         },
         "es": {
@@ -45342,7 +45342,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Driving directions are unavailable."
+            "value": "Car directions are unavailable."
           }
         },
         "es": {
@@ -45462,7 +45462,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Total %1$@, about %2$@ min. Estimated taxi fare %3$@ KRW."
+            "value": "Total %1$@, about %2$@ min. Estimated taxi fare %3$@ won."
           }
         },
         "es": {
@@ -45502,7 +45502,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Toll %1$@ KRW not included."
+            "value": "Toll %1$@ won not included."
           }
         },
         "es": {
@@ -46182,7 +46182,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Public transit to here"
+            "value": "Transit to here"
           }
         },
         "es": {
@@ -46862,7 +46862,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Locating you…"
+            "value": "Getting your location…"
           }
         },
         "es": {
@@ -47582,7 +47582,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "incl. %1$@ min walking"
+            "value": "including %1$@ min walking"
           }
         },
         "es": {
@@ -47662,7 +47662,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Couldn't locate coordinates for this address; cannot open details."
+            "value": "Couldn't find the location of this address, so details can't be opened."
           }
         },
         "es": {
@@ -48702,7 +48702,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Failed to load facilities."
+            "value": "Couldn't load facilities."
           }
         },
         "es": {
@@ -49182,7 +49182,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Source: National urban-railway station standard data (KR National Railway)."
+            "value": "Source: National urban-railway station standard data (Korea National Railway)."
           }
         },
         "es": {
@@ -49742,7 +49742,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Failed to load station facilities."
+            "value": "Couldn't load station facilities."
           }
         },
         "es": {
@@ -49942,7 +49942,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Accessibility helper"
+            "value": "Mobility assistance staff"
           }
         },
         "es": {
@@ -50062,7 +50062,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Safety step"
+            "value": "Platform gap filler"
           }
         },
         "es": {
@@ -50982,7 +50982,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Failed to load arrivals."
+            "value": "Couldn't load arrivals."
           }
         },
         "es": {
@@ -51662,7 +51662,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Could not load arrival info for this station."
+            "value": "Couldn't load arrival info for this station."
           }
         },
         "es": {
@@ -51902,7 +51902,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Failed to load subway arrivals."
+            "value": "Couldn't load subway arrivals."
           }
         },
         "es": {
@@ -52902,7 +52902,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Could not load surroundings."
+            "value": "Couldn't load surroundings."
           }
         },
         "es": {
@@ -53142,7 +53142,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Source: Kakao Map"
+            "value": "Source: KakaoMap"
           }
         },
         "es": {
@@ -54302,7 +54302,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@: no boardable trains today."
+            "value": "%1$@: no more trains to board today."
           }
         },
         "es": {
@@ -54542,7 +54542,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Down"
+            "value": "Downbound"
           }
         },
         "es": {
@@ -54582,7 +54582,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Up"
+            "value": "Upbound"
           }
         },
         "es": {
@@ -54902,7 +54902,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Source: MOLIT TAGO"
+            "value": "Source: TAGO, Ministry of Land, Infrastructure and Transport"
           }
         },
         "es": {
@@ -56702,7 +56702,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Slowing the update interval."
+            "value": "Too many live requests, so updates will come less often."
           }
         },
         "es": {
@@ -56742,7 +56742,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Change boarding"
+            "value": "Choose a different train or bus"
           }
         },
         "es": {
@@ -57622,7 +57622,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "We can't find the vehicle you boarded. If you took a different one, use Change boarding."
+            "value": "We can't find the vehicle you boarded. If you took a different one, press Choose a different train or bus."
           }
         },
         "es": {
@@ -57982,7 +57982,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "current leg"
+            "value": "current segment"
           }
         },
         "es": {
@@ -58422,7 +58422,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Walking guidance could not start; moving straight to boarding wait."
+            "value": "Couldn't start walking guidance, so going straight to waiting for your ride."
           }
         },
         "es": {
@@ -60422,7 +60422,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "{1, plural, one {%1$@ stop} other {%1$@ stops}} on this leg"
+            "value": "{1, plural, one {%1$@ stop} other {%1$@ stops}} on this segment"
           }
         },
         "es": {
@@ -60462,7 +60462,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "{1, plural, one {%1$@ station} other {%1$@ stations}} on this leg"
+            "value": "{1, plural, one {%1$@ station} other {%1$@ stations}} on this segment"
           }
         },
         "es": {
@@ -60942,7 +60942,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Could not start the microphone."
+            "value": "Couldn't start the microphone."
           }
         },
         "es": {
@@ -61022,7 +61022,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Could not recognize the speech."
+            "value": "Couldn't recognize the speech."
           }
         },
         "es": {
@@ -61142,7 +61142,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The dictation is too short."
+            "value": "The recording was too short."
           }
         },
         "es": {
@@ -61382,7 +61382,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Could not load audio traffic signal info"
+            "value": "Couldn't load audible pedestrian signal info"
           }
         },
         "es": {
@@ -61422,7 +61422,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No audio traffic signals registered within 300m"
+            "value": "No audible pedestrian signals registered within 300m"
           }
         },
         "es": {
@@ -61542,7 +61542,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Audio traffic signal info is only available in Seoul"
+            "value": "Audible pedestrian signal info is only available in Seoul"
           }
         },
         "es": {
@@ -61662,7 +61662,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Could not load crosswalk info"
+            "value": "Couldn't load crosswalk info"
           }
         },
         "es": {
@@ -61742,7 +61742,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Could not load walking infrastructure."
+            "value": "Couldn't load walking infrastructure."
           }
         },
         "es": {
@@ -61902,7 +61902,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Audio traffic signals"
+            "value": "Audible pedestrian signals"
           }
         },
         "es": {
@@ -62502,7 +62502,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Could not load crosswalk/tactile paving info"
+            "value": "Couldn't load crosswalk/tactile paving info"
           }
         },
         "es": {
@@ -62702,7 +62702,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Audio traffic signals: provided by Seoul (as of %1$@)"
+            "value": "Audible pedestrian signals: provided by Seoul (as of %1$@)"
           }
         },
         "es": {
@@ -62822,7 +62822,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Could not load tactile paving info"
+            "value": "Couldn't load tactile paving info"
           }
         },
         "es": {
@@ -63422,25 +63422,25 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Partly cloudy"
+            "value": "Mostly cloudy"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Parcialmente nublado"
+            "value": "Mayormente nublado"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Partiellement nuageux"
+            "value": "Très nuageux"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Parzialmente nuvoloso"
+            "value": "Molto nuvoloso"
           }
         },
         "ja": {
@@ -63462,7 +63462,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Source: KMA short-term forecast."
+            "value": "Source: Korea Meteorological Administration short-term forecast."
           }
         },
         "es": {
@@ -63862,7 +63862,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Could not load the at-a-glance summary"
+            "value": "Couldn't load the at-a-glance summary"
           }
         },
         "es": {
@@ -64542,7 +64542,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Could not load bus stops."
+            "value": "Couldn't load bus stops."
           }
         },
         "es": {
@@ -64662,7 +64662,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Transit: %1$@"
+            "value": "%1$@"
           }
         },
         "es": {
