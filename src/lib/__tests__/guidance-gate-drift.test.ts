@@ -914,21 +914,21 @@ describe("5. 위치 권한 문구를 한 곳에서만 관리한다", () => {
     expect(locationPurposeStrings().ko).toContain("남은 거리를 소리로");
   });
 
-  it("비한국어 5로케일에는 거리 안내 절이 없다", () => {
-    // 도보 안내는 ko 전용 게이트라 다른 로케일에서 시작될 수 없다. 없는 기능을
-    // 설명하는 권한 문구는 심사 위험이다.
+  it("비한국어 5로케일에도 거리 안내 절이 있다", () => {
+    // 도보 안내는 1.12(E16 축3, 2026-08-24)부터 모든 언어에 열렸다. 그 전에는 ko 전용이라
+    // 다른 로케일에 이 절을 넣지 않았고, 그 뒤 따라오지 않은 것을 E94 3.5에서 맞췄다.
     const DISTANCE_CLAUSE: Record<string, RegExp> = {
-      en: /remaining distance/i,
-      es: /distancia restante/i,
+      en: /how far you are from your destination/i,
+      es: /distancia que queda/i,
       fr: /distance restante/i,
-      it: /distanza rimanente/i,
-      ja: /残り距離/,
+      it: /quanta strada manca/i,
+      ja: /残りの距離/,
     };
     const strings = locationPurposeStrings();
-    const offenders = Object.entries(DISTANCE_CLAUSE)
-      .filter(([locale, pattern]) => pattern.test(strings[locale] ?? ""))
+    const missing = Object.entries(DISTANCE_CLAUSE)
+      .filter(([locale, pattern]) => !pattern.test(strings[locale] ?? ""))
       .map(([locale]) => locale);
-    expect(offenders).toEqual([]);
+    expect(missing).toEqual([]);
     // 로케일이 통째로 빠지면 위 검사가 공허하게 통과한다.
     expect(Object.keys(strings).sort()).toEqual(["en", "es", "fr", "it", "ja", "ko"]);
   });

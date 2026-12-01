@@ -211,7 +211,7 @@
     <string name="android_nearby_routeStopsLoading">Cargando paradas</string>
     <string name="android_nearby_routeStopsTitle">Paradas del bus %1$s</string>
     <string name="android_nearby_skyLine">Cielo, %1$s</string>
-    <string name="android_nearby_skyPartly">Parcialmente nublado</string>
+    <string name="android_nearby_skyPartly">Mayormente nublado</string>
     <string name="android_nearby_stopsBefore">a {1, plural, one {%1$s parada} other {%1$s paradas}}</string>
     <string name="android_nearby_subway">Llegadas de metro</string>
     <string name="android_nearby_subwayClosed">Fuera de servicio ahora. Primer tren %1$s</string>
@@ -222,7 +222,7 @@
     <string name="android_nearby_tempMin">Mínima %1$s°</string>
     <string name="android_nearby_tempNow">Temperatura actual %1$s°</string>
     <string name="android_nearby_untilMidnight">hasta medianoche</string>
-    <string name="android_nearby_untilTime">hasta las %1$s h %2$s min</string>
+    <string name="android_nearby_untilTime">hasta las %1$s:%2$s</string>
     <string name="android_nearby_weatherFailed">No se pudo obtener el tiempo</string>
     <string name="android_nearby_weatherHeading">Tiempo</string>
     <string name="android_nearby_whereAmIChat">Preguntar sobre mi ubicación actual</string>
@@ -1582,7 +1582,7 @@
     <string name="weather_precipitation_snow">Nieve</string>
     <string name="weather_sky_clear">Despejado</string>
     <string name="weather_sky_cloudy">Nublado</string>
-    <string name="weather_sky_partlyCloudy">Parcialmente nublado</string>
+    <string name="weather_sky_partlyCloudy">Mayormente nublado</string>
     <string name="weather_source">Fuente: previsión a corto plazo de KMA.</string>
     <string name="weather_unknown">Sin datos</string>
     <string name="whereAmI_direction_e">este</string>

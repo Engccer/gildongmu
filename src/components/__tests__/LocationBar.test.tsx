@@ -259,7 +259,7 @@ describe("LocationBar — GPS 주소 병기", () => {
     ).toBeNull();
   });
 
-  // E27 잔여(2026-09-01): 비-ko 표시줄이 "Set location, 강동구청"으로 남던 자리.
+  // E27 잔여(2026-09-01): 비-ko 표시줄이 "Location you set, 강동구청"으로 남던 자리.
   // 지정 시점에 이미 손에 있던 라틴 표기(`labelRoman`)를 1순위로 읽고 한글은 괄호로 민다.
   it("en: 수동 라벨은 라틴 표기가 낭독되고 한글은 시각 전용 괄호다", () => {
     setManualLocation({
@@ -269,10 +269,10 @@ describe("LocationBar — GPS 주소 병기", () => {
     });
     const { container } = renderBarEn();
     const button = screen.getByRole("button", {
-      name: "Set location, Gangdong-gu Office, Set your location",
+      name: "Location you set, Gangdong-gu Office, Set your location",
     });
     expect(button.textContent).toBe(
-      "Set location, Gangdong-gu Office (강동구청), Set your location",
+      "Location you set, Gangdong-gu Office (강동구청), Set your location",
     );
     // 괄호는 `aria-hidden` + `lang="ko"` 한 노드뿐 — 접근 이름에는 한글이 없다.
     const spans = container.querySelectorAll("span");
@@ -289,7 +289,7 @@ describe("LocationBar — GPS 주소 병기", () => {
     });
     const { container } = renderBarEn();
     expect(
-      screen.getByRole("button", { name: "Set location, 강동구청, Set your location" }),
+      screen.getByRole("button", { name: "Location you set, 강동구청, Set your location" }),
     ).toBeTruthy();
     expect(container.querySelectorAll("span")).toHaveLength(0);
   });

@@ -211,7 +211,7 @@
     <string name="android_nearby_routeStopsLoading">経由バス停を照会中</string>
     <string name="android_nearby_routeStopsTitle">%1$s番の経由バス停</string>
     <string name="android_nearby_skyLine">空、%1$s</string>
-    <string name="android_nearby_skyPartly">晴れ時々くもり</string>
+    <string name="android_nearby_skyPartly">くもり多め</string>
     <string name="android_nearby_stopsBefore">%1$sつ前のバス停</string>
     <string name="android_nearby_subway">地下鉄到着</string>
     <string name="android_nearby_subwayClosed">運行時間外です。始発 %1$s</string>
@@ -222,7 +222,7 @@
     <string name="android_nearby_tempMin">最低%1$s度</string>
     <string name="android_nearby_tempNow">現在の気温%1$s度</string>
     <string name="android_nearby_untilMidnight">深夜0時まで</string>
-    <string name="android_nearby_untilTime">%1$s時%2$s分まで</string>
+    <string name="android_nearby_untilTime">%1$s:%2$sまで</string>
     <string name="android_nearby_weatherFailed">天気情報を取得できませんでした</string>
     <string name="android_nearby_weatherHeading">天気</string>
     <string name="android_nearby_whereAmIChat">現在地について質問する</string>
