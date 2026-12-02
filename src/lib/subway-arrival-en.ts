@@ -16,9 +16,11 @@ export interface ArrivalEnContext {
   findStations: (query: string, lineHint?: string) => SubwayStation[];
 }
 
+// 상행·하행은 역 시간표 줄(`messages/*.json`)과 같은 낱말이다(E94 문구 확정 18번, 2026-12-02 — 한 화면에서
+// 「Line 6 Down」과 「Line 6 Downbound」로 갈렸다). 내선·외선은 시간표에 없다.
 const DIRECTION_EN: Record<string, string> = {
-  상행: "Up",
-  하행: "Down",
+  상행: "Upbound",
+  하행: "Downbound",
   내선: "Inner Circle",
   외선: "Outer Circle",
 };

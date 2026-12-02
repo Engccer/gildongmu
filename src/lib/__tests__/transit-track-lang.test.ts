@@ -88,7 +88,7 @@ describe("실시간 추적 영문 조각 (E27 잔여 ①, spec 2026-09-01 §3.2)
     if (en.status !== "ok") throw new Error("ok 기대");
     const item = en.items[0];
     expect(item.messageEn).toBe("In 3 min");
-    expect(item.directionEn).toBe("Up");
+    expect(item.directionEn).toBe("Upbound");
     expect(item.destinationNameEn).toBe("Banghwa");
     expect(item.currentLocationEn).toBe("Gunja (Neungdong)"); // seed 영문 원문 그대로
     expect(item.message).toBe("3분 후 (군자)");
@@ -115,7 +115,7 @@ describe("실시간 추적 영문 조각 (E27 잔여 ①, spec 2026-09-01 §3.2)
     const en = await trackSubway({ station: "천호", lineName: "수도권 5호선", lang: "en" });
     if (en.status !== "ok") throw new Error("ok 기대");
     expect(en.items[0]).not.toHaveProperty("messageEn");
-    expect(en.items[0].directionEn).toBe("Up");
+    expect(en.items[0].directionEn).toBe("Upbound");
     expect(en.items[0].currentLocationEn).toBe("Gunja (Neungdong)");
   });
 });

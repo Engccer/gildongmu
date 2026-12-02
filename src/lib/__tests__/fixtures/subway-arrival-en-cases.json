@@ -189,7 +189,7 @@
       },
       "expect": {
         "lineEn": "Shinbundang Line",
-        "directionEn": "Down",
+        "directionEn": "Downbound",
         "trainLineNmEn": "To Gwanggyo via Yangjae",
         "messageEn": "Approaching Gangnam"
       }
@@ -206,7 +206,7 @@
       },
       "expect": {
         "lineEn": "Line 1",
-        "directionEn": "Up",
+        "directionEn": "Upbound",
         "trainLineNmEn": "To Dongducheon via City Hall",
         "messageEn": "Departed Seoul Station"
       }

@@ -336,9 +336,9 @@ export interface CarRouteBriefing {
    */
   provider?: "tmap" | "kakao";
   /**
-   * 안내문(`guides[].guidance`)의 언어(A26, 2026-08-31). `lang=en` 요청도 NCP 키 부재·경유지
-   * (`via`)면 ko 서비스로 폴백하는데(N4의 의도된 결정 — 조용히 버리는 것보다 한국어 문장이
-   * 낫다), 그 사실을 응답이 말하지 않으면 en 화면이 한국어 문장을 영어 엔진으로 읽는다.
+   * 안내문(`guides[].guidance`)의 언어(A26, 2026-08-31). `lang=en` 요청도 NCP 키 부재·기하 요청
+   * (`includeGeometry`)이면 ko 서비스로 폴백하는데(경유지는 E94 2026-12-02부터 NCP로 간다),
+   * 그 사실을 응답이 말하지 않으면 en 화면이 한국어 문장을 영어 엔진으로 읽는다.
    * 소비자는 `"ko"`면 그 텍스트 블록에 `lang="ko"`를 단다. 구버전 서버 응답엔 없다.
    */
   guidanceLang?: "ko" | "en";
