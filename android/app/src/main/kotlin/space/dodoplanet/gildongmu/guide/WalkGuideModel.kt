@@ -186,7 +186,9 @@ class WalkGuideModel(
         get() = _ui.value.starting
         set(v) = mutate { copy(starting = v) }
     /** 목적지의 라틴 표기(iOS `destinationRoman`). 세션 시작·목적지 변경이 대입한다. */
-    private var destinationRoman: String? = null
+    private var destinationRoman: String?
+        get() = _ui.value.destinationRoman
+        set(v) = mutate { copy(destinationRoman = v) }
     /** 통지(시작·목적지 전환 등 다섯 자리)에 실을 목적지 이름(iOS `spokenDestinationName`, A55). en이고 라틴 표기가 없으면 한글 원명으로 물러난다. */
     private val spokenDestinationName: String
         get() = TransitWalkLegText.destinationName(label = destinationLabel, roman = destinationRoman, english = transitGuideIsEn(dataLocale())) ?: destinationLabel
@@ -259,7 +261,7 @@ class WalkGuideModel(
 
     /** 알림 (제목, 본문) — 추적 중일 때만 낸다(매 fix 갱신 금지는 서비스의 `distinctUntilChanged`). */
     override fun notificationText(strings: Strings): Pair<String, String>? =
-        if (!isTracking) null else ui.value.let { notificationTitleText(it, strings) to notificationBodyText(it, strings) }
+        if (!isTracking) null else ui.value.let { notificationTitleText(it, dataLocale().name, strings) to notificationBodyText(it, strings) }
 
     override val notificationChanges: Flow<*> get() = ui
 

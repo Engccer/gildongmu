@@ -10,6 +10,7 @@ import space.dodoplanet.gildongmu.MainActivity
 import space.dodoplanet.gildongmu.R
 import space.dodoplanet.gildongmu.directions.Strings
 import space.dodoplanet.gildongmu.kit.GuideBandSummary
+import space.dodoplanet.gildongmu.kit.bilingualName
 import space.dodoplanet.gildongmu.kit.formatDistance
 import space.dodoplanet.gildongmu.kit.guideBandSummary
 import space.dodoplanet.gildongmu.kit.transitRideLineUnconfirmed
@@ -32,8 +33,18 @@ fun notificationBodyText(ui: WalkGuideUiState, strings: Strings): String =
     ui.statusText.ifEmpty { bandSummaryText(ui, strings) }
 
 /** 알림 제목 = 시트 제목과 같은 문장("도보 안내, {dest}"). */
-fun notificationTitleText(ui: WalkGuideUiState, strings: Strings): String =
-    joinText(strings.get(if (ui.sessionKind == GuideSessionKind.car) "beacon.carHeading" else "beacon.walkHeading"), ui.destinationLabel)
+fun notificationTitleText(ui: WalkGuideUiState, lang: String, strings: Strings): String = sheetTitleTexts(ui, lang, strings).first
+
+/**
+ * 도보·자동차 시트 제목 (시각, 낭독) — 목적지는 앱의 다른 자리와 같은 병기(E94 넷째 웨이브 3, iOS `GuideTitleActionsRow`):
+ * 한국어가 아닌 화면은 시각 `Roman (한글)`, 낭독은 괄호 앞까지. 종전엔 한글 라벨 그대로라 「Walking guidance, 서울특별시청」이었다.
+ * `lang`은 ko인지만 가른다(`bilingualName`) — 앱 언어든 데이터 로케일이든 같은 값이 나온다.
+ */
+fun sheetTitleTexts(ui: WalkGuideUiState, lang: String, strings: Strings): Pair<String, String> {
+    val heading = strings.get(if (ui.sessionKind == GuideSessionKind.car) "beacon.carHeading" else "beacon.walkHeading")
+    val name = bilingualName(lang, ui.destinationLabel, en = null, roman = ui.destinationRoman)
+    return joinText(heading, name.display) to joinText(heading, name.primary)
+}
 
 /**
  * 대중교통 띠바 요약 한 줄(M5 §6-7, iOS `GildongmuApp` 띠바의 대중교통 갈래 그대로) — 판정은 Kit `guideBandSummary`, 노선을 모르면(E76 후속 ⓕ) 번호 자리가 없는

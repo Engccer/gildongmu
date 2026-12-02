@@ -454,7 +454,7 @@ struct BeaconTrackingSheet: View {
         let telURL = placeTelURL(guideDestinationPhone(dest: model.dest, label: model.destinationLabel))
         return GuideTitleActionsRow(
             heading: appLocalized(model.sessionKind == .car ? "beacon.carHeading" : "beacon.walkHeading"),
-            label: model.destinationLabel,
+            label: bilingual(model.destinationLabel, roman: model.destinationRoman),
             onCall: telURL.map { url in { openURL(url) } },
             waypoint: waypointAvailable
                 ? (label: model.waypoint.map { appLocalized("ios.guide.titleWaypointChange", $0.spokenName) }
@@ -528,7 +528,9 @@ struct BeaconTrackingSheet: View {
                 model.clearArrival()
             }
         } header: {
-            Text(joinText(endHeading, model.destinationLabel))
+            // 제목 줄(`GuideTitleActionsRow`)과 같은 병기(E94 넷째 웨이브 3).
+            let name = bilingual(model.destinationLabel, roman: model.destinationRoman)
+            bilingualLine(visible: joinText(endHeading, name.display), accessible: joinText(endHeading, name.primary))
                 .accessibilityAddTraits(.isHeader)
         }
     }

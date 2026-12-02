@@ -30,6 +30,8 @@ data class WalkGuideUiState(
     /** 시작 Task 진행 중(권한 대기 등) — 거부 게이트가 본다. */
     val starting: Boolean = false,
     val destinationLabel: String = "",
+    /** 목적지의 라틴 표기(iOS `destinationRoman`). 제목 줄의 병기(E94 넷째 웨이브 3)가 읽는다. */
+    val destinationRoman: String? = null,
     /** 상태 1줄 — **항상 발화 원문**(전경 복귀 상환이 그대로 발화한다). */
     val statusText: String = "",
     /** 상태 행이 주기 예고인가 — 화면이 "다음 안내," 라벨을 붙이는 근거. */
