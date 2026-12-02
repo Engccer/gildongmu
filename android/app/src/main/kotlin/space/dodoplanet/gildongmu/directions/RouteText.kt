@@ -1,5 +1,6 @@
 package space.dodoplanet.gildongmu.directions
 
+import space.dodoplanet.gildongmu.kit.carStepLine
 import space.dodoplanet.gildongmu.kit.formatDistance
 import space.dodoplanet.gildongmu.kit.hasHangul
 import space.dodoplanet.gildongmu.kit.joinText
@@ -128,7 +129,7 @@ fun carStepItems(briefing: CarRouteBriefing, viaLabel: String?, strings: Strings
         if (waypoint != null && index == waypoint.stepIndex && viaLabel != null) items += strings.get("directions.viaArrived", viaLabel)
         val text = guide.guidance.ifEmpty { guide.name }
         if (text.isEmpty()) return@forEachIndexed
-        items += joinText(text, if (guide.distanceMeters > 0) formatDistance(guide.distanceMeters) else null)
+        items += carStepLine(text, guide.distanceMeters, briefing.guidanceLang == "en")
     }
     return items
 }

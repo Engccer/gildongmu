@@ -23,6 +23,21 @@ fun formatDistance(meters: Int): String {
  */
 fun joinText(vararg parts: String?): String = parts.filter { !it.isNullOrEmpty() }.joinToString(", ")
 
+/** 영어 구간 문장 재작성(웹 `rewriteNcpInstruction`)이 줄을 시작하는 낱말(Kit `carStepLeadWords` 미러). */
+private val CAR_STEP_LEAD_WORDS = setOf("Go", "Turn", "Keep", "Make", "Take", "Enter", "Board", "Leave", "Exit", "Merge", "Arrive", "Pay", "At")
+
+/**
+ * 자동차 구간 줄 하나(E94, Kit `carStepLine` 미러, 공유 fixture `car-step-line.json`). 영어(NCP) 거리는 「이전 안내 지점부터 이 지점까지」라
+ * 문장 뒤에 붙이면 「돌고 난 뒤의 거리」로 읽힌다 — 「In {거리}, {문장}」으로 앞에 둔다(위원장 판정 2026-12-02 A). 첫 글자는 우리 재작성 낱말로
+ * 시작할 때만 내린다(원문 그대로인 줄의 장소 이름은 건드리지 않는다). 한국어는 종전 그대로. 거리 0은 미제공이라 붙이지 않는다.
+ */
+fun carStepLine(text: String, distanceMeters: Int, english: Boolean): String {
+    val distance = if (distanceMeters > 0) formatDistance(distanceMeters) else null
+    if (!english || distance == null || text.isEmpty()) return joinText(text, distance)
+    val lead = if (text.substringBefore(' ') in CAR_STEP_LEAD_WORDS) text.substring(0, 1).lowercase() + text.substring(1) else text
+    return "In $distance, $lead"
+}
+
 /** 첫 non-null·non-empty 값(웹 `||` 폴백 동형). 빈 조각이 트레일링 쉼표로 낭독되는 것을 막는다. */
 internal fun firstNonEmpty(vararg values: String?): String? = values.firstOrNull { !it.isNullOrEmpty() }
 
