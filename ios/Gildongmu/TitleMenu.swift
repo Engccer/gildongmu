@@ -16,32 +16,41 @@ extension EnvironmentValues {
 ///
 /// ⚠ 양옆 이름이 길면 iOS가 가운데 메뉴를 경고 없이 그리지 않고 접근성 트리에서도 뺀다(설정으로 가는
 /// 유일한 길이 사라진다, E94 넷째 웨이브). 그래서 왼쪽 글자 폭을 막대 폭과 다른 두 항목의 폭에서 계산해
-/// 화면에서만 자른다(위원장 판정 2026-12-03). 접근성 이름은 Text 전체 문자열 그대로다. → PATTERNS
+/// 화면에서만 자른다(위원장 판정 2026-12-03, 한국어는 이 길을 지나지 않는다). 접근성 이름은 Text 전체 문자열 그대로다. → PATTERNS
 private struct GildongmuTitleMenu: ViewModifier {
     @Environment(\.refreshTab) private var refreshTab
     @Environment(\.openSettings) private var openSettings
-    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var widths = TitleBarWidths()
 
     func body(content: Content) -> some View {
         let start = appLocalized("ios.outing.start")
         let title = appLocalized("app.title")
         let refresh = appLocalized("ios.common.refresh")
+        let limit = widths.startLimit()
+        let bar = widths.barMaxX
         content
             .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxX } action: { widths.noteBarMaxX($0) }
-            .task(id: widths.pendingStartX) {
-                try? await Task.sleep(for: .milliseconds(300))
-                if !Task.isCancelled { widths.commitStartX() }
-            }
             .background { TitleBarProbe(start: start, title: title, refresh: refresh, widths: $widths) }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button { GuideSession.shared.startOuting() } label: {
-                        Text(start)
-                            .lineLimit(1)
-                            .truncationMode(.tail)
-                            .frame(maxWidth: widths.startLimit(largeType: typeSize >= .xxLarge))
-                            .background { GeometryReader { g in Color.clear.onChange(of: g.frame(in: .global).minX, initial: true) { _, x in widths.noteStartX(x) } } }
+                    if AppLanguage.current == "ko" {
+                        // 한국어 화면은 그대로다(위원장 판정 2026-12-03): 자르지도 재지도 않는 종전 버튼.
+                        Button(start, action: startOuting)
+                    } else {
+                        Button(action: startOuting) {
+                            Text(start)
+                                .lineLimit(1)
+                                .truncationMode(.tail)
+                                .frame(maxWidth: limit)
+                                .background {
+                                    GeometryReader { g in
+                                        Color.clear.onChange(of: g.frame(in: .global).minX, initial: true) { _, x in
+                                            widths.noteStartX(x, bar: bar, limited: limit != nil)
+                                        }
+                                    }
+                                    .id(bar)
+                                }
+                        }
                     }
                 }
                 ToolbarItem(placement: .principal) {
@@ -54,6 +63,9 @@ private struct GildongmuTitleMenu: ViewModifier {
                 }
             }
         }
+
+    /// 나들이 진입점은 한 자리다(두 갈래가 같은 동작을 부른다).
+    private func startOuting() { GuideSession.shared.startOuting() }
 }
 
 /// 위쪽 막대 왼쪽 글자의 시작 x와 화면 오른쪽 끝, 세 이름의 글자 폭. 막대 안쪽 여백은 기기·방향마다 달라
@@ -63,7 +75,7 @@ private struct GildongmuTitleMenu: ViewModifier {
 /// 달라진다). 왼쪽 위치는 `.background`의 GeometryReader로 재고, 오른쪽 버튼은 손대지 않는다.
 struct TitleBarWidths: Equatable {
     var startX: CGFloat = 0
-    var pendingStartX: CGFloat = 0
+    var startXBar: CGFloat = 0
     var barMaxX: CGFloat = 0
     var start: CGFloat = 0
     var title: CGFloat = 0
@@ -71,39 +83,30 @@ struct TitleBarWidths: Equatable {
 
     /// 버튼 틀이 글자보다 넓은 폭(좌우 12씩). iPhone 17e·18 Pro Max 시뮬레이터 실측(2026-12-03).
     static let buttonChrome: CGFloat = 24
-    /// 가운데 메뉴 양옆에 남길 여유의 합. 시뮬레이터는 약 18 아래에서 메뉴를 뺐고 실기기는 29에서도 뺐다.
-    /// 막대 글자가 커지지 않는 xxl 이상에서는 한국어 여유가 28뿐이라(한국어는 자르지 않는다) 더 낮춘다.
+    /// 가운데 메뉴 양옆에 남길 여유의 합, 모든 글자 크기에서 같다. 시뮬레이터(iOS 27.0)는 약 18 아래에서 메뉴를 뺐고
+    /// 실기기(13 Pro, iOS 27.2.1, 기본 크기)는 29에서도 뺐다. 실기기 쪽이 빡빡한 것은 구성 차이가 아니다(실험판과 Debug가
+    /// 시뮬레이터에서 같다, 2026-12-03). 실기기에서 남는 선을 재지 못해 넉넉하게 둔다.
     static let centerClearance: CGFloat = 44
-    static let centerClearanceLargeType: CGFloat = 24
 
-    /// 왼쪽 글자 위치는 자르기 전에 한 번만 받는다. 자르면 iOS가 버튼 안쪽 여백을 12와 6 사이에서 바꿔 위치가
-    /// 26·32·38을 오가고, 그 값을 받으면 다시 계산하는 고리로 화면이 멈춘다(시뮬레이터 실측 2026-12-03).
-    /// 막대가 처음 자리 잡는 동안의 값(38 등)도 받지 않도록, 마지막 값이 잠시 그대로일 때 받는다(`commitStartX`).
-    /// 막대 여백은 기기·방향에만 달려 있으니 화면 폭이 바뀔 때(회전)만 다시 잰다.
-    mutating func noteStartX(_ x: CGFloat) {
-        let x = x.rounded()
-        guard x > 0, startX == 0 else { return }
-        pendingStartX = x
-    }
-
-    mutating func commitStartX() {
-        if startX == 0 { startX = pendingStartX }
+    /// 왼쪽 글자 위치는 자르지 않은 레이아웃에서 잰 값만 받는다. 자르면 iOS가 버튼 안쪽 여백을 바꿔 위치가
+    /// 흔들리고, 그 값을 받으면 다시 계산하는 고리로 화면이 멈춘다(시뮬레이터 실측 2026-12-03). 값마다 그 값을 만든
+    /// 레이아웃의 조건(`limited`, 막대 폭 `bar`)이 함께 오므로 도착 순서나 시간에 기대지 않는다. 받은 위치는 그때의
+    /// 막대 폭에만 쓰고, 폭이 바뀌면 측정 뷰를 새로 만들어(`.id(bar)`) 새 폭에서 다시 받는다.
+    mutating func noteStartX(_ x: CGFloat, bar: CGFloat, limited: Bool) {
+        guard x > 0, !limited, bar == barMaxX else { return }
+        startX = x.rounded()
+        startXBar = bar
     }
 
     mutating func noteBarMaxX(_ x: CGFloat) {
-        let x = x.rounded()
-        guard x != barMaxX else { return }
-        barMaxX = x
-        startX = 0
-        pendingStartX = 0
+        barMaxX = x.rounded()
     }
 
     /// 왼쪽 글자의 최대 폭. 다 잴 때까지와 자리가 넉넉할 때는 nil(제한 없음).
-    func startLimit(largeType: Bool) -> CGFloat? {
-        guard startX > 0, barMaxX > startX, start > 0, title > 0, refresh > 0 else { return nil }
+    func startLimit() -> CGFloat? {
+        guard startX > 0, startXBar == barMaxX, barMaxX > startX, start > 0, title > 0, refresh > 0 else { return nil }
         let inset = startX - Self.buttonChrome / 2
-        let clearance = largeType ? Self.centerClearanceLargeType : Self.centerClearance
-        let room = barMaxX - 2 * inset - title - (refresh + Self.buttonChrome) - clearance - Self.buttonChrome
+        let room = barMaxX - 2 * inset - title - (refresh + Self.buttonChrome) - Self.centerClearance - Self.buttonChrome
         return start <= room ? nil : max(room, 0)
     }
 }
