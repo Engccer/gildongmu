@@ -372,34 +372,39 @@ describe("place-lines == 화면 문장", () => {
     const f: Metro = {
       stationName: "서울역",
       groups: [
-        { kind: "elevator", facilities: [{ ...none, name: "승강기)엘리베이터-서울(1)역 3번 출구측 외부#3" }] },
+        { kind: "elevator", facilities: [{ ...none, name: "승강기)엘리베이터-서울(1)역 3번 출구측 외부#3", location: "3번 출구" }] },
         {
           kind: "restroom",
           facilities: [
             {
               ...none,
               name: "건축)대합실화장실-서울역(1)",
+              location: "대합실",
               detail: "일반(남,여) · 휠체어 접근 가능",
               parts: { restroomType: "일반(남,여)", wheelchairAccessible: true },
             },
-            { ...none, name: "건축)새화장실-서울역(1)", parts: { restroomType: "새 종류" } },
+            { ...none, name: "건축)새화장실-서울역(1)", location: "대합실", parts: { restroomType: "새 종류" } },
           ],
         },
         // 음성유도기 이름(위치 원문)이 표 낱말로 시작해도 옮기지 않는다.
         { kind: "voiceGuide", facilities: [{ ...none, name: "엘리베이터 앞" }] },
+        // 위치 필드가 없는 리프트는 이름 꼬리가 유일한 위치라 옮기지 않는다.
+        { kind: "wheelchairLift", facilities: [{ ...none, name: "승강기)휠체어리프트-신당(6) 내부1" }] },
       ],
     } as Metro;
     expect(metroFacilityGroups(f, tFor("subway"), "ko").map((g) => g.lines)).toEqual([
-      ["승강기)엘리베이터-서울(1)역 3번 출구측 외부#3"],
-      ["건축)대합실화장실-서울역(1), 일반(남,여), subway.wheelchairAccessible", "건축)새화장실-서울역(1), 새 종류"],
+      ["승강기)엘리베이터-서울(1)역 3번 출구측 외부#3, 3번 출구"],
+      ["건축)대합실화장실-서울역(1), 대합실, 일반(남,여), subway.wheelchairAccessible", "건축)새화장실-서울역(1), 대합실, 새 종류"],
       ["엘리베이터 앞"],
+      ["승강기)휠체어리프트-신당(6) 내부1"],
     ]);
     for (const locale of ["en", "ja"]) {
       expect(metroFacilityGroups(f, tFor("subway"), locale).map((g) => g.lines)).toEqual([
-        ["Elevator"],
+        ["Elevator, 3번 출구"],
         // 표에 없는 종류는 한국어 원문 그대로(조용히 버리지 않는다)
-        ["Concourse restroom, Men's and women's, subway.wheelchairAccessible", "건축)새화장실-서울역(1), 새 종류"],
+        ["Concourse restroom, 대합실, Men's and women's, subway.wheelchairAccessible", "건축)새화장실-서울역(1), 대합실, 새 종류"],
         ["엘리베이터 앞"],
+        ["승강기)휠체어리프트-신당(6) 내부1"],
       ]);
     }
   });

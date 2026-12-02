@@ -151,8 +151,12 @@ fun busStopHeading(stop: BusStop, lang: String): LineText {
     return LineText(joinText(name.display, rest), joinText(name.primary, rest))
 }
 
-/** 버스 도착 한 줄. 저상은 교통약자 정본이라 텍스트로 흡수. 서울 완성 문장이 있으면 그대로, 없으면(TAGO) 슬롯 조합. */
+/**
+ * 버스 도착 한 줄. 저상은 교통약자 정본이라 텍스트로 흡수. 서울 완성 문장이 있으면 그대로, 없으면(TAGO) 슬롯 조합.
+ * `en`(데이터 언어 영어, 기본값 없음)일 때만 `routeTypeEn`(E94)을 쓴다 — 언어를 바꾼 직후 남은 영어 응답이 한국어 줄에 섞이지 않게.
+ */
 fun busArrivalLine(
+    en: Boolean,
     arrival: BusArrival,
     routeNo: (String) -> String,
     lowFloorLabel: String,
@@ -161,9 +165,10 @@ fun busArrivalLine(
 ): String {
     val lowFloor = if (arrival.lowFloor) lowFloorLabel else null
     val message = arrival.arrivalMessage
-    if (!message.isNullOrEmpty()) return joinText(routeNo(arrival.routeNo), arrival.routeTypeEn ?: arrival.routeType, lowFloor, message)
+    val routeType = if (en) arrival.routeTypeEn ?: arrival.routeType else arrival.routeType
+    if (!message.isNullOrEmpty()) return joinText(routeNo(arrival.routeNo), routeType, lowFloor, message)
     return joinText(
-        routeNo(arrival.routeNo), arrival.routeTypeEn ?: arrival.routeType, lowFloor,
+        routeNo(arrival.routeNo), routeType, lowFloor,
         stopsBefore(arrival.prevStationCount), minutesAway(maxOf(1, arrival.arrivalSeconds / 60).toString()),
     )
 }
