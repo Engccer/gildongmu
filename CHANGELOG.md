@@ -11,6 +11,8 @@
 
 ## 2026-12-02
 
+- **채팅의 영어 자동차 길찾기도 경유지를 받는다(E94 넷째 웨이브 `e94d-srv` 후속, 서버)**: `get_car_route`가 영어 질문의 경유지에 「경유지 미지원」으로 답하던 자리를 열어 `/api/route/car`와 같이 네이버 클라우드 영어 경로에 경유지째 보낸다. 실호출 두 질문(숭례문 경유 경복궁, 명동성당 경유 남산타워)에서 답이 구간 줄과 경유지를 그대로 옮겼다. 한국어 채팅은 그대로다.
+
 - **경유지가 있는 영어 자동차 경로도 영어로, 역 도착 줄의 방향 낱말을 시간표와 같게(E94 넷째 웨이브 `e94d-srv`, 서버, 출시된 3.0에도 닿는다)**: ①`/api/route/car`가 경유지 있는 `lang=en` 요청도 네이버 클라우드 영어 경로(`waypoints`)로 보낸다. 종전엔 한국어 경로로 넘어가 구간 줄이 전부 한국어였다. 경유 지점 줄은 「Arrive at your waypoint」(위원장 확정)이고 응답 꼴(`waypoint{stepIndex,coord}`, `guidanceLang: "en"`)은 그대로다. 기하 요청은 종전대로 한국어 경로 ②지하철 실시간 도착의 `directionEn`이 상행 `Upbound`, 하행 `Downbound`로 역 시간표 줄과 같아졌다(종전 `Up`·`Down`). 한국어 응답은 그대로다. 계획 [`docs/superpowers/plans/2026-12-02-e94-english-support-parallel-plan.md`](docs/superpowers/plans/2026-12-02-e94-english-support-parallel-plan.md) 10절.
 
 - **CLI 영어 자동차 구간 줄도 「In {거리}, {문장}」으로(E94 셋째 웨이브 `e94c-data`, npm 발행 전)**: `packages/cli` `carStepLineEn`이 웹 `carStepLine`의 영어 갈래를 미러하고 공유 fixture `car-step-line.json`의 영어 줄로 잠근다. 한국어 CLI 줄은 그대로다.

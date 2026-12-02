@@ -754,12 +754,8 @@ export async function executeFunction(
       // 말한 출발지(E88): 종전 카드는 기기 위치로 다시 조회하고 안내 시작 카드는 실제 위치에서만 시작하므로 어느 렌더도 내지 않는다.
       const originName = originArg(args);
       const render = args.via || startCard || originName ? undefined : { type: "car-route" as const, dest };
+      // en(NCP)도 경유지를 받는다(E94 2026-12-02 실호출 — `/api/route/car`와 같은 분기). 종전엔 미지원 마커였다.
       const useEn = ctx.dataLocale === "en" && hasNcpMapsKeys();
-      // en(NCP)은 경유지 계약이 없다 — ko 서비스로 내리면 영어 사용자에게 한국어 안내문이 간다(리뷰
-      // 검출). 대중교통과 같은 정직 마커로 답한다(upstream·지명 해석 미호출).
-      if (args.via && useEn) {
-        return { data: { destination: p.name, briefing: null, ...TRANSIT_WAYPOINT_UNSUPPORTED }, source: src };
-      }
       const named = originName ? await resolveCoord(originName, ctx) : undefined;
       if (originName && !named) return { data: placeNotFound(originName) };
       const origin = named ? { lat: named.lat, lng: named.lng } : ctx.userLocation;
@@ -772,7 +768,7 @@ export async function executeFunction(
       if (viaGated) return viaGated;
       const blocked = spokenOriginBlocksStart(named, ctx);
       const briefing = useEn
-        ? await getCarRouteBriefingEn({ origin, dest: { lat: p.lat, lng: p.lng } })
+        ? await getCarRouteBriefingEn({ origin, dest: { lat: p.lat, lng: p.lng }, via: via && { lat: via.lat, lng: via.lng } })
         : await getCarRoute({ origin, dest: { lat: p.lat, lng: p.lng }, via: viaCoord(via) });
       return {
         data: {

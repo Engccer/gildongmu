@@ -278,14 +278,15 @@ describe("경로를 찾은 때에만 낸다(R3)", () => {
     expect(mockTransit).not.toHaveBeenCalled();
   });
 
-  it("자동차 en: 경유지 미지원 마커에는 렌더가 없다", async () => {
+  it("자동차 en + 경유지: 경로를 찾으면 경유지를 실은 렌더를 낸다(E94 — 종전 미지원 마커)", async () => {
     const r = await executeFunction(
       "get_car_route",
       { destination: "여의도역", via: "천호역" },
       { ...startCtx, locale: "en", dataLocale: "en" },
     );
-    expect(r.data).toMatchObject({ briefing: null, unsupported: "waypoint" });
-    expect(r.render).toBeUndefined();
+    expect(r.data).not.toHaveProperty("unsupported");
+    expect(r.render).toMatchObject({ type: "route-start", mode: "car", carProvider: null });
+    expect((r.render as { via: { label: string } | null }).via?.label).toBe("천호역");
   });
 
   it("대중교통: 카드용 조회만 실패하면 답은 그대로이고 렌더만 없다", async () => {

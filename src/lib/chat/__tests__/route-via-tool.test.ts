@@ -22,6 +22,7 @@ import { searchPlaces } from "@/lib/providers/places";
 import { getWalkRoute } from "@/lib/walk-route";
 import { getCarRoute } from "@/lib/car-route";
 import { getTransitRoute } from "@/lib/providers/odsay";
+import { getCarRouteBriefingEn } from "@/lib/providers/ncp-directions";
 
 const mockSearch = vi.mocked(searchPlaces);
 const mockWalk = vi.mocked(getWalkRoute);
@@ -104,10 +105,21 @@ describe("get_car_route via", () => {
     expect((r.data as { via: unknown }).via).toEqual({ name: "천호역", stepIndex: 3 });
   });
 
-  it("en(NCP) + 경유지는 한국어 안내로 내리지 않고 unsupported 마커 — upstream 미호출", async () => {
+  it("en(NCP) + 경유지는 NCP 영어 경로에 경유지째 보낸다(E94 — 종전 unsupported 마커, 한국어 서비스 미호출)", async () => {
+    vi.mocked(getCarRouteBriefingEn).mockResolvedValueOnce(
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      { ...CAR, guides: [{ name: "", guidance: "Arrive at your waypoint", distanceMeters: 11, durationSeconds: 2 }] } as any,
+    );
     const r = await executeFunction("get_car_route", { destination: "여의도역", via: "천호역" }, { ...ctx, dataLocale: "en" });
     expect(mockCar).not.toHaveBeenCalled();
-    expect((r.data as { unsupported?: string }).unsupported).toBe("waypoint");
+    expect(vi.mocked(getCarRouteBriefingEn).mock.lastCall?.[0]).toEqual({
+      origin: GILDONG,
+      dest: { lat: YEOUIDO.lat, lng: YEOUIDO.lng },
+      via: { lat: CHEONHO.lat, lng: CHEONHO.lng },
+    });
+    const d = r.data as { unsupported?: string; via: unknown };
+    expect(d.unsupported).toBeUndefined();
+    expect(d.via).toEqual({ name: "천호역", stepIndex: 3 });
     expect(r.render).toBeUndefined();
   });
 
