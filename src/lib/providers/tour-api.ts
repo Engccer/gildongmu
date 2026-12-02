@@ -73,13 +73,20 @@ const CONTENT_TYPE_LABELS: Record<string, string> = {
   "85": "Festival & Event",
 };
 
-export function normalizeTourItem(item: TourApiItem): Place {
+/**
+ * `english`(영문 서비스 응답)이면 주소는 도로명 한 줄이다(E94 W7): 영문 서비스의 addr1은 영문 도로명 주소라
+ * 지번 칸에 같은 값을 넣으면 「Road address」와 「Lot address」 두 줄이 같은 값으로 나온다. 그래서 지번은 비우고
+ * (빈 주소 = 줄 없음, 화면 계약) 상세 주소 addr2(실측 738건 중 6건, 「4F」 같은 층·동 표기)는 도로명 뒤에 붙인다.
+ * 출시된 앱도 도로명 줄 하나만 보인다. 국문 서비스는 종전 그대로다.
+ */
+export function normalizeTourItem(item: TourApiItem, english: boolean): Place {
+  const full = [item.addr1, item.addr2].filter(Boolean).join(" ");
   return {
     id: `tour-${item.contentid}`,
     name: item.title,
     category: CONTENT_TYPE_LABELS[item.contenttypeid] ?? "",
-    address: [item.addr1, item.addr2].filter(Boolean).join(" "),
-    roadAddress: item.addr1 || "",
+    address: english ? "" : full,
+    roadAddress: english ? full : item.addr1 || "",
     lat: Number(item.mapy),
     lng: Number(item.mapx),
     phone: item.tel || undefined,
@@ -119,7 +126,7 @@ export async function searchPlacesTourApi(params: {
     // (2026-08-01, searchKeyword2·locationBasedList2 numOfRows=1). 다만 같은
     // data.go.kr이라도 B552657·1613000은 단일 객체를 주므로 기관코드마다
     // 다르다 — 계열별로 알아맞히는 대신 두 모양을 다 받는 공용 파서를 쓴다.
-    places: readItems(data).map((it) => normalizeTourItem(it as unknown as TourApiItem)),
+    places: readItems(data).map((it) => normalizeTourItem(it as unknown as TourApiItem, service !== "KorService2")),
     provider: "tour-api",
     query: params.query,
   };

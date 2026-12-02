@@ -6,6 +6,12 @@
 
 ---
 
+## [Unreleased]
+
+### 변경
+- **`--lang en`의 텍스트 출력도 영문 자료를 쓴다.** 버스 종류(`nearby bus`), 문화행사 분류와 자치구(`nearby events`), 역 시설 이름과 화장실 종류(`station metro-facilities`)가 JSON 출력처럼 영문으로 나온다. 문장과 라벨은 종전처럼 한국어다.
+- **`nearby overview`가 `--lang`을 받는다.** `en`이면 가까운 역의 노선 이름이 영문으로 나온다(예: Line 1).
+
 ## [0.13.0] - 2026-11-28
 
 `chat`의 질문을 받는 회사가 바뀌므로 0.x 관례에 따라 minor로 올린다.

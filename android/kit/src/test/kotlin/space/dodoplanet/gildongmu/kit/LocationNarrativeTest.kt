@@ -69,6 +69,12 @@ class LocationNarrativeTest {
         assertTrue(lines[0].startsWith("The nearest subway station is 길동 (5호선), 262m to the northeast."), lines[0])
     }
 
+    /** E94 W8: 노선 이름은 서버 `lineEn`을 우선한다(부재면 원문 — 위 테스트의 「(5호선)」). */
+    @Test fun overviewStationLineUsesServerEnglish() {
+        val json = """{"data":{"place":null,"radiusMeters":1000,"bullets":[{"kind":"transit","state":"ok","station":{"name":"시청","nameEn":"City Hall","line":"1호선","lineEn":"Line 1","bearing":"s","distanceMeters":15},"busStops":null}]}}"""
+        assertEquals("The nearest subway station is City Hall (Line 1), 15m to the south.", buildOverviewLines(decode(json), "en")[0].text)
+    }
+
     /** 한 곳뿐이면 나열이 없어 조사 자리도 없다(nearestOne). 조사 판정 불가 축은 위 fixture의 "카페 1971"이 덮는다. */
     @Test fun overviewNearestUsesSingularSentenceForOnePlace() {
         val json = """{"data":{"place":null,"radiusMeters":1000,"bullets":[{"kind":"cafe","state":"ok","count":1,"countCapped":false,"nearest":[{"name":"GS25","distanceMeters":40,"bearing":"s"}]}]}}"""

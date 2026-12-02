@@ -63,9 +63,12 @@ class NearbyService(val client: APIClient) {
     suspend fun cultureEvents(lat: Double, lng: Double, lang: String): List<CultureEvent> =
         client.get<EventsNearbyResponse>("/api/events/nearby", coordQuery(lat, lng) + ("limit" to fetchLimit.toString()) + langQuery(lang)).events
 
-    /** M4 한눈에 보기 — 공통 반경 1km 집계. null = data:null(전 키 부재, 구성 결함). */
-    suspend fun nearbyOverview(lat: Double, lng: Double): NearbyOverview? =
-        client.get<NearbyOverviewResponse>("/api/nearby/overview", coordQuery(lat, lng) + ("places" to "1")).data
+    /**
+     * M4 한눈에 보기 — 공통 반경 1km 집계. null = data:null(전 키 부재, 구성 결함).
+     * `lang`(E94) — en이면 역 노선 `lineEn`과 행사 `categoryEn`·`districtEn`이 additive로 온다(비-ko만 파라미터, 기본값 없음).
+     */
+    suspend fun nearbyOverview(lat: Double, lng: Double, lang: String): NearbyOverview? =
+        client.get<NearbyOverviewResponse>("/api/nearby/overview", coordQuery(lat, lng) + ("places" to "1") + langQuery(lang)).data
 
     /**
      * M1 부근 상황 재구성(요청형). 앵커 좌표 하나를 받아 입구 기준 좌우 묶음을 준다.

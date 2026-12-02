@@ -376,6 +376,8 @@ public struct OverviewStation: Codable, Sendable, Hashable {
     /// seed 영문 역명(원천 영문 — 로마자를 만들지 않는다).
     public var nameEn: String? = nil
     public let line: String?
+    /// `line`의 영문 노선명(E94, `lang=en` 요청에만, 서버 E27 표). 부재면 `line` 그대로.
+    public var lineEn: String? = nil
     public let bearing: String
     public let distanceMeters: Int
     /// seed 역 좌표(옵트인 `places=1`, E65) — 역 상세 진입 재료.

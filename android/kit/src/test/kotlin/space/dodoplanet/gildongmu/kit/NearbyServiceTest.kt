@@ -90,15 +90,18 @@ class NearbyServiceTest {
     /** data:null은 조회 실패가 아니라 구성 결함 신호(null 반환, throw 아님). */
     @Test fun overviewAndSceneDataNullReturnsNull() = runTest {
         val (svc, _) = service("""{"data":null}""")
-        assertNull(svc.nearbyOverview(37.5, 127.0))
+        assertNull(svc.nearbyOverview(37.5, 127.0, "ko"))
         assertNull(svc.surroundingsScene(37.5, 127.0))
     }
 
     /** E65: 둘러보기의 상세 진입 재료(`places=1`)는 옵트인이다. */
     @Test fun nearbyOverviewRequestsDetailPlaces() = runTest {
         val (svc, t) = service("""{"data":null}""")
-        svc.nearbyOverview(37.5, 127.0)
+        svc.nearbyOverview(37.5, 127.0, "ko")
         assertTrue(t.lastQuery().has("places", "1"))
+        assertTrue(t.lastQuery().none { it.first == "lang" })
+        svc.nearbyOverview(37.5, 127.0, "en")
+        assertTrue(t.lastQuery().has("lang", "en"))
     }
 
     /** E65: 역 제목 로터의 재료(`coords=1`)는 옵트인이다 — lang은 비-ko만. */

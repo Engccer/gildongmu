@@ -105,13 +105,19 @@ describe("rewriteNcpInstruction (E94 영어 구간 문장)", () => {
     expect(rewriteNcpInstruction(3, "Turn right toward '세종대로'")).toBe("Turn right toward '세종대로'");
   });
 
+  it("네이버 이름의 대괄호 구분 표기는 괄호로 읽는다(E94, 「Seokchon Hosu [ Buk ]」)", () => {
+    expect(rewriteNcpInstruction(2, "Turn left at Seokchon Hosu [ Buk ] toward 'Ogeum-ro'")).toBe(
+      "Turn left at Seokchon Hosu (Buk) toward Ogeum-ro",
+    );
+  });
+
   const all = Object.values(corpus.routes).flat();
 
   it("실응답 전 문장에서 따옴표 이름·KRW·가운뎃점·낭독을 해치는 약어가 사라진다", () => {
     expect(all.length).toBe(135);
     for (const g of all) {
       const out = rewriteNcpInstruction(g.type, g.instructions);
-      expect(out, g.instructions).not.toMatch(/ toward '|KRW|·|Int'l|Nat'l|Cmplx\.|\bJct\.|\bJC\b|\bIC\b|\bTG\b|Olyimpic|[a-z]Bridge/);
+      expect(out, g.instructions).not.toMatch(/ toward '|KRW|·|Int'l|Nat'l|Cmplx\.|\bJct\.|\bJC\b|\bIC\b|\bTG\b|Olyimpic|[a-z]Bridge|\[/);
     }
   });
 

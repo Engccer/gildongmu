@@ -54,8 +54,11 @@ extension StubNetworkTests {
             capturedQuery = URLComponents(url: request.url!, resolvingAgainstBaseURL: false)?.queryItems
             return (200, Data(#"{"data":null}"#.utf8))
         }
-        _ = try await NearbyService(client: stubbedClient()).nearbyOverview(lat: 37.5, lng: 127.0)
+        _ = try await NearbyService(client: stubbedClient()).nearbyOverview(lat: 37.5, lng: 127.0, lang: "ko")
         #expect(capturedQuery?.contains(where: { $0.name == "places" && $0.value == "1" }) == true)
+        #expect(capturedQuery?.contains(where: { $0.name == "lang" }) == false)
+        _ = try await NearbyService(client: stubbedClient()).nearbyOverview(lat: 37.5, lng: 127.0, lang: "en")
+        #expect(capturedQuery?.contains(where: { $0.name == "lang" && $0.value == "en" }) == true)
     }
 
     @Test func subwayArrivalsRequestsStationCoords() async throws {

@@ -3,6 +3,8 @@ import type { CompassDirection } from "./geo/bearing";
 import { formatDistance } from "./format";
 import { subjectParticle, topicParticle } from "./korean-particle";
 import { bilingualName } from "./bilingual-name";
+import { prefersEnglish } from "./data-locale";
+import { subwayLineNameEn } from "./subway-line-names";
 
 /**
  * "한눈에 보기" 불릿 문장 조립 — Kit `buildOverviewLines`(`LocationNarrative.swift`) ↔ CLI
@@ -41,6 +43,11 @@ function pickName(
   const b = bilingualName(locale, p.name, { en: p.nameEn, roman: p.nameRoman });
   if (b.secondary) sink.push(b.secondary);
   return b.primary;
+}
+
+/** 노선 이름: 비-ko는 E27 표의 영문("Line 1", W8). 표 미스는 한국어 원문 그대로(서버 `lineEn`과 같은 표). */
+function stationLine(line: string, locale: string): string {
+  return prefersEnglish(locale) ? (subwayLineNameEn(line) ?? line) : line;
 }
 
 function withSubject(label: string, ko: boolean): string {
@@ -124,7 +131,7 @@ function bulletText(
       if (b.station) {
         parts.push(
           t("overview.transitStation", {
-            line: b.station.line ? t("overview.transitLine", { line: b.station.line }) : "",
+            line: b.station.line ? t("overview.transitLine", { line: stationLine(b.station.line, locale) }) : "",
             name: pickName(b.station, locale, sink),
             direction: direction(t, b.station.bearing),
             distance: formatDistance(b.station.distanceMeters),

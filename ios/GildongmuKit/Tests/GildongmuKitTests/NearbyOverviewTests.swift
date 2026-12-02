@@ -103,6 +103,13 @@ private func decode(_ json: String) throws -> NearbyOverviewResponse {
     #expect(lines[0].hasPrefix("The nearest subway station is 길동 (5호선), 262m to the northeast."))
 }
 
+/// E94 W8: 노선 이름은 서버 `lineEn`을 우선한다(부재면 원문 — 위 테스트의 「(5호선)」).
+@Test func overviewStationLineUsesServerEnglish() throws {
+    let json = #"{"data":{"place":null,"radiusMeters":1000,"bullets":[{"kind":"transit","state":"ok","station":{"name":"시청","nameEn":"City Hall","line":"1호선","lineEn":"Line 1","bearing":"s","distanceMeters":15},"busStops":null}]}}"#
+    let data = try #require(try decode(json).data)
+    #expect(buildOverviewLines(data, lang: "en")[0].text == "The nearest subway station is City Hall (Line 1), 15m to the south.")
+}
+
 @Test func overviewNearestUsesSingularSentenceForOnePlace() throws {
     // 한 곳뿐이면 나열이 없어 조사 자리도 없다(nearestOne). 조사 판정 불가 축은 위 fixture의 "카페 1971"이 덮는다.
     let json = """

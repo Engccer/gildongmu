@@ -842,3 +842,43 @@ describe("nearby-overview", () => {
     ]);
   });
 });
+
+// E94: `--lang en`의 텍스트 출력도 번역표의 영문 필드(`*En`)를 값 자리에 쓴다(라벨은 한국어 고정). ko·미지정은 원문.
+describe("번역표 영문 필드(E94)", () => {
+  const EN = { lang: "en" };
+
+  it("nearby-bus: routeTypeEn", () => {
+    const body = { stops: [{ name: "서울역", distanceMeters: 80, arrivalStatus: "ok", arrivals: [
+      { routeNo: "402", routeType: "간선버스", routeTypeEn: "Trunk bus", arrivalSeconds: 180, prevStationCount: 2, lowFloor: false },
+    ] }] };
+    expect(FORMATTERS["nearby-bus"](body as never, EN)[1]).toBe("  402, Trunk bus, 3분 후, 2정류장 전");
+    expect(FORMATTERS["nearby-bus"](body as never, NO_LANG)[1]).toBe("  402, 간선버스, 3분 후, 2정류장 전");
+  });
+
+  it("nearby-events: categoryEn·districtEn", () => {
+    const body = { events: [{ title: "t", category: "전시/미술", categoryEn: "Exhibition and art", place: "p", district: "종로구",
+      districtEn: "Jongno-gu", dateText: "d", timeText: "", isFree: true, target: "", distanceMeters: 10 }] };
+    expect(FORMATTERS["nearby-events"](body as never, EN)[0]).toBe("t, Exhibition and art, p, Jongno-gu, d, 무료, 10m");
+    expect(FORMATTERS["nearby-events"](body as never, NO_LANG)[0]).toBe("t, 전시/미술, p, 종로구, d, 무료, 10m");
+  });
+
+  it("station-metro-facilities: nameEn과 화장실 종류(restroomTypeEn)", () => {
+    const body = { facilities: { groups: [
+      { kind: "elevator", facilities: [{ name: "승강기)엘리베이터-시청 내부1", nameEn: "Elevator", location: "1번 출구", operatingStatus: "normal" }] },
+      { kind: "restroom", facilities: [{ name: "대합실화장실", nameEn: "Concourse restroom", detail: "일반(남,여) · 휠체어 접근 가능",
+        parts: { restroomType: "일반(남,여)", restroomTypeEn: "Men's and women's", wheelchairAccessible: true } }] },
+    ] } };
+    expect(FORMATTERS["station-metro-facilities"](body as never, EN)).toEqual([
+      "엘리베이터: 1개", "Elevator, 1번 출구", "장애인 화장실: 1개", "Concourse restroom, Men's and women's · 휠체어 접근 가능",
+    ]);
+    expect(FORMATTERS["station-metro-facilities"](body as never, NO_LANG)[3]).toBe("대합실화장실, 일반(남,여) · 휠체어 접근 가능");
+  });
+
+  it("nearby-overview: 역 노선 lineEn", () => {
+    const body = { data: { place: null, radiusMeters: 1000, bullets: [
+      { kind: "transit", state: "ok", station: { name: "시청", line: "1호선", lineEn: "Line 1", bearing: "s", distanceMeters: 15 }, busStops: null },
+    ] } };
+    expect(FORMATTERS["nearby-overview"](body as never, EN)[1]).toBe("가장 가까운 지하철역은 남쪽 15m 지점에 있는 Line 1 시청입니다.");
+    expect(FORMATTERS["nearby-overview"](body as never, NO_LANG)[1]).toBe("가장 가까운 지하철역은 남쪽 15m 지점에 있는 1호선 시청입니다.");
+  });
+});

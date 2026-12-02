@@ -159,7 +159,7 @@ describe("nearby 명령", () => {
       .filter(([, cmd]) => cmd.args && "lang" in cmd.args)
       .map(([verb]) => verb)
       .sort();
-    expect(declared).toEqual(["bus", "events", "subway"]);
+    expect(declared).toEqual(["bus", "events", "overview", "subway"]);
   });
 
   it("congestion은 혼잡도 라우트로 나가고, area null(영역 밖)을 오류가 아닌 안내로 출력한다", async () => {

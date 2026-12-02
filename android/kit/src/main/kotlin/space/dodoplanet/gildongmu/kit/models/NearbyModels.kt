@@ -327,6 +327,8 @@ data class OverviewStation(
     val name: String,
     val nameEn: String? = null,
     val line: String? = null,
+    /** `line`의 영문 노선명(E94, `lang=en` 요청에만, 서버 E27 표). 부재면 `line` 그대로. */
+    val lineEn: String? = null,
     val bearing: String,
     val distanceMeters: Int,
     /** seed 역 좌표(옵트인 `places=1`, E65) — 역 상세 진입 재료. */

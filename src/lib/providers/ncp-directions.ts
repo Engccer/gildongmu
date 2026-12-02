@@ -158,6 +158,8 @@ const NAME_FIXES: Array<[RegExp, string]> = [
   [/\bExp\b/g, "Expressway"],
   [/Olyimpic/g, "Olympic"],
   [/([a-z])Bridge\b/g, "$1 Bridge"],
+  // 「Seokchon Hosu [ Buk ]」(석촌호수(북)): 네이버 이름의 대괄호 구분 표기는 괄호로(E94, 실응답 전수에서 이 꼴 하나)
+  [/\s*\[\s*([^\]]*?)\s*\]/g, " ($1)"],
   // 가운뎃점은 일부 스크린 리더가 낱말로 읽는다(접근성 헌장 §4)
   [/\s*·\s*/g, ", "],
 ];
