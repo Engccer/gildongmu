@@ -11,6 +11,8 @@
 
 ## 2026-12-02
 
+- **CLI 영어 자동차 구간 줄도 「In {거리}, {문장}」으로(E94 셋째 웨이브 `e94c-data`, npm 발행 전)**: `packages/cli` `carStepLineEn`이 웹 `carStepLine`의 영어 갈래를 미러하고 공유 fixture `car-step-line.json`의 영어 줄로 잠근다. 한국어 CLI 줄은 그대로다.
+
 - **지하철 역 시설의 층 표기를 영어 화면에서 영어로(E94 셋째 웨이브 `e94c-data`, 서버·웹·iOS·안드로이드·CLI, 3.1 대상)**: 「지하B1~지상1」이 「Basement 1 to Floor 1」로 나온다. 서울교통공사 시설 자료 전량(층 값 83종, 3,176행)의 꼴을 표 `metroFloorsEn`으로 옮기고, 웹은 표 직접, 앱은 `lang=en`의 `floorsEn ?? floors`를 쓴다. 모르는 꼴이 섞인 줄은 한국어 원문 그대로다. 실호출 게이트 `verify-data-terms-en.mjs`가 새 층 꼴도 알린다. 한국어 화면은 그대로다.
 - **영어 자동차 경로 목록의 거리를 문장 앞으로(E94 셋째 웨이브 `e94c-guide`, 웹·iOS·안드로이드, 앱은 3.1 대상)**: 네이버 영어 경로의 구간 거리는 「앞 안내 지점부터 이 지점까지」인데 줄 끝에 붙어 「돈 뒤의 거리」로 읽혔다. 영어 안내문 줄만 「In 716m, turn right at Gwanghwamun toward Jongnogu Office」처럼 앞에 둔다(위원장 판정, 고르지 않은 안: 「716m ahead: …」, 「…, 716m from the previous point」). 우리가 다시 쓴 문장만 첫 글자를 내리고 네이버 원문 그대로인 줄은 대소문자를 두며, 한국어 줄은 그대로다. 웹·Kit·안드로이드 `carStepLine` 한 벌, 공유 fixture `car-step-line.json`.
 

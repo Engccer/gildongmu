@@ -828,9 +828,27 @@ function formatRouteCar(body: CarRouteBriefingItem, ctx: FormatContext): string[
   if (ctx.lang === "en" && body.guidanceLang === "ko") lines.push(GUIDANCE_LANG_FALLBACK_LINE);
   body.guides.forEach((g, i) => {
     if (body.waypoint?.stepIndex === i) lines.push(WAYPOINT_LINE);
-    lines.push(joinText(`${i + 1}. ${g.guidance}`, g.distanceMeters > 0 ? m(g.distanceMeters) : undefined));
+    lines.push(
+      body.guidanceLang === "en"
+        ? `${i + 1}. ${carStepLineEn(g.guidance, g.distanceMeters)}`
+        : joinText(`${i + 1}. ${g.guidance}`, g.distanceMeters > 0 ? m(g.distanceMeters) : undefined),
+    );
   });
   return lines;
+}
+
+/** 영어 구간 문장 재작성(`rewriteNcpInstruction`)이 줄을 시작하는 낱말(웹 `route-step-items.ts` `CAR_STEP_LEAD_WORDS` 미러). */
+const CAR_STEP_LEAD_WORDS = new Set(["Go", "Turn", "Keep", "Make", "Take", "Enter", "Board", "Leave", "Exit", "Merge", "Arrive", "Pay", "At"]);
+
+/**
+ * 영어(NCP) 자동차 구간 줄(E94, 웹 `carStepLine`의 영어 갈래 미러, 공유 fixture `car-step-line.json`). 거리는 「이전 안내
+ * 지점부터 이 지점까지」라 「In {거리}, {문장}」으로 앞에 두고, 첫 글자는 우리 재작성 낱말로 시작할 때만 내린다.
+ * 거리 0은 미제공이라 붙이지 않는다. 한국어 줄은 종전 꼴(문장 뒤 `m()`) 그대로다.
+ */
+export function carStepLineEn(text: string, distanceMeters: number): string {
+  if (!(distanceMeters > 0) || !text) return joinText(text, distanceMeters > 0 ? dist(distanceMeters) : undefined);
+  const lead = CAR_STEP_LEAD_WORDS.has(text.split(" ")[0]) ? text[0].toLowerCase() + text.slice(1) : text;
+  return `In ${dist(distanceMeters)}, ${lead}`;
 }
 
 /** 경유지 구획 한 줄(N4). CLI는 경유지 이름을 모르므로(좌표로 조회) 이름 없이. 번호 흐름은 깨지 않는다. */
