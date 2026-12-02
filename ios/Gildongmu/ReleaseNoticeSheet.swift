@@ -14,7 +14,7 @@ enum ReleaseNotice {
 /// 빠져나오는 표준 수단이라, 막으면 대화상자에 가두는 것이 된다) 저장하지 않아 다음
 /// 실행에 다시 뜬다. 저장은 호출부의 onConfirm이 한다.
 ///
-/// 접근성(spec 2026-08-15 §5.3): 제목·소제목 2개는 별도 `Text` + `.isHeader`(레벨 구분은 두지 않는다 —
+/// 접근성(spec 2026-08-15 §5.3): 제목·소제목 3개는 별도 `Text` + `.isHeader`(레벨 구분은 두지 않는다 —
 /// 이 repo는 `.isHeader`만 쓴다). ⚠ 소제목을 본문 문자열 안에 마크다운으로 넣지 말 것: `appLocalized`는
 /// `String`을 반환하고 `Text(String)` 오버로드는 마크다운을 파싱하지 않아 `### `가 화면과 낭독에 그대로
 /// 나온다. 본문은 문단마다 별도 `Text`(블록별 접근성 객체, 헌장 §6). 모달 등장 자체가 발화되므로 별도
@@ -33,15 +33,20 @@ struct ReleaseNoticeSheet: View {
                 Text(appLocalized("ios.releaseNotice.head1"))
                     .font(.headline)
                     .accessibilityAddTraits(.isHeader)
+                // 공통 구획(처음 설치한 사람이 읽을 것) 다음 신규 구획(길동무 3에서 들어온 것) — 3.1 공지 위원장 요청(E94).
+                // 키 이름은 지난 공지의 자리 그대로라 화면 순서와 번호가 다르다: body4가 한국어 전용 고지, body2·3이 신규.
                 Text(appLocalized("ios.releaseNotice.body1"))
-                Text(appLocalized("ios.releaseNotice.body2"))
-                Text(appLocalized("ios.releaseNotice.body3"))
                 Text(appLocalized("ios.releaseNotice.body4"))
                 Text(appLocalized("ios.releaseNotice.head2"))
                     .font(.headline)
                     .accessibilityAddTraits(.isHeader)
                 Text(appLocalized("ios.releaseNotice.body5"))
                 Text(appLocalized("ios.releaseNotice.body6"))
+                Text(appLocalized("ios.releaseNotice.head3"))
+                    .font(.headline)
+                    .accessibilityAddTraits(.isHeader)
+                Text(appLocalized("ios.releaseNotice.body2"))
+                Text(appLocalized("ios.releaseNotice.body3"))
                 Button {
                     onConfirm()
                 } label: {

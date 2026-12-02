@@ -333,8 +333,9 @@
     <string name="android_releaseNotice_confirm">Close</string>
     <string name="android_releaseNotice_head1">What you can do</string>
     <string name="android_releaseNotice_head2">Please keep in mind</string>
+    <string name="android_releaseNotice_head3">New in Gildongmu 3</string>
     <string name="android_releaseNotice_intro">Gildongmu helps you find places, ask for directions, and get live guidance as you walk or ride.</string>
-    <string name="android_releaseNotice_title">What\'s new in Gildongmu 3.1</string>
+    <string name="android_releaseNotice_title">Thank you for installing Gildongmu 3.1</string>
     <string name="android_reorder_down">Move down</string>
     <string name="android_reorder_moved">Moved to position %1$s</string>
     <string name="android_reorder_toTop">Move to top</string>

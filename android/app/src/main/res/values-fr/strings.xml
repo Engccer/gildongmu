@@ -333,6 +333,7 @@
     <string name="android_releaseNotice_confirm">Fermer</string>
     <string name="android_releaseNotice_head1">Quoi de neuf</string>
     <string name="android_releaseNotice_head2">À garder à l’esprit</string>
+    <string name="android_releaseNotice_head3">New in Gildongmu 3</string>
     <string name="android_releaseNotice_intro">Profitez maintenant du guidage en temps réel aussi dans les transports en commun et en voiture.</string>
     <string name="android_releaseNotice_title">Gildongmu a été mis à jour !</string>
     <string name="android_reorder_down">Déplacer vers le bas</string>

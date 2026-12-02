@@ -30616,13 +30616,13 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "나들이(베타)는 목적지 없이 걸을 때 주변 가게, 건물, 교차로, 횡단보도를 알려 줘요. 화면 왼쪽 위의 \"나들이(베타) 시작\"을 눌러 보세요. 나들이 중에는 \"말로 묻기\" 버튼을 누른 채 궁금한 것을 말하면 지금 주변 상황을 바탕으로 답해 드려요."
+            "value": "나들이(베타)는 목적지 없이 걸을 때 주변 가게, 건물, 교차로, 횡단보도를 알려 줘요. 화면 왼쪽 위의 \"나들이(베타) 시작\"을 눌러 보세요. 나들이 중에는 \"말로 묻기\" 버튼을 누르고 궁금한 것을 말하면 지금 주변 상황을 바탕으로 답해 드려요."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Stroll (beta) tells you about nearby shops, buildings, intersections, and crosswalks as you walk without a destination. Press \"Start Stroll (beta)\" at the top left of the screen. During a stroll, hold the \"Ask by voice\" button and say what you want to know. The answer is based on what is around you right now."
+            "value": "Stroll (beta) tells you about nearby shops, buildings, intersections, and crosswalks as you walk without a destination. Press \"Start Stroll (beta)\" at the top left of the screen. During a stroll, press the \"Ask by voice\" button and say what you want to know. The answer is based on what is around you right now."
           }
         },
         "es": {
@@ -30891,18 +30891,58 @@
         }
       }
     },
-    "ios.releaseNotice.intro": {
+    "ios.releaseNotice.head3": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "길동무는 장소를 찾고, 길을 묻고, 걷거나 타고 가는 동안 실시간 안내를 들을 수 있는 앱이에요. 최근에는 채팅이 더 간결하게 답하도록 바뀌었고, 나들이 기능이 베타로 들어왔어요."
+            "value": "길동무 3에서 새로 들어온 기능"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gildongmu helps you find places, ask for directions, and get live guidance as you walk or ride. Recently, chat has been upgraded to answer more concisely, and Stroll has arrived in beta."
+            "value": "New in Gildongmu 3"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New in Gildongmu 3"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New in Gildongmu 3"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New in Gildongmu 3"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New in Gildongmu 3"
+          }
+        }
+      }
+    },
+    "ios.releaseNotice.intro": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "길동무는 장소를 찾고, 길을 묻고, 걷거나 타고 가는 동안 실시간 안내를 들을 수 있는 앱이에요."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gildongmu helps you find places, ask for directions, and get live guidance as you walk or ride."
           }
         },
         "es": {
@@ -30936,13 +30976,13 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "길동무 3.1 새 소식"
+            "value": "길동무 3.1을 설치해 주셔서 감사합니다"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "What's new in Gildongmu 3.1"
+            "value": "Thank you for installing Gildongmu 3.1"
           }
         },
         "es": {
