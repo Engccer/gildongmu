@@ -625,6 +625,10 @@ privacy `agent` 절은 웹 전용이라 iOS `PrivacyInfo`·ASC 라벨 3자 일�
 
 ⚠ **배포 직후 React #418(hydration) transient**는 스테일 SW 캐시 탓, 코드 결함 아님([[pwa-stale-sw-deploy-hydration-418]]) — dev 클린·캐시제거 먼저 확인. PWA는 수제 서비스워커(`public/sw.js`, Serwist가 Next 16 Turbopack 미지원이라 폴백), document network-first·`/api/` 비캐시.
 
+### 없는 주소와 오류 화면은 두 겹이고, 로케일 밖 겹은 브라우저가 언어를 고른다
+
+**없는 주소와 오류 화면은 두 겹이고, 로케일 밖 겹은 브라우저가 언어를 고른다**(E94 W9, 2026-12-02): 로케일 안의 없는 주소(`/en/없는주소`)는 `[locale]/[...rest]/page.tsx`가 `notFound()`를 던져 `[locale]/not-found.tsx`가 머리글과 `html lang`이 있는 레이아웃 안에서 그린다. 이 catch-all이 없으면 Next 기본 404가 레이아웃 밖에서 나온다. 화면 오류는 `[locale]/error.tsx`(Next 16 `retry`). 로케일 밖(proxy가 건너뛰는 `/foo.txt` 같은 경로)과 레이아웃 자체의 오류는 루트 `not-found.tsx`·`global-error.tsx`가 맡고, 이 둘은 루트 레이아웃(`app/layout.tsx`, children만 넘긴다)을 요구한다. ⚠ `cacheComponents`에서 루트 `not-found.tsx`는 빌드 때 정적으로 그려져 `cookies()`·`headers()`를 읽으면 빌드가 멈춘다(「uncached or runtime data during prerendering」). 그래서 둘 다 클라이언트 `ShellFallback`이 주소 첫 마디 → 브라우저 언어(`pickSupportedLanguage`) → en으로 고르고 그 언어 문구 파일 하나만 동적으로 불러온다. 세 화면 문구는 `shell` 키 하나로 같다. 응답 HTML만 보면 로케일 안 404도 `__next_error__` 문서라 화면 확인은 실브라우저로 한다.
+
 ### 대외 정본 도메인
 
 **대외 정본 도메인**: https://gildongmu.dodoplanet.space (2026-07-27 확정, DNS는 Cloudflare 와일드카드 CNAME — 상세는 PROGRESS). Vercel 프로젝트 URL https://gildongmu.vercel.app 도 유효(팀 `hunyong-kims-projects`). GitHub `Engccer/gildongmu` 연결 — **push하면 자동 배포**. ⚠ ODsay Referer는 URI 키 묶임이라 `gildongmu.dodoplanet.space`다(2026-09-23 Flex 앱 `gildongmuflex` 전환 때 옛 `gildongmu.vercel.app`에서 교체 — 옛 주소는 Basic 앱 `gildongmuweb`이 점유해 새 앱에 등록할 수 없었다. 다시 바꾸려면 ODsay 콘솔에 새 도메인 URI 등록 선행).

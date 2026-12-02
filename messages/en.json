@@ -907,6 +907,14 @@
     "heading": "You are offline",
     "body": "Search works only online."
   },
+  "shell": {
+    "notFoundTitle": "Page not found",
+    "notFoundBody": "The address may have changed or been mistyped.",
+    "home": "Go to the main page",
+    "errorTitle": "Couldn't show this page",
+    "errorBody": "Try again in a moment.",
+    "retry": "Refresh"
+  },
   "surroundingsNearby": {
     "item": "{category}, {direction}, about {distance}",
     "category": {

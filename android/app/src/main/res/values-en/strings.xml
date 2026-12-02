@@ -1211,6 +1211,12 @@
     <string name="search_sortByReview">Sort by Naver reviews</string>
     <string name="search_webCount">{1, plural, one {%1$s web result} other {%1$s web results}}</string>
     <string name="search_webSection">Web</string>
+    <string name="shell_errorBody">Try again in a moment.</string>
+    <string name="shell_errorTitle">Couldn\'t show this page</string>
+    <string name="shell_home">Go to the main page</string>
+    <string name="shell_notFoundBody">The address may have changed or been mistyped.</string>
+    <string name="shell_notFoundTitle">Page not found</string>
+    <string name="shell_retry">Refresh</string>
     <string name="station_accessibleSlope">Accessible ramp</string>
     <string name="station_accessibleToilet">Accessible restroom</string>
     <string name="station_button">View accessibility facilities</string>

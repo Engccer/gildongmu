@@ -575,7 +575,7 @@
     <string name="beacon_transitHeading">Guidage transports</string>
     <string name="beacon_walkHeading">Guidage à pied</string>
     <string name="beacon_weak">Signal faible</string>
-    <string name="bike_asOf">à %1$s</string>
+    <string name="bike_asOf">À %1$s</string>
     <string name="bike_availability">{1, plural, one {%1$s disponible} other {%1$s disponibles}}, {2, plural, one {%2$s borne} other {%2$s bornes}}</string>
     <string name="bike_currentButton">Vélos Ttareungyi à proximité</string>
     <string name="bike_empty">Aucune station de vélos dans un rayon de 1 km.</string>
@@ -592,7 +592,7 @@
     <string name="bus_arrival">Ligne %1$s %2$s, à {3, plural, one {%3$s arrêt} other {%3$s arrêts}}, dans environ %4$s min</string>
     <string name="bus_arrivalMessage">Ligne %1$s %2$s, %3$s</string>
     <string name="bus_arrivalUnavailable">Impossible de charger les informations d\'arrivée pour cet arrêt.</string>
-    <string name="bus_asOf">à %1$s</string>
+    <string name="bus_asOf">À %1$s</string>
     <string name="bus_currentButton">Arrivées de bus à proximité</string>
     <string name="bus_empty">Aucun arrêt de bus à proximité.</string>
     <string name="bus_error">Échec du chargement des infos bus.</string>
@@ -679,7 +679,7 @@
     <string name="chat_sources">Sources</string>
     <string name="chat_stopListening">Arrêter la lecture</string>
     <string name="chat_webResults_heading">Résultats web</string>
-    <string name="clinicNearby_asOf">à %1$s</string>
+    <string name="clinicNearby_asOf">À %1$s</string>
     <string name="clinicNearby_basisHoliday">Selon les horaires des jours fériés d\'aujourd\'hui.</string>
     <string name="clinicNearby_button">Cliniques pédiatriques de nuit et jours fériés à proximité</string>
     <string name="clinicNearby_callAction">Appeler %1$s</string>
@@ -760,7 +760,7 @@
     <string name="directions_walkLinesFailedBroad">Impossible de charger l\'itinéraire par les grands axes.</string>
     <string name="directions_walkRecommended">Itinéraire recommandé</string>
     <string name="directions_walkShortest">Itinéraire le plus court</string>
-    <string name="eventsNearby_asOf">à %1$s</string>
+    <string name="eventsNearby_asOf">À %1$s</string>
     <string name="eventsNearby_button">Événements culturels à proximité</string>
     <string name="eventsNearby_detail">Détails de l\'événement</string>
     <string name="eventsNearby_detailAction">Détails de l\'événement %1$s</string>
@@ -985,7 +985,7 @@
     <string name="journey_taxiOutFailed">Impossible de charger l’itinéraire en voiture.</string>
     <string name="journey_totals">%1$s min au total, taxi environ %2$s wons, transports en commun %3$s wons</string>
     <string name="journey_transferField">Étape ou changement en voiture</string>
-    <string name="kidsNearby_asOf">à %1$s</string>
+    <string name="kidsNearby_asOf">À %1$s</string>
     <string name="kidsNearby_button">Lieux de jeux pour enfants à proximité</string>
     <string name="kidsNearby_call">Appeler</string>
     <string name="kidsNearby_distance">environ %1$s</string>
@@ -1211,6 +1211,12 @@
     <string name="search_sortByReview">Trier par avis Naver</string>
     <string name="search_webCount">{1, plural, one {%1$s résultat web} other {%1$s résultats web}}</string>
     <string name="search_webSection">Web</string>
+    <string name="shell_errorBody">Réessayez dans un instant.</string>
+    <string name="shell_errorTitle">Impossible d\'afficher cette page</string>
+    <string name="shell_home">Aller à la page principale</string>
+    <string name="shell_notFoundBody">L\'adresse a peut-être changé ou été mal saisie.</string>
+    <string name="shell_notFoundTitle">Page introuvable</string>
+    <string name="shell_retry">Actualiser</string>
     <string name="station_accessibleSlope">Rampe accessible</string>
     <string name="station_accessibleToilet">Toilettes accessibles</string>
     <string name="station_button">Voir les équipements d\'accessibilité</string>
@@ -1291,7 +1297,7 @@
     <string name="subwayArrival_stopsAway">{1, plural, one {À %1$s arrêt} other {À %1$s arrêts}}, à %2$s.</string>
     <string name="subwayArrival_stopsJoin">{1, plural, one {À %1$s arrêt} other {À %1$s arrêts}}</string>
     <string name="subwayNearby_arrivalUnavailable">Impossible de charger les informations d\'arrivée pour cette station.</string>
-    <string name="subwayNearby_asOf">à %1$s</string>
+    <string name="subwayNearby_asOf">À %1$s</string>
     <string name="subwayNearby_button">Arrivées de métro à proximité</string>
     <string name="subwayNearby_closed">Hors service actuellement. Premier train %1$s.</string>
     <string name="subwayNearby_empty">Aucune station de métro à proximité.</string>
@@ -1532,7 +1538,7 @@
     <string name="voice_recognizing">Transcription en cours</string>
     <string name="voice_start">Rechercher par la voix</string>
     <string name="voice_stop">Arrêter la dictée</string>
-    <string name="walkInfra_asOf">à %1$s</string>
+    <string name="walkInfra_asOf">À %1$s</string>
     <string name="walkInfra_audioError">Impossible de charger les informations sur les feux sonores</string>
     <string name="walkInfra_audioNone">Aucun feu sonore enregistré dans un rayon de 300 m</string>
     <string name="walkInfra_audioSite">%1$s, %2$s ({3, plural, one {%3$s dispositif} other {%3$s dispositifs}})</string>

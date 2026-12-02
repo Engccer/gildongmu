@@ -907,6 +907,14 @@
     "heading": "オフラインです",
     "body": "インターネット接続を確認してからもう一度お試しください。検索はオンラインでのみ動作します。"
   },
+  "shell": {
+    "notFoundTitle": "ページが見つかりません",
+    "notFoundBody": "アドレスが変わったか、入力が間違っている可能性があります。",
+    "home": "トップページへ",
+    "errorTitle": "このページを表示できませんでした",
+    "errorBody": "しばらくしてからもう一度お試しください。",
+    "retry": "更新"
+  },
   "surroundingsNearby": {
     "item": "{category}、{direction}側、約{distance}",
     "category": {
