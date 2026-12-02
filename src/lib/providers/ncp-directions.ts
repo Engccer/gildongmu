@@ -62,8 +62,8 @@ function msToSeconds(ms: number): number {
 // 기계적이다. 응답의 구조화 값은 `type`(분기점 안내 코드)과 거리뿐이고 지점·방면 이름은 문장
 // 안에만 있다. 그래서 동작은 `type`으로 우리가 쓰고, 지점(` at X`)과 방면(` toward 'Y'`)만
 // 원문에서 떼어 온다. 코드표 정본: NCP Maps Directions 5 driving 문서 「분기점 안내 코드」.
-// 거리는 넣지 않는다 — 웹 `carStepItems`·iOS `RouteBriefing`이 문장 뒤에 `formatDistance`로
-// 붙인다(guide.distance = 이전 분기점부터 이 분기점까지). fail-safe: 모르는 코드, 머리 구절에
+// 거리는 넣지 않는다 — 소비자 `carStepLine`(웹·Kit·`:kit`)이 「In {거리}, …」로 문장 앞에
+// 붙인다(guide.distance = 이전 분기점부터 이 분기점까지, E94). 첫 줄 낱말을 바꾸면 그 함수의 낱말 집합도 함께 고친다. fail-safe: 모르는 코드, 머리 구절에
 // 동작 낱말 밖의 말이 있는 문장, 한글이 섞인 이름은 NCP 문장을 그대로 낸다.
 
 /** 회전 교차로·로터리 코드의 시계 방향(21~34, 91~104). 직진·유턴은 별도 문장. */

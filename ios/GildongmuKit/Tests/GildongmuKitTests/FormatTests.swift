@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import GildongmuKit
 
@@ -90,5 +91,25 @@ private let distanceCases: [(Int, String)] = [
         #expect(spoken("약 35m입니다.") == "약 35 미터입니다.")
         #expect(spoken("약 5m에 있습니다") == "약 5 미터에 있습니다")
         #expect(spoken("半径300m以内") == "半径300 미터以内")
+    }
+}
+
+/// 자동차 구간 줄(E94) — 웹 `car-step-line.test.ts`·`:kit` `CarStepLineTest`와 같은 fixture.
+@Suite struct CarStepLineTests {
+    private struct Case: Decodable {
+        let note: String
+        let text: String
+        let distanceMeters: Int
+        let english: Bool
+        let expected: String
+    }
+
+    @Test func 공유_fixture와_같다() throws {
+        let url = try #require(Bundle.module.url(forResource: "Fixtures/car-step-line", withExtension: "json"))
+        let cases = try JSONDecoder().decode([Case].self, from: Data(contentsOf: url))
+        #expect(cases.count >= 7)
+        for c in cases {
+            #expect(carStepLine(c.text, distanceMeters: c.distanceMeters, english: c.english) == c.expected, "\(c.note)")
+        }
     }
 }
