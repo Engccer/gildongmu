@@ -256,7 +256,9 @@ export function PlaceDetail({
     <>
       {addressLines.map(({ key, label, value, copyLabel, korean }) => (
         <div key={key} className="flex w-fit max-w-full items-start gap-2">
-          <p className="min-w-0" lang={korean ? "ko" : undefined}>
+          {/* 한국어 줄이라도 값에 한글이 없으면(영문 TourAPI 주소) lang을 달지 않는다 — 달면
+              영어 주소를 한국어 음성으로 읽는다(E94 웹 점검). */}
+          <p className="min-w-0" lang={korean && hasHangul(value) ? "ko" : undefined}>
             {`${label} ${value}`}
           </p>
           <button

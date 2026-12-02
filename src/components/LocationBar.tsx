@@ -95,11 +95,18 @@ export function LocationBar({ onPick }: { onPick: () => void }) {
           <KoTail secondary={address?.secondary} />
           {staleParts.after}
         </>
+      ) : manual ? (
+        <>
+          {/* 수동·GPS는 배타 상태다(수동이면 주소를 조회하지 않는다) — 괄호는 언제나 하나뿐.
+              수동은 이름 바로 뒤에 괄호를 둔다(확인 불가 꼬리에 붙어 보이지 않게). */}
+          {manual.before}
+          <KoTail secondary={manual.secondary} />
+          {manual.after}
+        </>
       ) : (
         <>
           {state}
-          {/* 수동·GPS는 배타 상태다(수동이면 주소를 조회하지 않는다) — 괄호는 언제나 하나뿐. */}
-          <KoTail secondary={manual ? manual.secondary : address?.secondary} />
+          <KoTail secondary={address?.secondary} />
         </>
       )}
       {`, ${pickTitle}`}

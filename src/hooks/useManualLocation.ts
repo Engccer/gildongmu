@@ -56,13 +56,24 @@ export function useManualLocationLabel(): string | null {
  * 괄호(`secondary`)의 **자리**는 렌더 계층이 정한다(`KoTail` R1·R2) — 이 훅은 무엇을
  * 괄호에 넣을지만 말한다.
  */
-export function useManualLocationBilingual(): { text: string; secondary: string | null } | null {
+export function useManualLocationBilingual(): {
+  text: string;
+  secondary: string | null;
+  /** `text`를 이름 끝에서 가른 두 조각(`before + after === text`). 괄호는 그 사이에 둔다. */
+  before: string;
+  after: string;
+} | null {
   const format = useManualLabelFormatter();
   const manual = useManualLocation();
   const locale = useLocale();
   if (!manual) return null;
   const name: BilingualName = bilingualName(locale, manual.label, { roman: manual.labelRoman });
-  return { text: format(name.primary), secondary: name.secondary };
+  // 확인 불가형은 이름 **뒤에** 꼬리가 있다("…, {label} (can't verify)"). 괄호 한글을 문장 끝에
+  // 두면 "(can't verify) (시청역 1호선)"으로 꼬리에 붙어 보이므로 이름 자리에서 가른다
+  // (E94 웹 점검, 표시줄 옛 위치 문장과 같은 방식). 어순은 로케일이 정하고 코드는 자리만 안다.
+  const slot = "\u0000";
+  const [head, tail = ""] = format(slot).split(slot);
+  return { text: format(name.primary), secondary: name.secondary, before: head + name.primary, after: tail };
 }
 
 /**

@@ -294,6 +294,22 @@ describe("LocationBar — GPS 주소 병기", () => {
     expect(container.querySelectorAll("span")).toHaveLength(0);
   });
 
+  // E94 웹 점검: 확인 불가형은 이름 뒤에 꼬리가 붙는다. 괄호를 문장 끝에 두면
+  // "(can't verify) (강동구청)"으로 꼬리에 붙어 보이므로 이름 바로 뒤에 둔다.
+  it("en 확인 불가형도 괄호 한글은 이름 바로 뒤다", () => {
+    setManualLocation({
+      label: "강동구청", labelRoman: "Gangdong-gu Office",
+      lat: 37.5301, lng: 127.1238, origin: null, setAt: 1,
+    });
+    renderBarEn();
+    const button = screen.getByRole("button", {
+      name: "Location you set, Gangdong-gu Office (can't verify), Set your location",
+    });
+    expect(button.textContent).toBe(
+      "Location you set, Gangdong-gu Office (강동구청) (can't verify), Set your location",
+    );
+  });
+
   it("ko는 labelRoman이 있어도 병기하지 않는다(byte-identical)", () => {
     setManualLocation({
       label: "강동구청", labelRoman: "Gangdong-gu Office",

@@ -29,7 +29,9 @@ export async function generateMetadata({
     metadataBase: new URL(SITE_ORIGIN),
     title: t("title"),
     description: t("tagline"),
-    appleWebApp: { capable: true, title: "길동무", statusBarStyle: "default" },
+    // 언어별 설치 정보(E94 3.15). 루트 /manifest.webmanifest는 기존 설치본용으로 남는다.
+    manifest: `/${locale}/manifest.webmanifest`,
+    appleWebApp: { capable: true, title: t("title"), statusBarStyle: "default" },
     icons: { apple: "/icons/apple-touch-icon.png" },
   };
 }

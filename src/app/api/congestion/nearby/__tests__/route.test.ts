@@ -18,6 +18,7 @@ const mockFind = vi.mocked(findCongestionNear);
 const READING = {
   code: "POI014",
   name: "강남역",
+  nameRoman: "Gangnamyeok",
   level: "붐빔",
   message: "사람들이 몰려있을 가능성이 매우 크고…",
   asOf: "2026-08-01 13:40",
@@ -48,6 +49,12 @@ describe("GET /api/congestion/nearby", () => {
     expect(body.area.name).toBe("강남역");
     expect(body.area.level).toBe("붐빔");
     expect(body.area.asOf).toBe("2026-08-01 13:40");
+  });
+
+  // E94 웹 점검: 명시 나열에서 빠져 영어 화면이 한글 영역명을 문장 틀에 넣었다.
+  it("영역명 로마자를 싣는다(E28 additive)", async () => {
+    const body = await (await GET(makeRequest("?lat=37.4979&lng=127.0276"))).json();
+    expect(body.area.nameRoman).toBe("Gangnamyeok");
   });
 
   it("예보는 응답에 싣지 않는다(UI 미표기라 보낼 이유가 없다)", async () => {
