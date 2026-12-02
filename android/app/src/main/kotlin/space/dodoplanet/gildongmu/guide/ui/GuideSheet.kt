@@ -51,6 +51,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import space.dodoplanet.gildongmu.guide.sheetTitleTexts
+import space.dodoplanet.gildongmu.kit.bilingualName
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.testTagsAsResourceId
@@ -320,8 +323,11 @@ private fun TrackingContent(ui: WalkGuideUiState, strings: Strings, nav: GuideNa
         InfoBandColumn(viewportHeight = constraints.maxHeight, modifier = Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) {
+                    // 목적지는 앱의 다른 자리와 같은 병기(E94 넷째 웨이브 3): 시각 `Roman (한글)`, 낭독은 괄호 앞까지.
+                    val (titleVisual, titleSpoken) = sheetTitleTexts(ui, AppLocale.current(context.resources), strings)
                     GuideTitleMenu(
-                        title = joinText(strings.get(if (ui.sessionKind == GuideSessionKind.car) "beacon.carHeading" else "beacon.walkHeading"), ui.destinationLabel),
+                        title = titleVisual,
+                        spokenTitle = titleSpoken,
                         strings = strings,
                         items = guideTitleMenuItems(destinationPhone, inJourney),
                         focus = titleFocus,
@@ -504,7 +510,7 @@ private fun InfoBandColumn(viewportHeight: Int, modifier: Modifier = Modifier, c
  * 제목으로 되돌린다(팝업이 닫힌 뒤 커서가 어디로 갈지 시스템에 맡기지 않는다). 착지 requester는 clickable의 focusable 앞.
  */
 @Composable
-internal fun GuideTitleMenu(title: String, strings: Strings, items: List<GuideTitleMenuItem>, focus: FocusRequester, onSelect: (GuideTitleMenuItem) -> Unit, onDismissWithoutChoice: () -> Unit) {
+internal fun GuideTitleMenu(title: String, spokenTitle: String? = null, strings: Strings, items: List<GuideTitleMenuItem>, focus: FocusRequester, onSelect: (GuideTitleMenuItem) -> Unit, onDismissWithoutChoice: () -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     val firstItemFocus = remember { FocusRequester() }
     // 메뉴가 열리면 첫 항목에 착지한다 — 팝업 윈도로 커서를 옮기는 것은 TalkBack 관례이지 보장이 아니다(설계 리뷰 #10).
@@ -518,7 +524,7 @@ internal fun GuideTitleMenu(title: String, strings: Strings, items: List<GuideTi
             .testTag("guide-title")
             .defaultMinSize(minHeight = 48.dp)
             .padding(top = 12.dp, bottom = 4.dp)
-            .semantics(mergeDescendants = true) { heading() },
+            .semantics(mergeDescendants = true) { heading(); spokenTitle?.let { contentDescription = it } },
         style = MaterialTheme.typography.titleMedium,
     )
     DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false; onDismissWithoutChoice() }) {
@@ -701,7 +707,9 @@ private fun EndScreen(ui: WalkGuideUiState, strings: Strings, nav: GuideNav) {
         }
     }
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp)) {
-        HeadingLine(joinText(strings.get(headingKey), ui.destinationLabel), "guide-end-title")
+        // 제목 줄과 같은 병기(E94 넷째 웨이브 3).
+        val endName = bilingualName(AppLocale.current(LocalContext.current.resources), ui.destinationLabel, en = null, roman = ui.destinationRoman)
+        HeadingLine(joinText(strings.get(headingKey), endName.display), "guide-end-title", spoken = joinText(strings.get(headingKey), endName.primary))
         Text(sentence, Modifier.fillMaxWidth().mergedRow("guide-end", focus = arrivedFocus).padding(vertical = 8.dp))
         ui.arrivalHealth?.let { health ->
             Text(text.healthLine(health, ui.weightPromptShown), Modifier.fillMaxWidth().mergedRow("guide-end-health", focus = healthFocus).padding(vertical = 8.dp))

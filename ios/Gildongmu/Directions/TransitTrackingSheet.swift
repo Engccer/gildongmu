@@ -151,7 +151,7 @@ struct TransitTrackingSheet: View {
                         // 일부라 목적지를 바꾸지 않는다.
                         GuideTitleActionsRow(
                             heading: appLocalized("beacon.transitHeading"),
-                            label: model.destinationLabel,
+                            label: bilingual(model.destinationLabel, roman: model.destinationRoman),
                             onCall: destinationTelURL.map { url in { model.touchUserAction(); openURL(url) } },
                             waypoint: nil,
                             onRemoveWaypoint: nil,
