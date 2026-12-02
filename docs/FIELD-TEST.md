@@ -282,6 +282,7 @@
 | 경유지를 지나는 순간 | 도착 종 뒤 「Waypoint Sungnyemun reached. Now guiding you to destination {목적지}」가 들리고 안내가 끊기지 않고 이어진다. 남은 거리 행이 「{거리} to destination {목적지}」로 바뀐다 | 도착 문장이 한 번 들렸는가, 목적지 이름이 영어로 들렸는가 | **E94 경유지 ③** |
 | 제목 줄 동작 「Remove waypoint」(경유지를 지나기 전) | 「Waypoint Sungnyemun removed, finding the route again」 뒤 새 경로를 받고 커서가 남은 거리 행에 착지한다. 경유지 동작이 다시 「Add a waypoint」가 된다 | 통지가 들렸고 착지가 맞았는가 | **E94 경유지 ④** |
 | 경유지를 넣은 채 옆길로 일부러 벗어난 뒤 다시 경로를 찾을 때(§4-1) | 새 경로도 경유지를 지난다(남은 거리 행이 계속 「… to waypoint Sungnyemun」). 경유지를 지나는 경로를 못 받으면 「No route through the waypoint (Sungnyemun) was found. Guiding to the destination ({목적지}) without the waypoint.」가 한 번 들린다 | 다시 찾은 경로가 경유지를 잃지 않았는가, 잃었다면 그 사실이 들렸는가 | **E94 경유지 ⑤** |
+| 채팅에서 「경복궁 들러서 서울시청까지 걸어서 가는 길」처럼 경유지를 넣어 묻고, 답 아래 카드의 도보 안내 시작을 눌렀을 때(나들이 「Ask」의 카드도 같다) | 안내가 시작되고 남은 거리 행이 「{거리} to waypoint Gyeongbokgung」처럼 로마자 이름이다. 경유지를 지날 때도 ③과 같은 영어 문장이다 | 카드로 시작한 안내에서 경유지 이름이 로마자로 들렸는가 | **E94 경유지 ⑥**(iOS 3.1) |
 
 ### 4-6. 앱 언어를 영어로 두고 앉아서 듣기 (E27·E28 병기 — iOS는 **스토어 1.15(빌드 23)부터 정식판으로 판정**, E28-②만 웹)
 
