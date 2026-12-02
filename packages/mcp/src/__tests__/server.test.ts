@@ -36,6 +36,8 @@ describe("MCP 도구 카탈로그 필터·이름 규칙", () => {
       .map((e) => e.name)
       .sort();
     expect(withLang).toEqual([
+      "nearby-bus",
+      "nearby-events",
       "nearby-subway",
       "places-search",
       "route-car",

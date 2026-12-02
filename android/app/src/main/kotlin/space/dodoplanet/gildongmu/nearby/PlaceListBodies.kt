@@ -127,7 +127,7 @@ fun EventsBody(events: List<CultureEvent>, vm: NearbyScreenViewModel<List<Cultur
     PlaceListBody(
         events, vm, requesterFor, ::cultureEventToPlace,
         // 목록 행은 "탭할지 말지"를 가르는 것만: 분류·요금·거리. 기간·시간·대상은 상세 도메인 섹션이 맡는다(행 과밀 방지).
-        secondary = { e -> joinText(e.category, eventFeeText(e, free) { appLocalized(res, R.string.eventsNearby_paid, it) }, distanceLabel(res, e.distanceMeters)) },
+        secondary = { e -> joinText(e.categoryEn ?: e.category, eventFeeText(e, free) { appLocalized(res, R.string.eventsNearby_paid, it) }, distanceLabel(res, e.distanceMeters)) },
         onOpen = onOpen,
     )
 }

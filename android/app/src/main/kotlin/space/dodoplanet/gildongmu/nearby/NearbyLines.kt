@@ -161,9 +161,9 @@ fun busArrivalLine(
 ): String {
     val lowFloor = if (arrival.lowFloor) lowFloorLabel else null
     val message = arrival.arrivalMessage
-    if (!message.isNullOrEmpty()) return joinText(routeNo(arrival.routeNo), arrival.routeType, lowFloor, message)
+    if (!message.isNullOrEmpty()) return joinText(routeNo(arrival.routeNo), arrival.routeTypeEn ?: arrival.routeType, lowFloor, message)
     return joinText(
-        routeNo(arrival.routeNo), arrival.routeType, lowFloor,
+        routeNo(arrival.routeNo), arrival.routeTypeEn ?: arrival.routeType, lowFloor,
         stopsBefore(arrival.prevStationCount), minutesAway(maxOf(1, arrival.arrivalSeconds / 60).toString()),
     )
 }

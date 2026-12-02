@@ -21,9 +21,11 @@ public struct NearbyService: Sendable {
         return SubwayNearbyResult(stations: response.stations, nearest: response.nearest)
     }
 
-    public func busStops(lat: Double, lng: Double) async throws -> [BusStop] {
-        let response: BusNearbyResponse = try await client.get(
-            "/api/bus/nearby", query: coordQuery(lat: lat, lng: lng))
+    /// `lang`(E94) — en이면 `routeTypeEn`이 additive로 온다(비-ko만 파라미터, 기본값 없음).
+    public func busStops(lat: Double, lng: Double, lang: String) async throws -> [BusStop] {
+        var query = coordQuery(lat: lat, lng: lng)
+        if lang != "ko" { query.append(URLQueryItem(name: "lang", value: lang)) }
+        let response: BusNearbyResponse = try await client.get("/api/bus/nearby", query: query)
         return response.stops
     }
 
@@ -54,10 +56,11 @@ public struct NearbyService: Sendable {
 
     /// 오늘 진행 중인 근처 문화행사(서울). 라우트 기본 상한은 12라 "더 보기" 재료를
     /// limit으로 명시 확보한다(kids·around 동형).
-    public func cultureEvents(lat: Double, lng: Double) async throws -> [CultureEvent] {
-        let response: EventsNearbyResponse = try await client.get(
-            "/api/events/nearby",
-            query: coordQuery(lat: lat, lng: lng) + [URLQueryItem(name: "limit", value: String(fetchLimit))])
+    /// `lang`(E94) — en이면 `categoryEn`·`districtEn`이 additive로 온다(비-ko만 파라미터, 기본값 없음).
+    public func cultureEvents(lat: Double, lng: Double, lang: String) async throws -> [CultureEvent] {
+        var query = coordQuery(lat: lat, lng: lng) + [URLQueryItem(name: "limit", value: String(fetchLimit))]
+        if lang != "ko" { query.append(URLQueryItem(name: "lang", value: lang)) }
+        let response: EventsNearbyResponse = try await client.get("/api/events/nearby", query: query)
         return response.events
     }
 

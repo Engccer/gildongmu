@@ -39,7 +39,7 @@ object NearbyKinds {
 
     fun bus(service: NearbyService, strings: NearbyStrings) = NearbyKindSpec<List<BusStop>>(
         coverage = NearbyCoverage.korea,
-        fetch = { c, _ -> service.busStops(c!!.lat, c.lng) },
+        fetch = { c, _ -> service.busStops(c!!.lat, c.lng, strings.dataLocale()) },
         isEmpty = { it.isEmpty() },
         firstKey = { it.firstOrNull()?.let { s -> "stop-${s.nodeId}" } }, // 정류소명 중복 실존 → nodeId
         loadedNotice = { if (it.isEmpty()) strings.busEmpty() else strings.announceStops(it.size) },
@@ -102,7 +102,7 @@ object NearbyKinds {
 
     fun events(service: NearbyService, strings: NearbyStrings) = NearbyKindSpec<List<CultureEvent>>(
         coverage = NearbyCoverage.korea,
-        fetch = { c, _ -> service.cultureEvents(c!!.lat, c.lng) },
+        fetch = { c, _ -> service.cultureEvents(c!!.lat, c.lng, strings.dataLocale()) },
         isEmpty = { it.isEmpty() },
         firstKey = { it.firstOrNull()?.let { x -> "place-${x.id}" } },
         loadedNotice = { if (it.isEmpty()) strings.eventsEmpty() else strings.announceEvents(it.size) },

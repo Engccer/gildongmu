@@ -64,6 +64,8 @@ public struct StationFacilitiesResponse: Codable, Sendable {
 public struct SeoulMetroFacility: Codable, Sendable, Hashable {
     /// 시설명 예: "승강기)엘리베이터-강동 내부 1호기"
     public let name: String
+    /// `name`의 영문(`lang=en`에만, E94). 없으면 nil — 한국어 원문을 그대로 보인다.
+    public var nameEn: String? = nil
     /// 상세 위치(없으면 nil)
     public let location: String?
     /// 층 정보(해당 없으면 nil)
@@ -87,6 +89,8 @@ public struct SeoulMetroFacilityParts: Codable, Sendable, Hashable {
     /// 자기 언어 접미를 단다(종전 조립).
     public var lineEn: String? = nil
     public let restroomType: String?
+    /// `restroomType`의 영문(`lang=en`에만, E94).
+    public var restroomTypeEn: String? = nil
     public let wheelchairAccessible: Bool?
     /// 8방위 코드 n·ne·e·se·s·sw·w·nw
     public let compass: String?

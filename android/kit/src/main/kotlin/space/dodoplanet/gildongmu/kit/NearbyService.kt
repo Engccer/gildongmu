@@ -31,6 +31,9 @@ private const val fetchLimit = 50
  * 실패는 throw(`APIError`) — 3-state(권한 거부/조회 실패/0건) 매핑은 화면 모델 몫.
  */
 class NearbyService(val client: APIClient) {
+    /** 비-ko만 `lang`을 싣는다(E27·E94 관례). */
+    private fun langQuery(lang: String): List<Pair<String, String>> = if (lang != "ko") listOf("lang" to lang) else emptyList()
+
     /** `lang`(E27) — en이면 노선·도착 영문 필드를 additive로 받는다(비-ko만 파라미터, 기본값 없음). */
     suspend fun subwayArrivals(lat: Double, lng: Double, lang: String): SubwayNearbyResult {
         val query = (coordQuery(lat, lng) + ("coords" to "1")).toMutableList()
@@ -39,8 +42,9 @@ class NearbyService(val client: APIClient) {
         return SubwayNearbyResult(response.stations, response.nearest)
     }
 
-    suspend fun busStops(lat: Double, lng: Double): List<BusStop> =
-        client.get<BusNearbyResponse>("/api/bus/nearby", coordQuery(lat, lng)).stops
+    /** `lang`(E94) — en이면 `routeTypeEn`이 additive로 온다(비-ko만 파라미터, 기본값 없음). */
+    suspend fun busStops(lat: Double, lng: Double, lang: String): List<BusStop> =
+        client.get<BusNearbyResponse>("/api/bus/nearby", coordQuery(lat, lng) + langQuery(lang)).stops
 
     suspend fun bikeStations(lat: Double, lng: Double): List<BikeStation> =
         client.get<BikeNearbyResponse>("/api/bike/nearby", coordQuery(lat, lng)).stations
@@ -56,8 +60,8 @@ class NearbyService(val client: APIClient) {
         client.get<AroundNearbyResponse>("/api/places/around", coordQuery(lat, lng) + ("limit" to fetchLimit.toString())).places
 
     /** 오늘 진행 중인 근처 문화행사(서울). 라우트 기본 상한은 12라 "더 보기" 재료를 limit으로 명시 확보한다(kids·around 동형). */
-    suspend fun cultureEvents(lat: Double, lng: Double): List<CultureEvent> =
-        client.get<EventsNearbyResponse>("/api/events/nearby", coordQuery(lat, lng) + ("limit" to fetchLimit.toString())).events
+    suspend fun cultureEvents(lat: Double, lng: Double, lang: String): List<CultureEvent> =
+        client.get<EventsNearbyResponse>("/api/events/nearby", coordQuery(lat, lng) + ("limit" to fetchLimit.toString()) + langQuery(lang)).events
 
     /** M4 한눈에 보기 — 공통 반경 1km 집계. null = data:null(전 키 부재, 구성 결함). */
     suspend fun nearbyOverview(lat: Double, lng: Double): NearbyOverview? =

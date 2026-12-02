@@ -102,14 +102,14 @@ fun trainText(train: TimetableTrain, en: Boolean, nextDay: String, toTerminus: (
  * 노선명은 서버 표(`lineEn`, E27)가 정본이고 앱 언어 접미 조립은 표 미스·ko 폴백이다.
  */
 fun facilityName(f: SeoulMetroFacility, compass: (String) -> String?, elevatorAt: (direction: String, distance: String) -> String, lineNumber: (String) -> String): String {
-    val p = f.parts ?: return f.name
+    val p = f.parts ?: return f.nameEn ?: f.name
     val c = p.compass
     val m = p.meters
     if (c != null && m != null) {
         val direction = compass(c)
         if (direction != null) return joinText(elevatorAt(direction, formatDistance(m)), p.dong)
     }
-    val location = p.location ?: return f.name
+    val location = p.location ?: return f.nameEn ?: f.name
     return joinText(location, p.lineEn ?: p.line?.let(lineNumber))
 }
 
@@ -130,7 +130,7 @@ fun metroGroupIsPlain(group: SeoulMetroFacilityGroup, lines: List<String>): Bool
 fun facilityDetail(f: SeoulMetroFacility, wheelchairAccessible: String): String? {
     val p = f.parts
     if (p != null && (p.restroomType != null || p.wheelchairAccessible == true)) {
-        return joinText(p.restroomType, if (p.wheelchairAccessible == true) wheelchairAccessible else null)
+        return joinText(p.restroomTypeEn ?: p.restroomType, if (p.wheelchairAccessible == true) wheelchairAccessible else null)
     }
     return f.detail
 }
