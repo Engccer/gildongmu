@@ -166,13 +166,13 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "네. 영어를 포함한 6개 언어 화면을 제공하고, 장소 정보는 한국어와 영어로 제공됩니다."
+            "value": "네. 영어를 포함한 6개 언어 화면을 제공하고, 장소 정보는 한국어와 영어로 제공됩니다. 다만 iOS 앱의 자동차 실시간 안내, 택시와 대중교통을 잇는 여정 안내, 검색 결과 네이버 리뷰순 정렬은 화면 언어가 한국어일 때만 쓸 수 있습니다."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Yes. The interface is available in six languages including English, and place data is available in Korean and English."
+            "value": "Yes. The interface is available in six languages including English, and place data is available in Korean and English. However, live car guidance in the iOS app, trips that combine a taxi with transit, and sorting search results by Naver reviews work only when the interface language is Korean."
           }
         },
         "es": {
@@ -30536,13 +30536,13 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "집에서 나와 정류장까지 걷고, 버스나 지하철을 타고, 내려서 목적지까지 다시 걷는 경로 내내 끊김 없이 안내를 받으실 수 있어요."
+            "value": "길찾기 탭에서 도보, 대중교통, 자동차 경로를 고르고 안내 시작 버튼을 누르시면 실시간 안내를 받으실 수 있어요. 화면을 잠가도 주요 구간에서 어느 방향으로 갈지 음성으로 알려 드려요."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Get guidance without a break for your whole trip: walking from home to the stop, riding the bus or subway, and walking from where you get off to your destination."
+            "value": "In the Directions tab, choose a walking, transit, or car route and press the start button to get live guidance. Even with the screen locked, the app tells you by voice which way to go at the key points of your route."
           }
         },
         "es": {
@@ -30576,13 +30576,13 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "길찾기 탭에서 대중교통 경로를 고르고 안내 시작 버튼을 눌러 보세요. 지하철이나 버스를 기다릴 때 어떤 차량이 오고 있는지 알려드려요. 타고 가는 동안에는 남은 정거장을 표시하고, 도착하는 지하철역에 전화를 걸 수도 있어요."
+            "value": "채팅 답변 기본 모델이 오픈AI 모델로 바뀌었어요. 필요한 정보를 정확히 찾아 핵심만 간결하게 답해요. 예전처럼 자세히 풀어 설명하는 답을 원하시면 설정의 \"채팅 답변 모델\"에서 기존 구글 모델을 선택해 주세요. 대화하다가 경로가 정해지면 답변 아래에 안내 시작 버튼이 나타나요."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pick a transit route in the Directions tab and press the start button. While you wait for a train or bus, the app tells you which vehicles are coming. While you ride, it shows the remaining stops, and you can even call the subway station you are arriving at."
+            "value": "Chat now uses an OpenAI model by default. It finds the information you need accurately and answers briefly with just the key points. If you prefer the previous, more detailed answers, choose the previous Google model in Settings under \"Chat answer model\". When a route is settled during a chat, a button to start guidance appears below the answer."
           }
         },
         "es": {
@@ -30616,13 +30616,13 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "자동차로 이동할 때는 자동차 경로에서 안내를 눌러 보세요. 자동차가 어떤 길로 가고 있는지, 목적지까지 얼마나 남았는지 알려드려요. 자동차 안내는 한국어에서만 돼요."
+            "value": "나들이(베타)는 목적지 없이 걸을 때 주변 가게, 건물, 교차로, 횡단보도를 알려 줘요. 화면 왼쪽 위의 \"나들이(베타) 시작\"을 눌러 보세요. 나들이 중에는 \"말로 묻기\" 버튼을 누른 채 궁금한 것을 말하면 지금 주변 상황을 바탕으로 답해 드려요."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "When you travel by car, press start on the car route. The app tells you which road the car is on and how far it is to your destination. Driving guidance is available in Korean only."
+            "value": "Stroll (beta) tells you about nearby shops, buildings, intersections, and crosswalks as you walk without a destination. Press \"Start Stroll (beta)\" at the top left of the screen. During a stroll, hold the \"Ask by voice\" button and say what you want to know. The answer is based on what is around you right now."
           }
         },
         "es": {
@@ -30656,13 +30656,13 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "이제 화면을 잠근 상태에서도 음성 안내를 들으실 수 있어요. 설정의 \"백그라운드 음성 안내\"를 켜 두면 주요 구간에서 어느 방향으로 갈지 음성으로 들을 수 있어요. 기본은 켜져 있어요."
+            "value": "자동차 실시간 안내, 택시와 대중교통을 잇는 여정 안내, 검색 결과 네이버 리뷰순 정렬은 앱 언어가 한국어일 때만 쓸 수 있어요."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "You can now hear voice guidance even with the screen locked. Turn on \"Background voice guidance\" in Settings and the app tells you which way to go at the key points of your route. It is on by default."
+            "value": "Live car guidance, trips that combine a taxi with transit, and sorting search results by Naver reviews work only when the app language is Korean."
           }
         },
         "es": {
@@ -30816,13 +30816,13 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "무엇이 달라졌나요"
+            "value": "이런 걸 할 수 있어요"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "What is new"
+            "value": "What you can do"
           }
         },
         "es": {
@@ -30896,13 +30896,13 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "이제 대중교통을 이용하거나 자동차로 이동할 때도 실시간 안내를 받아 보세요."
+            "value": "길동무는 장소를 찾고, 길을 묻고, 걷거나 타고 가는 동안 실시간 안내를 들을 수 있는 앱이에요. 최근에는 채팅이 더 간결하게 답하도록 바뀌었고, 나들이 기능이 베타로 들어왔어요."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Now get real-time guidance when you ride transit or travel by car, too."
+            "value": "Gildongmu helps you find places, ask for directions, and get live guidance as you walk or ride. Recently, chat has been upgraded to answer more concisely, and Stroll has arrived in beta."
           }
         },
         "es": {
@@ -30936,13 +30936,13 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "길동무 2.0으로 업데이트되었습니다!"
+            "value": "길동무 3.1 새 소식"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gildongmu has been updated to 2.0!"
+            "value": "What's new in Gildongmu 3.1"
           }
         },
         "es": {

@@ -30,7 +30,7 @@ const codeOnly = (source: string) =>
     .filter((line) => !line.trimStart().startsWith("//"))
     .join("\n");
 
-describe("2.0 공지 배선", () => {
+describe("첫 실행 공지 배선", () => {
   it("도보 공지 V1 식별자가 iOS 소스에 남아 있지 않다", () => {
     const offenders = swiftFiles(join(ROOT, "ios")).filter((f) =>
       /WalkGuideNotice|walkGuideNoticeV1|walkNoticePresented/.test(codeOnly(read(f))),
@@ -53,6 +53,30 @@ describe("2.0 공지 배선", () => {
     expect(app).toMatch(/if !ReleaseNotice\.confirmed \{\s*releaseNoticePresented = true\s*\}/);
   });
 
+  it("확인 키는 3.1 공지의 V3이고 iOS와 안드로이드가 같다(지난 공지를 닫은 사용자에게도 한 번 더 뜬다)", () => {
+    const ios = read(join(APP, "ReleaseNoticeSheet.swift"));
+    const android = read(join(ROOT, "android/app/src/main/kotlin/space/dodoplanet/gildongmu/guide/ui/ReleaseNoticeSheet.kt"));
+    expect(ios).toContain('static let key = "releaseNoticeV3"');
+    expect(android).toContain('const val KEY = "releaseNoticeV3"');
+  });
+
+  it("3.1 공지는 지난 판 번호를 말하지 않고, 한국어 전용 기능을 본문 4에서 알린다(E94)", () => {
+    const KO_ONLY: Record<string, RegExp> = { ko: /한국어일 때만/, en: /only when the app language is Korean/ };
+    for (const [locale, pattern] of Object.entries(KO_ONLY)) {
+      for (const platform of ["ios/i18n/ios-extra", "android/i18n/android-extra"]) {
+        const root = JSON.parse(read(join(ROOT, `${platform}/${locale}.json`)));
+        const notice = (root.ios ?? root.android).releaseNotice as Record<string, string>;
+        const where = `${platform} ${locale}`;
+        expect(notice.title, where).not.toMatch(/2\.0/);
+        expect(notice.body4, where).toMatch(pattern);
+        // 자동차 안내의 한국어 한정은 본문 4 한 곳에서만 말한다(지난 공지 body3 끝 문장을 합쳤다).
+        const others = Object.entries(notice).filter(([k]) => k !== "body4").map(([, v]) => v).join(" ");
+        expect(others, where).not.toMatch(pattern);
+        expect(others, where).not.toMatch(/에서만 돼요|available in Korean only/);
+      }
+    }
+  });
+
   it("공지 시트는 탈출 제스처를 막지 않는다", () => {
     expect(codeOnly(read(join(APP, "ReleaseNoticeSheet.swift")))).not.toContain("interactiveDismissDisabled");
     expect(codeOnly(read(join(APP, "GildongmuApp.swift")))).not.toContain("interactiveDismissDisabled");
@@ -64,6 +88,19 @@ describe("2.0 공지 배선", () => {
       const extra = JSON.parse(read(join(ROOT, `ios/i18n/ios-extra/${locale}.json`)));
       expect(Object.keys(extra.ios.releaseNotice), locale).toEqual(KEYS);
       expect(extra.ios.directions.walkNotice, locale).toBeUndefined();
+    }
+  });
+});
+
+describe("소개 화면 FAQ의 한국어 전용 기능 고지(E94)", () => {
+  it("「한국어를 몰라도 쓸 수 있나요」의 답이 한국어에서만 되는 기능을 말한다", () => {
+    const expected: Record<string, RegExp[]> = {
+      ko: [/한국어일 때만/, /자동차 실시간 안내/, /여정 안내/, /리뷰순 정렬/],
+      en: [/only when the interface language is Korean/, /live car guidance/, /taxi with transit/, /Naver reviews/],
+    };
+    for (const [locale, patterns] of Object.entries(expected)) {
+      const answer = JSON.parse(read(join(ROOT, `messages/${locale}.json`))).about.faq3a as string;
+      for (const p of patterns) expect(answer, locale).toMatch(p);
     }
   });
 });

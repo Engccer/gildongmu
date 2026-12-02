@@ -10,7 +10,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/** 2.0 공지(iOS `ReleaseNotice`): 키 이름이 iOS와 같고, 앱을 열 때 뜨며, 저장은 확인 버튼만 한다(닫기는 다음 실행에 다시 뜬다). */
+/** 첫 실행 공지(iOS `ReleaseNotice`): 키 이름이 iOS와 같고, 앱을 열 때 뜨며, 저장은 확인 버튼만 한다(닫기는 다음 실행에 다시 뜬다). */
 class ReleaseNoticeTest {
     private val pkg = Fixtures.repoRoot.resolve("android/app/src/main/kotlin/space/dodoplanet/gildongmu")
 
@@ -20,7 +20,13 @@ class ReleaseNoticeTest {
         assertFalse(notice.isConfirmed())
         notice.confirm()
         assertTrue(notice.isConfirmed())
-        assertEquals("true", kv.getString("releaseNoticeV2"))
+        assertEquals("true", kv.getString("releaseNoticeV3"))
+    }
+
+    @Test fun `지난 공지를 닫은 사용자에게도 3_1 공지는 한 번 더 뜬다`() = runTest {
+        val kv = InMemoryKeyValueStore()
+        kv.putString("releaseNoticeV2", "true")
+        assertFalse(ReleaseNotice(kv, UnconfinedTestDispatcher(testScheduler)).isConfirmed())
     }
 
     @Test fun `닫기는 저장하지 않는다 - 확인 버튼만 confirm을 부른다`() {

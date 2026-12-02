@@ -710,7 +710,7 @@
     "faq2q": "Can blind users use it with a screen reader?",
     "faq2a": "Yes, that is what Gildongmu is built around. All information is provided as text, so the entire flow of search, place details, and directions works with a screen reader such as VoiceOver.",
     "faq3q": "Can I use it without knowing Korean?",
-    "faq3a": "Yes. The interface is available in six languages including English, and place data is available in Korean and English.",
+    "faq3a": "Yes. The interface is available in six languages including English, and place data is available in Korean and English. However, live car guidance in the iOS app, trips that combine a taxi with transit, and sorting search results by Naver reviews work only when the interface language is Korean.",
     "faq4q": "Does it work outside South Korea?",
     "faq4a": "Features that look things up by name, such as place search, station information, and directions to a destination, work anywhere in the world. Features based on your current location work only within South Korea.",
     "faq5q": "Why is there no map view?",
