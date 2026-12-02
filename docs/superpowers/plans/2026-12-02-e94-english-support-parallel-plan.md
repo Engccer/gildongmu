@@ -52,3 +52,40 @@ main 직접 push 정책이다(push하면 웹이 자동 배포된다). 세션은 
 
 - 착수 프롬프트: `~/gildongmu-wt/e94-en-reports/prompt.md`
 - 보고 디렉터리: `~/gildongmu-wt/e94-en-reports/`
+
+## 6. 첫째 웨이브 결과와 판정 (2026-12-02)
+
+- `e94-en` 통합: main `e3d104c5`(문구 48문장과 용어 12줄, 용어표는 `docs/PATTERNS.md` 「영어 문구는 용어표를 따른다」). iPhone이 연결돼 있지 않아 실기기 설치는 하지 않았다.
+- 위원장 판정 일곱 건은 `docs/BACKLOG.md` E94에 고르지 않은 안과 함께 적었다. 버전 번호는 관례대로 **3.1**이다.
+
+## 7. 둘째 웨이브
+
+| 세션 | 과제 | 모델·노력 |
+|---|---|---|
+| `e94-copy` | 첫 실행 공지를 3.0 내용으로 새로 쓰기(여섯 언어, 기존 사용자에게도 한 번 더), 소개 화면 FAQ와 공지에 한국어 전용 기능 고지, App Store 설명 한국어·영어 초안 | opus·medium |
+| `e94-via` | 도보 실시간 안내 중 경유지를 한국어가 아닌 언어에 열기 | opus·medium |
+| `e94-data` | 영어 화면에 한국어로 남는 닫힌 집합 자료의 번역표(지하철 시설 이름과 화장실 종류, 버스 종류, 문화 행사의 분류와 자치구) | opus·medium |
+| `e94-car` | 자동차 경로의 영어 구간 문장 | opus·medium |
+
+위임 근거: 네 과제의 진입점이 서로 다르다(문구 원천과 공지 화면, 안내 세션의 경유지 조건, 장소·역 자료 provider, 자동차 경로 provider). 3.1 제출과 doc-audit은 네 세션이 통합된 뒤 셋째 웨이브에서 새 세션으로 띄운다.
+
+**파일 소유권**
+
+| 소유 | 파일 |
+|---|---|
+| `e94-copy` | `ios/i18n/ios-extra/*.json`의 `ios.releaseNotice.*`, `android/i18n/android-extra/*.json`의 공지 키, `messages/*.json`의 `about.faq*`, `ios/Gildongmu/ReleaseNoticeSheet.swift`, 안드로이드 `guide/ui/ReleaseNoticeSheet.kt`, 새 문서 `docs/appstore/3.1-store-description.md`, 관련 테스트 |
+| `e94-via` | `ios/Gildongmu/Directions/GuideSessionCoordinator.swift`·`BeaconTrackingSheet.swift`, `ios/Gildongmu/PlaceDetailView.swift`의 경유지 버튼 조건, 웹과 안드로이드의 같은 조건, 경유 도보 경로의 언어 분기, `docs/FIELD-TEST.md`의 새 행, 관련 테스트 |
+| `e94-data` | 보고서 3.2의 닫힌 집합을 내는 서버 provider와 번역표(`src/lib/**`), 그 값을 그리는 화면 코드(iOS·웹·안드로이드), 번역표 문서 절, 관련 테스트 |
+| `e94-car` | `src/lib/providers/ncp-directions.ts`와 테스트, 필요하면 `src/app/api/route/car/route.ts` |
+| 코디네이터 | 이 계획 문서와 `docs/BACKLOG.md`의 E94 항목. 세션은 E94 항목을 고치지 않고 남은 일을 통합 보고에 적는다 |
+
+공용 파일 규약: 문구 원천은 자기 키만 고친다. 생성물(`Localizable.xcstrings`, 안드로이드 `strings.xml`, `:kit` 카탈로그, `arg-order.json`)은 rebase 뒤 저장소 스크립트로 다시 만든다. `CHANGELOG.md`에는 자기 줄만 더한다. `.claude/rules/*`와 `docs/PATTERNS.md`·`docs/INTEGRATIONS.md`는 자기 절만 고친다. 버전과 빌드 번호는 올리지 않는다(릴리스 세션 몫).
+
+**경계 인터페이스**
+
+- `e94-copy`가 적는 한국어 전용 기능 목록은 「도보 안내 중 경유지가 열린다」를 전제로 한다(경유지는 목록에 넣지 않는다). 영어 실보행에서 경유지가 3.1에서 빠지면 릴리스 세션이 목록을 고친다.
+- `e94-data`와 `e94-car`가 서버 응답을 바꿀 때는 기존 문자열과 `CarRouteBriefing` 꼴을 그대로 두고 필드를 더하는 방식만 쓴다(출시된 iOS 3.0이 같은 서버를 쓴다).
+
+**문안과 낱말 확인**: `e94-copy`의 문안(`wording-draft.txt`)과 `e94-data`의 번역 낱말(`terms-draft.csv`), `e94-car`의 예문(`judgment-*.md`)은 코디네이터가 위원장에게 Windows 컴퓨터에서 열어 확인받고 확정 파일을 보고 디렉터리에 둔다.
+
+착수 프롬프트는 `~/gildongmu-wt/<세션>-reports/prompt.md`, 보고 디렉터리는 `~/gildongmu-wt/<세션>-reports/`다.
