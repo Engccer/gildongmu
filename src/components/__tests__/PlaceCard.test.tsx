@@ -43,6 +43,14 @@ describe("PlaceCard 언어 표기", () => {
     expect(screen.getByText("Gyeongbokgung Palace").hasAttribute("lang")).toBe(false);
     expect(screen.getByText(/Tourist Attractions/).hasAttribute("lang")).toBe(false);
   });
+
+  it("주소: 영문 도로명만 있는 장소(TourAPI en, W7)는 lang을 달지 않고, 한글 주소만 lang=\"ko\"", () => {
+    renderCard({ ...base, englishAddress: undefined, address: "", roadAddress: "161 Sajik-ro, Jongno-gu, Seoul", name: "Gyeongbokgung Palace", category: "" });
+    expect(screen.getByText("161 Sajik-ro, Jongno-gu, Seoul").hasAttribute("lang")).toBe(false);
+    cleanup();
+    renderCard({ ...base, englishAddress: undefined, name: "x", category: "" });
+    expect(screen.getByText("서울 종로구 인사동5길 38").getAttribute("lang")).toBe("ko");
+  });
 });
 
 describe("PlaceCard 분류 영문화(A28)", () => {

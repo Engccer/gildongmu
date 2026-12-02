@@ -18,6 +18,7 @@ export function PlaceCard({
   const name = useBilingualName()(place.name, { roman: place.nameRoman });
   // 분류는 서버 `categoryEn`(A28, 세그먼트 전부 등재일 때만)을 비-ko에서 우선하고, 없으면 원문 + lang="ko".
   const category = pickCategory(useLocale(), place);
+  const addressText = place.englishAddress ?? (place.roadAddress || place.address);
   return (
     <li className="rounded-lg border border-border bg-surface">
       <button
@@ -44,13 +45,13 @@ export function PlaceCard({
                 }),
             )}
           </span>
-          {/* 영문 주소가 없어 한글 주소를 그대로 보일 땐 lang="ko"를 줘
-              영문 UI에서도 SR이 올바른 음성 엔진으로 읽게 한다(ko에선 무해). */}
+          {/* 한글 주소를 그대로 보일 땐 lang="ko"를 줘 영문 UI에서도 SR이 올바른 음성 엔진으로
+              읽게 한다(ko에선 무해). 판정은 글자다: 관광공사 영문 장소는 영문 도로명만 있다(W7). */}
           <span
             className="mt-0.5 block text-sm"
-            lang={place.englishAddress ? undefined : "ko"}
+            lang={hasHangul(addressText) ? "ko" : undefined}
           >
-            {place.englishAddress ?? (place.roadAddress || place.address)}
+            {addressText}
           </span>
         </span>
         <ChevronRight aria-hidden="true" className="h-5 w-5 shrink-0" />
