@@ -59,7 +59,7 @@ import { hasNcpMapsKeys, hasWalkRouteKey } from "@/lib/env";
 import { placesToRender, placesToData, addressesToRender, addressesToData } from "./render";
 import { overviewSources, sourceFor } from "./sources";
 import { assembleWhereAmI } from "@/lib/where-am-i";
-import { assembleNearbyOverview } from "@/lib/nearby-overview";
+import { assembleNearbyOverview, withOverviewTermsEn } from "@/lib/nearby-overview";
 import { isInKorea } from "@/lib/coverage";
 import { assembleScene } from "@/lib/surroundings-scene";
 import { entranceSidesData } from "./entrance-sides";
@@ -534,8 +534,9 @@ export async function executeFunction(
       // 조회에도 낸다 — self-fetch 카드 금지(placeMode)는 좌표가 어긋나는 카드에만 걸린다.
       // 이 카드가 iOS "장소 N곳" 헤딩·산문 블록 버튼(chatPlaceMentions)의 유일한 근거다(spec 2026-08-24 §2.2).
       const { overview, places } = await assembleNearbyOverview(coord.lat, coord.lng);
+      // 영어 대화는 역 노선과 행사 분류·자치구의 영문 필드를 더한다(E94, 라우트 `lang=en`과 같은 투영). 카드 `places`는 그대로다.
       return {
-        data: { ...placeNote(coord), ...overview },
+        data: { ...placeNote(coord), ...(ctx.dataLocale === "en" ? withOverviewTermsEn(overview) : overview) },
         render: places.length > 0 ? ({ type: "places", places } as const) : undefined,
         source: overviewSources(overview.bullets),
       };
