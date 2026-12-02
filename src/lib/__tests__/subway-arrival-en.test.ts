@@ -3,6 +3,7 @@ import fixture from "./fixtures/subway-arrival-en-cases.json";
 import { enrichArrivalEn, type ArrivalEnContext } from "../subway-arrival-en";
 import { matchStationsByName } from "../subway-stations";
 import type { SubwayArrival, SubwayStation } from "../types";
+import en from "../../../messages/en.json";
 
 const STATIONS: SubwayStation[] = fixture.stations.map((s, i) => ({
   stationId: `T${i}`,
@@ -70,5 +71,16 @@ describe("enrichArrivalEn — arvlCd×문장 행렬·seed 영문(E27 §3.4)", ()
     expect(calls.length).toBe(1);
     expect(String(calls[0][0])).not.toContain("잠실");
     warn.mockRestore();
+  });
+});
+
+describe("도착 줄의 상행·하행 낱말은 시간표 줄과 같다(E94 문구 확정 18번)", () => {
+  // 한 역 화면에서 「Line 6 Down」(도착)과 「Line 6 Downbound」(시간표)로 갈렸던 회귀(2026-12-02 실기기 점검)
+  const base: SubwayArrival = { direction: "", trainLineNm: "", destination: "", message: "", arrivalSeconds: 0, express: false };
+  it.each([
+    ["상행", en.timetable.direction.up],
+    ["하행", en.timetable.direction.down],
+  ])("%s → %s", (direction, word) => {
+    expect(enrichArrivalEn({ ...base, direction }, { findStations: () => [] }).directionEn).toBe(word);
   });
 });
