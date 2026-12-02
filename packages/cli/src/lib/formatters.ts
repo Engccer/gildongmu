@@ -236,6 +236,7 @@ interface MetroFacilityItem {
   nameEn?: string;
   location: string | undefined;
   floors: string | undefined;
+  floorsEn?: string;
   detail: string | undefined;
   operatingStatus: "normal" | "stopped" | undefined;
   parts?: { restroomType?: string; restroomTypeEn?: string };
@@ -754,7 +755,7 @@ function formatMetroFacilities(body: { facilities: SeoulMetroFacilitiesItem | nu
       // 화장실 종류는 서버가 합성한 `detail`의 앞 조각이라 그 자리만 영문으로 바꾼다(뒤의 「휠체어 접근 가능」은 라벨).
       const { restroomType, restroomTypeEn } = fac.parts ?? {};
       const detail = ctx.lang === "en" && restroomType && restroomTypeEn ? fac.detail?.replace(restroomType, restroomTypeEn) : fac.detail;
-      const line = joinText(en(ctx, fac.name, fac.nameEn), fac.location, fac.floors, detail, fac.operatingStatus === "stopped" && "가동 중지");
+      const line = joinText(en(ctx, fac.name, fac.nameEn), fac.location, en(ctx, fac.floors, fac.floorsEn), detail, fac.operatingStatus === "stopped" && "가동 중지");
       if (line) lines.push(line);
     }
   }

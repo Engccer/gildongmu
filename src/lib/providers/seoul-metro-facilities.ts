@@ -11,7 +11,7 @@ import { findStationsByName } from "../subway-stations";
 import { fetchSeoulElevators, composeElevatorItems } from "./seoul-elevator";
 import { joinText } from "../format";
 import { subwayLineNameEn } from "../subway-line-names";
-import { metroFacilityNameEn, restroomTypeEn as restroomTypeEnOf } from "../data-terms-en";
+import { metroFacilityNameEn, metroFloorsEn, restroomTypeEn as restroomTypeEnOf } from "../data-terms-en";
 import type {
   SeoulMetroFacilities,
   SeoulMetroFacility,
@@ -325,7 +325,7 @@ const WKSN_KINDS = new Set<string>(Object.keys(OPERATIONS));
  * `lang=en` 투영. 문자열 필드(`name`·`detail`)와 ko 응답은 불변이고 라우트가 en일 때만 부른다. 표 미스는 부재
  * (소비자가 한국어 원문으로 떨어진다).
  * - E27 잔여: 음성유도기 `parts.line`(번호 "5")을 표 키 "5호선"으로 조회해 `parts.lineEn`("Line 5").
- * - E94: 9종 그룹의 시설 이름 `nameEn`(종류 낱말 하나), 화장실 `parts.restroomTypeEn`.
+ * - E94: 9종 그룹의 시설 이름 `nameEn`(종류 낱말 하나), 화장실 `parts.restroomTypeEn`, 층 `floorsEn`.
  */
 export function withMetroFacilityLinesEn(
   f: SeoulMetroFacilities | null,
@@ -346,6 +346,8 @@ export function withMetroFacilityLinesEn(
         if (nameEn) out = { ...out, nameEn };
         const restroomTypeEn = restroomTypeEnOf(x.parts?.restroomType);
         if (restroomTypeEn) out = { ...out, parts: { ...out.parts, restroomTypeEn } };
+        const floorsEn = metroFloorsEn(x.floors);
+        if (floorsEn) out = { ...out, floorsEn };
         return out;
       }),
     })),

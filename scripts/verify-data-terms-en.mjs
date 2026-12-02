@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 실호출 게이트 — E94 닫힌 집합 번역표(`src/lib/data-terms-en.ts`)의 새 값 검출.
+// 실호출 게이트 — E94 닫힌 집합 번역표(`src/lib/data-terms-en.ts`)의 새 값 검출(시설 층 표기 포함).
 //
 // 표는 실측 스냅샷이다. 원천이 새 값을 내기 시작하면 그 값은 영어 화면에서 한국어 원문으로 남는다(조용한 결함).
 // 사슬은 두 단이다: 이 스크립트가 「원천의 지금 값 ⊂ fixture(`src/lib/__tests__/fixtures/data-terms-observed.json`)」를,
@@ -95,6 +95,16 @@ if (ONLY.has("metro")) {
     const terms = rows.map((r) => metroTerm(r.fcltNm)).map((t) => knownTerms.find((k) => t.startsWith(k)) ?? t);
     report("서울교통공사 시설 이름 종류 낱말", terms, knownTerms);
     report("화장실 종류", rows.filter((r) => "rstrmInfo" in r).map((r) => r.rstrmInfo), observed.restroomTypes);
+    // 층 표기: provider `floorRange`(엘리베이터·에스컬레이터)와 `stnFlr`(충전기·화장실)를 같은 꼴로 만든다.
+    const s = (v) => (v == null ? "" : String(v).trim());
+    const floors = rows.map((r) => {
+      if ("stnFlr" in r) return s(r.stnFlr);
+      if (!("bgngFlr" in r)) return "";
+      const bg = `${s(r.bgngFlrGrndUdgdSe)}${s(r.bgngFlr)}`.trim();
+      const en = `${s(r.endFlrGrndUdgdSe)}${s(r.endFlr)}`.trim();
+      return bg && en ? (bg === en ? bg : `${bg}~${en}`) : bg || en;
+    });
+    report("시설 층", floors, observed.metroFloors);
   } catch (e) {
     failed = true;
     console.log(`FAIL — 서울교통공사: ${e.message}`);

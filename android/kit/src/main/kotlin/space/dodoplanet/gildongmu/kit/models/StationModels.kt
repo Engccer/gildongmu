@@ -58,6 +58,8 @@ data class SeoulMetroFacility(
     val parts: SeoulMetroFacilityParts? = null,
     /** `name`의 영문(`lang=en`에만, E94). 없으면 null — 한국어 원문을 그대로 보인다. */
     val nameEn: String? = null,
+    /** `floors`의 영문(`lang=en`에만, E94). 없으면 null — 한국어 원문을 그대로 보인다. */
+    val floorsEn: String? = null,
 )
 
 /** `SeoulMetroFacility.parts` — 그룹 종류별로 쓰는 필드가 다르다. */

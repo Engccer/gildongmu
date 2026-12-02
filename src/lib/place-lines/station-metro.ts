@@ -4,7 +4,7 @@
 import { prefersEnglish } from "../data-locale";
 import { formatDistance, joinText } from "../format";
 import { subwayLineNameEn } from "../subway-line-names";
-import { metroFacilityNameEn, restroomTypeEn } from "../data-terms-en";
+import { metroFacilityNameEn, metroFloorsEn, restroomTypeEn } from "../data-terms-en";
 import type { SeoulMetroFacilities, SeoulMetroFacility, SeoulMetroFacilityGroupKind } from "../types";
 import type { TranslateFn } from "./translate";
 
@@ -94,7 +94,7 @@ export function metroFacilityGroups(
           joinText(
             nameOf(x, g.kind, t, isEn),
             x.location,
-            x.floors,
+            (isEn && metroFloorsEn(x.floors)) || x.floors,
             detailOf(x, t, isEn),
             x.operatingStatus &&
               (x.operatingStatus === "normal" ? t("operatingNormal") : t("operatingStopped")),

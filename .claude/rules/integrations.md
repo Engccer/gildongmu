@@ -45,7 +45,7 @@ Claude Code는 위 `paths`에 맞는 파일을 읽을 때 이 파일을 자동�
 - **캐시**: 실시간=`no-store`(라우트는 Cache Components라 `use cache` 없이 요청 시 실행 — 라우트에 `use cache`를 두지 말 것, 버스 도착은 provider 기본 `no-store`), 준정적=`revalidate`(공기질 600·날씨 1800·juso 주소 3600, 카카오 응답은 300이 상한 — `kakao-cache-ttl.test.ts`).
 - **실시간 안내의 표시는 조인과 타입 수준에서 갈려 있다**(E27): 조인 필드(노선·역명)는 en에서도 한국어로 동결, 문장 계층은 조인 필드 없는 투영(`transit-display.ts` ↔ `TransitDisplayProjection.swift`)만, 문장 판정은 `transit-guide-text.ts` ↔ `TransitGuideText.swift`. → INTEGRATIONS
 - **대중교통·역 정보의 영문은 `lang=en` 응답의 additive `*En`이고 한국어 필드는 어느 응답에서도 그대로다**(E27, `langParam()` — 누락=ko·미지 값 400, 자체 `catch("ko")` 금지). 표 미지·미매칭은 필드 부재(폴백 금지), 한 줄 안에서 언어를 섞지 않는다(`pickLine`). → INTEGRATIONS
-- **닫힌 집합 자료(시설 이름의 종류 낱말·화장실 종류·버스 종류·문화행사 분류·자치구)의 영문은 서버 표 `data-terms-en.ts` 한 벌이다**(E94): 웹은 표 직접, 앱은 `lang=en`의 `*En`, 표 미스는 한국어 원문. 원천 새 값은 `verify-data-terms-en.mjs`가 알린다. → INTEGRATIONS §닫힌 집합 자료의 영문은 서버 표 한 벌이고 표 미스는 한국어 원문이다
+- **닫힌 집합 자료(시설 이름의 종류 낱말·화장실 종류·층 표기·버스 종류·문화행사 분류·자치구)의 영문은 서버 표 `data-terms-en.ts` 한 벌이다**(E94): 웹은 표 직접, 앱은 `lang=en`의 `*En`, 표 미스는 한국어 원문. 원천 새 값은 `verify-data-terms-en.mjs`가 알린다. → INTEGRATIONS §닫힌 집합 자료의 영문은 서버 표 한 벌이고 표 미스는 한국어 원문이다
 
 ## 통합 카탈로그 (provider · route · 핵심 함정)
 세부 구현·검증은 각 spec(`docs/superpowers/specs`) 참조. 새 통합 추가 시 위 횡단 함정과 `CLAUDE.md`의 게이트 패턴을 적용.

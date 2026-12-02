@@ -179,3 +179,30 @@ const SEOUL_DISTRICT_EN = keyed({
 export function seoulDistrictEn(v: string | null | undefined): string | null {
   return lookup(SEOUL_DISTRICT_EN, v);
 }
+
+// ─── 서울교통공사 시설 층(`floors`) ───
+
+/**
+ * 층 표기 한 조각(`floorRange`·`stnFlr` 원문, 2026-12-02 wksn 전량 실측): 구분 낱말 `지하`·`지상`(없을 수 있다) + 층 코드
+ * `B1`(지하 층)·`BM1`(지하 중층)·`M1`(중층)·`F3`·`1`(지상 층). 범위는 `~`로 잇는다(`지하B1~지상1`).
+ * ⚠ 낱말은 초안이다(E94 셋째 웨이브 `terms-draft.csv`, 위원장 확인 전).
+ */
+function floorEn(seg: string): string | null {
+  const m = seg.match(/^(지하|지상)?(BM|B|M|F)?(\d+)$/);
+  if (!m) return null;
+  const [, side, code, n] = m;
+  if (code === "BM") return `Basement mezzanine ${n}`;
+  if (code === "M") return `Mezzanine ${n}`;
+  if (code === "B" || (!code && side === "지하")) return `Basement ${n}`;
+  return `Floor ${n}`;
+}
+
+/**
+ * 시설 층 표기 → 영문(`"지하B1~지상1"` → `"Basement 1 to Floor 1"`). 한 조각이라도 모르는 꼴이면 `null`
+ * (소비자는 한국어 원문을 그대로 보인다 — 반쯤 옮긴 표기를 만들지 않는다).
+ */
+export function metroFloorsEn(v: string | null | undefined): string | null {
+  if (!v) return null;
+  const segs = v.normalize("NFC").replace(/\s+/g, "").split("~").map(floorEn);
+  return segs.every((s): s is string => s !== null) ? segs.join(" to ") : null;
+}

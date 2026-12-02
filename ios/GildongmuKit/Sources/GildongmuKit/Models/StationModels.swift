@@ -70,6 +70,8 @@ public struct SeoulMetroFacility: Codable, Sendable, Hashable {
     public let location: String?
     /// 층 정보(해당 없으면 nil)
     public let floors: String?
+    /// `floors`의 영문(`lang=en`에만, E94). 없으면 nil — 한국어 원문을 그대로 보인다.
+    public var floorsEn: String? = nil
     /// 가동현황 "normal"/"stopped". 엘리베이터·에스컬레이터만, 그 외 nil
     public let operatingStatus: String?
     /// 시설별 보조 설명(화장실 종류·상행/하행 등, 없으면 nil)

@@ -210,7 +210,7 @@ struct StationDetailSections: View {
         group.facilities
             .map { facility in
                 joinText(
-                    facilityName(facility), facility.location, facility.floors,
+                    facilityName(facility), facility.location, facility.floorsEn ?? facility.floors,
                     operatingStatusText(facility.operatingStatus), facilityDetail(facility))
             }
             .filter { !$0.isEmpty }

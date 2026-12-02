@@ -864,13 +864,14 @@ describe("번역표 영문 필드(E94)", () => {
 
   it("station-metro-facilities: nameEn과 화장실 종류(restroomTypeEn)", () => {
     const body = { facilities: { groups: [
-      { kind: "elevator", facilities: [{ name: "승강기)엘리베이터-시청 내부1", nameEn: "Elevator", location: "1번 출구", operatingStatus: "normal" }] },
+      { kind: "elevator", facilities: [{ name: "승강기)엘리베이터-시청 내부1", nameEn: "Elevator", location: "1번 출구", floors: "지하B1~지상1", floorsEn: "Basement 1 to Floor 1", operatingStatus: "normal" }] },
       { kind: "restroom", facilities: [{ name: "대합실화장실", nameEn: "Concourse restroom", detail: "일반(남,여) · 휠체어 접근 가능",
         parts: { restroomType: "일반(남,여)", restroomTypeEn: "Men's and women's", wheelchairAccessible: true } }] },
     ] } };
     expect(FORMATTERS["station-metro-facilities"](body as never, EN)).toEqual([
-      "엘리베이터: 1개", "Elevator, 1번 출구", "장애인 화장실: 1개", "Concourse restroom, Men's and women's · 휠체어 접근 가능",
+      "엘리베이터: 1개", "Elevator, 1번 출구, Basement 1 to Floor 1", "장애인 화장실: 1개", "Concourse restroom, Men's and women's · 휠체어 접근 가능",
     ]);
+    expect(FORMATTERS["station-metro-facilities"](body as never, NO_LANG)[1]).toBe("승강기)엘리베이터-시청 내부1, 1번 출구, 지하B1~지상1");
     expect(FORMATTERS["station-metro-facilities"](body as never, NO_LANG)[3]).toBe("대합실화장실, 일반(남,여) · 휠체어 접근 가능");
   });
 
