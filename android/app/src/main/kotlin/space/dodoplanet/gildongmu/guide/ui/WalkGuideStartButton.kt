@@ -45,7 +45,7 @@ import space.dodoplanet.gildongmu.nav.tryStartActivity
  * 시트·띠바는 `hasScreen` 조건이라 실패 상태를 그리지 않는다 — 이 행이 유일한 자리다.
  */
 @Composable
-fun WalkGuideStartButton(dest: BeaconDest, label: String, line: WalkLineKind, alternate: WalkLineKind?, waypoint: GuideWaypoint?, onStart: () -> Unit) {
+fun WalkGuideStartButton(dest: BeaconDest, label: String, labelRoman: String?, line: WalkLineKind, alternate: WalkLineKind?, waypoint: GuideWaypoint?, onStart: () -> Unit) {
     val res = LocalContext.current.resources
     val strings = remember(res) { guideStrings(res) }
     val ui by GuideSession.walk.ui.collectAsState()
@@ -56,7 +56,7 @@ fun WalkGuideStartButton(dest: BeaconDest, label: String, line: WalkLineKind, al
             // `onStart`는 시작 요청 직전에 — 화면이 "현재 위치에서 시작한다" 고지를 낸다(iOS `announceGuideStartIfManualOrigin` 자리).
             onClick = {
                 onStart()
-                GuideSession.startWalk(WalkStartRequest(dest, label, line.isAccessible, line.variant, line, alternate, waypoint, exitLead = null))
+                GuideSession.startWalk(WalkStartRequest(dest, label, labelRoman, line.isAccessible, line.variant, line, alternate, waypoint, exitLead = null))
             },
             modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).tapTarget().testTag(tag),
         ) { Text(strings.get(walkLineStartKey(line))) }
@@ -140,8 +140,10 @@ fun walkGuideStartSlot(s: DirectionsUiState, onStart: () -> Unit): (@Composable 
         ?: (s.to as? DirectionsEndpoint.Place)?.let { it.label to BeaconDest(it.lat, it.lng) }
         ?: return null
     val (label, dest) = target
+    // 승격본(출구, A11)은 ko 데이터 로케일에서만 서므로 라틴 표기가 없다(iOS `destinationPlaceRoman`).
+    val labelRoman = if (s.promotedDestination == null) (s.to as? DirectionsEndpoint.Place)?.labelRoman else null
     val waypoint = s.via?.let { GuideWaypoint(BeaconDest(it.lat, it.lng), it.label, it.labelRoman) }
     // 다른 줄(M4b 안내 중 대안 프리뷰 대상) — 계단 회피 우선, 없으면 첫 다른 줄(E52 :kit `switchAlternate`, iOS 같은 함수).
     val kinds = s.walkLines.mapNotNull { it.lineKind }
-    return { line -> WalkGuideStartButton(dest, label, line, WalkLineKind.switchAlternate(line, kinds), waypoint, onStart) }
+    return { line -> WalkGuideStartButton(dest, label, labelRoman, line, WalkLineKind.switchAlternate(line, kinds), waypoint, onStart) }
 }

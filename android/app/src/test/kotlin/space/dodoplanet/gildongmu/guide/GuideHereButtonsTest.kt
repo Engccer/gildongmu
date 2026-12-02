@@ -27,7 +27,7 @@ class GuideHereButtonsTest {
 
     @Test fun `입구는 안내 시트와 같은 모델 함수이고 반영됐을 때만 폼에 보낸다`() {
         val src = pkg.resolve("guide/ui/GuideHereButtons.kt").readText()
-        assertTrue(src.contains("if (GuideSession.walk.changeDestination(dest, place.name)) GuideFormSync.post(endpoint)"), src)
+        assertTrue(src.contains("if (GuideSession.walk.changeDestination(dest, place.name, place.nameRoman)) GuideFormSync.post(endpoint)"), src)
         assertTrue(src.contains("if (GuideSession.walk.setWaypoint(dest, place.name, place.nameRoman)) GuideFormSync.postWaypoint(endpoint)"), src)
         // 시트를 자동으로 올리지 않는다(iOS 설계 리뷰 M3).
         assertTrue(!src.contains("isMinimized"), "버튼이 시트를 다시 연다")
