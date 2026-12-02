@@ -168,12 +168,14 @@ describe("나들이 앞 상황 두 줄(E82 판정 4)", () => {
 describe("나들이 진입점", () => {
   it("상단 줄 버튼은 왼쪽 나들이 시작·가운데 메뉴의 설정·오른쪽 새로고침 순서다(E82 판정 8, 3.0 정식판)", () => {
     const menu = readFileSync(TITLE_MENU, "utf8");
-    const buttons = menu.match(/Button\(appLocalized\("[^"]+"\)\)/g) ?? [];
-    expect(buttons).toEqual([
-      'Button(appLocalized("ios.outing.start"))',
-      'Button(appLocalized("ios.settings.title"))',
-      'Button(appLocalized("ios.common.refresh"))',
-    ]);
+    // 왼쪽 글자를 화면에서만 자르려고 이름을 let으로 받아 Text 라벨로 그린다(E94 넷째 웨이브 1).
+    expect(menu).toContain('let start = appLocalized("ios.outing.start")');
+    expect(menu).toContain('let refresh = appLocalized("ios.common.refresh")');
+    const toolbar = menu.slice(menu.indexOf(".toolbar {"));
+    const order = ["placement: .topBarLeading", "Text(start)", "placement: .principal", 'Button(appLocalized("ios.settings.title"))', "placement: .topBarTrailing", "Button(refresh)"];
+    const at = order.map((t) => toolbar.indexOf(t));
+    expect(at.every((i) => i >= 0)).toBe(true);
+    expect([...at].sort((x, y) => x - y)).toEqual(at);
   });
 
   it("베타 표기는 시트 제목과 시작 버튼 이름에 있다(E92 판정 ⓕ, 버튼은 위원장 실기기 판정 2026-11-28로 더함)", () => {

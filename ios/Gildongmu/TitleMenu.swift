@@ -13,15 +13,36 @@ extension EnvironmentValues {
 /// 가운데 principal "길동무" 메뉴(설정 시트), 오른쪽 새로고침(현재 탭만) 버튼.
 /// Menu는 네이티브 disclosure라 VoiceOver가 "길동무, 팝업 버튼"으로 낭독한다.
 /// 푸시된 상세 화면엔 표시되지 않는다(SwiftUI 화면별 toolbar 기본 동작).
+///
+/// ⚠ 양옆 이름이 길면 iOS가 가운데 메뉴를 경고 없이 그리지 않고 접근성 트리에서도 뺀다(설정으로 가는
+/// 유일한 길이 사라진다, E94 넷째 웨이브). 그래서 왼쪽 글자 폭을 막대 폭과 다른 두 항목의 폭에서 계산해
+/// 화면에서만 자른다(위원장 판정 2026-12-03). 접근성 이름은 Text 전체 문자열 그대로다. → PATTERNS
 private struct GildongmuTitleMenu: ViewModifier {
     @Environment(\.refreshTab) private var refreshTab
     @Environment(\.openSettings) private var openSettings
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var widths = TitleBarWidths()
 
     func body(content: Content) -> some View {
+        let start = appLocalized("ios.outing.start")
+        let title = appLocalized("app.title")
+        let refresh = appLocalized("ios.common.refresh")
         content
+            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxX } action: { widths.noteBarMaxX($0) }
+            .task(id: widths.pendingStartX) {
+                try? await Task.sleep(for: .milliseconds(300))
+                if !Task.isCancelled { widths.commitStartX() }
+            }
+            .background { TitleBarProbe(start: start, title: title, refresh: refresh, widths: $widths) }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button(appLocalized("ios.outing.start")) { GuideSession.shared.startOuting() }
+                    Button { GuideSession.shared.startOuting() } label: {
+                        Text(start)
+                            .lineLimit(1)
+                            .truncationMode(.tail)
+                            .frame(maxWidth: widths.startLimit(largeType: typeSize >= .xxLarge))
+                            .background { GeometryReader { g in Color.clear.onChange(of: g.frame(in: .global).minX, initial: true) { _, x in widths.noteStartX(x) } } }
+                    }
                 }
                 ToolbarItem(placement: .principal) {
                     Menu(appLocalized("app.title")) {
@@ -29,10 +50,84 @@ private struct GildongmuTitleMenu: ViewModifier {
                     }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button(appLocalized("ios.common.refresh")) { refreshTab() }
+                    Button(refresh) { refreshTab() }
                 }
             }
         }
+}
+
+/// 위쪽 막대 왼쪽 글자의 시작 x와 화면 오른쪽 끝, 세 이름의 글자 폭. 막대 안쪽 여백은 기기·방향마다 달라
+/// (17e 20, 18 Pro Max 24) 상수로 두지 않고 왼쪽 글자 위치에서 얻는다(좌우 여백은 같다).
+/// 글자 폭은 숨긴 측정용 Text로 잰다: 가운데가 이미 빠진 상태에서도 잴 수 있어야 한다.
+/// ⚠ 막대 버튼 라벨에 `onGeometryChange`를 붙이면 iOS가 버튼 틀 안쪽 여백을 12에서 6으로 바꾼다(한국어 모양이
+/// 달라진다). 왼쪽 위치는 `.background`의 GeometryReader로 재고, 오른쪽 버튼은 손대지 않는다.
+struct TitleBarWidths: Equatable {
+    var startX: CGFloat = 0
+    var pendingStartX: CGFloat = 0
+    var barMaxX: CGFloat = 0
+    var start: CGFloat = 0
+    var title: CGFloat = 0
+    var refresh: CGFloat = 0
+
+    /// 버튼 틀이 글자보다 넓은 폭(좌우 12씩). iPhone 17e·18 Pro Max 시뮬레이터 실측(2026-12-03).
+    static let buttonChrome: CGFloat = 24
+    /// 가운데 메뉴 양옆에 남길 여유의 합. 시뮬레이터는 약 18 아래에서 메뉴를 뺐고 실기기는 29에서도 뺐다.
+    /// 막대 글자가 커지지 않는 xxl 이상에서는 한국어 여유가 28뿐이라(한국어는 자르지 않는다) 더 낮춘다.
+    static let centerClearance: CGFloat = 44
+    static let centerClearanceLargeType: CGFloat = 24
+
+    /// 왼쪽 글자 위치는 자르기 전에 한 번만 받는다. 자르면 iOS가 버튼 안쪽 여백을 12와 6 사이에서 바꿔 위치가
+    /// 26·32·38을 오가고, 그 값을 받으면 다시 계산하는 고리로 화면이 멈춘다(시뮬레이터 실측 2026-12-03).
+    /// 막대가 처음 자리 잡는 동안의 값(38 등)도 받지 않도록, 마지막 값이 잠시 그대로일 때 받는다(`commitStartX`).
+    /// 막대 여백은 기기·방향에만 달려 있으니 화면 폭이 바뀔 때(회전)만 다시 잰다.
+    mutating func noteStartX(_ x: CGFloat) {
+        let x = x.rounded()
+        guard x > 0, startX == 0 else { return }
+        pendingStartX = x
+    }
+
+    mutating func commitStartX() {
+        if startX == 0 { startX = pendingStartX }
+    }
+
+    mutating func noteBarMaxX(_ x: CGFloat) {
+        let x = x.rounded()
+        guard x != barMaxX else { return }
+        barMaxX = x
+        startX = 0
+        pendingStartX = 0
+    }
+
+    /// 왼쪽 글자의 최대 폭. 다 잴 때까지와 자리가 넉넉할 때는 nil(제한 없음).
+    func startLimit(largeType: Bool) -> CGFloat? {
+        guard startX > 0, barMaxX > startX, start > 0, title > 0, refresh > 0 else { return nil }
+        let inset = startX - Self.buttonChrome / 2
+        let clearance = largeType ? Self.centerClearanceLargeType : Self.centerClearance
+        let room = barMaxX - 2 * inset - title - (refresh + Self.buttonChrome) - clearance - Self.buttonChrome
+        return start <= room ? nil : max(room, 0)
+    }
+}
+
+/// 위쪽 막대와 같은 글꼴로 세 이름을 잰다. 막대는 xxl에서 글자 키우기를 멈추므로 같은 상한을 건다.
+private struct TitleBarProbe: View {
+    let start: String
+    let title: String
+    let refresh: String
+    @Binding var widths: TitleBarWidths
+
+    var body: some View {
+        VStack {
+            Text(start).fixedSize()
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { widths.start = $0 }
+            Text(title).fixedSize()
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { widths.title = $0 }
+            Text(refresh).fixedSize()
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { widths.refresh = $0 }
+        }
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+        .hidden()
+        .accessibilityHidden(true)
+    }
 }
 
 extension View {

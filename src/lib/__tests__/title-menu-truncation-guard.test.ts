@@ -1,0 +1,35 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+
+// 앱 타깃에는 Swift 뷰 테스트 레인이 없다. 위쪽 막대 왼쪽 버튼 글자를 화면에서만 잘라 가운데 「길동무」 메뉴
+// (설정으로 가는 유일한 길)를 지키는 배선을 잠근다(E94 넷째 웨이브 1, 위원장 판정 2026-12-03).
+// 판정 자체(36조합에서 메뉴가 남는가)는 시뮬레이터 측정이 정본이고 → PATTERNS §iOS 위쪽 막대 버튼 이름에는 폭 상한이 있다.
+const src = readFileSync(join(__dirname, "../../../ios/Gildongmu/TitleMenu.swift"), "utf8");
+const toolbar = src.slice(src.indexOf(".toolbar {"), src.indexOf("/// 위쪽 막대 왼쪽 글자의 시작 x"));
+
+describe("위쪽 막대 왼쪽 버튼 글자 자르기", () => {
+  it("왼쪽 글자는 한 줄로 끝을 자르고 최대 폭은 계산값이다", () => {
+    expect(toolbar).toMatch(
+      /Text\(start\)\s*\.lineLimit\(1\)\s*\.truncationMode\(\.tail\)\s*\.frame\(maxWidth: widths\.startLimit\(largeType: typeSize >= \.xxLarge\)\)/,
+    );
+  });
+
+  it("접근성 이름을 덮지 않는다(잘려도 VoiceOver는 전체 이름을 읽는다)", () => {
+    expect(src).not.toContain(".accessibilityLabel");
+  });
+
+  it("막대 버튼 라벨에 onGeometryChange를 붙이지 않는다(버튼 틀 여백이 바뀌어 한국어 모양이 달라진다)", () => {
+    expect(toolbar).not.toContain("onGeometryChange");
+    expect(toolbar).toContain("Button(refresh) { refreshTab() }");
+  });
+
+  it("측정용 글자는 막대처럼 xxl에서 글자 키우기를 멈춘다(접근성 크기에서 한국어를 자르지 않는다)", () => {
+    expect(src).toContain(".dynamicTypeSize(...DynamicTypeSize.xxLarge)");
+  });
+
+  it("왼쪽 위치는 자르기 전에 한 번만 받는다(자른 뒤의 흔들림을 받으면 화면이 멈춘다)", () => {
+    expect(src).toMatch(/guard x > 0, startX == 0 else \{ return \}/);
+    expect(src).toMatch(/\.task\(id: widths\.pendingStartX\)/);
+  });
+});
