@@ -64,8 +64,8 @@ class TransitExitLinesTest {
     @Test fun `en도 같은 분기를 탄다`() {
         val quick = QuickExit(transfer = QuickExitDoor(kind = "door", doors = listOf("6-3")))
         assertEquals(
-            "Get off at Noryangjin, quick transfer at door 6-3, Toward Exit 7",
-            alightLineText(quick, "Noryangjin", "7", "en") { "Toward Exit $it" },
+            "Get off at Noryangjin, quick transfer at door 6-3, toward Exit 7",
+            alightLineText(quick, "Noryangjin", "7", "en") { "toward Exit $it" },
         )
     }
 

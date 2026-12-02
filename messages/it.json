@@ -1134,7 +1134,7 @@
     "expressCheck": "Espresso, verifica la fermata a {stop}",
     "expressStopsAt": "Espresso, ferma a {stop}",
     "expressSkipsAlight": "Questo espresso non ferma a {stop}",
-    "exitBound": "Verso l'uscita {exit}",
+    "exitBound": "verso l'uscita {exit}",
     "exitBoundSentence": "Verso l'uscita {exit}.",
     "expressPrompt": "È un treno espresso?",
     "expressYes": "Treno espresso",
