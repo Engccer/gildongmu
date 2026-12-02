@@ -26,6 +26,8 @@ enum class GuideSessionKind { walk, car }
 sealed interface BeaconStartRequest {
     val dest: BeaconDest
     val label: String
+    /** 목적지 라벨의 라틴 표기(E28·E94, iOS `StartRequest.labelRoman`). 기본값 없음 — 빠뜨리면 영어 안내가 한글 이름을 낭독한다. */
+    val labelRoman: String?
     val waypoint: GuideWaypoint?
     val kind: GuideSessionKind
 }
@@ -34,6 +36,7 @@ sealed interface BeaconStartRequest {
 data class CarStartRequest(
     override val dest: BeaconDest,
     override val label: String,
+    override val labelRoman: String?,
     override val waypoint: GuideWaypoint?,
 ) : BeaconStartRequest {
     override val kind: GuideSessionKind get() = GuideSessionKind.car
@@ -47,6 +50,7 @@ data class CarStartRequest(
 data class WalkStartRequest(
     override val dest: BeaconDest,
     override val label: String,
+    override val labelRoman: String?,
     val accessible: Boolean,
     val variant: WalkRouteVariant?,
     /**

@@ -65,7 +65,7 @@ class WalkGuideSessionEditsTest {
     @Test fun `목적지 전환 — 즉시 확인 통지, 경로를 내려놓고 다음 fix에 새 목적지로 조회`() = guideTest(dispatcher, responder()) { h ->
         startDetail(h)
         h.speaker.spoken.clear()
-        assertTrue(h.model.changeDestination(newDest, "천호역"))
+        assertTrue(h.model.changeDestination(newDest, "천호역", null))
         // 활성화 응답은 즉시·high(착지 낭독·억제에 잠식되지 않게).
         assertEquals(listOf("새 목적지 천호역. 경로를 조회하고 있습니다." to true), h.speaker.spoken)
         val ui = h.model.ui.value
@@ -86,7 +86,7 @@ class WalkGuideSessionEditsTest {
         startDetail(h)
         val before = urls.size
         h.speaker.spoken.clear()
-        assertTrue(h.model.changeDestination(h.dest, "길동역 1번 출구"))
+        assertTrue(h.model.changeDestination(h.dest, "길동역 1번 출구", null))
         assertEquals(listOf("새 목적지 길동역 1번 출구." to true), h.speaker.spoken)
         assertEquals(GuideMode.detail, h.model.ui.value.mode)
         assertEquals("길동역 1번 출구", h.model.ui.value.destinationLabel)
@@ -95,7 +95,7 @@ class WalkGuideSessionEditsTest {
     }
 
     @Test fun `세션이 없으면 변경은 false — 호출부는 폼도 건드리지 않는다`() = guideTest(dispatcher, responder()) { h ->
-        assertFalse(h.model.changeDestination(newDest, "천호역"))
+        assertFalse(h.model.changeDestination(newDest, "천호역", null))
         assertFalse(h.model.setWaypoint(newDest, "천호역", null))
         assertFalse(h.model.removeWaypoint())
         assertTrue(h.speaker.spoken.isEmpty())
@@ -105,7 +105,7 @@ class WalkGuideSessionEditsTest {
         h.model.requestStart(h.request)
         settle()
         h.model.handleFix(h.fix(0.0))          // 조회 잡이 떴지만 아직 돌지 않았다
-        h.model.changeDestination(newDest, "천호역")
+        h.model.changeDestination(newDest, "천호역", null)
         settle()
         assertEquals(GuideMode.brief, h.model.ui.value.mode, "옛 목적지 조회가 새 목적지 세션에 커밋되지 않는다")
         assertNull(h.model.ui.value.routeStepDescriptions)
@@ -151,7 +151,7 @@ class WalkGuideSessionEditsTest {
             h.clock.now += 8.0; h.model.handleFix(h.fix(d)); advanceTimeBy(8_000); runCurrent(); d += 8.0
         }
         assertNull(h.model.ui.value.waypointLabel, "경유지 도착")
-        h.model.changeDestination(newDest, "천호역")
+        h.model.changeDestination(newDest, "천호역", null)
         h.clock.now += 1; h.model.handleFix(h.fix(d)); settle()
         assertTrue(h.model.ui.value.remainingText!!.startsWith("남은 거리"), h.model.ui.value.remainingText)
     }
@@ -250,7 +250,7 @@ class WalkGuideSessionEditsTest {
         startDetail(h)
         h.model.openAlternativePreview(); settle()
         assertTrue(h.model.ui.value.altPreviewReady)
-        h.model.changeDestination(newDest, "천호역")
+        h.model.changeDestination(newDest, "천호역", null)
         assertFalse(h.model.ui.value.altPreviewOpen)
         assertFalse(h.model.ui.value.alternativePreviewAvailable, "경로가 없는 동안(간략)은 대안 보기가 없다")
     }

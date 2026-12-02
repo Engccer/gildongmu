@@ -61,7 +61,7 @@ fun GuideHereButtons(place: Place) {
                     GuideHereAction.changeDest -> {
                         // 안내 제목의 이름·좌표가 이 장소가 되므로 번호를 먼저 적는다(E90, iOS `noteDestinationPhone(place)`).
                         AppConfig.placePhoneBook.noteDestination(place)
-                        if (GuideSession.walk.changeDestination(dest, place.name)) GuideFormSync.post(endpoint)
+                        if (GuideSession.walk.changeDestination(dest, place.name, place.nameRoman)) GuideFormSync.post(endpoint)
                     }
                     GuideHereAction.addWaypoint, GuideHereAction.changeWaypoint ->
                         if (GuideSession.walk.setWaypoint(dest, place.name, place.nameRoman)) GuideFormSync.postWaypoint(endpoint)
