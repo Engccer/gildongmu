@@ -416,6 +416,10 @@ iOS 지도 버튼·검색 로터 액션은 URL 빌더가 성공할 때만 만들
 | 기관 이름 | 약어를 풀어 쓴다: `Ministry of Land, Infrastructure and Transport`, `Ministry of the Interior and Safety`, `Korea Meteorological Administration`, `Korea National Railway`(2020년 개칭) | `MOLIT`, `MOIS`, `KMA`, `Korea Rail Network Authority` |
 | 대기질 등급 | 에어코리아 영문 `Good`, `Moderate`, `Unhealthy`, `Very unhealthy` | `Bad`, `Very bad` |
 
+### iOS 위쪽 막대 버튼 이름에는 폭 상한이 있다
+
+**iOS 위쪽 막대 버튼 이름에는 폭 상한이 있다**(E94 넷째 웨이브, 2026-12-02 실기기 미러링·시뮬레이터 측정): 네 탭 공통 막대(`TitleMenu.swift`)의 가운데 「길동무」 메뉴는 설정으로 가는 유일한 길인데, 양옆 버튼 이름이 길어 자리가 모자라면 iOS가 가운데 항목을 그리지 않고 접근성 트리에서도 뺀다(오른쪽이 「More」로 접히는 언어도 있었다). 오류도 경고도 없고 한국어 화면에서는 보이지 않는다. 시뮬레이터 17e(390pt)에서 가운데와 양옆 사이 여유가 약 9pt보다 좁아지면 사라졌고, 실기기(13 Pro, 같은 폭)는 영어 기본 크기에서 시뮬레이터보다 먼저 사라졌다. 왼쪽 「나들이 시작」을 다섯 언어에서 「Stroll (beta)」 꼴로 줄였지만 이탈리아어는 기본 크기, 프랑스어·스페인어·일본어는 큰 글자에서 여전히 사라졌다(측정 표는 e94d-app 보고 `title-measure.md`). 양옆 이름(오른쪽 「새로고침」 포함)을 바꾸면 **여섯 언어 × 글자 크기 여섯**(`xcrun simctl ui <기기> content_size <값>` 뒤 앱 재실행)에서 가운데 메뉴가 트리에 남는지 390pt 기기로 잰다: 프레임은 xcodebuildmcp 번들 axe `describe-ui`(`snapshot-ui`는 프레임이 없다), 언어는 UserDefaults `appLanguage`, 첫 실행 공지는 `releaseNoticeV3`. 기본 크기 여유가 16pt 안팎이면 실기기에서는 사라질 수 있다고 본다.
+
 ### iOS 피커는 언어가 바뀌어도 현재 값·선택지를 다시 그리지 않는다
 
 **iOS 피커는 언어가 바뀌어도 현재 값·선택지를 다시 그리지 않는다**(A51, 2026-09-30; 메뉴 피커도 같다 — E59 2026-10-02 실측): 설정 시트는 앱 루트 `.id` 재생성 밖이라 열린 채 언어가 바뀌고, 본문은 `@AppStorage(AppLanguage.selectionKey)` 관찰로 다시 계산돼 제목·피커 라벨은 새 언어가 되지만 `.pickerStyle(.inline)`의 선택지 행은 태그 정체성이 같아 옛 문자열로 남는다(미러링 관찰: Español → 한국어 전환 뒤 "Claro"·"1,5x"). 언어 피커 밖의 피커마다(E59 뒤로 설정의 피커는 전부 메뉴 스타일이고 인라인은 가드가 금지한다) `.id("<피커>-\(AppLanguage.current)")`로 언어를 정체성에 넣는다. 이름은 형제 행끼리 겹치지 않게 붙이고, 커서가 있는 언어 메뉴 피커에는 걸지 않는다(재생성이 커서를 옮긴다). 가드 `settings-language-relabel.test.ts`. ⚠ 동작 판정은 실기기(§2 A51) — 가드는 배선만 본다.

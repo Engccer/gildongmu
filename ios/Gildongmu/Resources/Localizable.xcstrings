@@ -29862,31 +29862,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Start Stroll (beta)"
+            "value": "Stroll (beta)"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Iniciar paseo (beta)"
+            "value": "Paseo (beta)"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Commencer la balade (bêta)"
+            "value": "Balade (bêta)"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Inizia passeggiata (beta)"
+            "value": "Passeggiata (beta)"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "お散歩（ベータ版）を開始"
+            "value": "お散歩（ベータ版）"
           }
         }
       }
@@ -30622,31 +30622,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Stroll (beta) tells you about nearby shops, buildings, intersections, and crosswalks as you walk without a destination. Press \"Start Stroll (beta)\" at the top left of the screen. During a stroll, press the \"Ask by voice\" button and say what you want to know. The answer is based on what is around you right now."
+            "value": "Stroll (beta) tells you about nearby shops, buildings, intersections, and crosswalks as you walk without a destination. Press \"Stroll (beta)\" at the top left of the screen. During a stroll, press the \"Ask by voice\" button and say what you want to know. The answer is based on what is around you right now."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Paseo (beta) te avisa de tiendas, edificios, cruces y pasos de peatones cercanos mientras caminas sin destino. Pulsa \"Iniciar paseo (beta)\" en la parte superior izquierda de la pantalla. Durante un paseo, pulsa el botón \"Preguntar por voz\" y di lo que quieras saber. La respuesta se basa en lo que te rodea en ese momento."
+            "value": "Paseo (beta) te avisa de tiendas, edificios, cruces y pasos de peatones cercanos mientras caminas sin destino. Pulsa \"Paseo (beta)\" en la parte superior izquierda de la pantalla. Durante un paseo, pulsa el botón \"Preguntar por voz\" y di lo que quieras saber. La respuesta se basa en lo que te rodea en ese momento."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "La balade (bêta) vous signale les commerces, bâtiments, intersections et passages piétons à proximité quand vous marchez sans destination. Appuyez sur « Commencer la balade (bêta) » en haut à gauche de l’écran. Pendant une balade, appuyez sur le bouton « Demander à voix haute » et dites ce que vous voulez savoir. La réponse se fonde sur ce qui vous entoure à ce moment-là."
+            "value": "La balade (bêta) vous signale les commerces, bâtiments, intersections et passages piétons à proximité quand vous marchez sans destination. Appuyez sur « Balade (bêta) » en haut à gauche de l’écran. Pendant une balade, appuyez sur le bouton « Demander à voix haute » et dites ce que vous voulez savoir. La réponse se fonde sur ce qui vous entoure à ce moment-là."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Passeggiata (beta) ti segnala negozi, edifici, incroci e attraversamenti pedonali vicini mentre cammini senza una meta. Premi \"Inizia passeggiata (beta)\" in alto a sinistra dello schermo. Durante una passeggiata, premi il pulsante \"Chiedi a voce\" e di' cosa vuoi sapere. La risposta si basa su ciò che hai intorno in quel momento."
+            "value": "Passeggiata (beta) ti segnala negozi, edifici, incroci e attraversamenti pedonali vicini mentre cammini senza una meta. Premi \"Passeggiata (beta)\" in alto a sinistra dello schermo. Durante una passeggiata, premi il pulsante \"Chiedi a voce\" e di' cosa vuoi sapere. La risposta si basa su ciò che hai intorno in quel momento."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "お散歩（ベータ版）は、目的地を決めずに歩くときに、周りのお店や建物、交差点、横断歩道をお知らせします。画面左上の「お散歩（ベータ版）を開始」を押してください。お散歩中は「声で質問」ボタンを押して知りたいことを話すと、今の周りの状況をもとにお答えします。"
+            "value": "お散歩（ベータ版）は、目的地を決めずに歩くときに、周りのお店や建物、交差点、横断歩道をお知らせします。画面左上の「お散歩（ベータ版）」を押してください。お散歩中は「声で質問」ボタンを押して知りたいことを話すと、今の周りの状況をもとにお答えします。"
           }
         }
       }

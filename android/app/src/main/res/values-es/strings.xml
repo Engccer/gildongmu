@@ -307,7 +307,7 @@
     <string name="android_outing_returnToOrigin">Volver al inicio</string>
     <string name="android_outing_roadEntered">Ahora en %1$s</string>
     <string name="android_outing_sheetTitle">Paseo (beta)</string>
-    <string name="android_outing_start">Iniciar paseo (beta)</string>
+    <string name="android_outing_start">Paseo (beta)</string>
     <string name="android_outing_started">Paseo iniciado</string>
     <string name="android_outing_stop">Terminar el paseo</string>
     <string name="android_outing_surroundingsFailed">Sin información del entorno</string>
@@ -326,7 +326,7 @@
     <string name="android_place_roadAddressLine">Dirección (calle), %1$s</string>
     <string name="android_releaseNotice_body1">En la pestaña Chat puedes preguntar por lugares, cómo llegar o lo que hay cerca con tus propias palabras. En la pestaña Buscar puedes encontrar un lugar por su nombre o dirección y consultar su teléfono y dirección, o las instalaciones y el horario de una estación de metro.</string>
     <string name="android_releaseNotice_body2">El chat ahora usa por defecto un modelo de OpenAI. Encuentra con precisión la información que necesitas y responde de forma breve, solo con lo esencial. Cuando se decide una ruta durante el chat, aparece debajo de la respuesta un botón para iniciar la guía. Puedes recibir guía en tiempo real ahí mismo, sin cambiar de pestaña.</string>
-    <string name="android_releaseNotice_body3">Paseo (beta) te avisa de tiendas, edificios, cruces y pasos de peatones cercanos mientras caminas sin destino. Pulsa \"Iniciar paseo (beta)\" en la parte superior izquierda de la pantalla. Durante un paseo, pulsa el botón \"Preguntar por voz\" y di lo que quieras saber. La respuesta se basa en lo que te rodea en ese momento.</string>
+    <string name="android_releaseNotice_body3">Paseo (beta) te avisa de tiendas, edificios, cruces y pasos de peatones cercanos mientras caminas sin destino. Pulsa \"Paseo (beta)\" en la parte superior izquierda de la pantalla. Durante un paseo, pulsa el botón \"Preguntar por voz\" y di lo que quieras saber. La respuesta se basa en lo que te rodea en ese momento.</string>
     <string name="android_releaseNotice_body4">La guía en tiempo real en coche, las rutas combinadas que incluyen taxi y transporte público, y la ordenación de los resultados de búsqueda de lugares por reseñas de Naver solo están disponibles cuando el idioma de la app es el coreano.</string>
     <string name="android_releaseNotice_body5">La guía se basa en datos de mapas, GPS e información de transporte en tiempo real, por lo que puede diferir de la situación real. En el metro, en particular, tu posición actual puede ser imprecisa. Escucha también los avisos a bordo.</string>
     <string name="android_releaseNotice_body6">Usa la guía de esta app solo como información de apoyo y pruébala primero en un trayecto que conozcas bien.</string>

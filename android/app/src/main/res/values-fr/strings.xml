@@ -307,7 +307,7 @@
     <string name="android_outing_returnToOrigin">Retour au départ</string>
     <string name="android_outing_roadEntered">Vous êtes sur %1$s</string>
     <string name="android_outing_sheetTitle">Balade (bêta)</string>
-    <string name="android_outing_start">Commencer la balade (bêta)</string>
+    <string name="android_outing_start">Balade (bêta)</string>
     <string name="android_outing_started">Balade commencée</string>
     <string name="android_outing_stop">Terminer la balade</string>
     <string name="android_outing_surroundingsFailed">Pas d\'informations sur les alentours</string>
@@ -326,7 +326,7 @@
     <string name="android_place_roadAddressLine">Adresse (rue), %1$s</string>
     <string name="android_releaseNotice_body1">Dans l’onglet Chat, vous pouvez poser vos questions sur des lieux, des itinéraires ou les environs, avec vos propres mots. Dans l’onglet Recherche, vous pouvez trouver un lieu par son nom ou son adresse et consulter son numéro de téléphone et son adresse, ou les équipements et les horaires d’une station de métro.</string>
     <string name="android_releaseNotice_body2">Le chat utilise désormais par défaut un modèle d’OpenAI. Il trouve avec précision les informations dont vous avez besoin et répond brièvement, à l’essentiel. Quand un itinéraire est arrêté au cours de la conversation, un bouton pour démarrer le guidage apparaît sous la réponse. Vous pouvez recevoir le guidage en temps réel sur place, sans changer d’onglet.</string>
-    <string name="android_releaseNotice_body3">La balade (bêta) vous signale les commerces, bâtiments, intersections et passages piétons à proximité quand vous marchez sans destination. Appuyez sur « Commencer la balade (bêta) » en haut à gauche de l’écran. Pendant une balade, appuyez sur le bouton « Demander à voix haute » et dites ce que vous voulez savoir. La réponse se fonde sur ce qui vous entoure à ce moment-là.</string>
+    <string name="android_releaseNotice_body3">La balade (bêta) vous signale les commerces, bâtiments, intersections et passages piétons à proximité quand vous marchez sans destination. Appuyez sur « Balade (bêta) » en haut à gauche de l’écran. Pendant une balade, appuyez sur le bouton « Demander à voix haute » et dites ce que vous voulez savoir. La réponse se fonde sur ce qui vous entoure à ce moment-là.</string>
     <string name="android_releaseNotice_body4">Le guidage en voiture en temps réel, les itinéraires combinés incluant taxi et transports en commun, et le tri des résultats de recherche de lieux par avis Naver ne sont disponibles que lorsque la langue de l’app est le coréen.</string>
     <string name="android_releaseNotice_body5">Le guidage repose sur les données cartographiques, le GPS et les informations de transport en temps réel ; il peut donc différer de la situation réelle. Dans le métro en particulier, votre position actuelle peut être imprécise. Écoutez aussi les annonces à bord.</string>
     <string name="android_releaseNotice_body6">Utilisez le guidage de cette app uniquement comme information d’appoint et essayez-le d’abord sur un trajet que vous connaissez bien.</string>
