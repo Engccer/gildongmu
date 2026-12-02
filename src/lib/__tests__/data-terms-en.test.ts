@@ -4,6 +4,7 @@ import {
   busRouteTypeEn,
   cultureCategoryEn,
   metroFacilityNameEn,
+  metroFloorsEn,
   restroomTypeEn,
   seoulDistrictEn,
 } from "../data-terms-en";
@@ -22,6 +23,7 @@ describe("data-terms-en: 실측 값 전부가 표에 있다", () => {
     ["버스 종류(서울 코드표)", Object.values(SEOUL_ROUTE_TYPE), busRouteTypeEn],
     ["문화행사 분류", observed.cultureCategories, cultureCategoryEn],
     ["자치구", observed.seoulDistricts, seoulDistrictEn],
+    ["시설 층", observed.metroFloors, metroFloorsEn],
   ];
   for (const [label, values, fn] of cases) {
     it(label, () => {
@@ -102,5 +104,23 @@ describe("시설 낱말은 같은 화면의 묶음 이름과 같다", () => {
     ["수어영상전화기", "signLangPhone"],
   ])("%s ↔ subway.kind.%s", (ko, kind) => {
     expect(metroFacilityNameEn(ko, false)).toBe((enMessages.subway.kind as Record<string, string>)[kind]);
+  });
+});
+
+describe("metroFloorsEn(E94 시설 층, 낱말은 초안)", () => {
+  it("범위와 층 코드를 풀어 쓴다", () => {
+    expect(metroFloorsEn("지하B1~지상1")).toBe("Basement 1 to Floor 1");
+    expect(metroFloorsEn("지하BM1~지하B2")).toBe("Basement mezzanine 1 to Basement 2");
+    expect(metroFloorsEn("1~M1")).toBe("Floor 1 to Mezzanine 1");
+    expect(metroFloorsEn("지상F3")).toBe("Floor 3");
+    expect(metroFloorsEn("B2")).toBe("Basement 2");
+    expect(metroFloorsEn("2")).toBe("Floor 2");
+  });
+
+  it("한 조각이라도 모르는 꼴이면 null(반쯤 옮긴 표기를 만들지 않는다), 빈 값도 null", () => {
+    expect(metroFloorsEn("지하B1~옥상")).toBeNull();
+    expect(metroFloorsEn("지하")).toBeNull();
+    expect(metroFloorsEn("")).toBeNull();
+    expect(metroFloorsEn(undefined)).toBeNull();
   });
 });

@@ -240,8 +240,10 @@ export interface SeoulMetroFacility {
   nameEn?: string;
   /** 상세 위치 — dtlPstn 또는 시설별 위치 필드. 없으면 undefined. */
   location: string | undefined;
-  /** 층 정보 — "지하3층~지하4층" 등. 해당 없으면 undefined. */
+  /** 층 정보 — "지하B1~지상1" 등. 해당 없으면 undefined. */
   floors: string | undefined;
+  /** `floors`의 영문(E94, `lang=en`에만, 표 `metroFloorsEn` — "Basement 1 to Floor 1"). 모르는 꼴이면 부재이고 소비자는 `floors`를 쓴다. 웹은 표를 직접 탄다. */
+  floorsEn?: string;
   /** 가동현황 — 엘리베이터·에스컬레이터만. M=normal, 그 외=stopped, 필드 없으면 undefined. */
   operatingStatus: "normal" | "stopped" | undefined;
   /** 시설별 보조 설명(화장실 종류·휠체어 접근 등). 없으면 undefined. */

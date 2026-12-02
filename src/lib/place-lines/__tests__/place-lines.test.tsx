@@ -372,7 +372,11 @@ describe("place-lines == 화면 문장", () => {
     const f: Metro = {
       stationName: "서울역",
       groups: [
-        { kind: "elevator", facilities: [{ ...none, name: "승강기)엘리베이터-서울(1)역 3번 출구측 외부#3", location: "3번 출구" }] },
+        { kind: "elevator", facilities: [
+          { ...none, name: "승강기)엘리베이터-서울(1)역 3번 출구측 외부#3", location: "3번 출구", floors: "지하B1~지상1" },
+          // 모르는 층 꼴은 한국어 원문 그대로
+          { ...none, name: "승강기)엘리베이터-서울(1)역 내부", location: "대합실", floors: "옥상" },
+        ] },
         {
           kind: "restroom",
           facilities: [
@@ -393,14 +397,14 @@ describe("place-lines == 화면 문장", () => {
       ],
     } as Metro;
     expect(metroFacilityGroups(f, tFor("subway"), "ko").map((g) => g.lines)).toEqual([
-      ["승강기)엘리베이터-서울(1)역 3번 출구측 외부#3, 3번 출구"],
+      ["승강기)엘리베이터-서울(1)역 3번 출구측 외부#3, 3번 출구, 지하B1~지상1", "승강기)엘리베이터-서울(1)역 내부, 대합실, 옥상"],
       ["건축)대합실화장실-서울역(1), 대합실, 일반(남,여), subway.wheelchairAccessible", "건축)새화장실-서울역(1), 대합실, 새 종류"],
       ["엘리베이터 앞"],
       ["승강기)휠체어리프트-신당(6) 내부1"],
     ]);
     for (const locale of ["en", "ja"]) {
       expect(metroFacilityGroups(f, tFor("subway"), locale).map((g) => g.lines)).toEqual([
-        ["Elevator, 3번 출구"],
+        ["Elevator, 3번 출구, Basement 1 to Floor 1", "Elevator, 대합실, 옥상"],
         // 표에 없는 종류는 한국어 원문 그대로(조용히 버리지 않는다)
         ["Concourse restroom, 대합실, Men's and women's, subway.wheelchairAccessible", "건축)새화장실-서울역(1), 대합실, 새 종류"],
         ["엘리베이터 앞"],
