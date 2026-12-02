@@ -1211,6 +1211,12 @@
     <string name="search_sortByReview">Naverレビュー順で見る</string>
     <string name="search_webCount">ウェブ %1$s件</string>
     <string name="search_webSection">ウェブ</string>
+    <string name="shell_errorBody">しばらくしてからもう一度お試しください。</string>
+    <string name="shell_errorTitle">このページを表示できませんでした</string>
+    <string name="shell_home">トップページへ</string>
+    <string name="shell_notFoundBody">アドレスが変わったか、入力が間違っている可能性があります。</string>
+    <string name="shell_notFoundTitle">ページが見つかりません</string>
+    <string name="shell_retry">更新</string>
     <string name="station_accessibleSlope">スロープ</string>
     <string name="station_accessibleToilet">多目的トイレ</string>
     <string name="station_button">駅のバリアフリー設備を見る</string>

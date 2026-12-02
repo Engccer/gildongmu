@@ -575,7 +575,7 @@
     <string name="beacon_transitHeading">Guía de transporte</string>
     <string name="beacon_walkHeading">Guía a pie</string>
     <string name="beacon_weak">Señal débil</string>
-    <string name="bike_asOf">a las %1$s</string>
+    <string name="bike_asOf">A las %1$s</string>
     <string name="bike_availability">{1, plural, one {%1$s disponible} other {%1$s disponibles}}, {2, plural, one {%2$s anclaje} other {%2$s anclajes}}</string>
     <string name="bike_currentButton">Bicicletas Ttareungyi cerca de mí</string>
     <string name="bike_empty">No hay estaciones de bicicletas en 1 km.</string>
@@ -592,7 +592,7 @@
     <string name="bus_arrival">Línea %1$s %2$s, a {3, plural, one {%3$s parada} other {%3$s paradas}}, en aprox. %4$s min</string>
     <string name="bus_arrivalMessage">Línea %1$s %2$s, %3$s</string>
     <string name="bus_arrivalUnavailable">No se pudo cargar la información de llegadas de esta parada.</string>
-    <string name="bus_asOf">a las %1$s</string>
+    <string name="bus_asOf">A las %1$s</string>
     <string name="bus_currentButton">Llegadas de autobús cerca de mí</string>
     <string name="bus_empty">No hay paradas de autobús cerca.</string>
     <string name="bus_error">No se pudo cargar la información de autobuses.</string>
@@ -679,7 +679,7 @@
     <string name="chat_sources">Fuentes</string>
     <string name="chat_stopListening">Detener la reproducción</string>
     <string name="chat_webResults_heading">Resultados web</string>
-    <string name="clinicNearby_asOf">a las %1$s</string>
+    <string name="clinicNearby_asOf">A las %1$s</string>
     <string name="clinicNearby_basisHoliday">Según el horario de días festivos de hoy.</string>
     <string name="clinicNearby_button">Clínicas pediátricas nocturnas y festivas cerca de mí</string>
     <string name="clinicNearby_callAction">Llamar a %1$s</string>
@@ -1211,6 +1211,12 @@
     <string name="search_sortByReview">Ordenar por reseñas de Naver</string>
     <string name="search_webCount">{1, plural, one {%1$s resultado web} other {%1$s resultados web}}</string>
     <string name="search_webSection">Web</string>
+    <string name="shell_errorBody">Vuelve a intentarlo en un momento.</string>
+    <string name="shell_errorTitle">No se pudo mostrar esta página</string>
+    <string name="shell_home">Ir a la página principal</string>
+    <string name="shell_notFoundBody">Es posible que la dirección haya cambiado o esté mal escrita.</string>
+    <string name="shell_notFoundTitle">No se encontró la página</string>
+    <string name="shell_retry">Actualizar</string>
     <string name="station_accessibleSlope">Rampa accesible</string>
     <string name="station_accessibleToilet">Aseo accesible</string>
     <string name="station_button">Ver instalaciones de accesibilidad</string>
@@ -1291,7 +1297,7 @@
     <string name="subwayArrival_stopsAway">{1, plural, one {A %1$s parada} other {A %1$s paradas}}, en %2$s.</string>
     <string name="subwayArrival_stopsJoin">{1, plural, one {A %1$s parada} other {A %1$s paradas}}</string>
     <string name="subwayNearby_arrivalUnavailable">No se pudo cargar la información de llegadas de esta estación.</string>
-    <string name="subwayNearby_asOf">a las %1$s</string>
+    <string name="subwayNearby_asOf">A las %1$s</string>
     <string name="subwayNearby_button">Llegadas de metro cerca de mí</string>
     <string name="subwayNearby_closed">Fuera de servicio ahora. Primer tren %1$s.</string>
     <string name="subwayNearby_empty">No hay estaciones de metro cerca.</string>
@@ -1532,7 +1538,7 @@
     <string name="voice_recognizing">Transcribiendo</string>
     <string name="voice_start">Buscar por voz</string>
     <string name="voice_stop">Detener dictado</string>
-    <string name="walkInfra_asOf">a las %1$s</string>
+    <string name="walkInfra_asOf">A las %1$s</string>
     <string name="walkInfra_audioError">No se pudo cargar la información de semáforos con aviso sonoro</string>
     <string name="walkInfra_audioNone">No hay semáforos con aviso sonoro registrados en 300 m</string>
     <string name="walkInfra_audioSite">%1$s, %2$s ({3, plural, one {%3$s dispositivo} other {%3$s dispositivos}})</string>

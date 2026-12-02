@@ -25,3 +25,23 @@ export function hasSupportedLanguage(
   }
   return false;
 }
+
+// 로케일 경로 밖의 껍데기 화면(없는 주소, 전역 오류)이 쓸 언어를 고른다(E94 W9).
+// 언어 쿠키 → 언어 목록의 q 높은 순 → en(proxy의 미지원 언어 폴백과 같다).
+export function pickSupportedLanguage(
+  cookieLocale: string | undefined,
+  header: string | null,
+  locales: readonly string[],
+): string {
+  if (cookieLocale && locales.includes(cookieLocale)) return cookieLocale;
+  const ranked = (header ?? "")
+    .split(",")
+    .map((part, i) => {
+      const [tag, ...params] = part.trim().split(";");
+      const q = params.map((p) => p.trim()).find((p) => p.startsWith("q="));
+      return { lang: tag.trim().toLowerCase().split("-")[0], q: q ? Number.parseFloat(q.slice(2)) : 1, i };
+    })
+    .filter((r) => r.lang && r.q > 0)
+    .sort((a, b) => b.q - a.q || a.i - b.i);
+  return ranked.find((r) => locales.includes(r.lang))?.lang ?? "en";
+}

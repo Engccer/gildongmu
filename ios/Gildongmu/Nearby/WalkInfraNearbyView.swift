@@ -259,13 +259,20 @@ struct WalkInfraNearbyView: View {
             return appLocalized("walkInfra.audioSite", "", distance, site.deviceCount)
                 .trimmingCharacters(in: CharacterSet(charactersIn: " ,"))
         }
-        return appLocalized("walkInfra.audioSite", direction, distance, site.deviceCount)
+        return Self.upperFirst(appLocalized("walkInfra.audioSite", direction, distance, site.deviceCount))
     }
 
     private func itemLocationText(_ feature: WalkFeature) -> String {
         let distance = formatDistance(feature.distanceMeters)
         guard let direction = bearingKorean(feature.bearing) else { return distance }
-        return appLocalized("walkInfra.itemLocation", direction, distance)
+        return Self.upperFirst(appLocalized("walkInfra.itemLocation", direction, distance))
+    }
+
+    /// 목록 항목 첫머리의 방위 낱말("south, 12m")을 올린다(E94 W12, 웹 `upperFirst` 미러).
+    /// 방위 문구는 문장 가운데에도 쓰이는 공용 키라 키를 나누지 않고 조립하는 쪽에서 올린다.
+    static func upperFirst(_ text: String) -> String {
+        guard let first = text.first else { return text }
+        return first.uppercased() + text.dropFirst()
     }
 
     /// 소문자 8방위 → 한글(웹 surroundingsNearby.direction.* 재사용, 신규 중복 정의 금지).

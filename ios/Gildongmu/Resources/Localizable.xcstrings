@@ -5178,19 +5178,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "a las %1$@"
+            "value": "A las %1$@"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "à %1$@"
+            "value": "À %1$@"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "alle %1$@"
+            "value": "Alle %1$@"
           }
         },
         "ja": {
@@ -5858,19 +5858,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "a las %1$@"
+            "value": "A las %1$@"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "à %1$@"
+            "value": "À %1$@"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "alle %1$@"
+            "value": "Alle %1$@"
           }
         },
         "ja": {
@@ -9338,19 +9338,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "a las %1$@"
+            "value": "A las %1$@"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "à %1$@"
+            "value": "À %1$@"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "alle %1$@"
+            "value": "Alle %1$@"
           }
         },
         "ja": {
@@ -12624,7 +12624,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "à %1$@"
+            "value": "À %1$@"
           }
         },
         "it": {
@@ -39554,7 +39554,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "à %1$@"
+            "value": "À %1$@"
           }
         },
         "it": {
@@ -48571,6 +48571,246 @@
         }
       }
     },
+    "shell.errorBody": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "잠시 뒤 다시 시도해 주세요."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try again in a moment."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vuelve a intentarlo en un momento."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réessayez dans un instant."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Riprova tra un momento."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "しばらくしてからもう一度お試しください。"
+          }
+        }
+      }
+    },
+    "shell.errorTitle": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "화면을 표시하지 못했습니다"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't show this page"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo mostrar esta página"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible d'afficher cette page"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossibile mostrare questa pagina"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このページを表示できませんでした"
+          }
+        }
+      }
+    },
+    "shell.home": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "처음 화면으로 가기"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Go to the main page"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ir a la página principal"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aller à la page principale"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vai alla pagina principale"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "トップページへ"
+          }
+        }
+      }
+    },
+    "shell.notFoundBody": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "주소가 바뀌었거나 잘못 입력되었을 수 있습니다."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The address may have changed or been mistyped."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es posible que la dirección haya cambiado o esté mal escrita."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'adresse a peut-être changé ou été mal saisie."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'indirizzo potrebbe essere cambiato o contenere un errore."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アドレスが変わったか、入力が間違っている可能性があります。"
+          }
+        }
+      }
+    },
+    "shell.notFoundTitle": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "찾는 화면이 없습니다"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Page not found"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se encontró la página"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Page introuvable"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pagina non trovata"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ページが見つかりません"
+          }
+        }
+      }
+    },
+    "shell.retry": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "새로고침"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refresh"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actualizar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actualiser"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aggiorna"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更新"
+          }
+        }
+      }
+    },
     "station.accessibleSlope": {
       "localizations": {
         "ko": {
@@ -51788,19 +52028,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "a las %1$@"
+            "value": "A las %1$@"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "à %1$@"
+            "value": "À %1$@"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "alle %1$@"
+            "value": "Alle %1$@"
           }
         },
         "ja": {
@@ -61428,19 +61668,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "a las %1$@"
+            "value": "A las %1$@"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "à %1$@"
+            "value": "À %1$@"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "alle %1$@"
+            "value": "Alle %1$@"
           }
         },
         "ja": {

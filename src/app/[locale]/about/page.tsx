@@ -3,6 +3,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { routing } from "@/i18n/routing";
 import { faqPageJsonLd, serializeJsonLd } from "@/lib/structured-data";
 import { APP_STORE_URL } from "@/lib/site";
+import { openGraphFor } from "../../open-graph";
 
 // 소개·FAQ — 사람 방문자와 AI 답변 엔진(GEO) 공용 사실 페이지.
 // FAQ 질문은 h4 heading(발견 경로: 정적 정보 리스트 항목 이름은 heading 관례),
@@ -16,9 +17,17 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "about" });
+  const tApp = await getTranslations({ locale, namespace: "app" });
   return {
-    title: t("title"),
+    // 「길동무 소개」에 이미 앱 이름이 있어 레이아웃의 「, 길동무」 꼬리를 붙이지 않는다.
+    title: { absolute: t("title") },
     description: t("summary"),
+    ...openGraphFor(locale, {
+      siteName: tApp("title"),
+      title: t("title"),
+      description: t("summary"),
+      path: `/${locale}/about`,
+    }),
     alternates: {
       canonical: `/${locale}/about`,
       languages: {
