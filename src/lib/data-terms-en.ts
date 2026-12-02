@@ -185,13 +185,13 @@ export function seoulDistrictEn(v: string | null | undefined): string | null {
 /**
  * 층 표기 한 조각(`floorRange`·`stnFlr` 원문, 2026-12-02 wksn 전량 실측): 구분 낱말 `지하`·`지상`(없을 수 있다) + 층 코드
  * `B1`(지하 층)·`BM1`(지하 중층)·`M1`(중층)·`F3`·`1`(지상 층). 범위는 `~`로 잇는다(`지하B1~지상1`).
- * ⚠ 낱말은 초안이다(E94 셋째 웨이브 `terms-draft.csv`, 위원장 확인 전).
+ * 낱말은 위원장 확정(2026-12-02). `BM`은 뜻을 확인하지 못해 옮기지 않고 코드 그대로 둔다(「지하」도 붙이지 않는다).
  */
 function floorEn(seg: string): string | null {
   const m = seg.match(/^(지하|지상)?(BM|B|M|F)?(\d+)$/);
   if (!m) return null;
   const [, side, code, n] = m;
-  if (code === "BM") return `Basement mezzanine ${n}`;
+  if (code === "BM") return `BM${n}`;
   if (code === "M") return `Mezzanine ${n}`;
   if (code === "B" || (!code && side === "지하")) return `Basement ${n}`;
   return `Floor ${n}`;
