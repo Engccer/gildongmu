@@ -1574,7 +1574,7 @@
     <string name="weather_heading">Local conditions</string>
     <string name="weather_highLow">High %1$s° Low %2$s°</string>
     <string name="weather_humidity">Humidity %1$s%%</string>
-    <string name="weather_precipProbability">Chance of rain %1$s%%</string>
+    <string name="weather_precipProbability">Chance of precipitation %1$s%%</string>
     <string name="weather_precipitation_none">No precipitation</string>
     <string name="weather_precipitation_rain">Rain</string>
     <string name="weather_precipitation_rainSnow">Rain and snow</string>

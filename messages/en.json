@@ -516,7 +516,7 @@
     "heading": "Local conditions",
     "highLow": "High {max}° Low {min}°",
     "humidity": "Humidity {humidity}%",
-    "precipProbability": "Chance of rain {pop}%",
+    "precipProbability": "Chance of precipitation {pop}%",
     "airLabel": "Air quality",
     "asOf": "As of {time}",
     "source": "Source: Korea Meteorological Administration short-term forecast.",
