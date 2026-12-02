@@ -340,7 +340,9 @@ export function withMetroFacilityLinesEn(
         const line = x.parts?.line;
         const lineEn = line ? subwayLineNameEn(`${line}호선`) : null;
         if (lineEn) out = { ...out, parts: { ...out.parts, lineEn } };
-        const nameEn = WKSN_KINDS.has(g.kind) ? metroFacilityNameEn(x.name) : null;
+        // 꼬리를 버리므로 위치 필드가 따로 있는 줄만 옮긴다 — 휠체어리프트·무빙워크는 `dtlPstn`이 없어
+        // 이름 꼬리가 유일한 위치라, 옮기면 같은 역의 여러 대가 같은 줄이 된다(멈춘 리프트를 못 가린다).
+        const nameEn = WKSN_KINDS.has(g.kind) && x.location ? metroFacilityNameEn(x.name) : null;
         if (nameEn) out = { ...out, nameEn };
         const restroomTypeEn = restroomTypeEnOf(x.parts?.restroomType);
         if (restroomTypeEn) out = { ...out, parts: { ...out.parts, restroomTypeEn } };

@@ -69,10 +69,10 @@ class NearbyLinesTest {
 
     @Test fun `버스 도착 줄은 완성 문장이 있으면 그대로, 없으면 슬롯 조합`() {
         val seoul = BusArrival(routeId = "1", routeNo = "130", routeType = "간선버스", arrivalSeconds = 0, prevStationCount = 0, lowFloor = true, arrivalMessage = "4분후[1번째 전]", source = "seoul")
-        assertEquals("130번, 간선버스, 저상, 4분후[1번째 전]", busArrivalLine(seoul, { "${it}번" }, "저상", { "${it}정류장 전" }, { "약 ${it}분 후" }))
+        assertEquals("130번, 간선버스, 저상, 4분후[1번째 전]", busArrivalLine(false, seoul, { "${it}번" }, "저상", { "${it}정류장 전" }, { "약 ${it}분 후" }))
         val tago = seoul.copy(arrivalMessage = null, prevStationCount = 3, arrivalSeconds = 200, lowFloor = false)
-        assertEquals("130번, 간선버스, 3정류장 전, 약 3분 후", busArrivalLine(tago, { "${it}번" }, "저상", { "${it}정류장 전" }, { "약 ${it}분 후" }))
-        assertEquals("130번, 간선버스, 0정류장 전, 약 1분 후", busArrivalLine(tago.copy(prevStationCount = 0, arrivalSeconds = 10), { "${it}번" }, "저상", { "${it}정류장 전" }, { "약 ${it}분 후" }))
+        assertEquals("130번, 간선버스, 3정류장 전, 약 3분 후", busArrivalLine(false, tago, { "${it}번" }, "저상", { "${it}정류장 전" }, { "약 ${it}분 후" }))
+        assertEquals("130번, 간선버스, 0정류장 전, 약 1분 후", busArrivalLine(false, tago.copy(prevStationCount = 0, arrivalSeconds = 10), { "${it}번" }, "저상", { "${it}정류장 전" }, { "약 ${it}분 후" }))
     }
 
     @Test fun `정류소 헤딩·대여소 줄은 비-ko에서 시각 병기, 낭독은 로마자만`() {

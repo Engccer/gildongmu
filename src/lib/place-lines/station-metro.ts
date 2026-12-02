@@ -46,7 +46,8 @@ function nameOf(x: SeoulMetroFacility, kind: SeoulMetroFacilityGroupKind, t: Tra
     return joinText(p.location, line);
   }
   // E94: 9종 그룹만 종류 낱말을 표로 옮긴다(음성유도기·엘리베이터 위치 그룹은 위에서 끝났다). iOS는 서버 `nameEn`.
-  return (isEn && kind !== "voiceGuide" && kind !== "elevatorLocation" && metroFacilityNameEn(x.name)) || x.name;
+  // 꼬리를 버리므로 위치 필드가 있는 줄만 — 리프트·무빙워크는 이름 꼬리가 유일한 위치다(서버와 같은 조건).
+  return (isEn && kind !== "voiceGuide" && kind !== "elevatorLocation" && x.location && metroFacilityNameEn(x.name)) || x.name;
 }
 
 function detailOf(x: SeoulMetroFacility, t: TranslateFn, isEn: boolean): string | undefined {

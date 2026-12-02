@@ -161,6 +161,7 @@ fun cultureEventToPlace(e: CultureEvent): Place = Place(
     name = e.title,
     nameRoman = e.titleRoman,
     category = e.category,
+    categoryEn = e.categoryEn,
     address = "",
     roadAddress = "",
     englishAddress = null,

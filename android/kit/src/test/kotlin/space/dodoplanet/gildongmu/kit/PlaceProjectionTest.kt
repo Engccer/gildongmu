@@ -155,6 +155,9 @@ class PlaceProjectionTest {
         // 상세 제목은 개최 장소가 아니라 행사명이다(목록에서 고른 것이 행사이므로).
         assertEquals("백제왕성 달빛 캠프", place.name)
         assertEquals("교육/체험", place.category)
+        assertEquals(null, place.categoryEn)
+        // 영문 분류(E94)는 상세 화면 분류 줄까지 따라간다(목록과 상세가 같은 언어로 말하게).
+        assertEquals("Education and experience", cultureEventToPlace(event.copy(categoryEn = "Education and experience")).categoryEn)
         // ⚠ 주소 슬롯은 비운다 — `place`는 시설 설명이라 넣으면 도로명 주소로 낭독된다.
         assertEquals("", place.address); assertEquals("", place.roadAddress)
         assertEquals(37.523991, place.lat); assertEquals(127.124412, place.lng)

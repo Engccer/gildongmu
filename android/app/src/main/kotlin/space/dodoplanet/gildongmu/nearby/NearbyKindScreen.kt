@@ -349,6 +349,7 @@ private fun BusBody(stops: List<BusStop>, requesterFor: (String) -> FocusRequest
             stop.arrivals.isEmpty() -> Text(stringResource(R.string.android_nearby_noBusArrivals), Modifier.fillMaxWidth().mergedRow("$key-status").padding(vertical = 8.dp))
             else -> stop.arrivals.forEachIndexed { i, arrival ->
                 val line = busArrivalLine(
+                    AppLocale.dataLocale(res) == "en",
                     arrival,
                     routeNo = { appLocalized(res, R.string.android_nearby_routeNo, it) },
                     lowFloorLabel = lowFloor,

@@ -154,6 +154,7 @@ public func cultureEventToPlace(_ e: CultureEvent) -> Place {
         name: e.title,
         nameRoman: e.titleRoman,
         category: e.category,
+        categoryEn: e.categoryEn,
         address: "",
         roadAddress: "",
         englishAddress: nil,

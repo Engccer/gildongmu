@@ -124,10 +124,12 @@ fun KidsBody(places: List<KidsPlace>, vm: NearbyScreenViewModel<List<KidsPlace>>
 fun EventsBody(events: List<CultureEvent>, vm: NearbyScreenViewModel<List<CultureEvent>>, requesterFor: (String) -> FocusRequester, onOpen: (CultureEvent) -> Unit) {
     val res = LocalContext.current.resources
     val free = stringResource(R.string.eventsNearby_free)
+    // 영문 분류(E94)는 데이터 언어가 영어일 때만 — 언어를 바꾼 직후 남은 영어 응답이 한국어 줄에 섞이지 않게.
+    val isEn = AppLocale.dataLocale(res) == "en"
     PlaceListBody(
         events, vm, requesterFor, ::cultureEventToPlace,
         // 목록 행은 "탭할지 말지"를 가르는 것만: 분류·요금·거리. 기간·시간·대상은 상세 도메인 섹션이 맡는다(행 과밀 방지).
-        secondary = { e -> joinText(e.categoryEn ?: e.category, eventFeeText(e, free) { appLocalized(res, R.string.eventsNearby_paid, it) }, distanceLabel(res, e.distanceMeters)) },
+        secondary = { e -> joinText(if (isEn) e.categoryEn ?: e.category else e.category, eventFeeText(e, free) { appLocalized(res, R.string.eventsNearby_paid, it) }, distanceLabel(res, e.distanceMeters)) },
         onOpen = onOpen,
     )
 }
