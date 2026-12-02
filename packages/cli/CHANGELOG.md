@@ -11,6 +11,7 @@
 ### 변경
 - **`--lang en`의 텍스트 출력도 영문 자료를 쓴다.** 버스 종류(`nearby bus`), 문화행사 분류와 자치구(`nearby events`), 역 시설 이름과 화장실 종류(`station metro-facilities`)가 JSON 출력처럼 영문으로 나온다. 문장과 라벨은 종전처럼 한국어다.
 - **`nearby overview`가 `--lang`을 받는다.** `en`이면 가까운 역의 노선 이름이 영문으로 나온다(예: Line 1).
+- **`route car --lang en`의 구간 줄은 거리를 앞에 둔다.** 「1. In 716m, turn right at Gwanghwamun …」처럼 그 지점까지의 거리가 먼저 나온다(웹·앱과 같은 꼴). 한국어 줄은 그대로다.
 
 ## [0.13.0] - 2026-11-28
 

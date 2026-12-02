@@ -1,5 +1,8 @@
 import { describe, it, expect } from "vitest";
-import { FORMATTERS, GUIDANCE_LANG_FALLBACK_LINE } from "../lib/formatters.js";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { FORMATTERS, GUIDANCE_LANG_FALLBACK_LINE, carStepLineEn } from "../lib/formatters.js";
 
 /** lang을 받지 않는 호출의 포매터 컨텍스트(E29) — 요청 언어 미지정. */
 const NO_LANG = { lang: undefined };
@@ -881,5 +884,28 @@ describe("번역표 영문 필드(E94)", () => {
     ] } };
     expect(FORMATTERS["nearby-overview"](body as never, EN)[1]).toBe("가장 가까운 지하철역은 남쪽 15m 지점에 있는 Line 1 시청입니다.");
     expect(FORMATTERS["nearby-overview"](body as never, NO_LANG)[1]).toBe("가장 가까운 지하철역은 남쪽 15m 지점에 있는 1호선 시청입니다.");
+  });
+});
+
+// E94: 영어(NCP) 자동차 구간 줄은 「In {거리}, {문장}」(웹·Kit·:kit `carStepLine`과 같은 공유 fixture의 영어 줄).
+describe("route-car 영어 구간 줄(E94)", () => {
+  const fixture = JSON.parse(
+    readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../../../../ios/GildongmuKit/Tests/GildongmuKitTests/Fixtures/car-step-line.json"), "utf8"),
+  ) as { note: string; text: string; distanceMeters: number; english: boolean; expected: string }[];
+  const english = fixture.filter((c) => c.english);
+
+  it("공유 fixture의 영어 줄 전부와 같다", () => {
+    expect(english.length).toBeGreaterThan(0);
+    for (const c of english) expect(carStepLineEn(c.text, c.distanceMeters), c.note).toBe(c.expected);
+  });
+
+  it("guidanceLang en이면 번호 뒤에 그 꼴, ko는 종전 꼴(문장 뒤 거리) 그대로", () => {
+    const guides = [{ name: "", guidance: "Turn right at Gwanghwamun toward Jongnogu Office", distanceMeters: 716, durationSeconds: 60 }];
+    const base = { distanceMeters: 1000, durationSeconds: 60, taxiFare: 3000, tollFare: 0, guides };
+    expect(FORMATTERS["route-car"]({ ...base, guidanceLang: "en" } as never, { lang: "en" })[1]).toBe(
+      "1. In 716m, turn right at Gwanghwamun toward Jongnogu Office",
+    );
+    const ko = { ...base, guidanceLang: "ko", guides: [{ ...guides[0], guidance: "광화문에서 우회전" }] };
+    expect(FORMATTERS["route-car"](ko as never, NO_LANG)[1]).toBe("1. 광화문에서 우회전, 716m");
   });
 });
