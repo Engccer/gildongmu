@@ -107,10 +107,11 @@ describe("시설 낱말은 같은 화면의 묶음 이름과 같다", () => {
   });
 });
 
-describe("metroFloorsEn(E94 시설 층, 낱말은 초안)", () => {
+describe("metroFloorsEn(E94 시설 층)", () => {
   it("범위와 층 코드를 풀어 쓴다", () => {
     expect(metroFloorsEn("지하B1~지상1")).toBe("Basement 1 to Floor 1");
-    expect(metroFloorsEn("지하BM1~지하B2")).toBe("Basement mezzanine 1 to Basement 2");
+    // BM은 뜻을 확인하지 못해 코드 그대로(위원장 판정 2026-12-02)
+    expect(metroFloorsEn("지하BM1~지하B2")).toBe("BM1 to Basement 2");
     expect(metroFloorsEn("1~M1")).toBe("Floor 1 to Mezzanine 1");
     expect(metroFloorsEn("지상F3")).toBe("Floor 3");
     expect(metroFloorsEn("B2")).toBe("Basement 2");
