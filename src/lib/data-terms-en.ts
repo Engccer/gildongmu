@@ -34,7 +34,8 @@ function keyed(entries: Record<string, string>): Record<string, string> {
  * 시설 이름의 종류 낱말. `fcltNm`은 「분류 표지) + 종류 낱말 + 구분자 + 자유 꼬리」다
  * (`승강기)엘리베이터-종로5가 8,9번 출입구 외부#1`). 영문 이름은 종류 낱말 하나이고 표지와 꼬리(역·출구 설명)는
  * 버린다(위원장 판정 2026-12-02: 꼬리는 같은 줄의 위치 필드와 대부분 겹치고, 남는 「외부·내부」·호기 번호보다
- * 한국어가 섞이지 않는 줄이 낫다). 실측 변종(2026-12-02 전량 3,578행): 표지 없음·`승강)`, 구분자 `-`·`_`·공백,
+ * 한국어가 섞이지 않는 줄이 낫다). 단 위치 필드가 없는 줄(휠체어리프트·무빙워크는 `dtlPstn`이 없다)은 꼬리가 유일한
+ * 위치라 남긴다(같은 날 재판정: 「Wheelchair lift, 신당(6) 내부1」 — 빼면 한 역의 여러 대가 같은 줄이 된다). 실측 변종(2026-12-02 전량 3,578행): 표지 없음·`승강)`, 구분자 `-`·`_`·공백,
  * 오타 `에스컬레터`.
  * ⚠ 같은 화면의 묶음 이름(`messages/en.json` `subway.kind.*`)과 같은 낱말을 쓴다 — 한 화면에서 한 시설이 두 이름으로
  * 읽히지 않게(`data-terms-en.test.ts`가 잠근다).
@@ -58,15 +59,23 @@ const METRO_TERM_KEYS = Object.keys(METRO_FACILITY_TERMS_EN)
   .sort((a, b) => b.k.length - a.k.length);
 
 /**
- * `fcltNm` → 영문 종류 낱말(`"Elevator"`). 종류 낱말을 모르면 `null`.
+ * `fcltNm` → 영문 종류 낱말(`"Elevator"`). `keepTail`(기본값 없음: 줄에 위치 필드가 없을 때 참)이면 꼬리를 원문 그대로
+ * 뒤에 붙인다(`"Wheelchair lift, 신당(6) 내부1"`). 종류 낱말을 모르면 `null`.
  * ⚠ 서울교통공사 9종 그룹의 이름에만 쓴다 — 음성유도기 이름은 위치 원문이라 「엘리베이터 앞」처럼 표 낱말로
  * 시작할 수 있다(호출부가 그룹 종류로 가른다).
  */
-export function metroFacilityNameEn(name: string | null | undefined): string | null {
+export function metroFacilityNameEn(name: string | null | undefined, keepTail: boolean): string | null {
   if (!name) return null;
   // 분류 표지 「승강기)」·「건축)」은 앞 몇 글자 안의 닫는 괄호다(역명 괄호 「동묘앞(1)」은 종류 낱말 뒤라 닿지 않는다).
-  const flat = key(name).replace(/^[^()]{1,4}\)/, "");
-  return METRO_TERM_KEYS.find(({ k }) => flat.startsWith(k))?.en ?? null;
+  const body = name.normalize("NFC").trim().replace(/^[^()]{1,4}\)/, "");
+  const term = METRO_TERM_KEYS.find(({ k }) => key(body).startsWith(k));
+  if (!term) return null;
+  if (!keepTail) return term.en;
+  // 공백을 무시한 대조라 원문에서 낱말 글자 수만큼(공백 제외) 건너뛰고, 구분자(`-`·`_`·공백)를 뗀 나머지가 꼬리다.
+  let i = 0;
+  for (let n = 0; n < term.k.length; i++) if (!/\s/.test(body[i])) n++;
+  const tail = body.slice(i).replace(/^[\s\-_]+/, "").trim();
+  return tail ? `${term.en}, ${tail}` : term.en;
 }
 
 /** 화장실 종류(`rstrmInfo`). 실측 3값. */
