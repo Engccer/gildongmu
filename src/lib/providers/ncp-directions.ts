@@ -1,6 +1,6 @@
 import { env } from "../env";
 import { hasHangul } from "../format";
-import type { CarRouteBriefing, CarRouteGuide, Coord } from "../types";
+import type { CarRouteBriefing, CarRouteGuide, Coord, RouteWaypoint } from "../types";
 
 /**
  * NCP Maps Directions(5) 자동차 길찾기 provider — **영문 턴바이턴 정본**.
@@ -16,6 +16,8 @@ import type { CarRouteBriefing, CarRouteGuide, Coord } from "../types";
  * - 좌표 파라미터는 "경도,위도"(lng,lat) 순서. 이 파일 밖은 lat/lng 도메인.
  * - option=trafast(실시간 빠른길). 목적은 폴리라인이 아니라 텍스트 브리핑이라
  *   path/section은 쓰지 않고 summary+guide만 정규화한다.
+ * - 경유지는 `waypoints`("경도,위도", 최대 5개 중 우리는 1개, 실호출 2026-12-02): 경유 지점은
+ *   guide `type 87`("Stop off") 한 줄로 오고 좌표는 `summary.waypoints[0].location`에 있다.
  *
  * ⚠ 단위 함정: NCP `duration`은 **밀리초**(summary·guide 모두)인데
  * 카카오·CarRouteBriefing.durationSeconds는 **초**다. 정규화에서 반드시
@@ -37,6 +39,8 @@ interface NcpDrivingSummary {
   duration: number;
   taxiFare: number;
   tollFare: number;
+  /** `waypoints`를 보냈을 때만. location은 [경도, 위도](도로 위로 스냅한 경유 지점). */
+  waypoints?: Array<{ location: [number, number] }>;
 }
 
 /** option=trafast 경로 하나(summary + guide). 정규화 입력 단위. */
@@ -116,7 +120,7 @@ const ACTIONS: Record<number, string> = {
   80: "Exit the car-only road on the right",
   81: "Merge left onto the main road",
   82: "Merge right onto the main road",
-  87: "Arrive at your stop",
+  87: "Arrive at your waypoint",
   88: "Arrive at your destination",
 };
 
@@ -206,6 +210,8 @@ function rewriteToll(type: number, text: string): string | null {
 export function rewriteNcpInstruction(type: number, text: string): string {
   if (hasHangul(text)) return text;
   if (type >= 121 && type <= 123) return rewriteToll(type, text) ?? text;
+  // 경유지·도착지는 지점·방면을 싣지 않는다(경유지 원문 "Stop off"는 머리 낱말 검사를 지나지 못한다)
+  if (type === 87 || type === 88) return ACTIONS[type];
 
   let rest = text.trim();
   let toward: string | undefined;
@@ -252,12 +258,29 @@ export function rewriteNcpInstruction(type: number, text: string): string {
   }
   const action = ACTIONS[type];
   if (!action) return text;
-  if (type === 87 || type === 88) return action;
   const placeTail = place ? `${inFront ? " in front of" : " at"} ${place}` : "";
   return `${action}${placeTail}${towardTail}`;
 }
 
-export function normalizeNcpRoute(route: NcpDrivingRoute): CarRouteBriefing {
+/** 경유지 guide type(NCP 「분기점 안내 코드」 87 = 경유지, 실호출 2026-12-02). */
+const WAYPOINT_GUIDE_TYPE = 87;
+
+export function normalizeNcpRoute(
+  route: NcpDrivingRoute,
+  opts?: {
+    /** waypoints를 보냈다 — 경유지 guide나 좌표가 없으면 파라미터 무시로 보고 throw(N4, 카카오 내비 동형). */
+    expectWaypoint?: boolean;
+  },
+): CarRouteBriefing {
+  let waypoint: RouteWaypoint | undefined;
+  if (opts?.expectWaypoint) {
+    const stepIndex = route.guide.findIndex((g) => g.type === WAYPOINT_GUIDE_TYPE);
+    const location = route.summary.waypoints?.[0]?.location;
+    if (stepIndex < 0 || !location) {
+      throw new Error("NCP 길찾기 실패: 경유지 요청인데 경유지 guide·좌표 없음(파라미터 무시 의심)");
+    }
+    waypoint = { stepIndex, coord: { lat: location[1], lng: location[0] } };
+  }
   const guides: CarRouteGuide[] = route.guide.map((g) => ({
     // NCP guide엔 카카오의 name(랜드마크)+guidance(문장) 2필드가 없고
     // instructions 단일 완성 문장만 있다 → 우리 문장으로 다시 써서 guidance로, name은 빈 문자열.
@@ -272,6 +295,7 @@ export function normalizeNcpRoute(route: NcpDrivingRoute): CarRouteBriefing {
     taxiFare: route.summary.taxiFare,
     tollFare: route.summary.tollFare,
     guides,
+    ...(waypoint !== undefined ? { waypoint } : {}),
   };
 }
 
@@ -282,10 +306,13 @@ export function normalizeNcpRoute(route: NcpDrivingRoute): CarRouteBriefing {
 export async function getCarRouteBriefingEn(params: {
   origin: Coord;
   dest: Coord;
+  /** 경유지 1개(N4). 응답에 `waypoint{stepIndex,coord}`가 실린다. */
+  via?: Coord;
 }): Promise<CarRouteBriefing> {
   const url = new URL(ENDPOINT);
   url.searchParams.set("start", `${params.origin.lng},${params.origin.lat}`);
   url.searchParams.set("goal", `${params.dest.lng},${params.dest.lat}`);
+  if (params.via) url.searchParams.set("waypoints", `${params.via.lng},${params.via.lat}`);
   url.searchParams.set("option", "trafast");
   url.searchParams.set("lang", "en");
 
@@ -312,5 +339,5 @@ export async function getCarRouteBriefingEn(params: {
   if (!route) {
     throw new Error("NCP 경로 탐색 실패: 응답에 경로 없음");
   }
-  return normalizeNcpRoute(route);
+  return normalizeNcpRoute(route, { expectWaypoint: params.via !== undefined });
 }

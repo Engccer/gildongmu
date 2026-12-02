@@ -31,6 +31,7 @@ import { GET } from "../route";
 import { hasCarRouteKey, hasNcpMapsKeys } from "@/lib/env";
 import { checkCarRateLimit } from "@/lib/rate-limit";
 import { getCarRoute } from "@/lib/car-route";
+import { getCarRouteBriefingEn } from "@/lib/providers/ncp-directions";
 
 function makeRequest(
   origin: string,
@@ -123,12 +124,13 @@ describe("GET /api/route/car", () => {
       expect(getCarRoute).toHaveBeenCalledWith(expect.objectContaining({ includeGeometry: true }));
     });
 
-    it("lang=en + via(경유지)는 NCP 미검증이라 ko 서비스 + guidanceLang=ko", async () => {
+    it("lang=en + via(경유지)는 NCP 영문 경로 + guidanceLang=en(E94, NCP waypoints 실호출 2026-12-02)", async () => {
       vi.mocked(hasNcpMapsKeys).mockReturnValue(true);
       const res = await GET(
         new NextRequest("http://x/api/route/car?origin=37.5,127.0&dest=37.6,127.1&via=37.55,127.05&lang=en"),
       );
-      expect((await res.json()).guidanceLang).toBe("ko");
+      expect((await res.json()).guidanceLang).toBe("en");
+      expect(getCarRoute).not.toHaveBeenCalled();
     });
   });
 
@@ -230,10 +232,20 @@ describe("GET /api/route/car", () => {
       expect(res.status).toBe(400);
     });
 
-    it("lang=en + via는 NCP가 아니라 ko 서비스로 간다(경유지를 조용히 버리지 않는다)", async () => {
+    it("lang=en + via는 NCP에 경유지째 간다(경유지를 조용히 버리지 않는다)", async () => {
       vi.mocked(hasNcpMapsKeys).mockReturnValue(true);
       await GET(new NextRequest("http://x/api/route/car?origin=37.5,127.0&dest=37.6,127.1&via=37.55,127.05&lang=en"));
-      expect(vi.mocked(getCarRoute).mock.lastCall?.[0]).toMatchObject({ via: { lat: 37.55, lng: 127.05 } });
+      expect(vi.mocked(getCarRouteBriefingEn).mock.lastCall?.[0]).toMatchObject({ via: { lat: 37.55, lng: 127.05 } });
+    });
+
+    it("lang=en + via + includeGeometry=1은 ko 서비스에 경유지째 간다(기하 폴백은 그대로)", async () => {
+      vi.mocked(hasNcpMapsKeys).mockReturnValue(true);
+      vi.mocked(getCarRouteBriefingEn).mockClear();
+      await GET(
+        new NextRequest("http://x/api/route/car?origin=37.5,127.0&dest=37.6,127.1&via=37.55,127.05&lang=en&includeGeometry=1"),
+      );
+      expect(getCarRouteBriefingEn).not.toHaveBeenCalled();
+      expect(vi.mocked(getCarRoute).mock.lastCall?.[0]).toMatchObject({ via: { lat: 37.55, lng: 127.05 }, includeGeometry: true });
     });
   });
 });

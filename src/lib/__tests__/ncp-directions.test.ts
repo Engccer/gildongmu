@@ -67,6 +67,50 @@ describe("normalizeNcpRoute (NCP Directions 영문 자동차 경로)", () => {
     const briefing = normalizeNcpRoute({ ...ROUTE, guide: [] });
     expect(briefing.guides).toEqual([]);
   });
+
+  it("경유지 미요청 응답엔 waypoint 키가 없다(종전 응답 불변)", () => {
+    expect("waypoint" in normalizeNcpRoute(ROUTE)).toBe(false);
+  });
+});
+
+describe("normalizeNcpRoute 경유지(N4, E94)", () => {
+  // 2026-12-02 실호출(서울시청→숭례문 경유→경복궁, lang=en)을 축약한 픽스처.
+  const VIA_ROUTE: NcpDrivingRoute = {
+    summary: {
+      distance: 5942,
+      duration: 996070,
+      taxiFare: 11900,
+      tollFare: 0,
+      waypoints: [{ location: [126.9752989, 37.5599994] }],
+    },
+    guide: [
+      { type: 5, distance: 735, duration: 104144, pointIndex: 110, instructions: "Right side at Sungnyemun Jct. toward 'Bank of Korea, Namsan Park'" },
+      { type: 87, distance: 11, duration: 1880, pointIndex: 111, instructions: "Stop off" },
+      { type: 3, distance: 27, duration: 4615, pointIndex: 113, instructions: "Turn right at Sungnyemun Jct. toward 'Namsan Park'" },
+      { type: 88, distance: 17, duration: 60843, pointIndex: 234, instructions: "Destination" },
+    ],
+  };
+
+  it("경유지 guide(type 87) 자리를 stepIndex로, summary.waypoints 좌표를 coord로 싣는다", () => {
+    const briefing = normalizeNcpRoute(VIA_ROUTE, { expectWaypoint: true });
+    expect(briefing.waypoint).toEqual({ stepIndex: 1, coord: { lat: 37.5599994, lng: 126.9752989 } });
+    expect(briefing.guides.map((g) => g.guidance)).toEqual([
+      "Keep right at Sungnyemun Intersection toward Bank of Korea and Namsan Park",
+      "Arrive at your waypoint",
+      "Turn right at Sungnyemun Intersection toward Namsan Park",
+      "Arrive at your destination",
+    ]);
+  });
+
+  it("경유지를 보냈는데 경유지 guide가 없으면 throw(파라미터 무시를 경유한 경로로 읽지 않는다)", () => {
+    const noGuide = { ...VIA_ROUTE, guide: VIA_ROUTE.guide.filter((g) => g.type !== 87) };
+    expect(() => normalizeNcpRoute(noGuide, { expectWaypoint: true })).toThrow(/경유지/);
+  });
+
+  it("경유지를 보냈는데 summary.waypoints 좌표가 없으면 throw", () => {
+    const noCoord = { ...VIA_ROUTE, summary: { ...VIA_ROUTE.summary, waypoints: undefined } };
+    expect(() => normalizeNcpRoute(noCoord, { expectWaypoint: true })).toThrow(/경유지/);
+  });
 });
 
 describe("rewriteNcpInstruction (E94 영어 구간 문장)", () => {
@@ -87,6 +131,8 @@ describe("rewriteNcpInstruction (E94 영어 구간 문장)", () => {
     [121, "Namsan No. 1 Tunnel TG (Gangnam) (toll fee 0 KRW)", "Go through Namsan No. 1 Tunnel Tollgate (Gangnam), no toll"],
     [121, "Dongsuwon TG", "Go through Dongsuwon Tollgate"],
     [88, "Destination", "Arrive at your destination"],
+    // 경유지 원문은 머리 낱말 검사를 지나지 못하는 꼴이라 코드로 먼저 가른다(실호출 2026-12-02)
+    [87, "Stop off", "Arrive at your waypoint"],
   ])("코드 %i: %s", (type, text, expected) => {
     expect(rewriteNcpInstruction(type, text)).toBe(expected);
   });
