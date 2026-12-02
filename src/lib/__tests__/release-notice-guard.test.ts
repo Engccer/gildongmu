@@ -77,13 +77,19 @@ describe("첫 실행 공지 배선", () => {
     }
   });
 
+  it("iOS 공지는 공통 구획(할 수 있는 것, 한국어 전용, 유의할 것) 다음 신규 구획(head3 아래 채팅·나들이) 순서다(E94)", () => {
+    const sheet = codeOnly(read(join(APP, "ReleaseNoticeSheet.swift")));
+    const order = [...sheet.matchAll(/ios\.releaseNotice\.(\w+)/g)].map((m) => m[1]);
+    expect(order).toEqual(["title", "intro", "head1", "body1", "body4", "head2", "body5", "body6", "head3", "body2", "body3", "confirm"]);
+  });
+
   it("공지 시트는 탈출 제스처를 막지 않는다", () => {
     expect(codeOnly(read(join(APP, "ReleaseNoticeSheet.swift")))).not.toContain("interactiveDismissDisabled");
     expect(codeOnly(read(join(APP, "GildongmuApp.swift")))).not.toContain("interactiveDismissDisabled");
   });
 
-  it("공지 문자열 키 11개가 6로케일에 같다", () => {
-    const KEYS = ["title", "intro", "head1", "body1", "body2", "body3", "body4", "head2", "body5", "body6", "confirm"];
+  it("공지 문자열 키 12개가 6로케일에 같다", () => {
+    const KEYS = ["title", "intro", "head1", "body1", "body2", "body3", "body4", "head2", "body5", "body6", "head3", "confirm"];
     for (const locale of ["ko", "en", "ja", "es", "fr", "it"]) {
       const extra = JSON.parse(read(join(ROOT, `ios/i18n/ios-extra/${locale}.json`)));
       expect(Object.keys(extra.ios.releaseNotice), locale).toEqual(KEYS);

@@ -10,16 +10,17 @@
       "searching": "Searching"
     },
     "releaseNotice": {
-      "title": "What's new in Gildongmu 3.1",
-      "intro": "Gildongmu helps you find places, ask for directions, and get live guidance as you walk or ride. Recently, chat has been upgraded to answer more concisely, and Stroll has arrived in beta.",
+      "title": "Thank you for installing Gildongmu 3.1",
+      "intro": "Gildongmu helps you find places, ask for directions, and get live guidance as you walk or ride.",
       "head1": "What you can do",
       "body1": "In the Directions tab, choose a walking, transit, or car route and press the start button to get live guidance. Even with the screen locked, the app tells you by voice which way to go at the key points of your route.",
       "body2": "Chat now uses an OpenAI model by default. It finds the information you need accurately and answers briefly with just the key points. If you prefer the previous, more detailed answers, choose the previous Google model in Settings under \"Chat answer model\". When a route is settled during a chat, a button to start guidance appears below the answer.",
-      "body3": "Stroll (beta) tells you about nearby shops, buildings, intersections, and crosswalks as you walk without a destination. Press \"Start Stroll (beta)\" at the top left of the screen. During a stroll, hold the \"Ask by voice\" button and say what you want to know. The answer is based on what is around you right now.",
+      "body3": "Stroll (beta) tells you about nearby shops, buildings, intersections, and crosswalks as you walk without a destination. Press \"Start Stroll (beta)\" at the top left of the screen. During a stroll, press the \"Ask by voice\" button and say what you want to know. The answer is based on what is around you right now.",
       "body4": "Live car guidance, trips that combine a taxi with transit, and sorting search results by Naver reviews work only when the app language is Korean.",
       "head2": "Please keep in mind",
       "body5": "Guidance is based on map data, GPS, and real-time transit information, so it may differ from what is actually happening. On the subway in particular, your current position may be inaccurate. Listen to onboard announcements as well.",
       "body6": "Use this app's guidance as supporting information only, and try it first on a route you know well.",
+      "head3": "New in Gildongmu 3",
       "confirm": "Close"
     },
     "common": {

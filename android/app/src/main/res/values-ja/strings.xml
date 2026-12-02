@@ -333,6 +333,7 @@
     <string name="android_releaseNotice_confirm">閉じる</string>
     <string name="android_releaseNotice_head1">何が変わったの？</string>
     <string name="android_releaseNotice_head2">ご注意いただきたいこと</string>
+    <string name="android_releaseNotice_head3">New in Gildongmu 3</string>
     <string name="android_releaseNotice_intro">公共交通機関を利用するときも、自動車で移動するときも、リアルタイム案内を受けられるようになりました。</string>
     <string name="android_releaseNotice_title">キルトンムがアップデートされました！</string>
     <string name="android_reorder_down">下へ</string>
