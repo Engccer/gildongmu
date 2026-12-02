@@ -573,7 +573,7 @@
     <string name="beacon_transitHeading">Transit guidance</string>
     <string name="beacon_walkHeading">Walking guidance</string>
     <string name="beacon_weak">Weak signal</string>
-    <string name="bike_asOf">as of %1$s</string>
+    <string name="bike_asOf">As of %1$s</string>
     <string name="bike_availability">{1, plural, one {%1$s bike} other {%1$s bikes}} available, {2, plural, one {%2$s dock} other {%2$s docks}}</string>
     <string name="bike_currentButton">Ttareungyi bikes near me</string>
     <string name="bike_empty">No bike stations within 1 km.</string>
@@ -590,7 +590,7 @@
     <string name="bus_arrival">Route %1$s %2$s, {3, plural, one {%3$s stop} other {%3$s stops}} away, in about %4$s min</string>
     <string name="bus_arrivalMessage">Route %1$s %2$s, %3$s</string>
     <string name="bus_arrivalUnavailable">Couldn\'t load arrival info for this stop.</string>
-    <string name="bus_asOf">as of %1$s</string>
+    <string name="bus_asOf">As of %1$s</string>
     <string name="bus_currentButton">Bus arrivals near me</string>
     <string name="bus_empty">No bus stops nearby.</string>
     <string name="bus_error">Couldn\'t load bus info.</string>
@@ -677,7 +677,7 @@
     <string name="chat_sources">Sources</string>
     <string name="chat_stopListening">Stop playback</string>
     <string name="chat_webResults_heading">Web results</string>
-    <string name="clinicNearby_asOf">as of %1$s</string>
+    <string name="clinicNearby_asOf">As of %1$s</string>
     <string name="clinicNearby_basisHoliday">Based on public holiday hours for today.</string>
     <string name="clinicNearby_button">Pediatric night &amp; holiday clinics near me</string>
     <string name="clinicNearby_callAction">Call %1$s</string>
@@ -1289,7 +1289,7 @@
     <string name="subwayArrival_stopsAway">{1, plural, one {%1$s stop} other {%1$s stops}} away, at %2$s.</string>
     <string name="subwayArrival_stopsJoin">{1, plural, one {%1$s stop} other {%1$s stops}} away</string>
     <string name="subwayNearby_arrivalUnavailable">Couldn\'t load arrival info for this station.</string>
-    <string name="subwayNearby_asOf">as of %1$s</string>
+    <string name="subwayNearby_asOf">As of %1$s</string>
     <string name="subwayNearby_button">Subway arrivals near me</string>
     <string name="subwayNearby_closed">Not running now. First train %1$s.</string>
     <string name="subwayNearby_empty">No subway stations nearby.</string>
@@ -1530,7 +1530,7 @@
     <string name="voice_recognizing">Transcribing</string>
     <string name="voice_start">Search by voice</string>
     <string name="voice_stop">Stop dictation</string>
-    <string name="walkInfra_asOf">as of %1$s</string>
+    <string name="walkInfra_asOf">As of %1$s</string>
     <string name="walkInfra_audioError">Couldn\'t load audible pedestrian signal info</string>
     <string name="walkInfra_audioNone">No audible pedestrian signals registered within 300m</string>
     <string name="walkInfra_audioSite">%1$s, %2$s ({3, plural, one {%3$s device} other {%3$s devices}})</string>

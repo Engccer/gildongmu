@@ -54,6 +54,9 @@ export async function GET(request: NextRequest) {
       area: {
         code: area.code,
         name: area.name,
+        // 영역명 로마자(E28, additive). 서비스가 만드는데 이 나열에서 빠져 영어 화면이
+        // "Crowding at 광화문광장"이 됐다(E94 웹 점검). 웹·iOS가 함께 읽는다.
+        nameRoman: area.nameRoman,
         level: area.level,
         message: area.message,
         asOf: area.asOf,

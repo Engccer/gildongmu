@@ -155,6 +155,15 @@ describe("PlaceDetail 분류 줄의 언어 표기(A26)", () => {
     const line = screen.getByText(/Tourist Attractions/);
     expect(line.hasAttribute("lang")).toBe(false);
   });
+
+  // E94 웹 점검: 영문 TourAPI는 영어 주소를 도로명·지번 자리에 준다.
+  it("한글 주소 줄은 lang=\"ko\", 영문 값이면 lang을 달지 않는다", () => {
+    renderDetail({ roadAddress: "161 Sajik-ro, Jongno-gu, Seoul", englishAddress: undefined });
+    expect(
+      screen.getByText("place.roadAddress 161 Sajik-ro, Jongno-gu, Seoul").hasAttribute("lang"),
+    ).toBe(false);
+    expect(screen.getByText(`place.jibunAddress ${place.address}`).getAttribute("lang")).toBe("ko");
+  });
 });
 
 describe("PlaceDetail 분류 영문화(A28)", () => {
