@@ -22,4 +22,18 @@ describe.skipIf(!process.env.REALCALL)("NCP 영어 구간 문장 실호출", () 
     }
     expect(briefing.guides.at(-1)?.guidance).toBe("Arrive at your destination");
   });
+
+  // 경유지(N4, E94 2026-12-02): 경유 지점 줄이 영어이고 waypoint가 그 자리를 가리킨다
+  it("서울시청→숭례문 경유→경복궁", async () => {
+    const briefing = await getCarRouteBriefingEn({
+      origin: { lat: 37.5663, lng: 126.9779 },
+      dest: { lat: 37.5796, lng: 126.977 },
+      via: { lat: 37.56, lng: 126.9753 },
+    });
+    for (const g of briefing.guides) console.log(g.guidance);
+    expect(briefing.waypoint).toBeDefined();
+    expect(briefing.guides[briefing.waypoint!.stepIndex].guidance).toBe("Arrive at your waypoint");
+    expect(Math.abs(briefing.waypoint!.coord.lat - 37.56)).toBeLessThan(0.002);
+    for (const g of briefing.guides) expect(g.guidance).not.toMatch(/[가-힣]| toward '/);
+  });
 });
