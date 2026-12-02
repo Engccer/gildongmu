@@ -18,7 +18,7 @@
     "destLabel": "강남역",
     "destRoman": null,
     "destPhone": null,
-    "via": { "lat": 37.5133, "lng": 127.1001, "label": "잠실역" },
+    "via": { "lat": 37.5133, "lng": 127.1001, "label": "잠실역", "labelRoman": "Jamsil Station" },
     "accessible": false,
     "carProvider": "tmap",
     "transit": null

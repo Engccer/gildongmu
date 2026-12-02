@@ -95,11 +95,11 @@ struct RouteStartChatCardView: View {
     }
 
     private func waypoint(_ payload: RouteStartChatPayload) -> BeaconModel.Waypoint? {
-        payload.via.map { BeaconModel.Waypoint(dest: BeaconDest(lat: $0.lat, lng: $0.lng), label: $0.label, labelRoman: nil) }
+        payload.via.map { BeaconModel.Waypoint(dest: BeaconDest(lat: $0.lat, lng: $0.lng), label: $0.label, labelRoman: $0.labelRoman) }
     }
 
     private func viaEndpoint(_ via: RouteStartChatPayload.Via?) -> RecentEndpoint? {
-        via.map { RecentEndpoint(label: $0.label, lat: $0.lat, lng: $0.lng, labelRoman: nil) }
+        via.map { RecentEndpoint(label: $0.label, lat: $0.lat, lng: $0.lng, labelRoman: $0.labelRoman) }
     }
 
     /// 카드로 시작한 경로를 최근 경로에 남긴다(여정 카드와 같게: 출발은 현재 위치라 nil 투영).

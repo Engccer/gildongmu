@@ -117,12 +117,12 @@ async function resolveCoord(
 async function resolveVia(
   args: Record<string, unknown>,
   ctx: ExecutionContext,
-): Promise<{ name: string; lat: number; lng: number } | null | undefined> {
+): Promise<{ name: string; nameRoman: string | null; lat: number; lng: number } | null | undefined> {
   const via = args.via ? String(args.via) : undefined;
   if (!via) return undefined;
   const r = await searchPlaces({ query: via, lang: ctx.dataLocale });
   const p = r.places[0];
-  return p ? { name: p.name, lat: p.lat, lng: p.lng } : null;
+  return p ? { name: p.name, nameRoman: p.nameRoman ?? null, lat: p.lat, lng: p.lng } : null;
 }
 
 /**
@@ -302,9 +302,16 @@ function routeStartRender(p: Place, fields: RouteStartFields): RouteStartRenderP
   };
 }
 
-/** 도구가 푼 경유지 → 렌더의 `via`(없으면 null). */
-function routeStartVia(via: { name: string; lat: number; lng: number } | undefined): RouteStartRenderPayload["via"] {
-  return via ? { lat: via.lat, lng: via.lng, label: via.name } : null;
+/** 경로 서비스에 넘기는 경유지(로마자는 렌더에만 싣고 서비스 입력은 종전 모양 그대로 둔다). */
+function viaCoord(via: { name: string; lat: number; lng: number } | undefined) {
+  return via && { name: via.name, lat: via.lat, lng: via.lng };
+}
+
+/** 도구가 푼 경유지 → 렌더의 `via`(없으면 null). 로마자는 도착지 `destRoman`과 같은 출처다(E94). */
+function routeStartVia(
+  via: { name: string; nameRoman: string | null; lat: number; lng: number } | undefined,
+): RouteStartRenderPayload["via"] {
+  return via ? { lat: via.lat, lng: via.lng, label: via.name, labelRoman: via.nameRoman } : null;
 }
 
 /** get_walk_route가 LLM에 넘기는 steps 상한 — Tmap 도보 경로는 교차로마다
@@ -749,7 +756,7 @@ export async function executeFunction(
       const blocked = spokenOriginBlocksStart(named, ctx);
       const briefing = useEn
         ? await getCarRouteBriefingEn({ origin, dest: { lat: p.lat, lng: p.lng } })
-        : await getCarRoute({ origin, dest: { lat: p.lat, lng: p.lng }, via });
+        : await getCarRoute({ origin, dest: { lat: p.lat, lng: p.lng }, via: viaCoord(via) });
       return {
         data: {
           destination: p.name,
@@ -871,7 +878,7 @@ export async function executeFunction(
         accessible,
         // 앱 화면 첫 줄(E42 — ko는 최단)과 맞춘다. 계단 회피 요청은 서버 계단 회피 파이프라인(화면의 계단 회피 줄과 같은 축)이다.
         ...(accessible ? {} : { variant: "shortest" as const }),
-        via,
+        via: viaCoord(via),
         // 서버 내부 호출이라 스토어 빌드 호환과 무관하다 — 문안 확정본(판본 2).
         text: { wording: 2 },
       });

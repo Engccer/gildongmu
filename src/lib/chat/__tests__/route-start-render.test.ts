@@ -117,11 +117,17 @@ describe("신고하면 `route-start`만 낸다", () => {
       destLabel: "여의도역",
       destRoman: null,
       destPhone: null,
-      via: { lat: CHEONHO.lat, lng: CHEONHO.lng, label: "천호역" },
+      // 경유지 로마자는 도착지 `destRoman`과 같은 출처(검색 결과의 `nameRoman`)다(E94).
+      via: { lat: CHEONHO.lat, lng: CHEONHO.lng, label: "천호역", labelRoman: "Cheonho-yeok" },
       accessible: true,
       carProvider: null,
       transit: null,
     });
+  });
+
+  it("경유지 검색 결과에 로마자가 없으면 via.labelRoman은 null이다(키는 늘 있다)", async () => {
+    const r = await executeFunction("get_walk_route", { destination: "천호역", via: "여의도역" }, startCtx);
+    expect(r.render).toMatchObject({ via: { label: "여의도역", labelRoman: null } });
   });
 
   it("도보: 경유지·계단 회피가 없으면 via null, accessible false", async () => {
