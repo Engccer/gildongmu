@@ -388,7 +388,7 @@ describe("place-lines == 화면 문장", () => {
         },
         // 음성유도기 이름(위치 원문)이 표 낱말로 시작해도 옮기지 않는다.
         { kind: "voiceGuide", facilities: [{ ...none, name: "엘리베이터 앞" }] },
-        // 위치 필드가 없는 리프트는 이름 꼬리가 유일한 위치라 옮기지 않는다.
+        // 위치 필드가 없는 리프트는 이름 꼬리가 유일한 위치라 종류만 옮기고 꼬리는 남긴다.
         { kind: "wheelchairLift", facilities: [{ ...none, name: "승강기)휠체어리프트-신당(6) 내부1" }] },
       ],
     } as Metro;
@@ -404,7 +404,7 @@ describe("place-lines == 화면 문장", () => {
         // 표에 없는 종류는 한국어 원문 그대로(조용히 버리지 않는다)
         ["Concourse restroom, 대합실, Men's and women's, subway.wheelchairAccessible", "건축)새화장실-서울역(1), 대합실, 새 종류"],
         ["엘리베이터 앞"],
-        ["승강기)휠체어리프트-신당(6) 내부1"],
+        ["Wheelchair lift, 신당(6) 내부1"],
       ]);
     }
   });

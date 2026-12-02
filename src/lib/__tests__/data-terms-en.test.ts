@@ -36,7 +36,7 @@ describe("data-terms-en: 실측 값 전부가 표에 있다", () => {
 
   it("시설 이름: 종류 낱말만 영문으로 옮기고 꼬리는 버린다", () => {
     for (const name of observed.metroFacilityNames) {
-      const en = metroFacilityNameEn(name);
+      const en = metroFacilityNameEn(name, false);
       expect(en, name).toBeTruthy();
       expect(hasHangul(en!), `${name} → ${en}`).toBe(false);
     }
@@ -58,13 +58,23 @@ describe("metroFacilityNameEn", () => {
     ["전동휠체어 충전설비", "Powered wheelchair charger"],
     ["전동휠체어충전설비", "Powered wheelchair charger"],
   ])("%s", (ko, en) => {
-    expect(metroFacilityNameEn(ko)).toBe(en);
+    expect(metroFacilityNameEn(ko, false)).toBe(en);
+  });
+
+  it.each([
+    ["승강기)휠체어리프트-신당(6) 내부1", "Wheelchair lift, 신당(6) 내부1"],
+    ["승강기)무빙워크-종로3가(3) 1호선연결통로 1", "Moving walkway, 종로3가(3) 1호선연결통로 1"],
+    ["승강기)엘리베이터 양재 1번 출입구 외부#3", "Elevator, 양재 1번 출입구 외부#3"],
+    ["전동휠체어 충전설비_서울역", "Powered wheelchair charger, 서울역"],
+    ["휠체어리프트", "Wheelchair lift"],
+  ])("위치 필드가 없는 줄은 꼬리를 남긴다: %s", (ko, en) => {
+    expect(metroFacilityNameEn(ko, true)).toBe(en);
   });
 
   it("표에 없는 종류·빈 값은 null(소비자가 한국어 원문을 보인다)", () => {
-    expect(metroFacilityNameEn("승강기)경사로-서울역")).toBeNull();
-    expect(metroFacilityNameEn("")).toBeNull();
-    expect(metroFacilityNameEn(undefined)).toBeNull();
+    expect(metroFacilityNameEn("승강기)경사로-서울역", true)).toBeNull();
+    expect(metroFacilityNameEn("", true)).toBeNull();
+    expect(metroFacilityNameEn(undefined, true)).toBeNull();
   });
 });
 
@@ -91,6 +101,6 @@ describe("시설 낱말은 같은 화면의 묶음 이름과 같다", () => {
     ["안전발판", "safetyPlatform"],
     ["수어영상전화기", "signLangPhone"],
   ])("%s ↔ subway.kind.%s", (ko, kind) => {
-    expect(metroFacilityNameEn(ko)).toBe((enMessages.subway.kind as Record<string, string>)[kind]);
+    expect(metroFacilityNameEn(ko, false)).toBe((enMessages.subway.kind as Record<string, string>)[kind]);
   });
 });

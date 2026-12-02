@@ -234,7 +234,7 @@ export interface SeoulMetroFacility {
   name: string;
   /**
    * `name`의 영문(E94, `lang=en`에만, 서울교통공사 9종 그룹만): 종류 낱말 하나(`"Elevator"`, 표 `metroFacilityNameEn`).
-   * 꼬리(역·출구 설명)는 버린다(같은 줄의 `location`과 대부분 겹친다). 그래서 `location`이 없는 줄(휠체어리프트·무빙워크)과 표 미스는 부재이고 소비자는 `name`을 쓴다.
+   * 꼬리(역·출구 설명)는 버린다(같은 줄의 `location`과 대부분 겹친다). 단 `location`이 없는 줄(휠체어리프트·무빙워크)은 꼬리가 유일한 위치라 남긴다(`Wheelchair lift, 신당(6) 내부1`). 표 미스면 부재이고 소비자는 `name`을 쓴다.
    * 웹은 표를 직접 타므로 이 필드는 iOS·안드로이드 몫이다.
    */
   nameEn?: string;

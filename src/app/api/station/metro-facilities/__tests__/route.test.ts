@@ -99,7 +99,7 @@ describe("GET /api/station/metro-facilities — 시설 이름·화장실 종류 
           { ...base, name: "건축)새화장실-서울역(1)", location: "대합실", parts: { restroomType: "새 종류" } },
         ],
       },
-      // 휠체어리프트는 위치 필드가 없어 이름 꼬리가 유일한 위치다 — 옮기면 여러 대가 같은 줄이 된다.
+      // 휠체어리프트는 위치 필드가 없어 이름 꼬리가 유일한 위치라 종류만 옮기고 꼬리는 남긴다.
       { kind: "wheelchairLift", facilities: [{ ...base, name: "승강기)휠체어리프트-신당(6) 내부1" }] },
     ],
   };
@@ -114,7 +114,7 @@ describe("GET /api/station/metro-facilities — 시설 이름·화장실 종류 
     expect(known.parts?.restroomTypeEn).toBe("Men's and women's, accessible men's and women's");
     expect(known.detail).toBe(RESTROOM.groups[0].facilities[0].detail);
     expect(unknown).toEqual(RESTROOM.groups[0].facilities[1]);
-    expect(en.facilities.groups[1].facilities[0]).toEqual(RESTROOM.groups[1].facilities[0]);
+    expect(en.facilities.groups[1].facilities[0]).toEqual({ ...RESTROOM.groups[1].facilities[0], nameEn: "Wheelchair lift, 신당(6) 내부1" });
   });
 
   it("ko는 종전과 같다", async () => {
