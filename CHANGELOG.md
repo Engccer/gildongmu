@@ -11,7 +11,7 @@
 
 ## 2026-12-02
 
-- **영어 문구 개선(E94 판정 없는 몫, 웹·iOS·안드로이드 공용 문구)**: 진단 보고서 [`docs/ux-audits/2026-12-02-lang-english.md`](docs/ux-audits/2026-12-02-lang-english.md) 3.1·3.3·3.5·3.7~3.13을 위원장이 확정한 대조표(48문장, 용어 12줄)대로 고쳤다. 진료 기관 마감 시각이 "until 21 h 0 min"(21시간 동안)으로 읽히던 것을 "until 21:00"으로(한국어 「21시 0분까지」는 그대로, 분은 한국어가 아닐 때만 두 자리, Kit·`:kit` `clinicClosingMinutes`), 기상청 「구름많음」을 "Mostly cloudy"로(iOS 한국어 「구름 조금」도 「구름많음」으로, es·fr·it·ja 같은 결함 포함), 위치 권한 안내 다섯 언어에 남은 거리를 소리로 안내한다는 목적을 더했다(도보 안내가 1.12부터 모든 언어에 열려 반대로 막던 검사를 뒤집음). 개발자 말투(candidate, coordinates, Re-query), 알아듣기 어려운 라벨(Up·Down은 Upbound·Downbound), 홀드 힌트 한 틀, 공식 영문 표기(Korea National Railway, 에어코리아 Unhealthy), 강수확률 "Chance of precipitation"(위원장 판정)도 고쳤다. 영어 용어표는 `docs/PATTERNS.md` §영어 문구는 용어표를 따른다, 가드 `english-terms.test.ts`. iOS 문구는 3.0.1 제출로 닿는다.
+- **영어 문구 개선(E94 판정 없는 몫, 웹·iOS·안드로이드 공용 문구)**: 진단 보고서 [`docs/ux-audits/2026-12-02-lang-english.md`](docs/ux-audits/2026-12-02-lang-english.md) 3.1·3.3·3.5·3.7~3.13을 위원장이 확정한 대조표(48문장, 용어 12줄)대로 고쳤다. 진료 기관 마감 시각이 "until 21 h 0 min"(21시간 동안)으로 읽히던 것을 "until 21:00"으로(한국어 「21시 0분까지」는 그대로, 분은 한국어가 아닐 때만 두 자리, Kit·`:kit` `clinicClosingMinutes`), 기상청 「구름많음」을 "Mostly cloudy"로(iOS 한국어 「구름 조금」도 「구름많음」으로, es·fr·it·ja 같은 결함 포함), 위치 권한 안내 다섯 언어에 남은 거리를 소리로 안내한다는 목적을 더했다(도보 안내가 1.12부터 모든 언어에 열려 반대로 막던 검사를 뒤집음). 개발자 말투(candidate, coordinates, Re-query), 알아듣기 어려운 라벨(Up·Down은 Upbound·Downbound), 홀드 힌트 한 틀, 공식 영문 표기(Korea National Railway, 에어코리아 Unhealthy), 강수확률 "Chance of precipitation"(위원장 판정)도 고쳤다. 영어 용어표는 `docs/PATTERNS.md` §영어 문구는 용어표를 따른다, 가드 `english-terms.test.ts`. iOS 문구는 3.1 제출로 닿는다.
 
 ## 2026-11-29
 
