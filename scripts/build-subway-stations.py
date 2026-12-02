@@ -107,6 +107,16 @@ def clean(v):
     return s if s and s != "-" else None
 
 
+def clean_name(v):
+    """역 이름(한글·영문): `clean` + 괄호 안쪽 가장자리 공백 제거(원본 `Gubeundari (Gangdong Community Center )`).
+    화면에 그대로 보이는 값이라 다음 재생성에서 되살아나지 않게 여기서 정규화한다(E94).
+    역 이름 매칭은 `normalizeStationName`이 공백·괄호를 따로 다루므로 이 정규화로 바뀌지 않는다."""
+    s = clean(v)
+    if s is None:
+        return None
+    return re.sub(r"\s+\)", ")", re.sub(r"\(\s+", "(", s))
+
+
 # 환승역구분 값 어휘 가드(A43). 제공처가 2026-06-30판부터 신분당선 16행에만 `도시철도 환승역`·
 # `도시철도 일반역`을 쓴다 — 정확일치(`== "환승역"`)는 그 8개 환승역을 경고 없이 일반역으로 뒤집었다.
 # 판정은 접미 일치로 넓히되, 어휘가 또 바뀌면 넓힌 규칙도 틀릴 수 있으므로 **모르는 값이 나오면 중단**한다
@@ -246,8 +256,8 @@ def main():
             continue
         rec = {
             "stationId": clean(r[COL["stationId"]]),  # int/str 혼합 → 문자열 통일
-            "name": clean(r[COL["name"]]),
-            "nameEn": clean(r[COL["nameEn"]]),
+            "name": clean_name(r[COL["name"]]),
+            "nameEn": clean_name(r[COL["nameEn"]]),
             "lineName": clean(r[COL["lineName"]]),
             "lat": round(float(lat), 6),
             "lng": round(float(lng), 6),
