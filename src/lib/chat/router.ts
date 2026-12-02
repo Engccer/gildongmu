@@ -22,7 +22,7 @@ import {
 } from "@/lib/providers/subway-nearby";
 import { fetchSubwayArrivals, withArrivalsEn } from "@/lib/providers/seoul-subway-arrival";
 import { chatArrivalLines } from "./subway-arrival-lines";
-import { fetchNearbyBusStops, isUncoveredBusRegion, withBusRouteTypesEn } from "@/lib/bus";
+import { fetchNearbyBusStops, isUncoveredBusRegion, withBusArrivalsEn } from "@/lib/bus";
 import {
   busRouteDeps,
   describeBusRoute,
@@ -559,7 +559,7 @@ export async function executeFunction(
       // 영어 대화는 버스 종류의 영문(`routeTypeEn`)을 더한다(E94, 라우트 `lang=en`과 같은 투영).
       const shownStops = stops.slice(0, 5);
       return {
-        data: { ...placeNote(coord), count: stops.length, stops: ctx.dataLocale === "en" ? withBusRouteTypesEn(shownStops) : shownStops },
+        data: { ...placeNote(coord), count: stops.length, stops: ctx.dataLocale === "en" ? withBusArrivalsEn(shownStops) : shownStops },
         render,
         source: src,
       };

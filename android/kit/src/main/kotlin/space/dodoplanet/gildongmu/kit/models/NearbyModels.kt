@@ -95,6 +95,8 @@ data class BusArrival(
     val source: String,
     /** `routeType`의 영문(`lang=en`에만, E94). 없으면 null — 한국어 원문을 그대로 보인다. */
     val routeTypeEn: String? = null,
+    /** `arrivalMessage`의 영문(`lang=en`에만, E94 넷째 웨이브 2 — 대중교통 안내와 같은 투영). 모양 밖이면 null — 한국어 원문을 그대로 보인다. */
+    val arrivalMessageEn: String? = null,
 )
 
 /** 내 주변 버스 정류소 + 도착 묶음. */

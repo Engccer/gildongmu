@@ -1,6 +1,7 @@
 "use client";
 
 import { KoTail, langFor, useBilingualName } from "@/components/BilingualName";
+import { busArrivalMessageEn, parseBusArrmsg } from "@/lib/bus-arrival-en";
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { prefersEnglish } from "@/lib/data-locale";
@@ -11,6 +12,12 @@ import { useNearbyFetch } from "@/hooks/useNearbyFetch";
 import { NearbyPanelShell } from "@/components/NearbyPanelShell";
 import { nearbyLiveMessage } from "@/lib/nearby-live";
 import { BusRouteStops } from "./BusRouteStops";
+
+/** 도착 완성 문장의 영문(대기 국면). 모양 밖이면 null — 클라이언트라 계측 경고(`busArrivalMessageEnFrom`)는 내지 않는다. */
+function busArrivalMessageEnOrNull(message: string): string | null {
+  const parsed = parseBusArrmsg(message);
+  return (parsed.kind !== "unknown" && busArrivalMessageEn(parsed, "wait")) || null;
+}
 
 /** done 데이터 — 목록 한 필드. */
 interface BusData {
@@ -116,13 +123,14 @@ export function BusArrivals(
                     // 버스 종류는 닫힌 집합이라 비-ko에서 표로 옮긴다(E94). 표에 없으면 한국어 원문 그대로.
                     const routeType = (isEn && busRouteTypeEn(a.routeType)) || a.routeType;
                     const type = routeType || (a.lowFloor ? t("lowFloor") : t("normalBus"));
-                    // 서울 도착 문장(arrmsg1)은 한국어라 그 줄은 ko로 남고, TAGO 슬롯형 줄은 종류까지 옮겨지면 한글이 없다.
+                    // 서울 도착 문장(arrmsg1)은 대중교통 안내와 같은 영문 투영(대기 국면)으로 옮긴다(E94 넷째 웨이브 2).
+                    // 모양 밖이면 투영이 부재라 한국어 원문 그대로다(거짓 문장보다 부재). 앱은 서버 `arrivalMessageEn`.
                     const arrivalLine = joinText(
                       a.arrivalMessage
                         ? t("arrivalMessage", {
                             route: a.routeNo,
                             type,
-                            message: a.arrivalMessage,
+                            message: (isEn && busArrivalMessageEnOrNull(a.arrivalMessage)) || a.arrivalMessage,
                           })
                         : t("arrival", {
                             route: a.routeNo,
