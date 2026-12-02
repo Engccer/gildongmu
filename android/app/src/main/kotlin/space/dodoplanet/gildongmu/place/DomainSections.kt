@@ -34,8 +34,8 @@ fun CultureEventSection(event: CultureEvent) {
     val lang = AppLocale.current(res)
     // 개최 장소는 주소가 아니라 시설 설명이라 주소 슬롯이 아닌 여기서 밝힌다. 비-ko는 로마자 병기(E28): 시각 `Roman (한글), 자치구`, 낭독은 로마자만.
     val place = bilingualName(lang, event.place, en = null, roman = event.placeRoman)
-    val venue = joinText(place.display, event.district)
-    if (venue.isNotEmpty()) BodyLine(venue, "domain-venue", joinText(place.primary, event.district).takeIf { it != venue })
+    val venue = joinText(place.display, event.districtEn ?: event.district)
+    if (venue.isNotEmpty()) BodyLine(venue, "domain-venue", joinText(place.primary, event.districtEn ?: event.district).takeIf { it != venue })
     val whenText = joinText(event.dateText, event.timeText)
     if (whenText.isNotEmpty()) BodyLine(whenText, "domain-when")
     BodyLine(eventFeeText(event, stringResource(R.string.eventsNearby_free)) { appLocalized(res, R.string.eventsNearby_paid, it) }, "domain-fee")

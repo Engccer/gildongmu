@@ -18,7 +18,7 @@ final class EventsNearbyModel {
             coverage: .korea,
             fetch: { coord, _ in
                 guard let coord else { preconditionFailure("current 소스는 좌표 보장") }
-                return try await service.cultureEvents(lat: coord.lat, lng: coord.lng)
+                return try await service.cultureEvents(lat: coord.lat, lng: coord.lng, lang: AppLanguage.dataLocale)
             },
             willCommit: { [weak self] _ in self?.window.reset() },   // 커밋과 원자
             onEvent: nearbyAnnouncer(loaded: { events in
@@ -72,7 +72,7 @@ struct EventsNearbyView: View {
                             PlaceRow(
                                 place: cultureEventToPlace(event),
                                 secondaryOverride: joinText(
-                                    event.category,
+                                    event.categoryEn ?? event.category,
                                     eventFeeText(event),
                                     appLocalized("place.distance", formatDistance(event.distanceMeters))))
                         }
@@ -128,9 +128,9 @@ struct CultureEventSection: View {
             // 개최 장소는 주소가 아니라 시설 설명이라 주소 슬롯이 아닌 여기서 밝힌다.
             // 비-ko는 장소명 로마자 병기(E28): 시각 `Roman (한글), 자치구`, 낭독은 로마자만.
             let place = bilingual(event.place, roman: event.placeRoman)
-            let venue = joinText(place.display, event.district)
+            let venue = joinText(place.display, event.districtEn ?? event.district)
             if !venue.isEmpty {
-                Text(venue).accessibilityLabel(Text(joinText(place.primary, event.district)))
+                Text(venue).accessibilityLabel(Text(joinText(place.primary, event.districtEn ?? event.district)))
             }
             // dateText는 원본 완성 표기(2026-06-04~2026-08-23) — 재조합 금지.
             let when = joinText(event.dateText, event.timeText)

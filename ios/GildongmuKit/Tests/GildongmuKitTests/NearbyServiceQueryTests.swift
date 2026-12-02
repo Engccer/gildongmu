@@ -68,4 +68,38 @@ extension StubNetworkTests {
         #expect(capturedQuery?.contains(where: { $0.name == "coords" && $0.value == "1" }) == true)
         #expect(capturedQuery?.contains(where: { $0.name == "lang" }) == false)
     }
+
+    /// E94: 버스·행사도 비-ko에만 `lang`을 싣는다.
+    @Test func busAndEventsSendLangOnlyForNonKorean() async throws {
+        var capturedQuery: [URLQueryItem]?
+        StubURLProtocol.handler = { request in
+            capturedQuery = URLComponents(url: request.url!, resolvingAgainstBaseURL: false)?.queryItems
+            let path = request.url!.path
+            return (200, Data((path.hasSuffix("/bus/nearby") ? #"{"stops":[]}"# : #"{"events":[],"total":0}"#).utf8))
+        }
+        let svc = NearbyService(client: stubbedClient())
+        _ = try await svc.busStops(lat: 37.5, lng: 127.0, lang: "en")
+        #expect(capturedQuery?.contains(where: { $0.name == "lang" && $0.value == "en" }) == true)
+        _ = try await svc.busStops(lat: 37.5, lng: 127.0, lang: "ko")
+        #expect(capturedQuery?.contains(where: { $0.name == "lang" }) == false)
+        _ = try await svc.cultureEvents(lat: 37.5, lng: 127.0, lang: "en")
+        #expect(capturedQuery?.contains(where: { $0.name == "lang" && $0.value == "en" }) == true)
+        #expect(capturedQuery?.contains(where: { $0.name == "limit" && $0.value == "50" }) == true)
+        _ = try await svc.cultureEvents(lat: 37.5, lng: 127.0, lang: "ko")
+        #expect(capturedQuery?.contains(where: { $0.name == "lang" }) == false)
+    }
+
+    /// E94: 영문 필드는 있으면 값, 없으면 nil(디코딩 호환).
+    @Test func englishFieldsDecodeOptionally() throws {
+        let bus = #"{"routeId":"1","routeNo":"272","routeType":"간선버스","routeTypeEn":"Trunk bus","arrivalSeconds":60,"prevStationCount":1,"lowFloor":true,"source":"seoul"}"#
+        let a = try JSONDecoder().decode(BusArrival.self, from: Data(bus.utf8))
+        #expect(a.routeTypeEn == "Trunk bus")
+        let b = try JSONDecoder().decode(BusArrival.self, from: Data(bus.replacingOccurrences(of: #""routeTypeEn":"Trunk bus","#, with: "").utf8))
+        #expect(b.routeTypeEn == nil)
+        let ev = #"{"id":"e","title":"t","category":"전시/미술","categoryEn":"Exhibition","place":"p","district":"강남구","districtEn":"Gangnam-gu","dateText":"d","timeText":"t","isFree":true,"target":"x","lat":37.5,"lng":127.0,"distanceMeters":10}"#
+        let e = try JSONDecoder().decode(CultureEvent.self, from: Data(ev.utf8))
+        #expect(e.categoryEn == "Exhibition"); #expect(e.districtEn == "Gangnam-gu")
+        let e2 = try JSONDecoder().decode(CultureEvent.self, from: Data(ev.replacingOccurrences(of: #""categoryEn":"Exhibition","#, with: "").replacingOccurrences(of: #""districtEn":"Gangnam-gu","#, with: "").utf8))
+        #expect(e2.categoryEn == nil); #expect(e2.districtEn == nil)
+    }
 }

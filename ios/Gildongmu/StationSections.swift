@@ -318,13 +318,13 @@ struct StationDetailSections: View {
             // 같은 화면의 역 메타 줄(`linesEn`)과 한 노선이 두 이름으로 읽히지 않게(CLAUDE.md A26 예외).
             return joinText(location, p.lineEn ?? p.line.map { appLocalized("subway.lineNumber", $0) })
         }
-        return f.name
+        return f.nameEn ?? f.name
     }
 
     private func facilityDetail(_ f: SeoulMetroFacility) -> String? {
         if let p = f.parts, p.restroomType != nil || p.wheelchairAccessible == true {
             return joinText(
-                p.restroomType,
+                p.restroomTypeEn ?? p.restroomType,
                 p.wheelchairAccessible == true ? appLocalized("subway.wheelchairAccessible") : nil)
         }
         return f.detail

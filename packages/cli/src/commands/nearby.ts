@@ -23,7 +23,7 @@ const NEARBY: Record<string, { catalog: string; description: string }> = {
 export const NEARBY_VERBS = Object.keys(NEARBY);
 
 function makeNearby(verb: string, catalog: string, description: string) {
-  // lang을 받는 도메인은 지하철 도착뿐이다 — 카탈로그 술어로 갈라 `--help`가
+  // lang을 받는 도메인은 지하철 도착·버스·문화행사뿐이다 — 카탈로그 술어로 갈라 `--help`가
   // 따릉이·혼잡도에 쓸 수 없는 `--lang`을 광고하지 않게 한다.
   const supportsLang = catalogSupportsLang(catalog);
   return defineCommand({

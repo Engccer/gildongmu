@@ -119,13 +119,16 @@ class StationModelsTest {
         val json = """{"facilities":{"stationName":"강동","groups":[
           {"kind":"elevatorLocation","facilities":[{"name":"역 중심 기준 북동쪽 약 120m, 성내동","parts":{"compass":"ne","meters":120,"dong":"성내동"}}]},
           {"kind":"voiceGuide","facilities":[{"name":"3번 출구 5호선","parts":{"location":"3번 출구","line":"5","lineEn":"Line 5"}},{"name":"6번 출구 99호선","parts":{"location":"6번 출구","line":"99"}},{"name":"4번 출구"}]},
-          {"kind":"restroom","facilities":[{"name":"장애인화장실","detail":"남녀구분 · 휠체어 접근 가능","parts":{"restroomType":"남녀구분","wheelchairAccessible":true}}]}]}}"""
+          {"kind":"restroom","facilities":[{"name":"장애인화장실","nameEn":"Accessible restroom","detail":"남녀구분 · 휠체어 접근 가능","parts":{"restroomType":"남녀구분","restroomTypeEn":"Separate by gender","wheelchairAccessible":true}}]}]}}"""
         val f = assertNotNull(KitJson.decodeFromString(SeoulMetroFacilitiesResponse.serializer(), json).facilities)
         assertEquals("ne", f.groups[0].facilities[0].parts?.compass); assertEquals(120, f.groups[0].facilities[0].parts?.meters); assertEquals("성내동", f.groups[0].facilities[0].parts?.dong)
         assertEquals("5", f.groups[1].facilities[0].parts?.line); assertEquals("Line 5", f.groups[1].facilities[0].parts?.lineEn)
         assertEquals("99", f.groups[1].facilities[1].parts?.line); assertNull(f.groups[1].facilities[1].parts?.lineEn)
         assertNull(f.groups[1].facilities[2].parts)
         assertEquals(true, f.groups[2].facilities[0].parts?.wheelchairAccessible); assertEquals("남녀구분", f.groups[2].facilities[0].parts?.restroomType)
+        // E94: nameEn·restroomTypeEn은 lang=en에만 — 있으면 값, 없으면 null.
+        assertEquals("Accessible restroom", f.groups[2].facilities[0].nameEn); assertEquals("Separate by gender", f.groups[2].facilities[0].parts?.restroomTypeEn)
+        assertNull(f.groups[1].facilities[2].nameEn); assertNull(f.groups[1].facilities[0].parts?.restroomTypeEn)
     }
 
     @Test fun stationTimetableLineCoreDecodesOptionally() {

@@ -213,7 +213,7 @@ import Foundation
         {"name":"6번 출구 99호선","parts":{"location":"6번 출구","line":"99"}},
         {"name":"4번 출구"}]},
       {"kind":"restroom","facilities":[
-        {"name":"장애인화장실","detail":"남녀구분 · 휠체어 접근 가능","parts":{"restroomType":"남녀구분","wheelchairAccessible":true}}]}
+        {"name":"장애인화장실","nameEn":"Accessible restroom","detail":"남녀구분 · 휠체어 접근 가능","parts":{"restroomType":"남녀구분","restroomTypeEn":"Separate by gender","wheelchairAccessible":true}}]}
     ]}}
     """#
     let f = try #require(try JSONDecoder().decode(SeoulMetroFacilitiesResponse.self, from: Data(json.utf8)).facilities)
@@ -228,6 +228,11 @@ import Foundation
     #expect(f.groups[1].facilities[2].parts == nil)
     #expect(f.groups[2].facilities[0].parts?.wheelchairAccessible == true)
     #expect(f.groups[2].facilities[0].parts?.restroomType == "남녀구분")
+    // E94: `nameEn`·`restroomTypeEn`은 lang=en에만 — 있으면 값, 없으면 nil.
+    #expect(f.groups[2].facilities[0].nameEn == "Accessible restroom")
+    #expect(f.groups[2].facilities[0].parts?.restroomTypeEn == "Separate by gender")
+    #expect(f.groups[1].facilities[2].nameEn == nil)
+    #expect(f.groups[1].facilities[0].parts?.restroomTypeEn == nil)
 }
 
 /// 서버가 "선"을 덧붙인 노선만 lineCore가 온다(A26). 없으면 lineName 그대로 쓴다.

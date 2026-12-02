@@ -3,10 +3,12 @@ import { z } from "zod";
 import { latParam, lngParam } from "@/lib/coord-param";
 import { hasDataGoKrKey } from "@/lib/env";
 import { isInKorea } from "@/lib/coverage";
-import { fetchNearbyBusStops, isUncoveredBusRegion } from "@/lib/bus";
+import { fetchNearbyBusStops, isUncoveredBusRegion, withBusRouteTypesEn } from "@/lib/bus";
+import { langParam } from "@/lib/lang-param";
 
 /**
- * GET /api/bus/nearby?lat=..&lng=..
+ * GET /api/bus/nearby?lat=..&lng=..[&lang=en]
+ * `lang=en`(E94)은 도착마다 버스 종류 영문 `routeTypeEn`을 additive로 싣는다. 미지정·ko는 종전과 같고 미지 값은 400.
  * 좌표 근접 정류소 + 각 정류소 도착예정. 실시간이라 캐시하지 않는다.
  *
  * 좌표는 전지구 범위로 형식만 가드하고, 한국 밖은 커버리지 마커로 응답한다
@@ -15,12 +17,14 @@ import { fetchNearbyBusStops, isUncoveredBusRegion } from "@/lib/bus";
 const querySchema = z.object({
   lat: latParam(),
   lng: lngParam(),
+  lang: langParam(),
 });
 
 export async function GET(request: NextRequest) {
   const parsed = querySchema.safeParse({
     lat: request.nextUrl.searchParams.get("lat") ?? "",
     lng: request.nextUrl.searchParams.get("lng") ?? "",
+    lang: request.nextUrl.searchParams.get("lang"),
   });
   if (!parsed.success) {
     return NextResponse.json(
@@ -35,7 +39,8 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ stops: [] });
   }
   try {
-    const stops = await fetchNearbyBusStops(parsed.data.lat, parsed.data.lng);
+    const found = await fetchNearbyBusStops(parsed.data.lat, parsed.data.lng);
+    const stops = parsed.data.lang === "en" ? withBusRouteTypesEn(found) : found;
     if (stops.length > 0) return NextResponse.json({ stops });
     const uncovered = await isUncoveredBusRegion(parsed.data.lat, parsed.data.lng);
     return uncovered

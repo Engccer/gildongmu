@@ -45,6 +45,7 @@ describe("GET /api/station/metro-facilities — lang", () => {
     expect(JSON.stringify(ko2)).toBe(JSON.stringify(ko));
     expect(JSON.stringify(ko)).toBe(JSON.stringify({ facilities: FOUND }));
     expect(JSON.stringify(ko)).not.toContain("lineEn");
+    expect(JSON.stringify(ko)).not.toContain("nameEn");
   });
 
   it("en은 표에 있는 노선만 parts.lineEn을 싣고 나머지 필드는 불변", async () => {
@@ -57,8 +58,13 @@ describe("GET /api/station/metro-facilities — lang", () => {
     expect(guides[0].name).toBe("3번 출구 5호선");
     // 표 미스는 부재(거짓 영문보다 부재) — 소비자는 종전 조립으로 떨어진다.
     expect(guides[1].parts).toEqual({ location: "7번 출구", line: "99" });
-    // 노선 없는 그룹은 손대지 않는다.
-    expect(en.facilities.groups[0]).toEqual(FOUND.groups[0]);
+    // 9종 그룹은 시설 이름의 영문(E94)만 더하고 나머지 필드는 그대로다.
+    expect(en.facilities.groups[0].facilities[0]).toEqual({
+      ...FOUND.groups[0].facilities[0],
+      nameEn: "Elevator",
+    });
+    // 음성유도기 이름은 위치 원문이라 표를 타지 않는다.
+    expect(guides[0]).not.toHaveProperty("nameEn");
     // 입력을 변형하지 않는다(en 투영이 provider 반환값을 건드리면 같은 프로세스의 ko 응답이 오염된다).
     expect(FOUND.groups[1].facilities[0].parts).not.toHaveProperty("lineEn");
   });
@@ -71,5 +77,45 @@ describe("GET /api/station/metro-facilities — lang", () => {
 
   it("미지 lang은 400", async () => {
     expect((await GET(req({ station: "천호역", lang: "jp" }))).status).toBe(400);
+  });
+});
+
+/** E94 — 화장실 종류와 시설 이름의 영문. 표 미스는 부재(한국어 원문으로 떨어진다). */
+describe("GET /api/station/metro-facilities — 시설 이름·화장실 종류 en", () => {
+  const RESTROOM: SeoulMetroFacilities = {
+    stationName: "서울역",
+    line: "1호선",
+    groups: [
+      {
+        kind: "restroom",
+        facilities: [
+          {
+            ...base,
+            name: "건축)대합실화장실-서울역(1)",
+            detail: "일반(남,여) / 교통약자(남,여) · 휠체어 접근 가능",
+            parts: { restroomType: "일반(남,여) / 교통약자(남,여)", wheelchairAccessible: true },
+          },
+          { ...base, name: "건축)새화장실-서울역(1)", parts: { restroomType: "새 종류" } },
+        ],
+      },
+    ],
+  };
+
+  it("en은 nameEn·restroomTypeEn을 더하고 표에 없는 값은 부재", async () => {
+    vi.mocked(fetchSeoulMetroFacilities).mockResolvedValue(RESTROOM);
+    const en = (await (await GET(req({ station: "서울역", lang: "en" }))).json()) as {
+      facilities: SeoulMetroFacilities;
+    };
+    const [known, unknown] = en.facilities.groups[0].facilities;
+    expect(known.nameEn).toBe("Concourse restroom");
+    expect(known.parts?.restroomTypeEn).toBe("Men's and women's, accessible men's and women's");
+    expect(known.detail).toBe(RESTROOM.groups[0].facilities[0].detail);
+    expect(unknown).toEqual(RESTROOM.groups[0].facilities[1]);
+  });
+
+  it("ko는 종전과 같다", async () => {
+    vi.mocked(fetchSeoulMetroFacilities).mockResolvedValue(RESTROOM);
+    const ko = await (await GET(req({ station: "서울역" }))).json();
+    expect(JSON.stringify(ko)).toBe(JSON.stringify({ facilities: RESTROOM }));
   });
 });

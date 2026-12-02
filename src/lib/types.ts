@@ -232,6 +232,12 @@ export type SeoulMetroFacilityGroupKind = SeoulMetroFacilityKind | "voiceGuide" 
 export interface SeoulMetroFacility {
   /** 시설명(fcltNm) 예: "승강기)엘리베이터-강동 내부 1호기" */
   name: string;
+  /**
+   * `name`의 영문(E94, `lang=en`에만, 서울교통공사 9종 그룹만): 종류 낱말 하나(`"Elevator"`, 표 `metroFacilityNameEn`).
+   * 꼬리(역·출구 설명)는 버린다(같은 줄의 `location`과 대부분 겹친다). 표 미스면 부재이고 소비자는 `name`을 쓴다.
+   * 웹은 표를 직접 타므로 이 필드는 iOS·안드로이드 몫이다.
+   */
+  nameEn?: string;
   /** 상세 위치 — dtlPstn 또는 시설별 위치 필드. 없으면 undefined. */
   location: string | undefined;
   /** 층 정보 — "지하3층~지하4층" 등. 해당 없으면 undefined. */
@@ -263,6 +269,8 @@ export interface SeoulMetroFacilityParts {
   lineEn?: string;
   /** restroom: 화장실 종류 원문(rstrmInfo). */
   restroomType?: string;
+  /** `restroomType`의 영문(E94, `lang=en`에만, 표 `restroomTypeEn`). 표 미스면 부재. */
+  restroomTypeEn?: string;
   /** restroom: 휠체어 접근 가능(whlchrAcsPsbltyYn === "Y")일 때만. */
   wheelchairAccessible?: true;
   /** elevatorLocation: 역 중심 기준 8방위. */
@@ -747,6 +755,8 @@ export interface BusArrival {
   routeNo: string;
   /** 노선유형(한글, 예 "간선버스") */
   routeType: string;
+  /** `routeType`의 영문(E94, `/api/bus/nearby?lang=en`에만, 표 `busRouteTypeEn`). 표 미스·빈 값이면 부재. */
+  routeTypeEn?: string;
   /** 도착 예정(초) */
   arrivalSeconds: number;
   /** 남은 정류장 수 */
@@ -1393,8 +1403,12 @@ export interface CultureEvent {
   /** 제목·장소 로마자(E28, additive). 분류(`category`)는 로마자를 만들지 않는다. */
   titleRoman?: string;
   placeRoman?: string;
+  /** `category`의 영문(E94, `/api/events/nearby?lang=en`에만, 표 `cultureCategoryEn`). 표 미스면 부재. */
+  categoryEn?: string;
   /** GUNAME — 자치구 */
   district: string;
+  /** `district`의 영문 로마자(E94, `lang=en`에만, 표 `seoulDistrictEn`). 빈 값·표 미스면 부재. */
+  districtEn?: string;
   /** DATE 원문(`2026-08-01~2026-09-20`) — 이미 완성 표기라 재조합하지 않는다 */
   dateText: string;
   /** PRO_TIME(`19:30`, `10:00~18:00`) — 자유텍스트 */

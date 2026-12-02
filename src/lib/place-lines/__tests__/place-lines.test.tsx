@@ -367,6 +367,43 @@ describe("place-lines == 화면 문장", () => {
     }
   });
 
+  it("시설 이름의 종류 낱말과 화장실 종류는 비-ko에서 표로 옮기고 ko는 원문 그대로(E94)", () => {
+    const none = { location: undefined, floors: undefined, operatingStatus: undefined, detail: undefined };
+    const f: Metro = {
+      stationName: "서울역",
+      groups: [
+        { kind: "elevator", facilities: [{ ...none, name: "승강기)엘리베이터-서울(1)역 3번 출구측 외부#3" }] },
+        {
+          kind: "restroom",
+          facilities: [
+            {
+              ...none,
+              name: "건축)대합실화장실-서울역(1)",
+              detail: "일반(남,여) · 휠체어 접근 가능",
+              parts: { restroomType: "일반(남,여)", wheelchairAccessible: true },
+            },
+            { ...none, name: "건축)새화장실-서울역(1)", parts: { restroomType: "새 종류" } },
+          ],
+        },
+        // 음성유도기 이름(위치 원문)이 표 낱말로 시작해도 옮기지 않는다.
+        { kind: "voiceGuide", facilities: [{ ...none, name: "엘리베이터 앞" }] },
+      ],
+    } as Metro;
+    expect(metroFacilityGroups(f, tFor("subway"), "ko").map((g) => g.lines)).toEqual([
+      ["승강기)엘리베이터-서울(1)역 3번 출구측 외부#3"],
+      ["건축)대합실화장실-서울역(1), 일반(남,여), subway.wheelchairAccessible", "건축)새화장실-서울역(1), 새 종류"],
+      ["엘리베이터 앞"],
+    ]);
+    for (const locale of ["en", "ja"]) {
+      expect(metroFacilityGroups(f, tFor("subway"), locale).map((g) => g.lines)).toEqual([
+        ["Elevator"],
+        // 표에 없는 종류는 한국어 원문 그대로(조용히 버리지 않는다)
+        ["Concourse restroom, Men's and women's, subway.wheelchairAccessible", "건축)새화장실-서울역(1), 새 종류"],
+        ["엘리베이터 앞"],
+      ]);
+    }
+  });
+
   it("표에 없는 노선은 폴백 — 시설 줄은 접미 조립, 헤딩은 한국어 원문", () => {
     const f: Metro = {
       stationName: "가상역",

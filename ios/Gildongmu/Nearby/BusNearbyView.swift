@@ -18,7 +18,7 @@ final class BusNearbyModel {
             coverage: .korea,
             fetch: { coord, _ in
                 guard let coord else { preconditionFailure("current·fixed 소스는 좌표 보장") }
-                return try await service.busStops(lat: coord.lat, lng: coord.lng)
+                return try await service.busStops(lat: coord.lat, lng: coord.lng, lang: AppLanguage.dataLocale)
             },
             onEvent: nearbyAnnouncer(loaded: { stops in
                 nearbyLoadedNotice(count: stops.count, kind: .busStops)
@@ -140,9 +140,9 @@ struct BusNearbyView: View {
     private func arrivalLine(_ arrival: BusArrival) -> String {
         let lowFloor = arrival.lowFloor ? appLocalized("ios.nearby.lowFloor") : nil
         if let message = arrival.arrivalMessage, !message.isEmpty {
-            return joinText(appLocalized("ios.nearby.routeNo", arrival.routeNo), arrival.routeType, lowFloor, message)
+            return joinText(appLocalized("ios.nearby.routeNo", arrival.routeNo), arrival.routeTypeEn ?? arrival.routeType, lowFloor, message)
         }
-        return joinText(appLocalized("ios.nearby.routeNo", arrival.routeNo), arrival.routeType, lowFloor,
+        return joinText(appLocalized("ios.nearby.routeNo", arrival.routeNo), arrival.routeTypeEn ?? arrival.routeType, lowFloor,
                         appLocalized("ios.nearby.stopsBefore", arrival.prevStationCount),
                         appLocalized("ios.nearby.minutesAway", String(max(1, arrival.arrivalSeconds / 60))))
     }
