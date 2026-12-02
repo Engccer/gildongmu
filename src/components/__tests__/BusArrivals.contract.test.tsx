@@ -147,7 +147,7 @@ describe("BusArrivals 도메인 계약", () => {
         source: "tago",
       };
       const unknown = { ...tago, routeNo: "9", routeType: "새버스" };
-      const lastBus = { ...stop.arrivals[0], routeNo: "401", arrivalMessage: "[막차] 5분후[2번째 전]" };
+      const lastBus = { ...stop.arrivals[0], routeNo: "401", arrivalMessage: "[막차] 알 수 없음" };
       fetchMock.mockResolvedValue(jsonResponse({ stops: [{ ...stop, arrivals: [stop.arrivals[0], tago, unknown, lastBus] }] }));
       const { container } = render(<BusArrivals mode="place" lat={37.5385} lng={127.1424} />);
       fireEvent.click(screen.getByRole("button", { name: "bus.placeButton" }));
@@ -158,7 +158,7 @@ describe("BusArrivals 도메인 계약", () => {
       expect(spans[0].textContent).toContain('"message":"In 3 min 54 sec, 2 stops away"');
       expect(spans[0].hasAttribute("lang")).toBe(false);
       // 투영 모양 밖은 한국어 원문 그대로(거짓 문장보다 부재) → 그 줄은 ko.
-      expect(spans[3].textContent).toContain('"message":"[막차] 5분후[2번째 전]"');
+      expect(spans[3].textContent).toContain('"message":"[막차] 알 수 없음"');
       expect(spans[3].getAttribute("lang")).toBe("ko");
       // TAGO 슬롯형 줄은 종류까지 옮겨져 한글이 없다 → 페이지 언어를 따른다.
       expect(spans[1].textContent).toContain('"type":"Seated bus"');

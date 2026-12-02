@@ -1,7 +1,7 @@
 "use client";
 
 import { KoTail, langFor, useBilingualName } from "@/components/BilingualName";
-import { busArrivalMessageEn, parseBusArrmsg } from "@/lib/bus-arrival-en";
+import { busArrivalMessageEnText } from "@/lib/bus-arrival-en";
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { prefersEnglish } from "@/lib/data-locale";
@@ -12,12 +12,6 @@ import { useNearbyFetch } from "@/hooks/useNearbyFetch";
 import { NearbyPanelShell } from "@/components/NearbyPanelShell";
 import { nearbyLiveMessage } from "@/lib/nearby-live";
 import { BusRouteStops } from "./BusRouteStops";
-
-/** 도착 완성 문장의 영문(대기 국면). 모양 밖이면 null — 클라이언트라 계측 경고(`busArrivalMessageEnFrom`)는 내지 않는다. */
-function busArrivalMessageEnOrNull(message: string): string | null {
-  const parsed = parseBusArrmsg(message);
-  return (parsed.kind !== "unknown" && busArrivalMessageEn(parsed, "wait")) || null;
-}
 
 /** done 데이터 — 목록 한 필드. */
 interface BusData {
@@ -130,7 +124,7 @@ export function BusArrivals(
                         ? t("arrivalMessage", {
                             route: a.routeNo,
                             type,
-                            message: (isEn && busArrivalMessageEnOrNull(a.arrivalMessage)) || a.arrivalMessage,
+                            message: (isEn && busArrivalMessageEnText(a.arrivalMessage, "wait")) || a.arrivalMessage,
                           })
                         : t("arrival", {
                             route: a.routeNo,

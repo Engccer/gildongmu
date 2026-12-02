@@ -175,7 +175,7 @@ describe("GET /api/bus/nearby — lang", () => {
   });
 
   it("en은 도착 완성 문장을 대기 국면 영문으로 옮겨 arrivalMessageEn을 싣고, 모양 밖은 싣지 않는다(E94 넷째 웨이브 2)", async () => {
-    const msgs = ["15분후[8번째 전]", "곧 도착", "운행종료", "출발대기", "[막차] 46분후[25번째 전]"];
+    const msgs = ["15분후[8번째 전]", "곧 도착", "운행종료", "출발대기", "[막차] 46분후[25번째 전]", "[차고지출발] ", "알 수 없음"];
     mockFetch.mockResolvedValue([{ ...STOPS[0], arrivals: msgs.map((m) => ({ ...arrival(""), arrivalMessage: m })) }] as never);
     const en = await (await GET(makeRequest("?lat=37.5547&lng=126.9707&lang=en"))).json();
     expect(en.stops[0].arrivals.map((a: { arrivalMessageEn?: string }) => a.arrivalMessageEn)).toEqual([
@@ -183,6 +183,8 @@ describe("GET /api/bus/nearby — lang", () => {
       "Arriving soon",
       "Service ended",
       "Waiting to depart",
+      "Last bus, in 46 min, 25 stops away",
+      "Leaving the depot",
       undefined,
     ]);
     // 원문은 그대로다.
