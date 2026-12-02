@@ -226,6 +226,79 @@
       }
     },
     {
+      "name": "코드 3 `{역} 전역출발` — 역명은 싣지 않고 같은 문구",
+      "arrival": {
+        "line": "5호선",
+        "direction": "하행",
+        "trainLineNm": "하남검단산행 - 하남검단산방면",
+        "destination": "하남검단산",
+        "message": "강일 전역출발",
+        "currentLocation": "강일",
+        "arrivalCode": "3"
+      },
+      "expect": {
+        "messageEn": "Departed previous station"
+      }
+    },
+    {
+      "name": "코드 3 `{역} 전역출발` — arvlMsg3가 바로 앞 역이어도 문장에 역이 없어 참이다(실호출 2026-12-03)",
+      "arrival": {
+        "line": "5호선",
+        "direction": "상행",
+        "trainLineNm": "방화행 - 아차산방면",
+        "destination": "방화",
+        "message": "광나루(장신대) 전역출발",
+        "currentLocation": "천호(풍납토성)",
+        "arrivalCode": "3"
+      },
+      "expect": {
+        "messageEn": "Departed previous station"
+      }
+    },
+    {
+      "name": "코드 3 `{역} 전역출발 ({역})` 괄호 변형(실호출 2026-12-03)",
+      "arrival": {
+        "line": "5호선",
+        "direction": "하행",
+        "trainLineNm": "마천행 - 마천방면",
+        "destination": "마천",
+        "message": "강동 전역출발 (둔촌동)",
+        "currentLocation": "둔촌동",
+        "arrivalCode": "3"
+      },
+      "expect": {
+        "messageEn": "Departed previous station"
+      }
+    },
+    {
+      "name": "코드 3 `{역} 전역출발` 관측 밖 변형(괄호 앞 공백 없음) → 부재",
+      "arrival": {
+        "line": "5호선",
+        "direction": "하행",
+        "trainLineNm": "마천행 - 마천방면",
+        "destination": "마천",
+        "message": "강동 전역출발(둔촌동)",
+        "arrivalCode": "3"
+      },
+      "expect": {
+        "messageEn": "absent"
+      }
+    },
+    {
+      "name": "코드 3 `전전역출발`(두 역 앞)은 이 문구가 아니다 → 부재",
+      "arrival": {
+        "line": "5호선",
+        "direction": "하행",
+        "trainLineNm": "마천행 - 마천방면",
+        "destination": "마천",
+        "message": "전전역출발",
+        "arrivalCode": "3"
+      },
+      "expect": {
+        "messageEn": "absent"
+      }
+    },
+    {
       "name": "코드 4",
       "arrival": {
         "line": "1호선",

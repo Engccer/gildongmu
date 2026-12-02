@@ -11,7 +11,8 @@ import {
   subwayArrivalProse,
 } from "../place-lines/station-arrivals";
 import type { TranslateFn } from "../place-lines/translate";
-import type { SubwayArrival } from "../types";
+import { enrichArrivalEn } from "../subway-arrival-en";
+import type { SubwayArrival, SubwayStation } from "../types";
 import cases from "./fixtures/subway-arrival-prose-cases.json";
 
 /**
@@ -166,6 +167,25 @@ describe("en 계열 로케일 — 문장형 줄의 언어(E27 원자성 + A38)",
     expect(renderArrivalProse({ kind: "stopsAway", count: 2, station: "Gangnam" }, "Gangnam", tEn)).toBe(
       "2 stops away, at Gangnam.",
     );
+  });
+
+  it("`{역} 전역출발`의 역이 arvlMsg3와 어긋나는 줄(원문 경로)도 서버 영문으로 줄 전체가 영어다(E94, 실호출 2026-12-03)", () => {
+    const raw: SubwayArrival = {
+      ...BASE,
+      message: "광나루(장신대) 전역출발",
+      currentLocation: "천호(풍납토성)",
+      arrivalCode: "3",
+    };
+    const served = enrichArrivalEn(raw, {
+      findStations: (q) =>
+        q.startsWith("천호") ? [{ name: "천호", nameEn: "Cheonho (Pungnaptoseong)", lineName: "5호선" } as SubwayStation] : [],
+    });
+    const a: SubwayArrival = { ...served, ...EN_FIELDS };
+    const items = arrivalItems([a], tEn, "en");
+    expect(items[0].message).toBe("Departed previous station, Now at Cheonho (Pungnaptoseong)");
+    expect(items[0].messageLang).toBeUndefined();
+    // 한국어 줄은 그대로(원문 + 현재역 꼬리).
+    expect(arrivalItems([a], tKo)[0].message).toBe("광나루(장신대) 전역출발, 현재 천호(풍납토성)");
   });
 
   it("원문 경로의 A38: 미지 문법이라도 영문 값이 있으면 꼬리에 싣고, 영문이 없고 ko만 있으면 줄 전체 ko", () => {

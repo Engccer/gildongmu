@@ -67,6 +67,14 @@ const TRAIN_LINE_RE = /^(.+?)행 - (.+?)방면(?: \(급행\))?$/;
 const STATION_EVENT_RE = /^(.+?) (진입|도착|출발)$/;
 const MINUTES_RE = /^(\d+)분(?: (\d+)초)? 후(?: \((.+)\))?$/;
 const STOPS_AWAY_RE = /^\[(\d+)\]번째 전역(?: \((.+)\))?$/;
+// 실호출에서 본 두 모양만 받는다: `{X} 전역출발` · `{X} 전역출발 ({Y})`(공백 한 칸). 그 밖의 변형은 부재.
+// X가 `전`뿐이면 `전전역출발`(두 역 앞)이라 받지 않는다.
+const PREV_DEPARTED_WITH_STATION_RE = /^(.+?) 전역출발(?: \(.+\))?$/;
+
+function isPrevDepartedWithStation(msg: string): boolean {
+  const m = PREV_DEPARTED_WITH_STATION_RE.exec(msg);
+  return m != null && !/^전+$/.test(m[1].trim());
+}
 
 const warnedShapes = new Set<string>();
 function warnShape(code: string, shape: string) {
@@ -120,7 +128,10 @@ export function arrivalMessageEn(
       return { messageEn: en };
     }
     case "3":
-      if (msg !== "전역 출발") return warnAndEmpty(code, msg);
+      // `{X} 전역출발`(괄호 꼬리 변형 포함)도 같은 사실이라 같은 문구다. X는 조회 역 자신이고 괄호·`arvlMsg3`는
+      // 열차 위치일 수도 아닐 수도 있어(실호출 2026-12-03: 같은 값 다수, 바로 앞 역 몇 건) **역명은 싣지 않는다**
+      // — 문장에 역이 없으니 X와 `arvlMsg3`가 어긋나도 이 문장은 참이다(현재역은 `currentLocationEn` 단일 채널).
+      if (msg !== "전역 출발" && !isPrevDepartedWithStation(msg)) return warnAndEmpty(code, msg);
       return { messageEn: "Departed previous station" };
     case "4":
       if (msg !== "전역 진입") return warnAndEmpty(code, msg);
