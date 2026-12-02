@@ -37,7 +37,7 @@ if (rescore) {
     if (!c?.grounding || !r.ok || !outputs) continue;
     // 실행기(`model-ab.spec.ts` `checksOf`)와 같은 인자: 장소 앵커 이름과 사용자 발화는 도구 밖에서 이미 주어진 문자열이다.
     const place = (c.context as { place?: { name?: string; category?: string } } | undefined)?.place;
-    const instruction = file.run.instructions?.[instructionKey(place)] ?? "";
+    const instruction = file.run.instructions?.[instructionKey(place, c.locale)] ?? "";
     const next = scoreGrounding(c.grounding, outputs, r.text, [place?.name ?? "", ...c.turns], instruction);
     const before = r.checks.grounding;
     if (before && (before.pass !== next.pass || before.leaked.join("|") !== next.leaked.join("|"))) {

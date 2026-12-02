@@ -22,7 +22,7 @@ import {
 } from "@/lib/providers/subway-nearby";
 import { fetchSubwayArrivals, withArrivalsEn } from "@/lib/providers/seoul-subway-arrival";
 import { chatArrivalLines } from "./subway-arrival-lines";
-import { fetchNearbyBusStops, isUncoveredBusRegion } from "@/lib/bus";
+import { fetchNearbyBusStops, isUncoveredBusRegion, withBusRouteTypesEn } from "@/lib/bus";
 import {
   busRouteDeps,
   describeBusRoute,
@@ -43,11 +43,11 @@ import {
 import { fetchStationTimetable } from "@/lib/providers/tago-subway";
 import { findKidsPlacesNear } from "@/lib/providers/kids-places";
 import { findSurroundingsNear } from "@/lib/providers/surroundings";
-import { findEventsNear, isEventServiceArea } from "@/lib/culture-events";
+import { findEventsNear, isEventServiceArea, withCultureEventTermsEn } from "@/lib/culture-events";
 import { findCongestionNear } from "@/lib/congestion";
 import { findStationMeta } from "@/lib/subway-stations";
 import { fetchStationFacilities } from "@/lib/providers/korail-facilities";
-import { fetchSeoulMetroFacilities } from "@/lib/providers/seoul-metro-facilities";
+import { fetchSeoulMetroFacilities, withMetroFacilityLinesEn } from "@/lib/providers/seoul-metro-facilities";
 import { getCarRoute } from "@/lib/car-route";
 import { getCarRouteBriefingEn } from "@/lib/providers/ncp-directions";
 import { getTransitRoute } from "@/lib/providers/odsay";
@@ -452,7 +452,12 @@ export async function executeFunction(
       if (!isEventServiceArea(anchor.lat, anchor.lng)) return { data: SEOUL_ONLY, source: src };
       // 카드 없이 산문이 정본 — 목록을 두 벌로 만들지 않는다(get_weather 동형).
       const { events, total } = await findEventsNear(anchor.lat, anchor.lng);
-      return { data: { ...placeNote(anchor), count: total, events: events.slice(0, 8) }, source: src };
+      // 영어 대화는 분류·자치구의 영문 필드를 더한다(E94, 라우트 `lang=en`과 같은 투영). 한국어는 그대로다.
+      const shownEvents = events.slice(0, 8);
+      return {
+        data: { ...placeNote(anchor), count: total, events: ctx.dataLocale === "en" ? withCultureEventTermsEn(shownEvents) : shownEvents },
+        source: src,
+      };
     }
     case "get_congestion": {
       const explicit = args.place ? String(args.place) : undefined;
@@ -550,7 +555,13 @@ export async function executeFunction(
       const render = placeMode
         ? { type: "bus" as const, mode: "place" as const, lat: coord.lat, lng: coord.lng }
         : { type: "bus" as const, mode: "current" as const };
-      return { data: { ...placeNote(coord), count: stops.length, stops: stops.slice(0, 5) }, render, source: src };
+      // 영어 대화는 버스 종류의 영문(`routeTypeEn`)을 더한다(E94, 라우트 `lang=en`과 같은 투영).
+      const shownStops = stops.slice(0, 5);
+      return {
+        data: { ...placeNote(coord), count: stops.length, stops: ctx.dataLocale === "en" ? withBusRouteTypesEn(shownStops) : shownStops },
+        render,
+        source: src,
+      };
     }
     case "get_bus_route": {
       // 노선 번호 조회(E87). 카드 없음 — 산문이 정본. 좌표는 노선을 고르고 타는 정류소를 짐작하는 데만 쓰고 data에 싣지 않는다.
@@ -646,7 +657,12 @@ export async function executeFunction(
         fetchStationFacilities(stationName),
         fetchSeoulMetroFacilities(stationName),
       ]);
-      return { data: { korail, metro }, render: { type: "station-facilities", stationName }, source: src };
+      // 영어 대화는 서울교통공사 시설 이름·화장실 종류·노선의 영문(`nameEn`·`restroomTypeEn`·`lineEn`)을 더한다(E94, 라우트 `lang=en`과 같은 투영).
+      return {
+        data: { korail, metro: ctx.dataLocale === "en" ? withMetroFacilityLinesEn(metro) : metro },
+        render: { type: "station-facilities", stationName },
+        source: src,
+      };
     }
     case "get_station_timetable": {
       const stationName = String(args.stationName ?? "");
