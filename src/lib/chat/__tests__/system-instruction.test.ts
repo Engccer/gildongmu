@@ -27,3 +27,20 @@ describe("[길동무 앱 기능] 단락(BACKLOG E88)", () => {
     expect(APP_FEATURES_CHECKED_VERSION).toBe(notes[0].version);
   });
 });
+
+describe("영어 답의 금액 표기(E94 W11)", () => {
+  const line = `- 금액은 "1,550 won"처럼 숫자 뒤에 won을 붙여 적는다.\n`;
+
+  it("영어 지침에만 won 한 줄을 싣고, 그 줄을 빼면 다른 언어와 같은 지침이다", () => {
+    const en = buildChatSystemInstruction("en", undefined, { journey: false });
+    expect(en).toContain(line);
+    expect(en.replace(line, "").replace("(en)", "(ko)")).toBe(general);
+  });
+
+  it("한국어와 다른 언어의 지침에는 싣지 않는다(한국어 지침 불변)", () => {
+    for (const locale of ["ko", "ja", "zh", "es", "fr", "it"]) {
+      expect(buildChatSystemInstruction(locale, undefined, { journey: false })).not.toContain("won");
+    }
+    expect(anchored).not.toContain("won");
+  });
+});

@@ -75,9 +75,10 @@ export interface ResultFile {
   results: RunResult[];
 }
 
-/** `run.instructions`의 키 — 장소 채팅이 아니면 빈 문자열. */
-export function instructionKey(place: { name?: string; category?: string } | undefined | null): string {
-  return place ? `${place.name ?? ""}|${place.category ?? ""}` : "";
+/** `run.instructions`의 키 — 장소 채팅이 아니면 빈 문자열. 한국어가 아닌 케이스는 앞에 `<로케일>:`을 붙인다(한국어 키는 종전 그대로). */
+export function instructionKey(place: { name?: string; category?: string } | undefined | null, locale = "ko"): string {
+  const key = place ? `${place.name ?? ""}|${place.category ?? ""}` : "";
+  return locale === "ko" ? key : `${locale}:${key}`;
 }
 
 const PROMO_END = "2026-12-31T23:59:59.999Z";
