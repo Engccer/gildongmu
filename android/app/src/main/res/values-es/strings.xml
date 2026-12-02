@@ -1435,7 +1435,7 @@
     <string name="transitGuide_directionCheck">Comprueba la dirección.</string>
     <string name="transitGuide_done">Has llegado.</string>
     <string name="transitGuide_doneWalk">Tramo de transporte completado. %1$s min a pie hasta tu destino.</string>
-    <string name="transitGuide_exitBound">Hacia la salida %1$s</string>
+    <string name="transitGuide_exitBound">hacia la salida %1$s</string>
     <string name="transitGuide_exitBoundSentence">Hacia la salida %1$s.</string>
     <string name="transitGuide_expressCheck">Expreso, comprueba si para en %1$s</string>
     <string name="transitGuide_expressNo">Tren regular</string>

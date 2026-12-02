@@ -1435,7 +1435,7 @@
     <string name="transitGuide_directionCheck">Please check the direction.</string>
     <string name="transitGuide_done">You have arrived.</string>
     <string name="transitGuide_doneWalk">Transit portion complete. %1$s min walk to your destination.</string>
-    <string name="transitGuide_exitBound">Toward Exit %1$s</string>
+    <string name="transitGuide_exitBound">toward Exit %1$s</string>
     <string name="transitGuide_exitBoundSentence">Toward Exit %1$s.</string>
     <string name="transitGuide_expressCheck">Express, check whether it stops at %1$s</string>
     <string name="transitGuide_expressNo">Regular train</string>

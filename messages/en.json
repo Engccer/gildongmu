@@ -1134,7 +1134,7 @@
     "expressCheck": "Express, check whether it stops at {stop}",
     "expressStopsAt": "Express, stops at {stop}",
     "expressSkipsAlight": "This express does not stop at {stop}",
-    "exitBound": "Toward Exit {exit}",
+    "exitBound": "toward Exit {exit}",
     "exitBoundSentence": "Toward Exit {exit}.",
     "expressPrompt": "Is it an express train?",
     "expressYes": "Express train",
