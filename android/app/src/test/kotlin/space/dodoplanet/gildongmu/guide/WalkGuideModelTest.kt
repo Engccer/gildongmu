@@ -167,7 +167,7 @@ class WalkGuideModelTest {
     }
 
     @Test fun `위치 실패 간략 폴백에 경유지가 있으면 빼고 원인 없는 문장을 덧붙인다(N4)`() = guideTest(dispatcher) { h ->
-        h.model.requestStart(h.request.copy(waypoint = GuideWaypoint(BeaconDest(37.6, 127.1), "장미공원")))
+        h.model.requestStart(h.request.copy(waypoint = GuideWaypoint(BeaconDest(37.6, 127.1), "장미공원", null)))
         settle()
         h.clock.now += 15.5
         advanceTimeBy(16_000)

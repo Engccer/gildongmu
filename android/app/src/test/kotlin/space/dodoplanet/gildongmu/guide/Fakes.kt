@@ -239,6 +239,8 @@ class GuideTestHarness(
     delayFor: (url: String) -> Long = { 0L },
     /** 서비스 손잡이를 끼우는 테스트(여정 서비스 넘김)가 컨트롤러를 바꿔 넣는다. */
     controllerOverride: FakeController? = null,
+    /** 데이터 언어(E94 영어 도보 경유지 테스트가 en으로 바꾼다). 기본 ko. */
+    locale: DataLocale = DataLocale.ko,
 ) {
     val catalog = CatalogStrings("ko")
     val controller = controllerOverride ?: FakeController()
@@ -261,7 +263,7 @@ class GuideTestHarness(
             }
         })),
         strings = catalog,
-        dataLocale = { DataLocale.ko },
+        dataLocale = { locale },
         controller = controller,
         permissions = perms,
         tones = tones,
@@ -302,8 +304,9 @@ fun guideTest(
     dispatcher: TestDispatcher,
     walkResponder: (url: String) -> HttpResponse = { HttpResponse(200, straightRouteJson()) },
     delayFor: (url: String) -> Long = { 0L },
+    locale: DataLocale = DataLocale.ko,
     body: suspend TestScope.(GuideTestHarness) -> Unit,
 ) = runTest(dispatcher) {
-    val h = GuideTestHarness(dispatcher, walkResponder = walkResponder, delayFor = delayFor)
+    val h = GuideTestHarness(dispatcher, walkResponder = walkResponder, delayFor = delayFor, locale = locale)
     try { body(h) } finally { h.close() }
 }

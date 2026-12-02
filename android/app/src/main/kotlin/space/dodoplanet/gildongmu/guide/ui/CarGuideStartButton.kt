@@ -56,6 +56,6 @@ fun carGuideStartSlot(s: DirectionsUiState, dataLocale: String, provider: String
     val (label, dest) = s.promotedDestination?.let { it.label to BeaconDest(it.lat, it.lng) }
         ?: (s.to as? DirectionsEndpoint.Place)?.let { it.label to BeaconDest(it.lat, it.lng) }
         ?: return null
-    val waypoint = s.via?.let { GuideWaypoint(BeaconDest(it.lat, it.lng), it.label) }
+    val waypoint = s.via?.let { GuideWaypoint(BeaconDest(it.lat, it.lng), it.label, it.labelRoman) }
     return { CarGuideStartButton(dest, label, waypoint, onStart) }
 }

@@ -364,7 +364,7 @@ class WalkGuideModel(
     private var sessionLine: WalkLineKind? = null
     private var alternateLine: WalkLineKind? = null
     private var waypoint: GuideWaypoint? = null
-        set(v) { field = v; if (_ui.value.waypointLabel != v?.label) mutate { copy(waypointLabel = v?.label) } }
+        set(v) { field = v; val name = v?.spokenName(transitGuideIsEn(dataLocale())); if (_ui.value.waypointLabel != name) mutate { copy(waypointLabel = name) } }
     private var routeWaypointLabel: String? = null
     /**
      * 이 세션이 경유지를 지났는가(N4 spec 2026-09-24 §4.1, iOS 동형). 지난 뒤 재조회 경로(경유지 없음)에서도 남은 거리 행을
@@ -1376,7 +1376,7 @@ class WalkGuideModel(
             val result = fetched.getOrElse { fallbackToBrief(); return }
             if (result == null) { fallbackToBrief(); return }
             guideRoute = result.route
-            routeWaypointLabel = waypointAtFetch?.label
+            routeWaypointLabel = waypointAtFetch?.spokenName(transitGuideIsEn(dataLocale()))
             guideRouteDurationSeconds = result.durationSeconds
             roadSpans = result.roadSpans
             knownCarJams = result.jams?.map { KnownCarJam(it.start, it.end) }
@@ -1437,8 +1437,8 @@ class WalkGuideModel(
             routeWaypointLabel = null
             syncStartRequestWithSession()
             droppedWaypoint = true
-            spoken = if (key == "guide.detailUnavailable") strings.get("android.guide.waypointDropped", dropped.label, destinationLabel)
-            else spoken + " " + strings.get("android.guide.waypointSkipped", dropped.label)
+            spoken = if (key == "guide.detailUnavailable") strings.get("android.guide.waypointDropped", dropped.spokenName(transitGuideIsEn(dataLocale())), destinationLabel)
+            else spoken + " " + strings.get("android.guide.waypointSkipped", dropped.spokenName(transitGuideIsEn(dataLocale())))
         }
         syncOverview()
         statusText = spoken
@@ -1899,7 +1899,7 @@ class WalkGuideModel(
                 abandonReroute()
                 playTone(BeaconTone.nearby)
                 // 도착 문장은 다음 목표(목적지)까지 말한다(N4 spec §3). 지나간 사실이라 억제 해제 뒤에 갚아도 참이다.
-                val spoken = strings.get("directions.viaArrivedContinue", reached.label, destinationWithDirectionParticle(destinationLabel))
+                val spoken = strings.get("directions.viaArrivedContinue", reached.spokenName(transitGuideIsEn(dataLocale())), destinationWithDirectionParticle(destinationLabel))
                 statusText = spoken
                 if (outputSuppressed) { pendingRecovery = spoken; pendingRecoveryEntered = null } else announce(spoken, speechClass = cls)
             }
@@ -2480,7 +2480,7 @@ class WalkGuideModel(
         clearProposal()
         resetAlternativePreview()   // 경로 교체는 프리뷰 비교 기준(잔여·대안)도 무효화한다(iOS spec 2026-08-14 §3)
         guideRoute = fetched.route
-        routeWaypointLabel = if (fetched.route.waypointStepIndex == null) null else waypoint?.label
+        routeWaypointLabel = if (fetched.route.waypointStepIndex == null) null else waypoint?.spokenName(transitGuideIsEn(dataLocale()))
         guideRouteDurationSeconds = fetched.durationSeconds
         roadSpans = fetched.roadSpans
         // 새 경로가 본 정체도 아는 정체다(E80 §5) — 재경로 문장이 이미 나간 자리라 따로 말하지 않는다.
@@ -2632,8 +2632,12 @@ class WalkGuideModel(
         syncOverview()
     }
 
-    /** 경유지 추가·변경 진입점 노출(iOS `waypointAvailable`) — 추적 중 ∧ ko(상세 조회 경유지는 ko 기능으로 출하됐다) ∧ 여정 밖(여정은 경로가 계획의 일부, iOS `journey == nil`). 삭제·변경은 경유지가 있을 때만(화면 몫). */
-    fun waypointAvailable(): Boolean = isTracking && dataLocale() == DataLocale.ko && !inJourney()
+    /**
+     * 경유지 추가·변경 진입점 노출(iOS `waypointAvailable`) — 추적 중 ∧ (도보 ∨ ko) ∧ 여정 밖(여정은 경로가 계획의 일부, iOS `journey == nil`).
+     * 도보는 모든 언어(E94 2026-12-02, 도보 상세 경로가 모든 언어라 경유 조회도 en으로 온다), 자동차는 ko 전용 그대로. 영어 실보행에서 문제가
+     * 나오면 `sessionKind == GuideSessionKind.walk ||` 한 항을 지워 닫는다. 삭제·변경은 경유지가 있을 때만(화면 몫).
+     */
+    fun waypointAvailable(): Boolean = isTracking && (sessionKind == GuideSessionKind.walk || dataLocale() == DataLocale.ko) && !inJourney()
 
     /**
      * 진행 중 재조회·전환을 버린다(토큰 증가 + 표식 해제 한 자리). ⚠ 토큰이 바뀌면 옛 조회의 `finally`는 표식을 풀지 않는다(토큰 일치 때만) — 여기서 함께
@@ -2674,20 +2678,21 @@ class WalkGuideModel(
         return true
     }
 
-    /** 경유지 추가·변경(iOS `setWaypoint`, N4 §4.2). 같은 좌표 재선택은 라벨만 + "그대로"(일어나지 않는 재조회를 예고하지 않는다). */
-    fun setWaypoint(dest: BeaconDest, label: String): Boolean {
+    /** 경유지 추가·변경(iOS `setWaypoint`, N4 §4.2). 같은 좌표 재선택은 라벨만 + "그대로"(일어나지 않는 재조회를 예고하지 않는다). `labelRoman`은 기본값 없음(E94). */
+    fun setWaypoint(dest: BeaconDest, label: String, labelRoman: String?): Boolean {
         if (!isTracking) return false
-        val next = GuideWaypoint(dest, label)
+        val next = GuideWaypoint(dest, label, labelRoman)
+        val spoken = next.spokenName(transitGuideIsEn(dataLocale()))
         if (waypoint?.dest == dest) {
             waypoint = next
             syncStartRequestWithSession()
-            announceNow(strings.get("android.guide.waypointKept", label), highPriority = true, bypassSuppression = true)
+            announceNow(strings.get("android.guide.waypointKept", spoken), highPriority = true, bypassSuppression = true)
             return true
         }
         waypoint = next
         syncStartRequestWithSession()
         reacquireRoute()
-        announceNow(strings.get("android.guide.waypointSet", label), highPriority = true, bypassSuppression = true)
+        announceNow(strings.get("android.guide.waypointSet", spoken), highPriority = true, bypassSuppression = true)
         awaitNewRoute()
         return true
     }
@@ -2699,7 +2704,7 @@ class WalkGuideModel(
         waypoint = null
         syncStartRequestWithSession()
         reacquireRoute()
-        announceNow(strings.get("android.guide.waypointRemoved", removed.label), highPriority = true, bypassSuppression = true)
+        announceNow(strings.get("android.guide.waypointRemoved", removed.spokenName(transitGuideIsEn(dataLocale()))), highPriority = true, bypassSuppression = true)
         awaitNewRoute()
         return true
     }

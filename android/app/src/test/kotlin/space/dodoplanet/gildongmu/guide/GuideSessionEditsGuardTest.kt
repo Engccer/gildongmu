@@ -41,7 +41,7 @@ class GuideSessionEditsGuardTest {
     @Test fun `검색 확정은 세션에 반영됐을 때만 폼에 보낸다`() {
         val commit = sheet.substringAfter("private fun commitGuideEndpoint(").substringBefore("\n}\n")
         assertTrue(commit.contains("if (GuideSession.walk.changeDestination(dest, place.label)) GuideFormSync.post(place)"), commit)
-        assertTrue(commit.contains("if (GuideSession.walk.setWaypoint(dest, place.label)) GuideFormSync.postWaypoint(place)"), commit)
+        assertTrue(commit.contains("if (GuideSession.walk.setWaypoint(dest, place.label, place.labelRoman)) GuideFormSync.postWaypoint(place)"), commit)
     }
 
     @Test fun `대안 프리뷰 페이지는 어떤 경로로 사라지든 조회를 폐기한다`() {

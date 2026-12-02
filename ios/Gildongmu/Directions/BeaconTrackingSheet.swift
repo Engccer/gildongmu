@@ -375,8 +375,8 @@ struct BeaconTrackingSheet: View {
         // 경유지 검색(N4): 목적지 검색과 같은 시트·같은 억제·같은 착지 계약.
         .sheet(isPresented: $waypointPresented, onDismiss: landAfterSubSheet) {
             DirectionsEndpointSearchView(target: .via) { endpoint in
-                guard case .place(let label, let lat, let lng, _) = endpoint else { return }
-                if model.setWaypoint(dest: BeaconDest(lat: lat, lng: lng), label: label) {
+                guard case .place(let label, let lat, let lng, let roman) = endpoint else { return }
+                if model.setWaypoint(dest: BeaconDest(lat: lat, lng: lng), label: label, labelRoman: roman) {
                     onWaypointCommitted(endpoint)
                     landAfterDismiss = DismissLanding(note: "waypointChanged")
                 }
@@ -446,7 +446,7 @@ struct BeaconTrackingSheet: View {
     }
 
     /// 제목 행(E74, 정식판 졸업 E75 — spec 2026-10-19 §2·2026-10-27 §1·§2). 여정 단계엔 목적지 바꾸기가 없고(목적지가 계획의
-    /// 일부라 바꾸면 다음 단계가 옛 계획으로 이어진다), 경유지는 ko 전용(`waypointAvailable`)이다. 경로 새로고침은 상세 안내 중·최종
+    /// 일부라 바꾸면 다음 단계가 옛 계획으로 이어진다), 경유지는 도보 전 언어·자동차 ko(`waypointAvailable`)다. 경로 새로고침은 상세 안내 중·최종
     /// 접근 전에만 선다(`canRequestDifferentRoute`) — 사라질 때 커서가 그 위였으면 소실 복구가 첫 정보 행으로 옮긴다(`.refresh`).
     /// 경유지 삭제 뒤 착지는 `waypointRemoved`(경로를 다시 조회하니 조회 끝까지 기다린다).
     private var titleActionsRow: some View {
@@ -457,7 +457,7 @@ struct BeaconTrackingSheet: View {
             label: model.destinationLabel,
             onCall: telURL.map { url in { openURL(url) } },
             waypoint: waypointAvailable
-                ? (label: model.waypoint.map { appLocalized("ios.guide.titleWaypointChange", $0.label) }
+                ? (label: model.waypoint.map { appLocalized("ios.guide.titleWaypointChange", $0.spokenName) }
                        ?? appLocalized("directions.addVia"),
                    action: { waypointPresented = true })
                 : nil,
