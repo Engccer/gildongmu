@@ -136,11 +136,12 @@ struct BusNearbyView: View {
     }
 
     /// 도착 한 줄 결합. 저상은 교통약자 정본이라 텍스트로 흡수.
-    /// arrivalMessage(서울 완성 문장)가 있으면 그대로, 없으면(TAGO) 슬롯 조합.
+    /// arrivalMessage(서울 완성 문장)가 있으면 그것(영어 응답이면 영문 `arrivalMessageEn`, E94 넷째 웨이브 2), 없으면(TAGO) 슬롯 조합.
     private func arrivalLine(_ arrival: BusArrival) -> String {
         let lowFloor = arrival.lowFloor ? appLocalized("ios.nearby.lowFloor") : nil
         if let message = arrival.arrivalMessage, !message.isEmpty {
-            return joinText(appLocalized("ios.nearby.routeNo", arrival.routeNo), arrival.routeTypeEn ?? arrival.routeType, lowFloor, message)
+            return joinText(appLocalized("ios.nearby.routeNo", arrival.routeNo), arrival.routeTypeEn ?? arrival.routeType, lowFloor,
+                            arrival.arrivalMessageEn ?? message)
         }
         return joinText(appLocalized("ios.nearby.routeNo", arrival.routeNo), arrival.routeTypeEn ?? arrival.routeType, lowFloor,
                         appLocalized("ios.nearby.stopsBefore", arrival.prevStationCount),

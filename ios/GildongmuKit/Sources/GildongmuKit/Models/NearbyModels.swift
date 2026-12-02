@@ -108,6 +108,8 @@ public struct BusArrival: Codable, Sendable, Hashable {
     public let lowFloor: Bool
     /// 완성 도착 문장(낭독 정본). 서울 TOPIS만 채움(arrmsg1) — TAGO는 nil이라 슬롯 조합 렌더
     public let arrivalMessage: String?
+    /// `arrivalMessage`의 영문(`lang=en`에만, E94 넷째 웨이브 2 — 대중교통 안내와 같은 투영). 모양 밖이면 nil — 한국어 원문을 그대로 보인다.
+    public var arrivalMessageEn: String? = nil
     /// 제공자("tago"/"seoul")
     public let source: String
 }

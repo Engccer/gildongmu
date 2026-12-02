@@ -99,6 +99,10 @@ extension StubNetworkTests {
         #expect(a.routeTypeEn == "Trunk bus")
         let b = try JSONDecoder().decode(BusArrival.self, from: Data(bus.replacingOccurrences(of: #""routeTypeEn":"Trunk bus","#, with: "").utf8))
         #expect(b.routeTypeEn == nil)
+        #expect(b.arrivalMessageEn == nil)
+        // E94 넷째 웨이브 2: 도착 문장 영문.
+        let c = try JSONDecoder().decode(BusArrival.self, from: Data(bus.replacingOccurrences(of: #""source""#, with: #""arrivalMessage":"곧 도착","arrivalMessageEn":"Arriving soon","source""#).utf8))
+        #expect(c.arrivalMessage == "곧 도착"); #expect(c.arrivalMessageEn == "Arriving soon")
         let ev = #"{"id":"e","title":"t","category":"전시/미술","categoryEn":"Exhibition","place":"p","district":"강남구","districtEn":"Gangnam-gu","dateText":"d","timeText":"t","isFree":true,"target":"x","lat":37.5,"lng":127.0,"distanceMeters":10}"#
         let e = try JSONDecoder().decode(CultureEvent.self, from: Data(ev.utf8))
         #expect(e.categoryEn == "Exhibition"); #expect(e.districtEn == "Gangnam-gu")

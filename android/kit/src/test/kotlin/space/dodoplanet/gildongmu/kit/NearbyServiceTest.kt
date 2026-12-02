@@ -54,6 +54,10 @@ class NearbyServiceTest {
         val bus = """{"routeId":"1","routeNo":"272","routeType":"간선버스","routeTypeEn":"Trunk bus","arrivalSeconds":60,"prevStationCount":1,"lowFloor":true,"source":"seoul"}"""
         assertEquals("Trunk bus", KitJson.decodeFromString(BusArrival.serializer(), bus).routeTypeEn)
         assertNull(KitJson.decodeFromString(BusArrival.serializer(), bus.replace("\"routeTypeEn\":\"Trunk bus\",", "")).routeTypeEn)
+        assertNull(KitJson.decodeFromString(BusArrival.serializer(), bus).arrivalMessageEn)
+        // E94 넷째 웨이브 2: 도착 문장 영문.
+        val msg = KitJson.decodeFromString(BusArrival.serializer(), bus.replace("\"source\"", "\"arrivalMessage\":\"곧 도착\",\"arrivalMessageEn\":\"Arriving soon\",\"source\""))
+        assertEquals("곧 도착", msg.arrivalMessage); assertEquals("Arriving soon", msg.arrivalMessageEn)
         val ev = """{"id":"e","title":"t","category":"전시/미술","categoryEn":"Exhibition","place":"p","district":"강남구","districtEn":"Gangnam-gu","dateText":"d","timeText":"t","isFree":true,"target":"x","lat":37.5,"lng":127.0,"distanceMeters":10}"""
         val e = KitJson.decodeFromString(CultureEvent.serializer(), ev)
         assertEquals("Exhibition", e.categoryEn); assertEquals("Gangnam-gu", e.districtEn)

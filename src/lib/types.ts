@@ -773,6 +773,11 @@ export interface BusArrival {
    * TAGO는 undefined → 컴포넌트가 기존 슬롯(route·type·prev·min) 렌더 유지.
    */
   arrivalMessage?: string;
+  /**
+   * `arrivalMessage`의 영문(E94 넷째 웨이브 2, `/api/bus/nearby?lang=en`에만, 대기 국면 `busArrivalMessageEnFrom`).
+   * 모양 밖이면 부재 — 소비자는 한국어 원문 `arrivalMessage`로 떨어진다(거짓 문장보다 부재).
+   */
+  arrivalMessageEn?: string;
   /** 제공자 — 경유정류소 조회를 올바른 provider로 보내는 키. */
   source: BusSource;
 }

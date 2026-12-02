@@ -73,6 +73,11 @@ class NearbyLinesTest {
         val tago = seoul.copy(arrivalMessage = null, prevStationCount = 3, arrivalSeconds = 200, lowFloor = false)
         assertEquals("130번, 간선버스, 3정류장 전, 약 3분 후", busArrivalLine(false, tago, { "${it}번" }, "저상", { "${it}정류장 전" }, { "약 ${it}분 후" }))
         assertEquals("130번, 간선버스, 0정류장 전, 약 1분 후", busArrivalLine(false, tago.copy(prevStationCount = 0, arrivalSeconds = 10), { "${it}번" }, "저상", { "${it}정류장 전" }, { "약 ${it}분 후" }))
+        // E94 넷째 웨이브 2: 영어 응답의 도착 문장 영문을 쓰고, 없으면(모양 밖) 원문. 한국어 줄은 남은 영어 응답을 쓰지 않는다.
+        val en = seoul.copy(routeTypeEn = "Trunk bus", arrivalMessageEn = "In 4 min, 1 stop away")
+        assertEquals("Bus 130, Trunk bus, low-floor, In 4 min, 1 stop away", busArrivalLine(true, en, { "Bus $it" }, "low-floor", { "$it" }, { "$it" }))
+        assertEquals("Bus 130, Trunk bus, low-floor, 4분후[1번째 전]", busArrivalLine(true, en.copy(arrivalMessageEn = null), { "Bus $it" }, "low-floor", { "$it" }, { "$it" }))
+        assertEquals("130번, 간선버스, 저상, 4분후[1번째 전]", busArrivalLine(false, en, { "${it}번" }, "저상", { "${it}정류장 전" }, { "약 ${it}분 후" }))
     }
 
     @Test fun `정류소 헤딩·대여소 줄은 비-ko에서 시각 병기, 낭독은 로마자만`() {

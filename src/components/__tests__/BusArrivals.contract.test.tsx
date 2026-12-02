@@ -147,14 +147,19 @@ describe("BusArrivals 도메인 계약", () => {
         source: "tago",
       };
       const unknown = { ...tago, routeNo: "9", routeType: "새버스" };
-      fetchMock.mockResolvedValue(jsonResponse({ stops: [{ ...stop, arrivals: [stop.arrivals[0], tago, unknown] }] }));
+      const lastBus = { ...stop.arrivals[0], routeNo: "401", arrivalMessage: "[막차] 5분후[2번째 전]" };
+      fetchMock.mockResolvedValue(jsonResponse({ stops: [{ ...stop, arrivals: [stop.arrivals[0], tago, unknown, lastBus] }] }));
       const { container } = render(<BusArrivals mode="place" lat={37.5385} lng={127.1424} />);
       fireEvent.click(screen.getByRole("button", { name: "bus.placeButton" }));
       await screen.findByRole("heading", { level: 3 });
       const spans = Array.from(container.querySelectorAll("li li > span"));
-      // 서울 도착 문장(arrmsg1)은 한국어라 그 줄은 ko로 남는다.
+      // 서울 도착 문장(arrmsg1)은 대중교통 안내와 같은 영문 투영으로 옮긴다(E94 넷째 웨이브 2) → 한글이 없다.
       expect(spans[0].textContent).toContain('"type":"Trunk bus"');
-      expect(spans[0].getAttribute("lang")).toBe("ko");
+      expect(spans[0].textContent).toContain('"message":"In 3 min 54 sec, 2 stops away"');
+      expect(spans[0].hasAttribute("lang")).toBe(false);
+      // 투영 모양 밖은 한국어 원문 그대로(거짓 문장보다 부재) → 그 줄은 ko.
+      expect(spans[3].textContent).toContain('"message":"[막차] 5분후[2번째 전]"');
+      expect(spans[3].getAttribute("lang")).toBe("ko");
       // TAGO 슬롯형 줄은 종류까지 옮겨져 한글이 없다 → 페이지 언어를 따른다.
       expect(spans[1].textContent).toContain('"type":"Seated bus"');
       expect(spans[1].hasAttribute("lang")).toBe(false);
