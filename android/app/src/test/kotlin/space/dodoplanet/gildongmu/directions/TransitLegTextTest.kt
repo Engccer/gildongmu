@@ -68,6 +68,18 @@ class TransitLegTextTest {
         assertEquals("63빌딩까지 도보 4분, 242m", lines(legs, dest = "63빌딩", roman = "63bilding").last().spoken)
     }
 
+    @Test fun `en 탈것 구간 줄은 대문자로 시작한다(E94 넷째 웨이브 4) - 버스 번호가 없어도 승차 조각이 올라간다`() {
+        val en = CatalogStrings("en")
+        val bus = TransitRouteLeg(mode = "bus", lineName = "370", lineNameEn = "370", fromName = "강동역", fromNameEn = "Gangdong Station",
+            toName = "광화문역", toNameEn = "Gwanghwamun Station", stationCount = 26, minutes = 50)
+        val names = LegNames.English(bilingual = false)
+        assertTrue(transitLegText(bus, null, null, names, null, "en", en).startsWith("Bus 370, board at Gangdong Station"))
+        val noLine = bus.copy(lineName = " ", lineNameEn = " ")
+        assertTrue(transitLegText(noLine, null, null, names, null, "en", en).startsWith("Board at Gangdong Station"))
+        // 한국어는 그대로다.
+        assertTrue(transitLegText(bus, null, null, LegNames.Korean, null, "ko", ko).startsWith("370번 버스, 강동역에서 승차"))
+    }
+
     @Test fun `공백뿐인 이름은 정보 부재다 - 승하차 조각·노선·목적지 폴백에 쓰지 않는다(iOS 2026-09-19)`() {
         val blankFrom = lines(listOf(subway(from = " \t", to = "강남"))).single().spoken
         assertEquals("수도권 2호선, 강남에서 하차, 6 정거장, 11분 소요", blankFrom)

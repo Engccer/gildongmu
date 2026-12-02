@@ -42,4 +42,8 @@ describe("브리핑 빈 이름 문구 배선", () => {
     expect(swift).toContain("let english = usesEnglish ? station.nameEn : nil");
     expect(swift).not.toMatch(/station:\s*leg\.toName/);
   });
+
+  it("탈것 구간 줄은 줄 머리의 첫 글자를 올린다(E94 넷째 웨이브 4: en 「bus 370, board at …」, 공용 문구 값은 그대로)", () => {
+    expect(text).toMatch(/return WalkInfraNearbyView\.upperFirst\(joinText\(\s*lineText,/);
+  });
 });
