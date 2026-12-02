@@ -27,7 +27,7 @@ private struct GildongmuTitleMenu: ViewModifier {
         let title = appLocalized("app.title")
         let refresh = appLocalized("ios.common.refresh")
         let limit = widths.startLimit()
-        let bar = widths.barMaxX
+        let round = widths.round
         content
             .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxX } action: { widths.noteBarMaxX($0) }
             .background { TitleBarProbe(start: start, title: title, refresh: refresh, widths: $widths) }
@@ -45,10 +45,10 @@ private struct GildongmuTitleMenu: ViewModifier {
                                 .background {
                                     GeometryReader { g in
                                         Color.clear.onChange(of: g.frame(in: .global).minX, initial: true) { _, x in
-                                            widths.noteStartX(x, bar: bar, limited: limit != nil)
+                                            widths.noteStartX(x, round: round, limited: limit != nil)
                                         }
                                     }
-                                    .id(bar)
+                                    .id(round)
                                 }
                         }
                     }
@@ -75,8 +75,10 @@ private struct GildongmuTitleMenu: ViewModifier {
 /// 달라진다). 왼쪽 위치는 `.background`의 GeometryReader로 재고, 오른쪽 버튼은 손대지 않는다.
 struct TitleBarWidths: Equatable {
     var startX: CGFloat = 0
-    var startXBar: CGFloat = 0
     var barMaxX: CGFloat = 0
+    /// 측정 회차. 막대 폭이 바뀌거나 받은 위치가 틀렸다고 드러나면 올리고 측정 뷰를 새로 만든다(`.id(round)`).
+    var round = 0
+    var corrections = 0
     var start: CGFloat = 0
     var title: CGFloat = 0
     var refresh: CGFloat = 0
@@ -87,24 +89,43 @@ struct TitleBarWidths: Equatable {
     /// 실기기(13 Pro, iOS 27.2.1, 기본 크기)는 29에서도 뺐다. 실기기 쪽이 빡빡한 것은 구성 차이가 아니다(실험판과 Debug가
     /// 시뮬레이터에서 같다, 2026-12-03). 실기기에서 남는 선을 재지 못해 넉넉하게 둔다.
     static let centerClearance: CGFloat = 44
+    /// 막대 폭 하나에서 다시 재는 횟수 상한. 상세 화면 복귀 애니메이션 동안 위치가 계속 움직여 여러 번 다시 잰다(시뮬레이터
+    /// 실측: 두 번으로는 애니메이션 중간에 다 써서 지나치게 자른 채 남았다). 멈춘 화면에서는 다시 재기 조건이 서지 않는다.
+    static let maxCorrections = 8
 
-    /// 왼쪽 글자 위치는 자르지 않은 레이아웃에서 잰 값만 받는다. 자르면 iOS가 버튼 안쪽 여백을 바꿔 위치가
+    /// 왼쪽 글자 위치는 자르지 않은 레이아웃에서 잰 값만 받는다. 자르면 iOS가 버튼 안쪽 여백을 12에서 6으로 줄여 위치가
     /// 흔들리고, 그 값을 받으면 다시 계산하는 고리로 화면이 멈춘다(시뮬레이터 실측 2026-12-03). 값마다 그 값을 만든
-    /// 레이아웃의 조건(`limited`, 막대 폭 `bar`)이 함께 오므로 도착 순서나 시간에 기대지 않는다. 받은 위치는 그때의
-    /// 막대 폭에만 쓰고, 폭이 바뀌면 측정 뷰를 새로 만들어(`.id(bar)`) 새 폭에서 다시 받는다.
-    mutating func noteStartX(_ x: CGFloat, bar: CGFloat, limited: Bool) {
-        guard x > 0, !limited, bar == barMaxX else { return }
-        startX = x.rounded()
-        startXBar = bar
+    /// 레이아웃의 조건(`limited`, 측정 회차 `round`)이 함께 오므로 도착 순서나 시간에 기대지 않는다.
+    /// 회전이나 상세 화면 복귀 중에는 자리 잡기 전의 위치(더 오른쪽)가 먼저 와서 지나치게 자른다(시뮬레이터 실측).
+    /// 자른 뒤의 위치는 여백이 6 줄어든 만큼만 왼쪽이어야 하니, 그보다 왼쪽이면 받은 값이 틀렸다고 보고 다시 잰다.
+    /// 다시 재기는 막대 폭마다 `maxCorrections`번까지다(되풀이가 끝없는 고리가 되지 않게).
+    mutating func noteStartX(_ x: CGFloat, round r: Int, limited: Bool) {
+        guard r == round, x > 0 else { return }
+        let x = x.rounded()
+        if !limited {
+            startX = x
+        } else if x + 7 < startX, corrections < Self.maxCorrections {
+            corrections += 1
+            remeasure()
+        }
     }
 
     mutating func noteBarMaxX(_ x: CGFloat) {
-        barMaxX = x.rounded()
+        let x = x.rounded()
+        guard x != barMaxX else { return }
+        barMaxX = x
+        corrections = 0
+        remeasure()
+    }
+
+    private mutating func remeasure() {
+        startX = 0
+        round += 1
     }
 
     /// 왼쪽 글자의 최대 폭. 다 잴 때까지와 자리가 넉넉할 때는 nil(제한 없음).
     func startLimit() -> CGFloat? {
-        guard startX > 0, startXBar == barMaxX, barMaxX > startX, start > 0, title > 0, refresh > 0 else { return nil }
+        guard startX > 0, barMaxX > startX, start > 0, title > 0, refresh > 0 else { return nil }
         let inset = startX - Self.buttonChrome / 2
         let room = barMaxX - 2 * inset - title - (refresh + Self.buttonChrome) - Self.centerClearance - Self.buttonChrome
         return start <= room ? nil : max(room, 0)
