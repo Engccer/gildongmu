@@ -10,17 +10,18 @@
       "searching": "Buscando"
     },
     "releaseNotice": {
-      "title": "¡Gildongmu se ha actualizado a la versión 2.0!",
-      "intro": "Ahora recibe guía en tiempo real también cuando usas el transporte público o viajas en coche.",
-      "head1": "Qué hay de nuevo",
-      "body1": "Recibe guía sin interrupciones durante todo el trayecto: caminar de casa a la parada, ir en autobús o metro y caminar desde donde bajas hasta tu destino.",
-      "body2": "Elige una ruta de transporte público en la pestaña Cómo llegar y pulsa el botón de inicio. Mientras esperas el metro o el autobús, la app te dice qué vehículos vienen. Durante el viaje muestra las paradas que faltan, e incluso puedes llamar a la estación de metro a la que llegas.",
-      "body3": "Cuando viajes en coche, pulsa iniciar en la ruta en coche. La app te dice por qué calle va el coche y cuánto falta hasta el destino. La guía en coche solo está disponible en coreano.",
-      "body4": "Ahora puedes oír la guía por voz incluso con la pantalla bloqueada. Activa \"Guía por voz en segundo plano\" en Ajustes y la app te dirá hacia dónde ir en los puntos clave del trayecto. Está activado de forma predeterminada.",
+      "title": "Gracias por instalar Gildongmu 3.1",
+      "intro": "Gildongmu es una app para buscar lugares, consultar rutas y recibir guía en tiempo real.",
+      "head1": "Lo que puedes hacer",
+      "body1": "En la pestaña Chat puedes preguntar por lugares, cómo llegar o lo que hay cerca con tus propias palabras. En la pestaña Buscar puedes encontrar un lugar por su nombre o dirección y consultar su teléfono y dirección, o las instalaciones y el horario de una estación de metro.",
+      "body2": "El chat ahora usa por defecto un modelo de OpenAI. Encuentra con precisión la información que necesitas y responde de forma breve, solo con lo esencial. Cuando se decide una ruta durante el chat, aparece debajo de la respuesta un botón para iniciar la guía. Puedes recibir guía en tiempo real ahí mismo, sin cambiar de pestaña.",
+      "body3": "Paseo (beta) te avisa de tiendas, edificios, cruces y pasos de peatones cercanos mientras caminas sin destino. Pulsa \"Iniciar paseo (beta)\" en la parte superior izquierda de la pantalla. Durante un paseo, pulsa el botón \"Preguntar por voz\" y di lo que quieras saber. La respuesta se basa en lo que te rodea en ese momento.",
+      "body4": "La guía en tiempo real en coche, las rutas combinadas que incluyen taxi y transporte público, y la ordenación de los resultados de búsqueda de lugares por reseñas de Naver solo están disponibles cuando el idioma de la app es el coreano.",
       "head2": "Ten en cuenta",
       "body5": "La guía se basa en datos de mapas, GPS e información de transporte en tiempo real, por lo que puede diferir de la situación real. En el metro, en particular, tu posición actual puede ser imprecisa. Escucha también los avisos a bordo.",
       "body6": "Usa la guía de esta app solo como información de apoyo y pruébala primero en un trayecto que conozcas bien.",
-      "head3": "New in Gildongmu 3",
+      "head3": "Novedades de Gildongmu 3",
+      "body7": "En la pestaña Cómo llegar puedes consultar rutas a pie, en transporte público y en coche, y pulsar el botón de inicio para recibir guía en tiempo real. En la pestaña Cerca puedes consultar las llegadas de metro y autobús cerca de ti, el tiempo y la calidad del aire, atracciones sin barreras, atención pediátrica nocturna, semáforos con aviso sonoro y mucho más.",
       "confirm": "Cerrar"
     },
     "common": {

@@ -710,7 +710,7 @@
     "faq2q": "Les personnes aveugles peuvent-elles l'utiliser avec un lecteur d'écran ?",
     "faq2a": "Oui, c'est le point de départ de Gildongmu. Toutes les informations sont fournies en texte : la recherche, les détails des lieux et les itinéraires fonctionnent avec un lecteur d'écran comme VoiceOver.",
     "faq3q": "Puis-je l'utiliser sans parler coréen ?",
-    "faq3a": "Oui. L'interface est disponible en six langues, dont le français, et les données de lieux sont en coréen et en anglais.",
+    "faq3a": "Oui. L'interface est disponible en six langues, dont le français, et les données de lieux sont en coréen et en anglais. Toutefois, le guidage en voiture en temps réel de l'app iOS, les itinéraires combinés incluant taxi et transports en commun, et le tri des résultats de recherche de lieux par avis Naver ne sont disponibles que lorsque la langue de l'interface est le coréen.",
     "faq4q": "Fonctionne-t-il en dehors de la Corée du Sud ?",
     "faq4a": "Les fonctions qui consultent par nom, comme la recherche de lieux, les informations sur les stations et les itinéraires vers une destination, fonctionnent partout dans le monde. Les fonctions basées sur votre position actuelle ne fonctionnent qu'en Corée du Sud.",
     "faq5q": "Pourquoi n'y a-t-il pas de carte ?",

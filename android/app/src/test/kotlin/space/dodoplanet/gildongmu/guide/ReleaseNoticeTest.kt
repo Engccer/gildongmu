@@ -49,9 +49,9 @@ class ReleaseNoticeTest {
         assertFalse(pkg.resolve("guide/ui/WalkGuideNoticeSheet.kt").exists())
     }
 
-    @Test fun `행 순서가 iOS와 같다`() {
+    @Test fun `행 순서가 iOS에서 신규 구획만 뺀 순서다`() {
         val sheet = pkg.resolve("guide/ui/ReleaseNoticeSheet.kt").readText()
         val order = Regex("""R\.string\.android_releaseNotice_(\w+)""").findAll(sheet).map { it.groupValues[1] }.toList()
-        assertEquals(listOf("title", "intro", "head1", "body1", "body2", "body3", "body4", "head2", "body5", "body6", "confirm"), order)
+        assertEquals(listOf("title", "intro", "head1", "body1", "body7", "head2", "body5", "body4", "body6", "confirm"), order)
     }
 }
