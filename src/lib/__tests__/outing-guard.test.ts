@@ -191,6 +191,17 @@ describe("나들이 진입점", () => {
     }
   });
 
+  it("한국어가 아닌 화면의 시작 버튼 이름은 시트 제목과 같고, 공지가 그 이름을 그대로 인용한다(E94 넷째 웨이브: 긴 이름이 가운데 설정 메뉴를 밀어냈다)", () => {
+    for (const locale of ["en", "es", "fr", "it", "ja"]) {
+      const ios = JSON.parse(readFileSync(join(IOS, `i18n/ios-extra/${locale}.json`), "utf8")).ios;
+      expect(ios.outing.start, locale).toBe(ios.outing.sheetTitle);
+      expect(ios.releaseNotice.body3, locale).toContain(ios.outing.start);
+    }
+    // 한국어 화면은 그대로 둔다(가장 큰 글자에서도 메뉴가 남았다).
+    const ko = JSON.parse(readFileSync(join(IOS, "i18n/ios-extra/ko.json"), "utf8")).ios;
+    expect(ko.outing.start).toBe("나들이(베타) 시작");
+  });
+
   it("첫 진입은 베타 안내를 확인해야 시작한다(E92, 위원장 판정 2026-11-28): 확인 전에는 대화상자만, 확인은 같은 시작 경로를 다시 지난다", () => {
     const session = readFileSync(join(IOS, "Gildongmu/Directions/GuideSessionCoordinator.swift"), "utf8");
     const start = session.slice(session.indexOf("func startOuting()"));

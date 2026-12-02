@@ -307,7 +307,7 @@
     <string name="android_outing_returnToOrigin">出発地点へ</string>
     <string name="android_outing_roadEntered">%1$sに入りました</string>
     <string name="android_outing_sheetTitle">お散歩（ベータ版）</string>
-    <string name="android_outing_start">お散歩（ベータ版）を開始</string>
+    <string name="android_outing_start">お散歩（ベータ版）</string>
     <string name="android_outing_started">お散歩を開始しました</string>
     <string name="android_outing_stop">お散歩を終了</string>
     <string name="android_outing_surroundingsFailed">周辺情報なし</string>
@@ -326,7 +326,7 @@
     <string name="android_place_roadAddressLine">道路名住所、%1$s</string>
     <string name="android_releaseNotice_body1">チャットタブでは、場所や経路、周辺の情報を自分の言葉で質問できます。検索タブでは、店名や住所で場所を探し、電話番号や住所、地下鉄駅の設備と時刻表を確認できます。</string>
     <string name="android_releaseNotice_body2">チャットの回答の既定モデルが OpenAI のモデルに変わりました。必要な情報を正確に探し、要点だけを簡潔に答えます。会話の中で経路が決まると、回答の下に案内開始ボタンが表示されます。タブを切り替えずに、その場でリアルタイムの案内を受けられます。</string>
-    <string name="android_releaseNotice_body3">お散歩（ベータ版）は、目的地を決めずに歩くときに、周りのお店や建物、交差点、横断歩道をお知らせします。画面左上の「お散歩（ベータ版）を開始」を押してください。お散歩中は「声で質問」ボタンを押して知りたいことを話すと、今の周りの状況をもとにお答えします。</string>
+    <string name="android_releaseNotice_body3">お散歩（ベータ版）は、目的地を決めずに歩くときに、周りのお店や建物、交差点、横断歩道をお知らせします。画面左上の「お散歩（ベータ版）」を押してください。お散歩中は「声で質問」ボタンを押して知りたいことを話すと、今の周りの状況をもとにお答えします。</string>
     <string name="android_releaseNotice_body4">車のリアルタイム案内、タクシーと公共交通を組み合わせた経路案内、場所の検索結果の Naver レビュー順の並べ替えは、アプリの言語が韓国語のときだけ使えます。</string>
     <string name="android_releaseNotice_body5">案内は地図データとGPS、リアルタイムの交通情報をもとに行われます。そのため実際の状況と異なる場合があります。特に地下鉄では現在位置が正確でないことがあります。車内放送も合わせてお聞きください。</string>
     <string name="android_releaseNotice_body6">このアプリの案内は補助情報としてのみ使い、慣れた道で先に試してください。</string>
