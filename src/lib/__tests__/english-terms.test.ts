@@ -70,6 +70,9 @@ describe("E94 3.3: 기상청 하늘 상태 코드 3은 「구름많음」(구름
     expect(en.weather.sky.partlyCloudy).toBe("Mostly cloudy");
     expect(iosEn.ios.nearby.skyPartly).toBe("Mostly cloudy");
   });
+  it("강수확률은 눈 오는 날에도 맞는 말(위원장 판정 2026-12-02)", () => {
+    expect(en.weather.precipProbability).toBe("Chance of precipitation {pop}%");
+  });
   it("다른 언어에 「부분적으로」 꼴이 남지 않는다", () => {
     const partly = /Parcialmente|Partiellement|Parzialmente|時々/;
     for (const v of [es, fr, itMessages].map((m) => m.weather.sky.partlyCloudy)) expect(v).not.toMatch(partly);
