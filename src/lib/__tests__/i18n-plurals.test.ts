@@ -173,7 +173,7 @@ describe("수량 문구 복수형(A29)", () => {
     "whereAmI.overview.transitBus": "There is 1 bus stop. x",
     "transitGuide.started": "Starting transit guidance. 1 ride segment.",
     "transitGuide.startedAt": "Starting transit guidance to x. 1 ride segment.",
-    "subwayArrival.departedStopsBack": "Departed the station 1 stop back.",
+    "subwayArrival.departedStopsBack": "Departed previous station.",
     "subwayArrival.stopsAway": "1 stop away, at x.",
     "subwayArrival.stopsJoin": "1 stop away",
     "transitGuide.remainingCount": "1 stop remaining.",

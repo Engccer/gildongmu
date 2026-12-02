@@ -1277,7 +1277,7 @@
     <string name="subwayArrival_button">View live subway arrivals</string>
     <string name="subwayArrival_currentLocation">Now at %1$s</string>
     <string name="subwayArrival_departed">Departed %1$s.</string>
-    <string name="subwayArrival_departedStopsBack">Departed the station {1, plural, one {%1$s stop} other {%1$s stops}} back.</string>
+    <string name="subwayArrival_departedStopsBack">{1, plural, one {Departed previous station.} other {Departed the station %1$s stops back.}}</string>
     <string name="subwayArrival_empty">No live arrival data for this station. (Seoul subway lines 1–9 only)</string>
     <string name="subwayArrival_error">Couldn\'t load arrivals.</string>
     <string name="subwayArrival_etaMin">Arriving in %1$s min.</string>

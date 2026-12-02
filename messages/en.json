@@ -304,7 +304,7 @@
     "prevApproaching": "1 stop away, arriving at {station}.",
     "prevArrived": "1 stop away, arrived at {station}.",
     "prevDeparted": "1 stop away, departed {station}.",
-    "departedStopsBack": "Departed the station {count, plural, one {# stop} other {# stops}} back.",
+    "departedStopsBack": "{count, plural, one {Departed previous station.} other {Departed the station # stops back.}}",
     "stopsAway": "{count, plural, one {# stop} other {# stops}} away, at {station}.",
     "stopsJoin": "{count, plural, one {# stop} other {# stops}} away",
     "etaMin": "Arriving in {minutes} min.",
