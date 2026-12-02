@@ -93,7 +93,7 @@ const BUS_ROUTE_TYPE_EN = keyed({
   순환버스: "Circular bus",
   마을버스: "Maeul (village) bus",
   공항버스: "Airport bus",
-  일반버스: "Regular bus",
+  일반버스: "Standard bus",
   좌석버스: "Seated bus",
   직행좌석버스: "Direct seated bus",
   급행버스: "Express bus",

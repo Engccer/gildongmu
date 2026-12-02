@@ -66,7 +66,7 @@ class LocationNarrativeTest {
         assertEquals("Cafes: 3. The nearest are 스타벅스, 90m to the west, 카페 1971, 200m to the north.", lines[2])
         assertEquals("Places for kids: none within 1km.", lines[3])
         // 조사는 ko에서만 붙는다.
-        assertTrue(lines[0].startsWith("Transit: The nearest subway station is 길동 (5호선), 262m to the northeast."), lines[0])
+        assertTrue(lines[0].startsWith("The nearest subway station is 길동 (5호선), 262m to the northeast."), lines[0])
     }
 
     /** 한 곳뿐이면 나열이 없어 조사 자리도 없다(nearestOne). 조사 판정 불가 축은 위 fixture의 "카페 1971"이 덮는다. */
