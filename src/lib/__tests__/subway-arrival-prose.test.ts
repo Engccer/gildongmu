@@ -161,8 +161,13 @@ describe("en 계열 로케일 — 문장형 줄의 언어(E27 원자성 + A38)",
   });
 
   it("복수형: 1정거장 / 2정거장 (ICU plural)", () => {
+    // 한 정거장 전은 서버 영문(`subway-arrival-en.ts`)과 같은 「Departed previous station」이다(E94 위원장 판정
+    // 2026-12-03): 같은 상황이 한 목록에서 두 문구로 갈리지 않게 한다. 두 정거장 전은 종전 문장 그대로.
     expect(renderArrivalProse({ kind: "departedStopsBack", count: 1 }, undefined, tEn)).toBe(
-      "Departed the station 1 stop back.",
+      "Departed previous station.",
+    );
+    expect(renderArrivalProse({ kind: "departedStopsBack", count: 2 }, undefined, tEn)).toBe(
+      "Departed the station 2 stops back.",
     );
     expect(renderArrivalProse({ kind: "stopsAway", count: 2, station: "Gangnam" }, "Gangnam", tEn)).toBe(
       "2 stops away, at Gangnam.",

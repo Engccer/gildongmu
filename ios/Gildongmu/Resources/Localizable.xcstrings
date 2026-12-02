@@ -51222,7 +51222,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Departed the station {1, plural, one {%1$@ stop} other {%1$@ stops}} back."
+            "value": "{1, plural, one {Departed previous station.} other {Departed the station %1$@ stops back.}}"
           }
         },
         "es": {
