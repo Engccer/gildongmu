@@ -14,6 +14,10 @@ vi.mock("@/lib/bus", async (importOriginal) => ({
   fetchNearbyBusStops: vi.fn(),
   isUncoveredBusRegion: vi.fn(),
 }));
+vi.mock("@/lib/nearby-overview", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/nearby-overview")>()),
+  assembleNearbyOverview: vi.fn(),
+}));
 vi.mock("@/lib/providers/korail-facilities", () => ({ fetchStationFacilities: vi.fn() }));
 vi.mock("@/lib/providers/seoul-metro-facilities", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/providers/seoul-metro-facilities")>()),
@@ -25,6 +29,7 @@ import { summarizeBusLine, type BusRouteCandidate } from "@/lib/bus-route";
 import { findEventsNear } from "@/lib/culture-events";
 import { fetchNearbyBusStops, isUncoveredBusRegion } from "@/lib/bus";
 import { fetchStationFacilities } from "@/lib/providers/korail-facilities";
+import { assembleNearbyOverview } from "@/lib/nearby-overview";
 import { fetchSeoulMetroFacilities } from "@/lib/providers/seoul-metro-facilities";
 
 const CITY_HALL = { lat: 37.5663, lng: 126.9779 };
@@ -49,12 +54,20 @@ const METRO = {
   ],
 };
 
+const OVERVIEW = {
+  bullets: [
+    { kind: "transit", state: "ok", station: { name: "시청", line: "1호선" }, nearest: [] },
+    { kind: "events", state: "ok", nearest: [{ name: "전시", event: EVENTS[0] }] },
+  ],
+};
+
 beforeEach(() => {
   vi.mocked(findEventsNear).mockResolvedValue({ events: EVENTS, total: 1 } as never);
   vi.mocked(fetchNearbyBusStops).mockResolvedValue(STOPS as never);
   vi.mocked(isUncoveredBusRegion).mockResolvedValue(false);
   vi.mocked(fetchStationFacilities).mockResolvedValue(null as never);
   vi.mocked(fetchSeoulMetroFacilities).mockResolvedValue(METRO as never);
+  vi.mocked(assembleNearbyOverview).mockResolvedValue({ overview: OVERVIEW, places: [] } as never);
 });
 
 describe("영어 대화의 도구 결과에 번역표 영문 필드를 더한다(E94)", () => {
@@ -89,11 +102,22 @@ describe("영어 대화의 도구 결과에 번역표 영문 필드를 더한다
     expect(summarizeBusLine(c, false)).not.toHaveProperty("routeTypeEn");
   });
 
+  it("한눈에 보기: 역 노선과 행사 분류·자치구의 영문을 더한다", async () => {
+    const r = await executeFunction("get_nearby_overview", {}, ctx("en"));
+    const [transit, events] = (r.data as { bullets: Record<string, unknown>[] }).bullets as {
+      station?: Record<string, unknown>;
+      nearest: { event?: Record<string, unknown> }[];
+    }[];
+    expect(transit.station).toMatchObject({ line: "1호선", lineEn: "Line 1" });
+    expect(events.nearest[0].event).toMatchObject({ districtEn: "Jung-gu" });
+  });
+
   it("한국어 대화의 도구 결과는 그대로다(영문 필드 없음)", async () => {
     for (const [name, args] of [
       ["get_nearby_events", {}],
       ["get_bus_arrivals", {}],
       ["get_station_facilities", { stationName: "시청" }],
+      ["get_nearby_overview", {}],
     ] as const) {
       const r = await executeFunction(name, args, ctx("ko"));
       expect(JSON.stringify(r.data)).not.toMatch(/"\w+En"/);

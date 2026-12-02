@@ -27,6 +27,7 @@
 | `get_bus_arrivals` | 도착마다 `routeTypeEn` |
 | `get_bus_route` | `routeTypeEn` |
 | `get_station_facilities` | 서울교통공사 `nameEn`, `parts.restroomTypeEn`, `parts.lineEn` |
+| `get_nearby_overview` | 역 `lineEn`, 행사 `categoryEn`·`districtEn` (`e94c-data`의 `withOverviewTermsEn`, 실호출 없이 단위 테스트만) |
 
 결과 파일 `2026-12-02-e94-chat-tool-terms-en.json`(4케이스 × 2모델 × 2회 = 16).
 
