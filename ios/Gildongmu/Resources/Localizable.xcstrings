@@ -166,37 +166,37 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "네. 영어를 포함한 6개 언어 화면을 제공하고, 장소 정보는 한국어와 영어로 제공됩니다. 다만 iOS 앱의 자동차 실시간 안내, 택시와 대중교통을 잇는 여정 안내, 검색 결과 네이버 리뷰순 정렬은 화면 언어가 한국어일 때만 쓸 수 있습니다."
+            "value": "네. 영어를 포함한 6개 언어 화면을 제공하고, 장소 정보는 한국어와 영어로 제공됩니다. 다만 iOS 앱의 자동차 실시간 안내, 택시와 대중교통을 포함하는 복합 경로 안내, 장소 검색 결과 네이버 리뷰순 정렬은 화면 언어가 한국어일 때만 쓸 수 있습니다."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Yes. The interface is available in six languages including English, and place data is available in Korean and English. However, live car guidance in the iOS app, trips that combine a taxi with transit, and sorting search results by Naver reviews work only when the interface language is Korean."
+            "value": "Yes. The interface is available in six languages including English, and place data is available in Korean and English. However, live car guidance in the iOS app, combined routes that include a taxi and transit, and sorting place search results by Naver reviews work only when the interface language is Korean."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sí. La interfaz está disponible en seis idiomas, incluido el español, y los datos de lugares están en coreano e inglés."
+            "value": "Sí. La interfaz está disponible en seis idiomas, incluido el español, y los datos de lugares están en coreano e inglés. Sin embargo, la guía en tiempo real en coche de la app para iOS, las rutas combinadas que incluyen taxi y transporte público, y la ordenación de los resultados de búsqueda de lugares por reseñas de Naver solo están disponibles cuando el idioma de la interfaz es el coreano."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Oui. L'interface est disponible en six langues, dont le français, et les données de lieux sont en coréen et en anglais."
+            "value": "Oui. L'interface est disponible en six langues, dont le français, et les données de lieux sont en coréen et en anglais. Toutefois, le guidage en voiture en temps réel de l'app iOS, les itinéraires combinés incluant taxi et transports en commun, et le tri des résultats de recherche de lieux par avis Naver ne sont disponibles que lorsque la langue de l'interface est le coréen."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sì. L'interfaccia è disponibile in sei lingue, incluso l'italiano, e i dati sui luoghi sono in coreano e in inglese."
+            "value": "Sì. L'interfaccia è disponibile in sei lingue, incluso l'italiano, e i dati sui luoghi sono in coreano e in inglese. Tuttavia, la guida in tempo reale in auto dell'app per iOS, i percorsi combinati con taxi e mezzi pubblici e l'ordinamento dei risultati di ricerca dei luoghi per recensioni Naver sono disponibili solo quando la lingua dell'interfaccia è il coreano."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "はい。日本語を含む6言語の画面を提供しており、場所のデータは韓国語と英語で提供されます。"
+            "value": "はい。日本語を含む6言語の画面を提供しており、場所のデータは韓国語と英語で提供されます。ただし、iOS アプリの車のリアルタイム案内、タクシーと公共交通を組み合わせた経路案内、場所の検索結果の Naver レビュー順の並べ替えは、画面の言語が韓国語のときだけ使えます。"
           }
         }
       }
@@ -30536,37 +30536,37 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "길찾기 탭에서 도보, 대중교통, 자동차 경로를 고르고 안내 시작 버튼을 누르시면 실시간 안내를 받으실 수 있어요. 화면을 잠가도 주요 구간에서 어느 방향으로 갈지 음성으로 알려 드려요."
+            "value": "채팅 탭에서는 장소, 길찾기, 주변 정보를 말로 물어보실 수 있어요. 검색 탭에서는 가게 이름이나 주소로 장소를 찾고, 전화번호와 주소, 지하철역의 시설과 시간표를 확인하실 수 있어요."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "In the Directions tab, choose a walking, transit, or car route and press the start button to get live guidance. Even with the screen locked, the app tells you by voice which way to go at the key points of your route."
+            "value": "In the Chat tab, you can ask about places, directions, or what's nearby in your own words. In the Search tab, you can find a place by name or address and check its phone number and address, or a subway station's facilities and timetable."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Recibe guía sin interrupciones durante todo el trayecto: caminar de casa a la parada, ir en autobús o metro y caminar desde donde bajas hasta tu destino."
+            "value": "En la pestaña Chat puedes preguntar por lugares, cómo llegar o lo que hay cerca con tus propias palabras. En la pestaña Buscar puedes encontrar un lugar por su nombre o dirección y consultar su teléfono y dirección, o las instalaciones y el horario de una estación de metro."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Profitez d’un guidage sans interruption sur tout votre trajet : la marche de chez vous jusqu’à l’arrêt, le trajet en bus ou en métro, puis la marche de la descente jusqu’à votre destination."
+            "value": "Dans l’onglet Chat, vous pouvez poser vos questions sur des lieux, des itinéraires ou les environs, avec vos propres mots. Dans l’onglet Recherche, vous pouvez trouver un lieu par son nom ou son adresse et consulter son numéro de téléphone et son adresse, ou les équipements et les horaires d’une station de métro."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ricevi la guida senza interruzioni per tutto il viaggio: la camminata da casa alla fermata, il tratto in autobus o metropolitana e la camminata da dove scendi fino a destinazione."
+            "value": "Nella scheda Chat puoi chiedere di luoghi, indicazioni o di ciò che hai intorno con parole tue. Nella scheda Cerca puoi trovare un luogo per nome o indirizzo e controllarne il numero di telefono e l'indirizzo, oppure i servizi e gli orari di una stazione della metropolitana."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "家を出て停留所まで歩き、バスや地下鉄に乗り、降りて目的地まで再び歩く道のりの間ずっと、途切れなく案内を受けられます。"
+            "value": "チャットタブでは、場所や経路、周辺の情報を自分の言葉で質問できます。検索タブでは、店名や住所で場所を探し、電話番号や住所、地下鉄駅の設備と時刻表を確認できます。"
           }
         }
       }
@@ -30576,37 +30576,37 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "채팅 답변 기본 모델이 오픈AI 모델로 바뀌었어요. 필요한 정보를 정확히 찾아 핵심만 간결하게 답해요. 예전처럼 자세히 풀어 설명하는 답을 원하시면 설정의 \"채팅 답변 모델\"에서 기존 구글 모델을 선택해 주세요. 대화하다가 경로가 정해지면 답변 아래에 안내 시작 버튼이 나타나요."
+            "value": "채팅 답변 기본 모델이 오픈AI 모델로 바뀌었어요. 필요한 정보를 정확히 찾아 핵심만 간결하게 답해요. 대화하다가 경로가 정해지면 답변 아래에 안내 시작 버튼이 나타나요. 탭을 바꾸지 않고 그 자리에서 바로 실시간 안내를 받으실 수 있어요."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chat now uses an OpenAI model by default. It finds the information you need accurately and answers briefly with just the key points. If you prefer the previous, more detailed answers, choose the previous Google model in Settings under \"Chat answer model\". When a route is settled during a chat, a button to start guidance appears below the answer."
+            "value": "Chat now uses an OpenAI model by default. It finds the information you need accurately and answers briefly with just the key points. When a route is settled during a chat, a button to start guidance appears below the answer. You can get live guidance right there, without switching tabs."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elige una ruta de transporte público en la pestaña Cómo llegar y pulsa el botón de inicio. Mientras esperas el metro o el autobús, la app te dice qué vehículos vienen. Durante el viaje muestra las paradas que faltan, e incluso puedes llamar a la estación de metro a la que llegas."
+            "value": "El chat ahora usa por defecto un modelo de OpenAI. Encuentra con precisión la información que necesitas y responde de forma breve, solo con lo esencial. Cuando se decide una ruta durante el chat, aparece debajo de la respuesta un botón para iniciar la guía. Puedes recibir guía en tiempo real ahí mismo, sin cambiar de pestaña."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choisissez un itinéraire en transports en commun dans l’onglet Itinéraire et appuyez sur le bouton de démarrage. Pendant l’attente du métro ou du bus, l’app vous dit quels véhicules arrivent. Pendant le trajet, elle affiche les arrêts restants, et vous pouvez même appeler la station de métro où vous arrivez."
+            "value": "Le chat utilise désormais par défaut un modèle d’OpenAI. Il trouve avec précision les informations dont vous avez besoin et répond brièvement, à l’essentiel. Quand un itinéraire est arrêté au cours de la conversation, un bouton pour démarrer le guidage apparaît sous la réponse. Vous pouvez recevoir le guidage en temps réel sur place, sans changer d’onglet."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Scegli un percorso con i mezzi pubblici nella scheda Indicazioni e premi il pulsante di avvio. Mentre aspetti la metropolitana o l'autobus, l'app ti dice quali mezzi stanno arrivando. Durante il viaggio mostra le fermate rimanenti e puoi persino chiamare la stazione della metropolitana a cui stai arrivando."
+            "value": "Ora la chat usa per impostazione predefinita un modello di OpenAI. Trova con precisione le informazioni che ti servono e risponde in breve, solo con l'essenziale. Quando durante la chat si definisce un percorso, sotto la risposta compare un pulsante per avviare la guida. Puoi ricevere la guida in tempo reale lì stesso, senza cambiare scheda."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "経路検索タブで公共交通機関の経路を選び、案内開始ボタンを押してみてください。地下鉄やバスを待つ間はどの車両が来ているかをお知らせします。乗っている間は残りの停留所を表示し、到着する地下鉄の駅に電話をかけることもできます。"
+            "value": "チャットの回答の既定モデルが OpenAI のモデルに変わりました。必要な情報を正確に探し、要点だけを簡潔に答えます。会話の中で経路が決まると、回答の下に案内開始ボタンが表示されます。タブを切り替えずに、その場でリアルタイムの案内を受けられます。"
           }
         }
       }
@@ -30628,25 +30628,25 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cuando viajes en coche, pulsa iniciar en la ruta en coche. La app te dice por qué calle va el coche y cuánto falta hasta el destino. La guía en coche solo está disponible en coreano."
+            "value": "Paseo (beta) te avisa de tiendas, edificios, cruces y pasos de peatones cercanos mientras caminas sin destino. Pulsa \"Iniciar paseo (beta)\" en la parte superior izquierda de la pantalla. Durante un paseo, pulsa el botón \"Preguntar por voz\" y di lo que quieras saber. La respuesta se basa en lo que te rodea en ese momento."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "En voiture, appuyez sur démarrer dans l’itinéraire voiture. L’app vous dit sur quelle route la voiture se trouve et la distance restante jusqu’à la destination. Le guidage en voiture n’est disponible qu’en coréen."
+            "value": "La balade (bêta) vous signale les commerces, bâtiments, intersections et passages piétons à proximité quand vous marchez sans destination. Appuyez sur « Commencer la balade (bêta) » en haut à gauche de l’écran. Pendant une balade, appuyez sur le bouton « Demander à voix haute » et dites ce que vous voulez savoir. La réponse se fonde sur ce qui vous entoure à ce moment-là."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quando viaggi in auto, premi avvia sul percorso in auto. L'app ti dice su quale strada si trova l'auto e quanto manca alla destinazione. La guida in auto è disponibile solo in coreano."
+            "value": "Passeggiata (beta) ti segnala negozi, edifici, incroci e attraversamenti pedonali vicini mentre cammini senza una meta. Premi \"Inizia passeggiata (beta)\" in alto a sinistra dello schermo. Durante una passeggiata, premi il pulsante \"Chiedi a voce\" e di' cosa vuoi sapere. La risposta si basa su ciò che hai intorno in quel momento."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "自動車で移動するときは、自動車の経路で案内を押してみてください。車がどの道を走っているか、目的地まであとどれくらいかをお知らせします。自動車の案内は韓国語のみ対応です。"
+            "value": "お散歩（ベータ版）は、目的地を決めずに歩くときに、周りのお店や建物、交差点、横断歩道をお知らせします。画面左上の「お散歩（ベータ版）を開始」を押してください。お散歩中は「声で質問」ボタンを押して知りたいことを話すと、今の周りの状況をもとにお答えします。"
           }
         }
       }
@@ -30656,37 +30656,37 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "자동차 실시간 안내, 택시와 대중교통을 잇는 여정 안내, 검색 결과 네이버 리뷰순 정렬은 앱 언어가 한국어일 때만 쓸 수 있어요."
+            "value": "자동차 실시간 안내, 택시와 대중교통을 포함하는 복합 경로 안내, 장소 검색 결과 네이버 리뷰순 정렬은 앱 언어가 한국어일 때만 쓸 수 있어요."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Live car guidance, trips that combine a taxi with transit, and sorting search results by Naver reviews work only when the app language is Korean."
+            "value": "Live car guidance, combined routes that include a taxi and transit, and sorting place search results by Naver reviews work only when the app language is Korean."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ahora puedes oír la guía por voz incluso con la pantalla bloqueada. Activa \"Guía por voz en segundo plano\" en Ajustes y la app te dirá hacia dónde ir en los puntos clave del trayecto. Está activado de forma predeterminada."
+            "value": "La guía en tiempo real en coche, las rutas combinadas que incluyen taxi y transporte público, y la ordenación de los resultados de búsqueda de lugares por reseñas de Naver solo están disponibles cuando el idioma de la app es el coreano."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vous pouvez désormais entendre le guidage vocal même avec l’écran verrouillé. Activez « Guidage vocal en arrière-plan » dans les Réglages et l’app vous dit quelle direction prendre aux points clés du trajet. Il est activé par défaut."
+            "value": "Le guidage en voiture en temps réel, les itinéraires combinés incluant taxi et transports en commun, et le tri des résultats de recherche de lieux par avis Naver ne sont disponibles que lorsque la langue de l’app est le coréen."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ora puoi sentire la guida vocale anche con lo schermo bloccato. Attiva \"Guida vocale in background\" nelle Impostazioni e l'app ti dice in quale direzione andare nei punti chiave del percorso. È attiva per impostazione predefinita."
+            "value": "La guida in tempo reale in auto, i percorsi combinati con taxi e mezzi pubblici e l'ordinamento dei risultati di ricerca dei luoghi per recensioni Naver sono disponibili solo quando la lingua dell'app è il coreano."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "画面をロックしたままでも音声案内を聞けるようになりました。設定の「バックグラウンド音声案内」をオンにしておくと、経路の主要な地点でどの方向へ進むかを音声で聞けます。最初はオンになっています。"
+            "value": "車のリアルタイム案内、タクシーと公共交通を組み合わせた経路案内、場所の検索結果の Naver レビュー順の並べ替えは、アプリの言語が韓国語のときだけ使えます。"
           }
         }
       }
@@ -30771,6 +30771,46 @@
         }
       }
     },
+    "ios.releaseNotice.body7": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "길찾기 탭에서는 도보, 대중교통, 자동차 경로를 확인할 수 있고, 안내 시작 버튼을 눌러 실시간 안내를 받으실 수 있어요. 내 주변 탭에서는 지금 계신 곳 가까이의 지하철과 버스 도착 정보, 날씨와 공기질, 무장애 관광지, 소아 야간진료 기관, 음향신호기 같은 다양한 주변 정보를 확인하실 수 있어요."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In the Directions tab, you can check walking, transit, and car routes, and press the start button to get live guidance. In the Nearby tab, you can check subway and bus arrivals near you, weather and air quality, barrier-free attractions, pediatric night care, audible pedestrian signals, and more."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En la pestaña Cómo llegar puedes consultar rutas a pie, en transporte público y en coche, y pulsar el botón de inicio para recibir guía en tiempo real. En la pestaña Cerca puedes consultar las llegadas de metro y autobús cerca de ti, el tiempo y la calidad del aire, atracciones sin barreras, atención pediátrica nocturna, semáforos con aviso sonoro y mucho más."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dans l’onglet Itinéraire, vous pouvez consulter les itinéraires à pied, en transports en commun et en voiture, et appuyer sur le bouton de démarrage pour recevoir un guidage en temps réel. Dans l’onglet À proximité, vous pouvez consulter les arrivées de métro et de bus près de vous, la météo et la qualité de l’air, les sites accessibles, les soins pédiatriques de nuit, les feux sonores et bien d’autres informations."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nella scheda Indicazioni puoi controllare i percorsi a piedi, con i mezzi pubblici e in auto, e premere il pulsante di avvio per ricevere una guida in tempo reale. Nella scheda Nei dintorni puoi controllare gli arrivi di metropolitana e autobus vicino a te, il meteo e la qualità dell'aria, le attrazioni accessibili, l'assistenza pediatrica notturna, i semafori acustici e molto altro."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "経路タブでは、徒歩、公共交通、車の経路を確認でき、案内開始ボタンを押すとリアルタイムの案内を受けられます。周辺タブでは、近くの地下鉄やバスの到着情報、天気と大気質、バリアフリー観光地、小児夜間診療、音響信号機など、さまざまな周辺情報を確認できます。"
+          }
+        }
+      }
+    },
     "ios.releaseNotice.confirm": {
       "localizations": {
         "ko": {
@@ -30828,25 +30868,25 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Qué hay de nuevo"
+            "value": "Lo que puedes hacer"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quoi de neuf"
+            "value": "Ce que vous pouvez faire"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cosa c'è di nuovo"
+            "value": "Cosa puoi fare"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "何が変わったの？"
+            "value": "できること"
           }
         }
       }
@@ -30908,25 +30948,25 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "New in Gildongmu 3"
+            "value": "Novedades de Gildongmu 3"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "New in Gildongmu 3"
+            "value": "Nouveautés de Gildongmu 3"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "New in Gildongmu 3"
+            "value": "Novità di Gildongmu 3"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "New in Gildongmu 3"
+            "value": "キルトンム 3 の新機能"
           }
         }
       }
@@ -30936,37 +30976,37 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "길동무는 장소를 찾고, 길을 묻고, 걷거나 타고 가는 동안 실시간 안내를 들을 수 있는 앱이에요."
+            "value": "길동무는 장소를 찾고, 경로를 확인하고, 실시간 안내를 받을 수 있는 앱이에요."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gildongmu helps you find places, ask for directions, and get live guidance as you walk or ride."
+            "value": "Gildongmu helps you find places, check routes, and get live guidance."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ahora recibe guía en tiempo real también cuando usas el transporte público o viajas en coche."
+            "value": "Gildongmu es una app para buscar lugares, consultar rutas y recibir guía en tiempo real."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Profitez maintenant du guidage en temps réel aussi dans les transports en commun et en voiture."
+            "value": "Gildongmu est une app pour trouver des lieux, consulter des itinéraires et recevoir un guidage en temps réel."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ora ricevi la guida in tempo reale anche quando usi i mezzi pubblici o viaggi in auto."
+            "value": "Gildongmu è un'app per trovare luoghi, controllare i percorsi e ricevere una guida in tempo reale."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "公共交通機関を利用するときも、自動車で移動するときも、リアルタイム案内を受けられるようになりました。"
+            "value": "キルトンムは、場所を探し、経路を確認し、リアルタイムの案内を受けられるアプリです。"
           }
         }
       }
@@ -30988,25 +31028,25 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "¡Gildongmu se ha actualizado a la versión 2.0!"
+            "value": "Gracias por instalar Gildongmu 3.1"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gildongmu est passé en version 2.0 !"
+            "value": "Merci d’avoir installé Gildongmu 3.1"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gildongmu è stato aggiornato alla versione 2.0!"
+            "value": "Grazie per aver installato Gildongmu 3.1"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "キルトンムが 2.0 にアップデートされました！"
+            "value": "キルトンム 3.1 をインストールしていただきありがとうございます"
           }
         }
       }

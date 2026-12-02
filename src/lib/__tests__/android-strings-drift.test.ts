@@ -32,9 +32,6 @@ const INTENDED_DIFFERENCES: Record<string, string> = {
   "android.common.geoReducedDesc": "iOS 문장은 iOS 설정 경로(개인정보 보호 및 보안…)라 안드로이드 문안 별도",
   "android.nearby.subwayEmptyNearest": "문안 동일, iOS 지정자 %@ → 명명 플레이스홀더 {station}·{distance}",
   "android.nearby.subwayClosed": "문안 동일, iOS 지정자 %@ → {time}",
-  "android.releaseNotice.title": "2026-11-21 위원장 판정: 안드로이드 새 소식 창 제목은 iOS 「길동무 2.0…」에서 버전만 뺀다. E94 3.1 공지는 제목이 같아 네 언어를 옮기면 이 줄을 지운다",
-  "android.releaseNotice.body2": "E94 3.1 공지: iOS 본문 2는 신규 구획의 채팅 답변 모델(안드로이드에 없음), 안드로이드는 공통 구획에 종전 대중교통 단락을 둔다",
-  "android.releaseNotice.body3": "E94 3.1 공지: iOS 본문 3은 신규 구획의 나들이(안드로이드에 없음), 안드로이드는 공통 구획에 종전 자동차 단락에서 한국어 한정 문장을 뺀 판을 둔다",
   "android.chat.consentData": "iOS 3.0은 기본 수신처가 OpenAI다(E92 A7). 안드로이드는 3.0 범위 밖이고 chatModel을 보내지 않아 Gemini로 가므로 종전 문장을 둔다",
 };
 function flatten(obj: unknown, prefix = ""): Flat {

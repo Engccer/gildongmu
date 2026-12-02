@@ -72,12 +72,12 @@ fun ReleaseNoticeSheet(onConfirm: () -> Unit, onDismiss: () -> Unit) {
             HeadingLine(stringResource(R.string.android_releaseNotice_title), "release-notice-title", focus = titleFocus)
             BodyLine(stringResource(R.string.android_releaseNotice_intro), "release-notice-intro")
             HeadingLine(stringResource(R.string.android_releaseNotice_head1), "release-notice-head1")
+            // iOS 3.1 공지에서 「길동무 3에서 새로 들어온 기능」 구획(head3·body2·body3)만 뺀 순서다 — 채팅 답변 모델 선택과 나들이가 안드로이드에 없다(E94).
             BodyLine(stringResource(R.string.android_releaseNotice_body1), "release-notice-body1")
-            BodyLine(stringResource(R.string.android_releaseNotice_body2), "release-notice-body2")
-            BodyLine(stringResource(R.string.android_releaseNotice_body3), "release-notice-body3")
-            BodyLine(stringResource(R.string.android_releaseNotice_body4), "release-notice-body4")
+            BodyLine(stringResource(R.string.android_releaseNotice_body7), "release-notice-body7")
             HeadingLine(stringResource(R.string.android_releaseNotice_head2), "release-notice-head2")
             BodyLine(stringResource(R.string.android_releaseNotice_body5), "release-notice-body5")
+            BodyLine(stringResource(R.string.android_releaseNotice_body4), "release-notice-body4")
             BodyLine(stringResource(R.string.android_releaseNotice_body6), "release-notice-body6")
             Button(
                 onClick = onConfirm,

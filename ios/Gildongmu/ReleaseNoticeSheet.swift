@@ -33,20 +33,21 @@ struct ReleaseNoticeSheet: View {
                 Text(appLocalized("ios.releaseNotice.head1"))
                     .font(.headline)
                     .accessibilityAddTraits(.isHeader)
-                // 공통 구획(처음 설치한 사람이 읽을 것) 다음 신규 구획(길동무 3에서 들어온 것) — 3.1 공지 위원장 요청(E94).
-                // 키 이름은 지난 공지의 자리 그대로라 화면 순서와 번호가 다르다: body4가 한국어 전용 고지, body2·3이 신규.
+                // 구획 순서: 이런 걸 할 수 있어요, 길동무 3에서 새로 들어온 기능, 유의해야 할 것(3.1 공지 위원장 확정, E94).
+                // 키 이름은 지난 공지의 자리 그대로라 화면 순서와 번호가 다르다: body7이 둘째 탭 설명, body4가 안전 문장 둘 사이의 한국어 전용 고지.
                 Text(appLocalized("ios.releaseNotice.body1"))
-                Text(appLocalized("ios.releaseNotice.body4"))
-                Text(appLocalized("ios.releaseNotice.head2"))
-                    .font(.headline)
-                    .accessibilityAddTraits(.isHeader)
-                Text(appLocalized("ios.releaseNotice.body5"))
-                Text(appLocalized("ios.releaseNotice.body6"))
+                Text(appLocalized("ios.releaseNotice.body7"))
                 Text(appLocalized("ios.releaseNotice.head3"))
                     .font(.headline)
                     .accessibilityAddTraits(.isHeader)
                 Text(appLocalized("ios.releaseNotice.body2"))
                 Text(appLocalized("ios.releaseNotice.body3"))
+                Text(appLocalized("ios.releaseNotice.head2"))
+                    .font(.headline)
+                    .accessibilityAddTraits(.isHeader)
+                Text(appLocalized("ios.releaseNotice.body5"))
+                Text(appLocalized("ios.releaseNotice.body4"))
+                Text(appLocalized("ios.releaseNotice.body6"))
                 Button {
                     onConfirm()
                 } label: {
