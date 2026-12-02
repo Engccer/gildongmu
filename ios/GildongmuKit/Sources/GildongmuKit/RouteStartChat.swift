@@ -13,6 +13,8 @@ public struct RouteStartChatPayload: Decodable, Sendable, Hashable {
         public let lat: Double
         public let lng: Double
         public let label: String
+        /// 영문 원천이 없을 때의 서버 로마자(`destRoman`과 같은 규칙, E94). 이 키가 없던 서버 응답(3.0 이전)도 nil로 읽는다.
+        public let labelRoman: String?
     }
 
     /// 대중교통 조회 결과와 신선도 판정 재료(R5·R6, 여정 카드 D8과 같은 props-driven).

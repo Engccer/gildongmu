@@ -246,8 +246,8 @@ export type DirectionsGuideEntry = {
   action: "open" | "start" | "requery";
   /** `open`은 null. */
   mode: RouteStartMode | null;
-  /** 경유지(도보·자동차만). 없으면 null. */
-  via: RouteGuideVia | null;
+  /** 경유지(도보·자동차만). 없으면 null. `labelRoman`은 카드가 실어 온 서버 로마자(E94, 없으면 null). */
+  via: (RouteGuideVia & { labelRoman: string | null }) | null;
   /** 도보의 계단 회피 — `start` 도보가 시작할 줄을 고른다. 그 밖은 false. */
   accessible: boolean;
   /** `start` 대중교통만: 카드가 든 조회 결과와 그 조회의 출발 좌표. 그 밖은 null. */
@@ -638,8 +638,8 @@ export function DirectionsView({
   const [viaField, setViaField] = useState<FieldState | null>(() => {
     // 안내 시작 카드가 실어 온 경유지(E83 판정 7)가 URL보다 앞선다 — 카드 진입은 새 히스토리 항목이라 URL에 경유지가 없다.
     if (guideEntry?.via) {
-      const { label, ...coord } = guideEntry.via;
-      return endpointToField(placeEndpoint(label, coord, null), currentLabel);
+      const { label, labelRoman, lat, lng } = guideEntry.via;
+      return endpointToField(placeEndpoint(label, { lat, lng }, labelRoman), currentLabel);
     }
     const via = readViaFromUrl();
     return via ? endpointToField(via, currentLabel) : null;
@@ -1552,6 +1552,9 @@ export function DirectionsView({
       }
     : null;
   const guideDestKey = guideDest ? `${guideDest.lat},${guideDest.lng}` : "";
+  /** 결과 줄 「경유지 {label} 도착」의 이름(E94): 문장 틀 자리라 1순위 이름만(영어면 로마자, A52). */
+  const viaBriefingName =
+    results?.viaLabel == null ? null : endpointName(results.dataLang, results.viaLabel, results.viaRoman).primary;
 
   /** 대중교통 disclosure 라벨(이름 + 요약) — 화면과 도구 `oneLine`이 같은 함수를 쓴다(WebMCP spec §4.3). */
   function transitRouteLabel(route: TransitRoute, name: string): string {
@@ -2644,7 +2647,7 @@ export function DirectionsView({
                             <WalkRouteResult
                               briefing={line.route}
                               t={tPed}
-                              waypointLabel={results.viaLabel}
+                              waypointLabel={viaBriefingName}
                               includeSummary={false}
                             />
                           </>
@@ -2663,7 +2666,7 @@ export function DirectionsView({
                     briefing={outcome.result}
                     locale={locale}
                     t={tCar}
-                    waypointLabel={results.viaLabel}
+                    waypointLabel={viaBriefingName}
                   />
                 )}
               </div>

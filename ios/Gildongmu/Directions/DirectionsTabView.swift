@@ -517,6 +517,12 @@ final class DirectionsModel {
         return nil
     }
 
+    /// 결과 행 "경유지 {label} 도착"에 쓰는 이름(E94): 영어면 라틴 표기, 없으면 원명. 안내 중 `Waypoint.spokenName`과 같은 판정이다.
+    var viaBriefingName: String? {
+        guard case .place(let label, _, _, let roman) = via else { return nil }
+        return TransitWalkLegText.destinationName(label: label, roman: roman, english: transitGuideIsEn) ?? label
+    }
+
     /// 출발↔도착 원자 교환(웹 swapFields 동형, 미확정 nil도 그대로 교환). 기록 없음
     /// (스펙 §5 — 재배치일 뿐 새 확정이 아니다).
     func swap() {
@@ -2608,7 +2614,7 @@ struct DirectionsTabView: View {
                             .accessibilityFocused($guideStartFocused, equals: .walkLine(kind))
                         }
                         WalkRouteRows(briefing: line.route, includeSummary: false, omitNoticeStep: true,
-                                      waypointLabel: model.viaLabel)
+                                      waypointLabel: model.viaBriefingName)
                     } label: {
                         distanceText(joinText(
                             appLocalized(WalkLineText.nameKey(kind)),
@@ -2621,7 +2627,7 @@ struct DirectionsTabView: View {
             if let key = WalkLineText.failedKey(model.walkLinesFailed) {
                 Text(appLocalized(key))
             }
-        case .car(let briefing): CarRouteRows(briefing: briefing, waypointLabel: model.viaLabel)
+        case .car(let briefing): CarRouteRows(briefing: briefing, waypointLabel: model.viaBriefingName)
         case .empty: Text(noRouteText(mode))
         case .error: Text(errorText(mode))
         // 경유지 미지원(N4, 대중교통) — 실패도 경로 없음도 아닌 정직 상태 한 문장.

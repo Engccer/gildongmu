@@ -37,7 +37,13 @@ vi.mock("@/lib/geolocation", () => ({
 }));
 vi.mock("../VoiceRecordButton", () => ({ VoiceRecordButton: () => null }));
 vi.mock("../TransitRouteBriefing", () => ({ TransitRouteResult: () => null }));
-vi.mock("../WalkRouteBriefing", () => ({ WalkRouteResult: () => null }));
+const briefs = vi.hoisted(() => ({ walkWaypoint: [] as (string | null | undefined)[] }));
+vi.mock("../WalkRouteBriefing", () => ({
+  WalkRouteResult: (p: { waypointLabel?: string | null }) => {
+    briefs.walkWaypoint.push(p.waypointLabel);
+    return null;
+  },
+}));
 vi.mock("../CarRouteBriefing", () => ({ CarRouteResult: () => null }));
 
 type BeaconMount = { kind: string; accessible: boolean; autoStart: boolean; focusTriggerOnMount: boolean; via: unknown };
@@ -81,7 +87,7 @@ vi.mock("../TransitGuidePanel", () => ({
 import { DirectionsView, type DirectionsGuideEntry } from "../DirectionsView";
 
 const DEST = { lat: 37.4979, lng: 127.0276 };
-const VIA = { lat: 37.51, lng: 127.0, label: "편의점" };
+const VIA = { lat: 37.51, lng: 127.0, label: "편의점", labelRoman: null };
 const CAR = {
   distanceMeters: 12000,
   durationSeconds: 1400,
@@ -200,6 +206,13 @@ describe("채팅 경로 안내 시작 카드 → 길찾기 화면(E83)", () => {
     await waitFor(() => expect(panels.beacons.length).toBeGreaterThan(0));
     expect(autoStarted()).toEqual([]);
     expect(panels.beacons.every((b) => !b.focusTriggerOnMount)).toBe(true);
+  });
+
+  it("[길찾기에서 열기]: 카드가 실어 온 경유지 로마자를 끝점에 함께 싣는다(E94 — 영어 화면의 경유지 이름)", async () => {
+    renderEntry(entry({ action: "open", via: { ...VIA, labelRoman: "Pyeonuijeom" } }));
+    await waitFor(() => expect(modesCalled()).toEqual(["car", "walk"]));
+    // 끝점의 라틴 표기는 `?dir=` 경유지 토막에 실린다(`serializeDir`, A53).
+    await waitFor(() => expect(new URL(window.location.href).searchParams.get("dir")).toContain("Pyeonuijeom"));
   });
 
   it("[길찾기에서 열기]: 경유지가 없으면 세 수단을 다 조회한다", async () => {
@@ -329,6 +342,21 @@ describe("채팅 경로 안내 시작 카드 → 길찾기 화면(E83)", () => {
     openGate();
     await waitFor(() => expect(panels.transit.length).toBeGreaterThan(0));
     expect(autoStarted()).toEqual([]);
+  });
+
+  it("영어 결과 줄의 경유지 도착 이름은 카드가 실어 온 로마자다(E94)", async () => {
+    intl.locale = "en";
+    briefs.walkWaypoint = [];
+    renderEntry(entry({ action: "start", mode: "walk", via: { ...VIA, labelRoman: "Pyeonuijeom" } }));
+    await waitFor(() => expect(briefs.walkWaypoint.length).toBeGreaterThan(0));
+    expect(new Set(briefs.walkWaypoint)).toEqual(new Set(["Pyeonuijeom"]));
+  });
+
+  it("한국어 결과 줄의 경유지 도착 이름은 한글 그대로다", async () => {
+    briefs.walkWaypoint = [];
+    renderEntry(entry({ action: "start", mode: "walk", via: { ...VIA, labelRoman: "Pyeonuijeom" } }));
+    await waitFor(() => expect(briefs.walkWaypoint.length).toBeGreaterThan(0));
+    expect(new Set(briefs.walkWaypoint)).toEqual(new Set(["편의점"]));
   });
 
   it("영어 데이터 로케일의 도보 [안내 시작]도 같은 길이다(R10 — 도보는 전 로케일)", async () => {
