@@ -100,7 +100,7 @@ private func decode(_ json: String) throws -> NearbyOverviewResponse {
     #expect(lines[2] == "Cafes: 3. The nearest are 스타벅스, 90m to the west, 카페 1971, 200m to the north.")
     #expect(lines[3] == "Places for kids: none within 1km.")
     // 조사는 ko에서만 붙는다.
-    #expect(lines[0].hasPrefix("Transit: The nearest subway station is 길동 (5호선), 262m to the northeast."))
+    #expect(lines[0].hasPrefix("The nearest subway station is 길동 (5호선), 262m to the northeast."))
 }
 
 @Test func overviewNearestUsesSingularSentenceForOnePlace() throws {
