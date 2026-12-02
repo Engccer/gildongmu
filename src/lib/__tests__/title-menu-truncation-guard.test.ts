@@ -39,11 +39,17 @@ describe("위쪽 막대 왼쪽 버튼 글자 자르기", () => {
     expect(src).toContain(".dynamicTypeSize(...DynamicTypeSize.xxLarge)");
   });
 
-  it("왼쪽 위치는 자르지 않은 레이아웃에서 잰 값만, 그 값을 만든 막대 폭과 함께 받는다(도착 순서·시간에 기대지 않는다)", () => {
-    expect(leading).toContain("widths.noteStartX(x, bar: bar, limited: limit != nil)");
-    expect(leading).toMatch(/GeometryReader \{[\s\S]*\}\s*\.id\(bar\)/);
-    expect(src).toMatch(/guard x > 0, !limited, bar == barMaxX else \{ return \}/);
-    expect(src).toMatch(/guard startX > 0, startXBar == barMaxX,/);
+  it("왼쪽 위치는 자르지 않은 레이아웃에서 잰 값만, 그 값을 만든 측정 회차와 함께 받는다(도착 순서·시간에 기대지 않는다)", () => {
+    expect(leading).toContain("widths.noteStartX(x, round: round, limited: limit != nil)");
+    expect(leading).toMatch(/GeometryReader \{[\s\S]*\}\s*\.id\(round\)/);
+    expect(src).toMatch(/guard r == round, x > 0 else \{ return \}/);
+    expect(src).toMatch(/if !limited \{\s*startX = x\s*\}/);
     expect(src).not.toContain("Task.sleep");
+  });
+
+  it("자른 뒤 위치가 받은 값과 맞지 않으면 다시 재되, 막대 폭마다 횟수에 상한이 있다(멈춤 고리 방지)", () => {
+    expect(src).toMatch(/\} else if x \+ 7 < startX, corrections < Self\.maxCorrections \{/);
+    expect(src).toMatch(/static let maxCorrections = \d+/);
+    expect(src).toMatch(/barMaxX = x\s*corrections = 0\s*remeasure\(\)/);
   });
 });
