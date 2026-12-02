@@ -140,7 +140,7 @@ fun walkGuideStartSlot(s: DirectionsUiState, onStart: () -> Unit): (@Composable 
         ?: (s.to as? DirectionsEndpoint.Place)?.let { it.label to BeaconDest(it.lat, it.lng) }
         ?: return null
     val (label, dest) = target
-    val waypoint = s.via?.let { GuideWaypoint(BeaconDest(it.lat, it.lng), it.label) }
+    val waypoint = s.via?.let { GuideWaypoint(BeaconDest(it.lat, it.lng), it.label, it.labelRoman) }
     // 다른 줄(M4b 안내 중 대안 프리뷰 대상) — 계단 회피 우선, 없으면 첫 다른 줄(E52 :kit `switchAlternate`, iOS 같은 함수).
     val kinds = s.walkLines.mapNotNull { it.lineKind }
     return { line -> WalkGuideStartButton(dest, label, line, WalkLineKind.switchAlternate(line, kinds), waypoint, onStart) }

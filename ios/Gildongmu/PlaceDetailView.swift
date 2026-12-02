@@ -259,7 +259,7 @@ struct PlaceDetailView<DomainSection: View>: View {
                         guideSession.beacon.waypoint == nil ? "guide.addWaypointHere" : "guide.changeWaypointHere"
                     )) {
                         if guideSession.beacon.setWaypoint(
-                            dest: BeaconDest(lat: place.lat, lng: place.lng), label: place.name
+                            dest: BeaconDest(lat: place.lat, lng: place.lng), label: place.name, labelRoman: place.nameRoman
                         ) {
                             GuideFormSyncStore.shared.postWaypoint(
                                 .place(label: place.name, lat: place.lat, lng: place.lng, labelRoman: place.nameRoman))

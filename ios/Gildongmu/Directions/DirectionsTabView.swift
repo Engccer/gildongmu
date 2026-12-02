@@ -2296,8 +2296,8 @@ struct DirectionsTabView: View {
     /// 안내 시작 버튼 4곳이 전부 이 값을 쓴다(한 곳이 빠지면 경유지 없는 안내가 조용히
     /// 시작된다 — `StartRequest.waypoint`에 기본값이 없는 이유).
     private var sessionWaypoint: BeaconModel.Waypoint? {
-        guard case .place(let label, let lat, let lng, _) = model.via else { return nil }
-        return BeaconModel.Waypoint(dest: BeaconDest(lat: lat, lng: lng), label: label)
+        guard case .place(let label, let lat, let lng, let roman) = model.via else { return nil }
+        return BeaconModel.Waypoint(dest: BeaconDest(lat: lat, lng: lng), label: label, labelRoman: roman)
     }
 
     /// 마지막 도보 구간이 가리킬 목적지 이름(spec §4.3). "현재 위치"는 좌표이지

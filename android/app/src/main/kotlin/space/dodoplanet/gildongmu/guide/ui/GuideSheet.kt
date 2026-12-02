@@ -646,7 +646,7 @@ private fun commitGuideEndpoint(endpoint: DirectionsEndpoint, field: DirectionsF
     val dest = BeaconDest(place.lat, place.lng)
     when (field) {
         DirectionsFieldTarget.to -> if (GuideSession.walk.changeDestination(dest, place.label)) GuideFormSync.post(place) else return null
-        DirectionsFieldTarget.via -> if (GuideSession.walk.setWaypoint(dest, place.label)) GuideFormSync.postWaypoint(place) else return null
+        DirectionsFieldTarget.via -> if (GuideSession.walk.setWaypoint(dest, place.label, place.labelRoman)) GuideFormSync.postWaypoint(place) else return null
         DirectionsFieldTarget.from, DirectionsFieldTarget.manualLocation, DirectionsFieldTarget.transfer,
         DirectionsFieldTarget.boardStation, DirectionsFieldTarget.alightStation -> return null
     }

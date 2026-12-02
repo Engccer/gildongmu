@@ -63,11 +63,14 @@ final class GuideSession {
             if isMinimized, !oldValue { outing.finishAskOnSheetMinimized() }
         }
     }
-    /// 경유지 지원 조건(N4): 비콘(도보·자동차) 세션 추적 중 ∧ ko 데이터 로케일(상세 경로
-    /// 조회 자체가 ko 전용이라 그 밖에선 경유지가 의미 없다). 대중교통 세션은 제외(ODsay
-    /// 미지원). 장소 상세 버튼과 안내 시트 버튼이 같은 게이트를 본다.
-    /// 여정(E70) 단계 세션은 제외 — 경유지가 여정 계획(택시 목적지 = 승차역)과 갈라진다.
-    var waypointAvailable: Bool { beacon.isTracking && AppLanguage.dataLocale == "ko" && journey == nil }
+    /// 경유지 지원 조건(N4): 비콘(도보·자동차) 세션 추적 중 ∧ (도보 ∨ ko 데이터 로케일). 도보는 모든 언어다
+    /// (E94 2026-12-02 — 도보 상세 경로는 2026-08-24부터 모든 언어라 경유 조회도 en으로 온다, 실호출 확인).
+    /// 자동차 실시간 안내는 ko 전용 그대로다. 대중교통 세션은 제외(ODsay 미지원). 장소 상세 버튼과 안내 시트 버튼이
+    /// 같은 게이트를 본다. 여정(E70) 단계 세션은 제외 — 경유지가 여정 계획(택시 목적지 = 승차역)과 갈라진다.
+    /// 영어 실보행에서 문제가 나오면 `beacon.sessionKind == .walk ||` 한 항을 지워 닫는다.
+    var waypointAvailable: Bool {
+        beacon.isTracking && (beacon.sessionKind == .walk || AppLanguage.dataLocale == "ko") && journey == nil
+    }
 
     private var walkHandoffTask: Task<Void, Never>?
 

@@ -96,7 +96,7 @@ class WalkGuideSessionEditsTest {
 
     @Test fun `세션이 없으면 변경은 false — 호출부는 폼도 건드리지 않는다`() = guideTest(dispatcher, responder()) { h ->
         assertFalse(h.model.changeDestination(newDest, "천호역"))
-        assertFalse(h.model.setWaypoint(newDest, "천호역"))
+        assertFalse(h.model.setWaypoint(newDest, "천호역", null))
         assertFalse(h.model.removeWaypoint())
         assertTrue(h.speaker.spoken.isEmpty())
     }
@@ -115,7 +115,7 @@ class WalkGuideSessionEditsTest {
         startDetail(h)
         val via = BeaconDest(north(150.0).lat, lng0)
         h.speaker.spoken.clear()
-        assertTrue(h.model.setWaypoint(via, "장미공원"))
+        assertTrue(h.model.setWaypoint(via, "장미공원", null))
         assertEquals(listOf("경유지 장미공원, 경로를 다시 조회합니다" to true), h.speaker.spoken)
         assertEquals("장미공원", h.model.ui.value.waypointLabel)
         h.clock.now += 1; h.model.handleFix(h.fix(2.0)); settle()
@@ -133,18 +133,18 @@ class WalkGuideSessionEditsTest {
     }
 
     @Test fun `같은 경유지 재선택은 "그대로" — 재조회 없음`() = guideTest(dispatcher, responder()) { h ->
-        val via = GuideWaypoint(BeaconDest(north(150.0).lat, lng0), "장미공원")
+        val via = GuideWaypoint(BeaconDest(north(150.0).lat, lng0), "장미공원", null)
         startDetail(h, via)
         val before = urls.size
         h.speaker.spoken.clear()
-        assertTrue(h.model.setWaypoint(via.dest, "장미 공원"))
+        assertTrue(h.model.setWaypoint(via.dest, "장미 공원", null))
         assertEquals(listOf("경유지 장미 공원 그대로입니다" to true), h.speaker.spoken)
         assertEquals(GuideMode.detail, h.model.ui.value.mode)
         assertEquals(before, urls.size)
     }
 
     @Test fun `목적지 전환은 경유지를 지난 세션 표식을 지운다 — 새 여정의 행은 "남은 거리"`() = guideTest(dispatcher, responder()) { h ->
-        startDetail(h, GuideWaypoint(BeaconDest(north(150.0).lat, lng0), "장미공원"))
+        startDetail(h, GuideWaypoint(BeaconDest(north(150.0).lat, lng0), "장미공원", null))
         // 경유지 도착선(150m)까지 걷는다.
         var d = 8.0
         while (h.model.ui.value.waypointLabel != null && d <= 200.0) {
@@ -257,7 +257,7 @@ class WalkGuideSessionEditsTest {
 
     @Test fun `시작 요청은 다른 줄을 기본값 없이 싣는다 — 경유지 변경 뒤 복구 재시작도 새 경유지로`() = guideTest(dispatcher, responder()) { h ->
         startDetail(h)
-        h.model.setWaypoint(BeaconDest(north(150.0).lat, lng0), "장미공원")
+        h.model.setWaypoint(BeaconDest(north(150.0).lat, lng0), "장미공원", null)
         h.model.stop()
         h.model.restart(); settle()
         h.model.handleFix(h.fix(0.0)); settle()
@@ -291,7 +291,7 @@ class WalkGuideSessionEditsTest {
     }
 
     @Test fun `경유지 도착이 프리뷰를 비우고 진행 중 전환을 버려도 표식이 풀린다 — 다음 채택이 막히지 않는다`() = guideTest(dispatcher, responder(), delayFor = { if (it.contains("variant=shortest") && ++shortestCalls == 2) 10_000L else 0L }) { h ->
-        startDetail(h, GuideWaypoint(BeaconDest(north(150.0).lat, lng0), "장미공원"))
+        startDetail(h, GuideWaypoint(BeaconDest(north(150.0).lat, lng0), "장미공원", null))
         h.model.openAlternativePreview(); settle()
         assertTrue(h.model.ui.value.altPreviewReady)
         // 낡게 만든 뒤 채택 → 폴백 전환 조회가 떠 있는(10초 지연 — 가상 시계를 밀지 않는 동안 멈춰 있다) 동안 경유지 도착선을 넘는다.
