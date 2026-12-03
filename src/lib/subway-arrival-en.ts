@@ -57,12 +57,20 @@ export function stationNameEn(
   // 표기 차이(`Seoul Station`/`Seoul station`)는 같은 이름 — 대소문자 무시로 모은다.
   const byKey = new Map<string, string>();
   for (const s of pool) {
-    const en = s.nameEn.trim();
+    const en = NAME_EN_SPELLING[s.nameEn.trim()] ?? s.nameEn.trim();
     if (en) byKey.set(en.toLowerCase(), byKey.get(en.toLowerCase()) ?? en);
   }
   if (byKey.size === 1) return [...byKey.values()][0];
   return baseNameEn([...byKey.values()]);
 }
+
+/**
+ * seed 안에서 같은 역의 영문이 붙임표 하나로 갈리는 자리를 한 표기로 모은다(E94 위원장 판정 2026-12-03, 창동만).
+ * 일반 규칙으로 넓히지 않는다: 넓히면 그 규칙이 바꾸는 역 전부를 판정에 올린다. 표기는 4호선 seed 행의 것이다.
+ */
+const NAME_EN_SPELLING: Record<string, string> = {
+  "Chang-dong": "Changdong",
+};
 
 /**
  * 괄호 속 부역명만 다른 같은 역은 기본 이름이다(E94 위원장 판정 2026-12-03 — `Ichon`·`Ichon (National Museum
