@@ -21,8 +21,14 @@ export interface Place {
    * 이름의 로마자(국어원 표기법, 서버 `romanize.ts`, E28). 한글이 있는 이름에만 실리고
    * 영문 원천 이름(TourAPI en 등)에는 없다. 비-ko 로케일이 `Roman (한글)` 병기에 쓴다.
    * 역 POI는 음차가 아니라 영문 역명 `Yeouido Station, Line 5`다(`station-name-en.ts`).
+   * en 검색의 카카오 장소는 같은 곳 TourAPI 영문 제목일 수 있다(`place-name-en.ts`).
    */
   nameRoman?: string;
+  /**
+   * `nameRoman`이 서울시 외국어 표기사전에서 왔을 때만 `"seoul-dictionary"`(E94, additive). 클라이언트는 이 값이 있는
+   * 장소가 보일 때 출처 문장(`place.seoulNamesSource`)을 그린다(서울 열린데이터광장 이용약관 제10조③).
+   */
+  nameRomanSource?: "seoul-dictionary";
   /** 카테고리 경로 (예: "음식점>한식") */
   category: string;
   /**
@@ -67,6 +73,8 @@ export interface PlaceSearchParams {
   lng?: number;
   /** 미지정=accuracy(기존 동작과 바이트 동일). review는 네이버 단독 — 병합·거리 재정렬 없음. */
   sort?: PlaceSort;
+  /** 서울시 표기사전 영어 이름 옵트인(E94). 출처 문장을 그리는 클라이언트만 싣는다(`/api/places` `seoulNames=1`). */
+  seoulNames?: boolean;
 }
 
 /** 장소 검색 결과 + 메타데이터 */

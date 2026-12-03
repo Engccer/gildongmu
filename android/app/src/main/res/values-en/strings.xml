@@ -1047,6 +1047,7 @@
     <string name="place_phone">Phone</string>
     <string name="place_representativePhone">main number %1$s</string>
     <string name="place_roadAddress">Road address</string>
+    <string name="place_seoulNamesSource">Source of some English names: Seoul public data (Seoul Open Data Plaza), Foreign Language Dictionary.</string>
     <string name="placeChat_close">Close chat</string>
     <string name="placeChat_empty">What would you like to know?</string>
     <string name="placeChat_launch">Ask about this place</string>

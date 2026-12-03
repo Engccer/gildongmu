@@ -88,7 +88,8 @@
     "addressCopied": "Adresse copiée",
     "copyRoadAddress": "Copier l'adresse de voirie",
     "copyJibunAddress": "Copier l'adresse cadastrale",
-    "copyEnglishAddress": "Copier l'adresse en anglais"
+    "copyEnglishAddress": "Copier l'adresse en anglais",
+    "seoulNamesSource": "Source de certains noms en anglais : Données publiques de la ville de Séoul (Portail données ouvertes de Séoul), dictionnaire des noms en langues étrangères."
   },
   "placeHours": {
     "line": "Horaires du jour {ranges} (Google Maps)",

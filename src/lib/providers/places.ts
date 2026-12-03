@@ -12,7 +12,7 @@ import { searchPlacesMock } from "./mock";
 import { searchPlacesNaverLocal } from "./naver-local";
 import { romanNameOf } from "../romanize";
 import { stationPlaceNameEn } from "../station-name-en";
-import { pairTourEnglishNames } from "../place-name-en";
+import { loadSeoulPlaceNames, pairTourEnglishNames, seoulPlaceNameEn, seoulPlaceNamesEnabled } from "../place-name-en";
 import { geocodeEnglishAddress } from "./ncp-geocode";
 import { geocodeEnglishAddressJuso } from "./juso-address";
 import { searchPlacesTourApi } from "./tour-api";
@@ -87,8 +87,11 @@ export async function searchPlaces(
   params: PlaceSearchParams,
 ): Promise<PlaceSearchResult> {
   const result = await pickPlacesProvider(params);
+  // 서울시 표기사전 영어 이름은 en 요청이 `seoulNames`(출처 문장을 그리는 클라이언트)를 실었고 서버 스위치가 켜졌을 때만.
+  const seoulNames =
+    params.seoulNames && params.lang === "en" && seoulPlaceNamesEnabled() ? await loadSeoulPlaceNames() : null;
   // 로마자 주석(E28)은 로케일 무관 — 한글 이름에만 붙고 TourAPI en 이름은 자동 제외.
-  const romanized = { ...result, places: annotateRoman(result.places) };
+  const romanized = { ...result, places: annotateRoman(result.places, seoulNames) };
   // 거리 "표기"는 서버 일원화 — 정렬 없이 주석만(정확도순 전환, 스펙 §1).
   // 리뷰순 결과도 이 주석만 지난다 — 재정렬하면 축이 그 자리에서 파괴된다.
   if (params.lat != null && params.lng != null) {
@@ -102,11 +105,15 @@ export async function searchPlaces(
 
 /**
  * `nameRoman` 주석 — 정렬·필터 없음. 역 POI는 음차 대신 영문 역명(`stationPlaceNameEn`)이 먼저고,
- * 그 밖은 이미 실린 값(provider 투영)을 존중한다.
+ * 그 밖은 이미 실린 값(provider 투영·TourAPI 짝 이름)을 존중한다. 서울시 표기사전(`seoulNames`가 있을 때)은 그다음,
+ * 로마자는 마지막이다. 사전 이름을 실은 장소에만 `nameRomanSource`를 단다(클라이언트 출처 줄의 근거).
  */
-function annotateRoman(places: Place[]): Place[] {
+function annotateRoman(places: Place[], seoulNames: Record<string, string> | null): Place[] {
   return places.map((p) => {
-    const nameRoman = stationPlaceNameEn(p) ?? p.nameRoman ?? romanNameOf(p.name);
+    const kept = stationPlaceNameEn(p) ?? p.nameRoman;
+    const seoul = kept || !seoulNames ? undefined : seoulPlaceNameEn(p, seoulNames);
+    if (seoul) return { ...p, nameRoman: seoul, nameRomanSource: "seoul-dictionary" as const };
+    const nameRoman = kept ?? romanNameOf(p.name);
     return nameRoman ? { ...p, nameRoman } : p;
   });
 }

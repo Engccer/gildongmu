@@ -42011,6 +42011,46 @@
         }
       }
     },
+    "place.seoulNamesSource": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "일부 영어 이름 출처: 서울특별시 공공데이터(서울 열린데이터광장) 외국어 표기사전."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Source of some English names: Seoul public data (Seoul Open Data Plaza), Foreign Language Dictionary."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fuente de algunos nombres en inglés: Datos públicos de Seúl (Portal de datos abiertos de Seúl), diccionario de nombres en lenguas extranjeras."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Source de certains noms en anglais : Données publiques de la ville de Séoul (Portail données ouvertes de Séoul), dictionnaire des noms en langues étrangères."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fonte di alcuni nomi in inglese: Dati pubblici di Seoul (Portale dati aperti di Seoul), dizionario dei nomi in lingue straniere."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一部の英語名の出典: ソウル特別市公共データ(ソウルオープンデータ広場)外国語表記辞典。"
+          }
+        }
+      }
+    },
     "placeChat.close": {
       "localizations": {
         "ko": {

@@ -1047,6 +1047,7 @@
     <string name="place_phone">Telefono</string>
     <string name="place_representativePhone">numero centrale %1$s</string>
     <string name="place_roadAddress">Indirizzo stradale</string>
+    <string name="place_seoulNamesSource">Fonte di alcuni nomi in inglese: Dati pubblici di Seoul (Portale dati aperti di Seoul), dizionario dei nomi in lingue straniere.</string>
     <string name="placeChat_close">Chiudi chat</string>
     <string name="placeChat_empty">Cosa vuoi sapere?</string>
     <string name="placeChat_launch">Chiedi informazioni su questo luogo</string>

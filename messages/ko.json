@@ -88,7 +88,8 @@
     "addressCopied": "주소 복사됨",
     "copyRoadAddress": "도로명 복사",
     "copyJibunAddress": "지번 복사",
-    "copyEnglishAddress": "영문 주소 복사"
+    "copyEnglishAddress": "영문 주소 복사",
+    "seoulNamesSource": "일부 영어 이름 출처: 서울특별시 공공데이터(서울 열린데이터광장) 외국어 표기사전."
   },
   "placeHours": {
     "line": "오늘 영업시간 {ranges} (Google Maps)",

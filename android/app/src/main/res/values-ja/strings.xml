@@ -1047,6 +1047,7 @@
     <string name="place_phone">電話</string>
     <string name="place_representativePhone">代表番号 %1$s</string>
     <string name="place_roadAddress">道路名</string>
+    <string name="place_seoulNamesSource">一部の英語名の出典: ソウル特別市公共データ(ソウルオープンデータ広場)外国語表記辞典。</string>
     <string name="placeChat_close">チャットを閉じる</string>
     <string name="placeChat_empty">何が知りたいですか?</string>
     <string name="placeChat_launch">この場所について質問する</string>
