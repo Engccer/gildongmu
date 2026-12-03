@@ -65,7 +65,7 @@ describe("검색 실패 화면의 다시 시도 (§4.1)", () => {
   it("이미 있는 다시 시도 문구를 쓰고, 다시 검색하는 동안 버튼을 남긴다", () => {
     expect(search).toContain("if model.failed && (!model.isSearching || retrying) {");
     expect(search).toContain(
-      'Button(appLocalized(model.isSearching ? "ios.search.searching" : "ios.transitGuide.recoveryRetry"))',
+      'Text(appLocalized(model.isSearching ? "ios.search.searching" : "ios.transitGuide.recoveryRetry"))',
     );
     // 실패 화면이 진행 표시보다 먼저 판정돼야 버튼이 남는다.
     expect(search.indexOf("if model.failed && (!model.isSearching || retrying) {")).toBeLessThan(
@@ -79,6 +79,32 @@ describe("검색 실패 화면의 다시 시도 (§4.1)", () => {
     expect(retry).toContain("model.query = lastRunQuery");
     expect(retry).toContain("runSearch()");
     expect(body(search, "private func runSearch() {")).toContain("lastRunQuery = model.query");
+  });
+
+  it("진행 표식은 검색이 실제로 걸렸을 때만 서고, 새 검색이 내린다 (표식이 갇히면 실패 화면이 남는다)", () => {
+    const retry = body(search, "private func retrySearch() {");
+    expect(retry.indexOf("retrying = model.isSearching")).toBeGreaterThan(retry.indexOf("runSearch()"));
+    expect(retry).not.toContain("retrying = true");
+    const run = body(search, "private func runSearch() {");
+    expect(run).toContain("retrying = false");
+    // 공백뿐인 제출이 다시 시도할 말을 덮어쓰지 않는다.
+    expect(run).toContain("if !model.query.trimmingCharacters(in: .whitespaces).isEmpty { lastRunQuery = model.query }");
+  });
+
+  it("0건으로 끝나 커서가 마이크 행으로 옮겨 갈 때 결과 없음 통지를 높은 우선순위로 낸다", () => {
+    const start = search.indexOf(".onChange(of: model.isSearching)");
+    const done = search.slice(start, search.indexOf(".onDisappear {", start));
+    const post = done.indexOf('AttributedString(appLocalized("ios.search.announceEmpty"))');
+    expect(post).toBeGreaterThan(done.indexOf("if !model.failed, firstRow == nil {"));
+    expect(done).toContain("empty.accessibilitySpeechAnnouncementPriority = .high");
+    expect(done.indexOf("micRowFocused = true")).toBeGreaterThan(post);
+  });
+
+  it("터치 타깃 44pt는 버튼 라벨 안에 건다 (바깥 frame은 눌리는 영역을 넓히지 못한다)", () => {
+    const view = search.slice(search.indexOf("if model.failed && ("), search.indexOf("} else if model.isSearching {"));
+    const label = view.slice(view.indexOf("} label: {"));
+    expect(label).toContain(".frame(minWidth: 44, minHeight: 44)");
+    expect(label).toContain(".contentShape(Rectangle())");
   });
 
   it("버튼에 disabled를 쓰지 않는다 (포커스가 떨어진다)", () => {
