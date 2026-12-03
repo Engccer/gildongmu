@@ -192,6 +192,8 @@ final class GuideSession {
     static let outingNoticeAcceptedKey = "outingBetaNoticeAccepted"
     /// 나들이 첫 진입 안내 대화상자를 띄울 차례 — `GildongmuApp`의 `.alert`가 보고 내린다.
     var outingNoticePending = false
+    /// 시작 거절 문장을 화면에 보일 차례(VoiceOver가 꺼져 있을 때만 선다) — `GildongmuApp`의 `.alert`가 보고 내린다.
+    var startRefusalNotice: String?
 
     /// 안내 대화상자의 「확인하고 시작」 — 확인을 저장하고 같은 시작 경로를 다시 지난다(거부 게이트도 다시 본다).
     func acceptOutingNotice() {
@@ -587,7 +589,11 @@ final class GuideSession {
 
     private func refuseIfActive() -> Bool {
         guard isOccupied else { return false }
-        beacon.announceNow(appLocalized("guide.alreadyActive"), highPriority: true, bypassSuppression: true)
+        let text = appLocalized("guide.alreadyActive")
+        beacon.announceNow(text, highPriority: true, bypassSuppression: true)
+        // 눈으로 쓰는 사람에게는 화면에 아무 일도 일어나지 않는다(감사 2026-12-03 §3.4) — 같은 문장을 알림 창으로 보인다.
+        // VoiceOver 사용자는 통지로 이미 들었다(알림 창까지 내면 두 번 듣는다, 역 제목 전화 걸기 `visibleNotice`와 같은 판정).
+        if !UIAccessibility.isVoiceOverRunning { startRefusalNotice = text }
         return true
     }
 
