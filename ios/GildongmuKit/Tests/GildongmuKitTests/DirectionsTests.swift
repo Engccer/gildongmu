@@ -5,9 +5,9 @@ import Foundation
 // 길찾기 도메인 테스트: 수단 4-state 분류(성공≠경로 없음≠실패≠게이트)와
 // 표시 순서·성공 집계(포커스 목적지·합산 통지의 근거)를 고정한다.
 
-private func walkFixture() -> WalkRouteBriefing {
+private func walkFixture(durationSeconds: Int = 900) -> WalkRouteBriefing {
     WalkRouteBriefing(
-        distanceMeters: 1200, durationSeconds: 900,
+        distanceMeters: 1200, durationSeconds: durationSeconds,
         steps: [WalkRouteStep(
             description: "천호대로를 따라 119m 이동", distanceMeters: nil, pathCoords: nil,
             live: nil)],
@@ -205,16 +205,45 @@ struct DirectionsOrderTests {
 
     @Test("새 조회(init)는 대중교통 대표 경로 분을 비교에 넘긴다 — 대중교통이 빠르면 맨 위(E64)")
     func initComparesTransitMinutes() {
-        // 도보 15분(900초) 대 대중교통 30분 → 도보, 대 10분 → 대중교통.
+        // 도보 20분(1200초) 대 대중교통 30분 → 도보, 대 10분 → 대중교통. 15분 이하 도보는 아래 짧은 도보 규칙이 먼저 잡는다.
         let slower = DirectionsResults(outcomes: [
-            .transit: .transit(transitFixture()), .walk: .walk(walkFixture()),
+            .transit: .transit(transitFixture()), .walk: .walk(walkFixture(durationSeconds: 1200)),
         ])
         #expect(slower.orderedModes == [.walk, .transit])
         let faster = DirectionsResults(outcomes: [
-            .transit: .transit(transitFixture(totalMinutes: 10)), .walk: .walk(walkFixture()),
+            .transit: .transit(transitFixture(totalMinutes: 10)), .walk: .walk(walkFixture(durationSeconds: 1200)),
         ])
         #expect(faster.orderedModes == [.transit, .walk])
         #expect(faster.firstSuccess == .transit)
+    }
+
+    @Test("걷는 시간 15분 이하면 대중교통이 더 빨라도 도보 구역이 맨 앞이다 (iOS 결과 화면, 감사 §4.3)")
+    func shortWalkLeadsEvenWhenTransitIsFaster() {
+        func order(walkSeconds: Int) -> [DirectionsMode] {
+            DirectionsResults(outcomes: [
+                .transit: .transit(transitFixture(totalMinutes: 5)), .car: .empty,
+                .walk: .walk(walkFixture(durationSeconds: walkSeconds)),
+            ]).orderedModes
+        }
+        // 정확히 15분과 화면에 15분으로 보이는 값(15분 29초)까지 도보가 앞이다. 비성공인 자동차는 뒤에 남는다.
+        #expect(order(walkSeconds: 15 * 60) == [.walk, .transit, .car])
+        #expect(order(walkSeconds: 15 * 60 + 29) == [.walk, .transit, .car])
+        // 16분(화면에 16분으로 보이는 15분 30초 포함)부터는 종전 규칙 그대로다: 더 빠른 대중교통이 앞.
+        #expect(order(walkSeconds: 15 * 60 + 30) == [.transit, .walk, .car])
+        #expect(order(walkSeconds: 16 * 60) == [.transit, .walk, .car])
+    }
+
+    @Test("짧은 도보 규칙은 세 수단이 모두 성공일 때 도보, 대중교통, 자동차 순서를 낸다")
+    func shortWalkLeadKeepsTheRestInOrder() {
+        let base: [DirectionsMode] = [.transit, .car, .walk]
+        #expect(DirectionsOrder.leadingShortWalk(base, walkIsSuccess: true, walkDurationSeconds: 600)
+            == [.walk, .transit, .car])
+        // 도보 결과가 없거나 실패면 순서를 건드리지 않는다.
+        #expect(DirectionsOrder.leadingShortWalk(base, walkIsSuccess: false, walkDurationSeconds: 600) == base)
+        #expect(DirectionsOrder.leadingShortWalk(base, walkIsSuccess: true, walkDurationSeconds: nil) == base)
+        #expect(DirectionsOrder.leadingShortWalk([.transit, .car], walkIsSuccess: true, walkDurationSeconds: 600)
+            == [.transit, .car])
+        #expect(DirectionsOrder.shortWalkLeadMinutes == 15)
     }
 }
 
