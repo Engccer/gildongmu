@@ -76,6 +76,14 @@ struct PlaceDetailView<DomainSection: View>: View {
                 // 무장애 편의시설도 자동 등장(조용히 나타남, 역 여부 무관)
                 BarrierFreeInfoSection(model: barrierFreeInfo)
             }
+            // 서울시 표기사전 이름이 이 장소에 보일 때의 출처 문장(약관 요구, E94). 화면 맨 끝.
+            if showsSeoulNamesSource(lang: AppLanguage.dataLocale, places: [place]) {
+                Section {
+                    Text(appLocalized("place.seoulNamesSource"))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            }
         }
         .navigationTitle(bilingualTitle.primary)
         .navigationBarTitleDisplayMode(.large)

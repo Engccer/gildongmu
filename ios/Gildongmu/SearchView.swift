@@ -410,6 +410,12 @@ struct SearchView: View {
                     .placeRowSwipeActions(place, onAskAbout: { chatPlace = place })
                     .accessibilityFocused($focusedRowID, equals: "place-\(place.id)")
                 }
+                // 서울시 표기사전 이름이 보일 때의 출처 문장(약관 요구, E94). 장소 행들 바로 다음.
+                if showsSeoulNamesSource(lang: AppLanguage.dataLocale, places: filtered) {
+                    Text(appLocalized("place.seoulNamesSource"))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
             }
         }
     }
