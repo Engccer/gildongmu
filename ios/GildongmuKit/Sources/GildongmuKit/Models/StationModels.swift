@@ -68,6 +68,8 @@ public struct SeoulMetroFacility: Codable, Sendable, Hashable {
     public var nameEn: String? = nil
     /// 상세 위치(없으면 nil)
     public let location: String?
+    /// `location`의 영문(`lang=en`에만, E94 — 꼴이 정해진 값만, 예 "Exit 3"). 없으면 nil — 한국어 원문을 그대로 보인다.
+    public var locationEn: String? = nil
     /// 층 정보(해당 없으면 nil)
     public let floors: String?
     /// `floors`의 영문(`lang=en`에만, E94). 없으면 nil — 한국어 원문을 그대로 보인다.
@@ -76,6 +78,8 @@ public struct SeoulMetroFacility: Codable, Sendable, Hashable {
     public let operatingStatus: String?
     /// 시설별 보조 설명(화장실 종류·상행/하행 등, 없으면 nil)
     public let detail: String?
+    /// `detail`의 영문(`lang=en`에만, E94 — 에스컬레이터 "Going up"·"Going down"). 없으면 nil.
+    public var detailEn: String? = nil
     /// 서버 합성 한국어(`name`·`detail`)의 구조화 원재료(A26, 웹 `SeoulMetroFacilityParts` 미러).
     /// 앱이 자기 언어로 조립한다(`StationSections`). 구버전 응답엔 없다 — 그때는 문자열 그대로.
     public let parts: SeoulMetroFacilityParts?

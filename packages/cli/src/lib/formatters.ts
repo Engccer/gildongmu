@@ -235,9 +235,13 @@ interface MetroFacilityItem {
   /** `lang=en`(E94)의 시설 이름 영문(종류 낱말). 표 미스면 부재. */
   nameEn?: string;
   location: string | undefined;
+  /** `lang=en`(E94)의 위치 영문(꼴이 정해진 값만, 예 "Exit 3"). 부재면 원문. */
+  locationEn?: string;
   floors: string | undefined;
   floorsEn?: string;
   detail: string | undefined;
+  /** `lang=en`(E94)의 에스컬레이터 상행·하행 영문. 부재면 원문. */
+  detailEn?: string;
   operatingStatus: "normal" | "stopped" | undefined;
   parts?: { restroomType?: string; restroomTypeEn?: string };
 }
@@ -754,8 +758,8 @@ function formatMetroFacilities(body: { facilities: SeoulMetroFacilitiesItem | nu
     for (const fac of g.facilities) {
       // 화장실 종류는 서버가 합성한 `detail`의 앞 조각이라 그 자리만 영문으로 바꾼다(뒤의 「휠체어 접근 가능」은 라벨).
       const { restroomType, restroomTypeEn } = fac.parts ?? {};
-      const detail = ctx.lang === "en" && restroomType && restroomTypeEn ? fac.detail?.replace(restroomType, restroomTypeEn) : fac.detail;
-      const line = joinText(en(ctx, fac.name, fac.nameEn), fac.location, en(ctx, fac.floors, fac.floorsEn), detail, fac.operatingStatus === "stopped" && "가동 중지");
+      const detail = ctx.lang === "en" && restroomType && restroomTypeEn ? fac.detail?.replace(restroomType, restroomTypeEn) : en(ctx, fac.detail, fac.detailEn);
+      const line = joinText(en(ctx, fac.name, fac.nameEn), en(ctx, fac.location, fac.locationEn), en(ctx, fac.floors, fac.floorsEn), detail, fac.operatingStatus === "stopped" && "가동 중지");
       if (line) lines.push(line);
     }
   }

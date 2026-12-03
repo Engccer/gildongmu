@@ -12,6 +12,7 @@ import { fetchSeoulElevators, composeElevatorItems } from "./seoul-elevator";
 import { joinText } from "../format";
 import { subwayLineNameEn } from "../subway-line-names";
 import { metroFacilityNameEn, metroFloorsEn, restroomTypeEn as restroomTypeEnOf } from "../data-terms-en";
+import { escalatorDirectionEn, metroLocationEn } from "../metro-location-en";
 import type {
   SeoulMetroFacilities,
   SeoulMetroFacility,
@@ -318,6 +319,26 @@ export async function fetchSeoulMetroFacilities(
   };
 }
 
+/**
+ * 승강장 문 위치(「시청 방면5-1」)의 역 이름 영문. 같은 이름 seed 후보의 영문(괄호 부기명은 뗀다)이 하나일 때만 답한다.
+ * 둘 이상이면 이 역의 노선(`ownLine`)으로 좁혀 다시 보고, 그래도 하나가 아니면 `null`(추측하지 않는다 — 값은 한국어로 남는다).
+ */
+function metroStationNameEn(name: string, lineHint: string | undefined, ownLine: string | undefined): string | null {
+  const pick = (rows: { nameEn: string }[]) => {
+    const names = new Map<string, string>();
+    for (const r of rows) {
+      const en = r.nameEn.replace(/\s*\([^)]*\)/g, "").trim();
+      if (en) names.set(en.toLowerCase(), names.get(en.toLowerCase()) ?? en);
+    }
+    return names.size === 1 ? [...names.values()][0] : null;
+  };
+  const all = findStationsByName(name, lineHint);
+  return (
+    pick(all) ??
+    (ownLine && !lineHint ? pick(all.filter((s) => lineHintMatches(s.lineName, ownLine))) : null)
+  );
+}
+
 /** 이름이 「분류 표지 + 종류 낱말 + 꼬리」인 서울교통공사 9종 그룹. 보강 그룹(음성유도기 이름은 위치 원문)은 표를 타지 않는다. */
 const WKSN_KINDS = new Set<string>(Object.keys(OPERATIONS));
 
@@ -326,11 +347,13 @@ const WKSN_KINDS = new Set<string>(Object.keys(OPERATIONS));
  * (소비자가 한국어 원문으로 떨어진다).
  * - E27 잔여: 음성유도기 `parts.line`(번호 "5")을 표 키 "5호선"으로 조회해 `parts.lineEn`("Line 5").
  * - E94: 9종 그룹의 시설 이름 `nameEn`(종류 낱말 하나), 화장실 `parts.restroomTypeEn`, 층 `floorsEn`.
+ * - E94 e94h: 9종 그룹의 위치 `locationEn`, 에스컬레이터 방향 `detailEn`(`metro-location-en.ts`).
  */
 export function withMetroFacilityLinesEn(
   f: SeoulMetroFacilities | null,
 ): SeoulMetroFacilities | null {
   if (!f) return null;
+  const lookup = (name: string, lineHint?: string) => metroStationNameEn(name, lineHint, f.line);
   return {
     ...f,
     groups: f.groups.map((g) => ({
@@ -348,6 +371,12 @@ export function withMetroFacilityLinesEn(
         if (restroomTypeEn) out = { ...out, parts: { ...out.parts, restroomTypeEn } };
         const floorsEn = metroFloorsEn(x.floors);
         if (floorsEn) out = { ...out, floorsEn };
+        // E94 e94h: 꼴이 정해진 위치(출입구 번호·승강장 문 위치·고객안전실·대합실)와 에스컬레이터 상행·하행.
+        // 9종 그룹만(음성유도기 위치는 자유 문장이고 `location`이 없다). 모르는 꼴은 부재 — 값을 반만 옮기지 않는다.
+        const locationEn = WKSN_KINDS.has(g.kind) ? metroLocationEn(x.location, lookup) : null;
+        if (locationEn) out = { ...out, locationEn };
+        const detailEn = g.kind === "escalator" ? escalatorDirectionEn(x.detail) : null;
+        if (detailEn) out = { ...out, detailEn };
         return out;
       }),
     })),

@@ -210,7 +210,7 @@ struct StationDetailSections: View {
         group.facilities
             .map { facility in
                 joinText(
-                    facilityName(facility), facility.location, facility.floorsEn ?? facility.floors,
+                    facilityName(facility), facility.locationEn ?? facility.location, facility.floorsEn ?? facility.floors,
                     operatingStatusText(facility.operatingStatus), facilityDetail(facility))
             }
             .filter { !$0.isEmpty }
@@ -327,7 +327,7 @@ struct StationDetailSections: View {
                 p.restroomTypeEn ?? p.restroomType,
                 p.wheelchairAccessible == true ? appLocalized("subway.wheelchairAccessible") : nil)
         }
-        return f.detail
+        return f.detailEn ?? f.detail
     }
 
     /// 8방위 코드 → 앱 언어 낱말. 키 린터가 리터럴만 스캔하므로 switch로 되받는다.

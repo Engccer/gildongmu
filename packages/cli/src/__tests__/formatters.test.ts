@@ -878,6 +878,14 @@ describe("번역표 영문 필드(E94)", () => {
     expect(FORMATTERS["station-metro-facilities"](body as never, NO_LANG)[3]).toBe("대합실화장실, 일반(남,여) · 휠체어 접근 가능");
   });
 
+  it("station-metro-facilities: 위치(locationEn)·에스컬레이터 방향(detailEn) (E94 e94h)", () => {
+    const body = { facilities: { groups: [
+      { kind: "escalator", facilities: [{ name: "에스컬레이터", nameEn: "Escalator", location: "4번 출입구", locationEn: "Exit 4", detail: "하행", detailEn: "Going down" }] },
+    ] } };
+    expect(FORMATTERS["station-metro-facilities"](body as never, EN)[1]).toBe("Escalator, Exit 4, Going down");
+    expect(FORMATTERS["station-metro-facilities"](body as never, NO_LANG)[1]).toBe("에스컬레이터, 4번 출입구, 하행");
+  });
+
   it("nearby-overview: 역 노선 lineEn", () => {
     const body = { data: { place: null, radiusMeters: 1000, bullets: [
       { kind: "transit", state: "ok", station: { name: "시청", line: "1호선", lineEn: "Line 1", bearing: "s", distanceMeters: 15 }, busStops: null },
