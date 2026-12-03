@@ -35,6 +35,13 @@ describe("namesThePlace", () => {
     expect(placeKindOf(p("11", "노량진역 공영주차장", "교통,수송 > 교통시설 > 주차장"), "노량진")).toBeNull();
     expect(placeKindOf(p("12", "대전역 동광장", "교통,수송 > 교통시설"), "대전")).toBeNull();
   });
+  it("별칭 값과 이름이 정확히 같으면 빌딩도 받되, 음식점·오피스텔은 받지 않는다", () => {
+    const tower = p("14", "롯데월드타워", "부동산 > 빌딩");
+    expect(placeKindOf(tower, "롯데월드타워", true)).toBe("exact");
+    expect(placeKindOf(tower, "롯데월드타워")).toBeNull();
+    expect(placeKindOf(p("16", "청와대", "음식점 > 한식 > 육류,고기"), "청와대", true)).toBeNull();
+    expect(placeKindOf(p("17", "롯데월드타워앤드롯데월드몰오피스텔", "부동산 > 주거시설 > 오피스텔"), "롯데월드타워", true)).toBeNull();
+  });
   it("정규식 기호가 든 값도 글자 그대로 비교한다", () => {
     expect(placeKindOf(p("13", "63빌딩(", "여행 > 관광,명소"), "63빌딩(")).toBe("exact");
   });
@@ -46,6 +53,9 @@ describe("koreanAliasOf (손으로 적은 별칭 표)", () => {
     expect(koreanAliasOf("namsan-tower")).toBe("N서울타워");
     expect(koreanAliasOf("Lotte World")).toBe("롯데월드 어드벤처");
     expect(koreanAliasOf("Han River")).toBe("한강");
+    expect(koreanAliasOf("Lotte Tower")).toBe("롯데월드타워");
+    expect(koreanAliasOf("Dongdaemun Market")).toBeNull();
+    expect(koreanAliasOf("Blue House")).toBeNull();
     expect(koreanAliasOf("Myeongdong")).toBeNull();
     expect(koreanAliasOf("Constructor")).toBeNull();
     expect(koreanAliasOf("toString")).toBeNull();
@@ -83,6 +93,12 @@ describe("promoteNamedPlaces", () => {
     const r = promoteNamedPlaces([cgv, station], [], "압구정");
     expect(ids(r)).toEqual(["s", "c"]);
     expect(r?.namedPlace).toBe(false);
+  });
+  it("별칭에서 온 질의는 이름이 같은 빌딩을 올린다(「Lotte Tower」 → 롯데월드타워)", () => {
+    const hotel = p("h", "더그랜드롯데 서울 이그제큐티브타워", "여행 > 숙박 > 호텔");
+    const tower = p("t", "롯데월드타워", "부동산 > 빌딩");
+    expect(ids(promoteNamedPlaces([hotel], [tower], "롯데월드타워", true))).toEqual(["t", "h"]);
+    expect(promoteNamedPlaces([hotel], [tower], "롯데월드타워")).toBeNull();
   });
   it("공백이 든 한글 이름(별칭 값)도 붙여서 비교한다", () => {
     const lw = p("d", "롯데월드 어드벤처", "여행 > 테마파크");

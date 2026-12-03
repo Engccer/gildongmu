@@ -216,6 +216,16 @@ describe("searchPlacesMergedEn 한글 재질의(E94 e94h-place 판정 B)", () =>
     expect(res.places[0].name).toBe("N서울타워");
   });
 
+  it("별칭의 한글 이름과 같은 빌딩을 올린다(「Lotte Tower」 → 롯데월드타워)", async () => {
+    const tower = named("k10", "롯데월드타워", "부동산 > 빌딩", 37.5126, 127.1026);
+    const hotel = named("k11", "더그랜드롯데 서울 이그제큐티브타워", "여행 > 숙박 > 호텔", 37.51, 127.1);
+    kakaoMock.mockImplementation(async (p) =>
+      p.query === "롯데월드타워" ? result("kakao-local", [tower]) : result("kakao-local", [hotel]),
+    );
+    const res = await searchPlacesMergedEn({ query: "Lotte Tower", lang: "en" });
+    expect(res.places[0].name).toBe("롯데월드타워");
+  });
+
   it("한글 재질의가 실패하면 영어 결과를 그대로 낸다(502도 빈 결과도 아님)", async () => {
     kakaoMock.mockImplementation(async (p) => {
       if (p.query === "명동") throw new Error("카카오 시간 초과");

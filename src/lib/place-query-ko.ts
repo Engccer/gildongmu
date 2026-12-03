@@ -49,17 +49,29 @@ const PLACE_CATEGORY = /^(여행|교통,수송|부동산 > 지명|가정,생활 
 /** 역만 찾았을 때 영어 결과 첫째가 본체일 수 있는 분류(사찰·문화시설·명소). 「CGV 압구정」 같은 가게는 아니다. */
 const LANDMARK_CATEGORY = /^(문화,예술 > 종교|문화,예술 > 문화시설|여행)/;
 
+/**
+ * 별칭 표 값과 이름이 정확히 같을 때만 더 받는 분류: 사람이 고른 이름이라 같은 이름이면 그곳이다(「롯데월드타워」는 빌딩).
+ * 음식점·가게는 받지 않는다(카카오에 이름이 「청와대」인 고깃집이 있다).
+ */
+const ALIAS_EXACT_CATEGORY = /^부동산 > 빌딩/;
+
 const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /**
  * 이름이 그 지명 그대로면 "exact"(「북촌」, 「독립문」), 그 이름의 역이면 "station"(「명동역 4호선」, 「경주역」), 지명 + 장소 종류
- * 낱말이면 "kind"(「명동거리」, 「잠실한강공원」), 아니면 null. 올리는 순서도 이 순서다. 분류도 지명·명소·역·시장이어야
+ * 낱말이면 "kind"(「명동거리」, 「잠실한강공원」), 아니면 null. 올리는 순서도 이 순서다. `fromAlias`(별칭 표 값)이면 이름이 정확히
+ * 같은 빌딩도 "exact"다. 분류도 지명·명소·역·시장이어야
  * 한다. 역 뒤에는 노선 이름(「…선」) 한 낱말만 받는다: 「불국사역 (폐역)」, 「노량진역 공영주차장」, 「대전역 동광장」은 역이 아니다.
  */
-export function placeKindOf(p: { name: string; category?: string }, ko: string): "exact" | "station" | "kind" | null {
-  if (!PLACE_CATEGORY.test(p.category ?? "")) return null;
+export function placeKindOf(
+  p: { name: string; category?: string },
+  ko: string,
+  fromAlias = false,
+): "exact" | "station" | "kind" | null {
   const name = p.name.normalize("NFC").replace(/\s+/g, " ").trim();
   const compact = name.replace(/\s+/g, "");
+  if (fromAlias && compact === ko && ALIAS_EXACT_CATEGORY.test(p.category ?? "")) return "exact";
+  if (!PLACE_CATEGORY.test(p.category ?? "")) return null;
   if (compact === ko) return "exact";
   if (new RegExp(`^${escapeRegExp(ko)}역( [0-9A-Za-z가-힣]+선)?$`).test(name)) return "station";
   if (PLACE_KIND_SUFFIXES.some((s) => compact === ko + s)) return "kind";
@@ -80,8 +92,9 @@ export function namesThePlace(p: { name: string; category?: string }, ko: string
  * - 표에 적은 별칭만 고친다. 장소 이름이 바뀌면(개칭·개방) 그 줄이 낡는다.
  * - 고치는 법: 키는 소문자 영문·숫자만(공백·붙임표 뺌), 값은 카카오 장소 이름 그대로. 값으로 카카오에 다시 물어 이름이
  *   값 자체(또는 값 + 장소 종류 낱말, 그 이름의 역)이고 분류가 지명·명소·역·시장인 항목이 있어야 효과가 있다
- *   (「청와대」, 「롯데월드타워」(분류가 빌딩), 「코엑스아쿠아리움」(문화시설), 「동대문시장」(그 이름의 항목 없음)은 그래서 표에서
- *   뺐다). 줄을 더하면 `place-query-ko.test.ts`에 그 질의를 더한다. 값에 괄호 같은 기호가 들어가도 되지만 그대로 비교한다.
+ *   (별칭 값과 이름이 정확히 같으면 빌딩 분류도 받는다: 롯데월드타워). 「청와대」는 카카오에 그곳 자체가 없어(사랑채·입구·주차장·같은
+ *   이름 고깃집뿐) 넣지 않았다. 「COEX Aquarium」, 「Dongdaemun Market」은 표 없이도 첫 결과가 맞아(코엑스 아쿠아리움, 동대문종합시장)
+ *   넣지 않았다. 줄을 더하면 `place-query-ko.test.ts`에 그 질의를 더한다. 값에 괄호 같은 기호가 들어가도 되지만 그대로 비교한다.
  */
 const EN_ALIASES: Record<string, string> = {
   seoultower: "N서울타워",
@@ -95,6 +108,7 @@ const EN_ALIASES: Record<string, string> = {
   deoksupalace: "덕수궁",
   changgyeongpalace: "창경궁",
   seoulforest: "서울숲",
+  lottetower: "롯데월드타워",
 };
 
 /** 별칭 표에 있는 검색어의 한글 이름. 없으면 null. */
@@ -115,11 +129,12 @@ export function promoteNamedPlaces<T extends { id: string; name: string; categor
   primary: T[],
   again: T[],
   ko: string,
+  fromAlias = false,
 ): { places: T[]; namedPlace: boolean } | null {
   const key = ko.replace(/\s+/g, "");
   const ids = new Set(primary.map((p) => p.id));
   const pool = [...primary, ...again.filter((p) => !ids.has(p.id))];
-  const of = (kind: string) => pool.filter((p) => placeKindOf(p, key) === kind);
+  const of = (kind: string) => pool.filter((p) => placeKindOf(p, key, fromAlias) === kind);
   const [exact, stations, kinds] = [of("exact"), of("station"), of("kind")];
   const hit = [...exact, ...stations, ...kinds];
   if (hit.length === 0) return null;
