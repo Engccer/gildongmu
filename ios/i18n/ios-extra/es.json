@@ -286,8 +286,8 @@
     },
     "beacon": {
       "soundUnavailable": "No se puede reproducir la guía sonora.",
-      "stopped": "Seguimiento de distancia detenido.",
-      "stoppedJoin": "Seguimiento de distancia detenido",
+      "stopped": "Guía detenida.",
+      "stoppedJoin": "Guía detenida",
       "prewalkCancelledWith": "{reason}. La guía de transporte público no se inició.",
       "prewalkUnavailableWith": "{reason}. No se pudo iniciar la guía a pie; se pasa directamente a la espera de embarque.",
       "transferWalkCancelledWith": "{reason}. La guía de transporte público también ha terminado.",

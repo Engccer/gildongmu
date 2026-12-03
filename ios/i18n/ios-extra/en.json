@@ -286,8 +286,8 @@
     },
     "beacon": {
       "soundUnavailable": "Sound guidance cannot play.",
-      "stopped": "Distance tracking stopped.",
-      "stoppedJoin": "Distance tracking stopped",
+      "stopped": "Guidance ended.",
+      "stoppedJoin": "Guidance ended",
       "prewalkCancelledWith": "{reason}. Transit guidance was not started.",
       "prewalkUnavailableWith": "{reason}. Couldn't start walking guidance, so going straight to waiting for your ride.",
       "transferWalkCancelledWith": "{reason}. Transit guidance has also ended.",

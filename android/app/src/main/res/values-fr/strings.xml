@@ -65,8 +65,8 @@
     <string name="android_beacon_prewalkUnavailableWith">%1$s. Le guidage à pied n\'a pas pu démarrer ; passage direct à l\'attente d\'embarquement.</string>
     <string name="android_beacon_soundBackgroundUnavailable">Les sons du guidage ne seront pas audibles écran éteint ou dans une autre application.</string>
     <string name="android_beacon_soundUnavailable">La guidance sonore ne peut pas être jouée.</string>
-    <string name="android_beacon_stopped">Suivi de distance arrêté.</string>
-    <string name="android_beacon_stoppedJoin">Suivi de distance arrêté</string>
+    <string name="android_beacon_stopped">Guidage arrêté.</string>
+    <string name="android_beacon_stoppedJoin">Guidage arrêté</string>
     <string name="android_beacon_transferWalkCancelledWith">%1$s. Le guidage des transports est également terminé.</string>
     <string name="android_beacon_transferWalkLostWith">%1$s. Guidage à pied arrêté ; passage à l\'attente d\'embarquement.</string>
     <string name="android_chat_addressesHeading">{1, plural, one {%1$s adresse} other {%1$s adresses}}</string>

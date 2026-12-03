@@ -227,7 +227,7 @@ describe("E73 환승 도보 — 정지 꼬리 문장(D6)", () => {
   it("렌더: 사용자 정지(ko·en)", () => {
     const render = (locale: string) =>
       frames(locale).transferWalkCancelledWith.replace("{reason}", frames(locale).stoppedJoin);
-    expect(render("ko")).toBe("거리 추적을 종료했습니다. 대중교통 안내도 종료했습니다.");
-    expect(render("en")).toBe("Distance tracking stopped. Transit guidance has also ended.");
+    expect(render("ko")).toBe("안내를 종료했습니다. 대중교통 안내도 종료했습니다.");
+    expect(render("en")).toBe("Guidance ended. Transit guidance has also ended.");
   });
 });

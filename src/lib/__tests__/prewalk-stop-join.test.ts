@@ -57,8 +57,8 @@ describe("승차 전 도보 종료 결합 문장(A54)", () => {
   it("렌더: 사용자 정지(ko·en)와 권한 상실(ko) 최종 문장", () => {
     const render = (locale: string, reason: string) =>
       beaconKeys(locale).prewalkCancelledWith.replace("{reason}", reason);
-    expect(render("ko", beaconKeys("ko").stoppedJoin)).toBe("거리 추적을 종료했습니다. 대중교통 안내는 시작하지 않았습니다.");
-    expect(render("en", beaconKeys("en").stoppedJoin)).toBe("Distance tracking stopped. Transit guidance was not started.");
+    expect(render("ko", beaconKeys("ko").stoppedJoin)).toBe("안내를 종료했습니다. 대중교통 안내는 시작하지 않았습니다.");
+    expect(render("en", beaconKeys("en").stoppedJoin)).toBe("Guidance ended. Transit guidance was not started.");
     const denied: string = JSON.parse(read("messages/ko.json")).beacon.denied;
     expect(render("ko", denied)).toBe("위치 권한이 필요합니다. 대중교통 안내는 시작하지 않았습니다.");
   });

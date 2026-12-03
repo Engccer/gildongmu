@@ -65,8 +65,8 @@
     <string name="android_beacon_prewalkUnavailableWith">%1$s. Couldn\'t start walking guidance, so going straight to waiting for your ride.</string>
     <string name="android_beacon_soundBackgroundUnavailable">Guide sounds will not play while the screen is off or another app is in use.</string>
     <string name="android_beacon_soundUnavailable">Sound guidance cannot play.</string>
-    <string name="android_beacon_stopped">Distance tracking stopped.</string>
-    <string name="android_beacon_stoppedJoin">Distance tracking stopped</string>
+    <string name="android_beacon_stopped">Guidance ended.</string>
+    <string name="android_beacon_stoppedJoin">Guidance ended</string>
     <string name="android_beacon_transferWalkCancelledWith">%1$s. Transit guidance has also ended.</string>
     <string name="android_beacon_transferWalkLostWith">%1$s. Walking guidance stopped, so going to waiting for your ride.</string>
     <string name="android_chat_addressesHeading">{1, plural, one {%1$s address} other {%1$s addresses}}</string>
