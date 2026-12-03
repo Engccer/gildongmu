@@ -8,6 +8,7 @@ const tab = read("ios/Gildongmu/Directions/DirectionsTabView.swift");
 const copy = read("ios/Gildongmu/AddressCopy.swift");
 const session = read("ios/Gildongmu/Directions/GuideSessionCoordinator.swift");
 const app = read("ios/Gildongmu/GildongmuApp.swift");
+const search = read("ios/Gildongmu/SearchView.swift");
 
 function body(source: string, signature: string): string {
   const start = source.indexOf(signature);
@@ -57,5 +58,31 @@ describe("누른 결과를 VoiceOver가 꺼져 있을 때만 화면에 보인다
     expect(session.match(/startRefusalNotice = (?!nil)/g)).toHaveLength(1);
     expect(app).toContain('guideSession.startRefusalNotice ?? ""');
     expect(app).toContain("set: { if !$0 { guideSession.startRefusalNotice = nil } }");
+  });
+});
+
+describe("검색 실패 화면의 다시 시도 (§4.1)", () => {
+  it("이미 있는 다시 시도 문구를 쓰고, 다시 검색하는 동안 버튼을 남긴다", () => {
+    expect(search).toContain("if model.failed && (!model.isSearching || retrying) {");
+    expect(search).toContain(
+      'Button(appLocalized(model.isSearching ? "ios.search.searching" : "ios.transitGuide.recoveryRetry"))',
+    );
+    // 실패 화면이 진행 표시보다 먼저 판정돼야 버튼이 남는다.
+    expect(search.indexOf("if model.failed && (!model.isSearching || retrying) {")).toBeLessThan(
+      search.indexOf("} else if model.isSearching {"),
+    );
+  });
+
+  it("진행 중 재탭을 막고, 마지막으로 검색한 말로 공용 검색 경로를 지난다", () => {
+    const retry = body(search, "private func retrySearch() {");
+    expect(retry).toContain("guard !model.isSearching, !lastRunQuery.isEmpty else { return }");
+    expect(retry).toContain("model.query = lastRunQuery");
+    expect(retry).toContain("runSearch()");
+    expect(body(search, "private func runSearch() {")).toContain("lastRunQuery = model.query");
+  });
+
+  it("버튼에 disabled를 쓰지 않는다 (포커스가 떨어진다)", () => {
+    const view = search.slice(search.indexOf("if model.failed && ("), search.indexOf("} else if model.isSearching {"));
+    expect(view).not.toContain(".disabled(");
   });
 });

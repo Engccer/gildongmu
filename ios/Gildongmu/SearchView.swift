@@ -26,6 +26,10 @@ struct SearchView: View {
     @State private var path = NavigationPath()
     /// 장소 검색 입력 창의 키보드 초점(E87 흔들기, 실험판). 키보드 초점이 VoiceOver 커서를 끈다.
     @FocusState private var searchFieldFocused: Bool
+    /// 마지막으로 검색을 실행한 말 — 실패 화면의 「다시 시도」가 이 말로 다시 검색한다.
+    @State private var lastRunQuery = ""
+    /// 「다시 시도」로 시작한 검색이 도는 중인가. 그동안만 실패 화면과 버튼을 남긴다(키보드로 낸 새 검색은 종전처럼 진행 표시).
+    @State private var retrying = false
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -109,14 +113,23 @@ struct SearchView: View {
                     }
                 }
             } trailingOverlay: {
-                if model.isSearching {
-                    ProgressView(appLocalized("ios.search.searching"))
-                } else if model.failed {
+                if model.failed && (!model.isSearching || retrying) {
                     // 3-state: "조회 실패"는 "결과 없음"과 다른 화면·문장(뭉개기 금지)
-                    ContentUnavailableView(
-                        appLocalized("ios.search.failedTitle"),
-                        systemImage: "wifi.exclamationmark"
-                    )
+                    // 다시 시도 버튼(감사 2026-12-03 §4.1): 실패 화면에서 상단 줄 「새로고침」을 다시 시도로 알고 누르면
+                    // 검색어까지 지워진다. 다시 검색하는 동안에도 이 화면과 버튼을 남긴다 — 버튼이 사라지면 커서가 떨어진다
+                    // (헌장 §5). 진행은 라벨 전환이 알린다(길찾기 조회 버튼 관례, disabled 금지).
+                    ContentUnavailableView {
+                        Label(appLocalized("ios.search.failedTitle"), systemImage: "wifi.exclamationmark")
+                    } actions: {
+                        Button(appLocalized(model.isSearching ? "ios.search.searching" : "ios.transitGuide.recoveryRetry")) {
+                            retrySearch()
+                        }
+                        // 이 자리의 버튼은 글자 높이만큼만 눌린다 — 터치 타깃 44pt를 채운다.
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
+                    }
+                } else if model.isSearching {
+                    ProgressView(appLocalized("ios.search.searching"))
                 } else if model.outcome != nil && model.totalCount == 0 {
                     ContentUnavailableView.search
                 }
@@ -164,6 +177,13 @@ struct SearchView: View {
                 }
             }
             .onChange(of: model.resultsRevision) { landFirstRowFocus(proxy) }
+            // 다시 시도가 끝났다. 또 실패면 버튼이 남아 커서도 그대로다. 결과가 있으면 위 첫 행 착지가 맡고,
+            // 0건이면 버튼이 사라지는데 착지할 행이 없으므로 늘 있는 마이크 행으로 보낸다(최근 검색 소멸과 같은 착지점).
+            .onChange(of: model.isSearching) { _, searching in
+                guard !searching, retrying else { return }
+                retrying = false
+                if !model.failed, firstRow == nil { micRowFocused = true }
+            }
             // 마이크는 항상 폐기(화면을 떠난 뒤 유령 청취 방지 — 탭 전환·새로고침 재생성 포함).
             // ChatConversationView 동형 teardown: 없으면 오디오 세션·인식 Task가 고아로 남는다.
             .onDisappear {
@@ -225,9 +245,20 @@ struct SearchView: View {
     /// 리셋은 결과 도착 전에 끝나므로 포커스 이동 시점엔 항상 무필터 상태다.
     private func runSearch() {
         recentQueries = recentStore.recordQuery(model.query)  // 제출 = 기록 시점(음성 경로 포함)
+        lastRunQuery = model.query
         bucket = nil
         region = nil
         model.submit()
+    }
+
+    /// 실패 화면의 「다시 시도」: 마지막으로 검색한 말로 다시 검색한다(검색 칸을 그 사이 고쳤어도 실패한 그 검색을 다시 한다 —
+    /// 정렬 토글이 마지막 제출 질의로 재조회하는 것과 같다). 진행 중 재탭은 무시한다(in-flight 가드, `isSearching`은
+    /// `submit`이 같은 턴에 세운다).
+    private func retrySearch() {
+        guard !model.isSearching, !lastRunQuery.isEmpty else { return }
+        retrying = true
+        model.query = lastRunQuery
+        runSearch()
     }
 
     /// 항목 삭제(스펙 §5 포커스 계약): 다음 항목 → 이전 항목 → 목록 소멸 시 마이크 행.
