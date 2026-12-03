@@ -153,3 +153,47 @@ describe("pairTourEnglishNames", () => {
     ]);
   });
 });
+
+describe("findTourPair 경계(리뷰 반영)", () => {
+  it("좌표가 없는(NaN) TourAPI 항목은 짝이 아니고, 가까운 진짜 후보를 가리지 않는다", () => {
+    const far = kakao("1", "덕수궁", 33.4996, 126.5312, { address: "제주특별자치도 제주시" });
+    expect(findTourPair(far, [tour("1", "Deoksugung Palace (덕수궁)", NaN, NaN)])).toBeUndefined();
+    const near = kakao("2", "덕수궁", 37.5658, 126.9751, { address: "서울 중구 정동" });
+    const out = findTourPair(near, [tour("2", "Wrong Deoksugung (덕수궁)", NaN, NaN), tour("3", "Deoksugung Palace (덕수궁)", 37.5658, 126.9751)]);
+    expect(out?.id).toBe("tour-3");
+  });
+
+  it("접미를 떼고 한 글자만 남는 지역 이름은 접두로 받지 않는다(대구 → 대, 중구 → 중)", () => {
+    const park = kakao("4", "공원", 35.8714, 128.6014, { address: "대구 중구 동인동" });
+    expect(findTourPair(park, [tour("4", "Grand Park (대공원)", 35.8716, 128.6016)])).toBeUndefined();
+    const market = kakao("5", "앙시장", 37.5660, 127.0190, { address: "서울 중구 황학동" });
+    expect(findTourPair(market, [tour("5", "Jungang Market (중앙시장)", 37.5662, 127.0192)])).toBeUndefined();
+  });
+
+  it("식당이 아닌 장소는 TourAPI 식당과 짝짓지 않는다(더 가까워도)", () => {
+    const palace = kakao("6", "경복궁", 37.5796, 126.977, { category: "여행 > 관광,명소 > 고궁,궁" });
+    const out = findTourPair(palace, [
+      tour("6", "Gyeongbokgung Palace (경복궁)", 37.577, 126.977),
+      tour("7", "Gyeongbokgung BBQ (경복궁)", 37.5797, 126.9771, "Restaurant"),
+    ]);
+    expect(out?.id).toBe("tour-6");
+  });
+
+  it("영어 제목이 없는 TourAPI 항목은 짝이 아니다(목록에서도 지워지지 않는다)", () => {
+    const k = kakao("8", "경복궁", 37.5796, 126.977);
+    const t = tour("8", "경복궁 (경복궁)", 37.5796, 126.977);
+    expect(findTourPair(k, [t])).toBeUndefined();
+    expect(pairTourEnglishNames([k, t], [t]).map((p) => p.id)).toEqual(["kakao-8", "tour-8"]);
+  });
+
+  it("역 POI는 TourAPI 항목을 소비하지 않는다(역 영문명이 이기고, 같은 이름의 다른 카카오 장소가 이름을 받는다)", () => {
+    const station = kakao("9", "서울역", 37.5547, 126.9707, { category: "교통,수송 > 기차,철도 > 기차역 > KTX정차역" });
+    const plaza = kakao("10", "서울역", 37.555, 126.971);
+    const t = tour("9", "Seoul Station Plaza (서울역)", 37.555, 126.971);
+    const out = pairTourEnglishNames([station, plaza, t], [t]);
+    expect(out.map((p) => [p.id, p.nameRoman])).toEqual([
+      ["kakao-9", undefined],
+      ["kakao-10", "Seoul Station Plaza"],
+    ]);
+  });
+});

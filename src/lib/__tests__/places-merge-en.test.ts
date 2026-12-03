@@ -150,4 +150,11 @@ describe("searchPlacesMergedEn 영어 이름 짝짓기(E94 e94g-names 2026-12-03
       ["kakao-1", undefined],
     ]);
   });
+
+  it("좌표가 같아 병합에서 이미 빠진 TourAPI 항목도 이름 원천이다(「BEXCO」)", async () => {
+    kakaoMock.mockResolvedValue(result("kakao-local", [at("kakao-1", "벡스코", 35.16907, 129.13631)]));
+    tourMock.mockResolvedValue(result("tour-api", [at("tour-1", "BEXCO (벡스코)", 35.16907, 129.13631, "Cultural Facility")]));
+    const res = await searchPlacesMergedEn({ query: "BEXCO", lang: "en" });
+    expect(res.places.map((p) => [p.id, p.nameRoman])).toEqual([["kakao-1", "BEXCO"]]);
+  });
 });
