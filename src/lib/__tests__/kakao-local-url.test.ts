@@ -1,5 +1,5 @@
-import { describe, it, expect } from "vitest";
-import { buildKakaoSearchUrl } from "../providers/kakao-local";
+import { describe, it, expect, vi } from "vitest";
+import { buildKakaoSearchUrl, searchPlacesKakaoLocal } from "../providers/kakao-local";
 
 describe("buildKakaoSearchUrl", () => {
   it("좌표가 없으면 query·size만, 좌표 파라미터는 없다", () => {
@@ -35,5 +35,16 @@ describe("buildKakaoSearchUrl", () => {
     expect(url.searchParams.get("x")).toBeNull();
     expect(url.searchParams.get("y")).toBeNull();
     expect(url.searchParams.get("sort")).toBeNull();
+  });
+});
+
+describe("searchPlacesKakaoLocal 상한 신호(E94 e94h-place)", () => {
+  it("받은 signal을 fetch에 그대로 넘긴다(영어 검색의 한글 재질의 1.5초 상한)", async () => {
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ documents: [] }), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const signal = new AbortController().signal;
+    await searchPlacesKakaoLocal({ query: "명동" }, signal);
+    expect((fetchMock.mock.calls[0] as unknown as [URL, RequestInit])[1].signal).toBe(signal);
+    vi.unstubAllGlobals();
   });
 });
