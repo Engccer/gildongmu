@@ -6,7 +6,7 @@ const ROOT = join(__dirname, "../../..");
 const SOURCE = readFileSync(join(ROOT, "ios/Gildongmu/Nearby/SubwayNearbyView.swift"), "utf8");
 
 function arrivalLineBody(): string {
-  const start = SOURCE.indexOf("func subwayArrivalLine(_ arrival: SubwayArrival, isEn: Bool) -> String {");
+  const start = SOURCE.indexOf("func subwayArrivalLine(_ arrival: SubwayArrival, isEn: Bool, looseProse: Bool) -> String {");
   const end = SOURCE.indexOf("\n}\n\n/// 내 주변 지하철 도착", start);
   expect(start, "subwayArrivalLine 함수가 없습니다").toBeGreaterThanOrEqual(0);
   expect(end, "subwayArrivalLine 함수 끝을 찾을 수 없습니다").toBeGreaterThan(start);

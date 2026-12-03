@@ -70,10 +70,10 @@ describe("alightLineText — 하차 줄", () => {
 
   it("en은 안내 중 낭독과 같은 문구를 쓴다(두 화면이 갈리지 않게)", () => {
     expect(alightLineText(tEn, tGuideEn, "Noryangjin", { transfer: door("6-3") }, "7")).toBe(
-      "Get off at Noryangjin, quick transfer at door 6-3, Toward Exit 7",
+      "Get off at Noryangjin, quick transfer at door 6-3, toward Exit 7",
     );
     expect(alightLineText(tEn, tGuideEn, "Jungang Bohun Hospital", undefined, "1")).toBe(
-      "Get off at Jungang Bohun Hospital, Toward Exit 1",
+      "Get off at Jungang Bohun Hospital, toward Exit 1",
     );
   });
 

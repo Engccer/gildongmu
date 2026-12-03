@@ -22,6 +22,7 @@ vi.mock("../BarrierFreeInfo", () => ({ BarrierFreeInfo: () => null }));
 vi.mock("../chat/ChatOverlay", () => ({ ChatOverlay: () => null }));
 
 import { PlaceDetail } from "../PlaceDetail";
+import type { Place } from "@/lib/types";
 
 const place = {
   id: "place-1",
@@ -35,7 +36,7 @@ const place = {
   phone: "02-722-7713",
 };
 
-function renderDetail(overrides: Partial<typeof place> = {}) {
+function renderDetail(overrides: Partial<Place> = {}) {
   return render(
     <PlaceDetail
       place={{ ...place, ...overrides }}
@@ -155,6 +156,15 @@ describe("PlaceDetail 분류 줄의 언어 표기(A26)", () => {
     const line = screen.getByText(/Tourist Attractions/);
     expect(line.hasAttribute("lang")).toBe(false);
   });
+
+  // E94 웹 점검: 영문 TourAPI는 영어 주소를 도로명·지번 자리에 준다.
+  it("한글 주소 줄은 lang=\"ko\", 영문 값이면 lang을 달지 않는다", () => {
+    renderDetail({ roadAddress: "161 Sajik-ro, Jongno-gu, Seoul", englishAddress: undefined });
+    expect(
+      screen.getByText("place.roadAddress 161 Sajik-ro, Jongno-gu, Seoul").hasAttribute("lang"),
+    ).toBe(false);
+    expect(screen.getByText(`place.jibunAddress ${place.address}`).getAttribute("lang")).toBe("ko");
+  });
 });
 
 describe("PlaceDetail 분류 영문화(A28)", () => {
@@ -214,5 +224,30 @@ describe("PlaceDetail 길찾기 진입", () => {
     renderDetail();
     expect(screen.queryByRole("button", { name: "directions.toHere" })).toBeNull();
     expect(screen.queryByRole("button", { name: "directions.fromHere" })).toBeNull();
+  });
+});
+
+describe("PlaceDetail — 서울시 표기사전 출처 문장(E94)", () => {
+  afterEach(() => {
+    localeState.locale = "ko";
+  });
+  const dict = { name: "서울특별시청", category: "공공,사회기관", nameRoman: "Seoul City Hall", nameRomanSource: "seoul-dictionary" as const };
+
+  it("이름이 사전에서 왔으면 비-ko 화면 맨 끝에 한 줄", () => {
+    localeState.locale = "en";
+    const { container } = renderDetail(dict);
+    const line = screen.getByText("place.seoulNamesSource");
+    expect(line.tagName).toBe("P");
+    expect(container.firstElementChild!.lastElementChild).toBe(line);
+  });
+
+  it("사전 이름이 아니거나 한국어 화면이면 그리지 않는다", () => {
+    localeState.locale = "en";
+    renderDetail({ ...dict, nameRomanSource: undefined });
+    expect(screen.queryByText("place.seoulNamesSource")).toBeNull();
+    cleanup();
+    localeState.locale = "ko";
+    renderDetail(dict);
+    expect(screen.queryByText("place.seoulNamesSource")).toBeNull();
   });
 });

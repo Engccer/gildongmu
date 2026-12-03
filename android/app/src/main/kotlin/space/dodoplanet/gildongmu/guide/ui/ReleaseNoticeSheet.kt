@@ -29,8 +29,8 @@ import space.dodoplanet.gildongmu.a11y.tapTarget
 import space.dodoplanet.gildongmu.kit.KeyValueStore
 
 /**
- * 2.0 공지의 저장(iOS `ReleaseNotice` 미러, spec 2026-10-01-release-2.0-graduation-design.md §1). 키 이름이 iOS와 같다 — 키의 V2가 공지 버전이고
- * 다음 큰 변경 때 V3 키로 새 공지를 낸다. 저장은 확인 버튼만 한다: 뒤로·아래로 끌기로 닫으면 저장하지 않아 다음 실행에 다시 뜬다.
+ * 첫 실행 공지의 저장(iOS `ReleaseNotice` 미러, 2.0 spec 2026-10-01-release-2.0-graduation-design.md §1). 키 이름이 iOS와 같다 — 키의 V가 공지 버전이고
+ * V3은 3.1 공지(E94)다. 다음 큰 변경 때 V4 키로 새 공지를 낸다. 저장은 확인 버튼만 한다: 뒤로·아래로 끌기로 닫으면 저장하지 않아 다음 실행에 다시 뜬다.
  */
 class ReleaseNotice(private val store: KeyValueStore, private val io: CoroutineDispatcher = Dispatchers.IO) {
     /** 첫 읽기는 IO에서(`SharedPreferences` 첫 접근은 디스크 로드). */
@@ -39,7 +39,7 @@ class ReleaseNotice(private val store: KeyValueStore, private val io: CoroutineD
     fun confirm() = store.putString(KEY, "true")
 
     companion object {
-        const val KEY = "releaseNoticeV2"
+        const val KEY = "releaseNoticeV3"
 
         /** 이 프로세스에서 표시 판정을 이미 했는가(메인 스레드 전용) — 액티비티 재생성(언어 전환)이 판정을 되풀이하지 않게. */
         var judgedThisProcess = false
@@ -72,12 +72,12 @@ fun ReleaseNoticeSheet(onConfirm: () -> Unit, onDismiss: () -> Unit) {
             HeadingLine(stringResource(R.string.android_releaseNotice_title), "release-notice-title", focus = titleFocus)
             BodyLine(stringResource(R.string.android_releaseNotice_intro), "release-notice-intro")
             HeadingLine(stringResource(R.string.android_releaseNotice_head1), "release-notice-head1")
+            // iOS 3.1 공지에서 「길동무 3에서 새로 들어온 기능」 구획(head3·body2·body3)만 뺀 순서다 — 채팅 답변 모델 선택과 나들이가 안드로이드에 없다(E94).
             BodyLine(stringResource(R.string.android_releaseNotice_body1), "release-notice-body1")
-            BodyLine(stringResource(R.string.android_releaseNotice_body2), "release-notice-body2")
-            BodyLine(stringResource(R.string.android_releaseNotice_body3), "release-notice-body3")
-            BodyLine(stringResource(R.string.android_releaseNotice_body4), "release-notice-body4")
+            BodyLine(stringResource(R.string.android_releaseNotice_body7), "release-notice-body7")
             HeadingLine(stringResource(R.string.android_releaseNotice_head2), "release-notice-head2")
             BodyLine(stringResource(R.string.android_releaseNotice_body5), "release-notice-body5")
+            BodyLine(stringResource(R.string.android_releaseNotice_body4), "release-notice-body4")
             BodyLine(stringResource(R.string.android_releaseNotice_body6), "release-notice-body6")
             Button(
                 onClick = onConfirm,

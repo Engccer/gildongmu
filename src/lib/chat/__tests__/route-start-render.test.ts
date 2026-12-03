@@ -117,11 +117,17 @@ describe("신고하면 `route-start`만 낸다", () => {
       destLabel: "여의도역",
       destRoman: null,
       destPhone: null,
-      via: { lat: CHEONHO.lat, lng: CHEONHO.lng, label: "천호역" },
+      // 경유지 로마자는 도착지 `destRoman`과 같은 출처(검색 결과의 `nameRoman`)다(E94).
+      via: { lat: CHEONHO.lat, lng: CHEONHO.lng, label: "천호역", labelRoman: "Cheonho-yeok" },
       accessible: true,
       carProvider: null,
       transit: null,
     });
+  });
+
+  it("경유지 검색 결과에 로마자가 없으면 via.labelRoman은 null이다(키는 늘 있다)", async () => {
+    const r = await executeFunction("get_walk_route", { destination: "천호역", via: "여의도역" }, startCtx);
+    expect(r.render).toMatchObject({ via: { label: "여의도역", labelRoman: null } });
   });
 
   it("도보: 경유지·계단 회피가 없으면 via null, accessible false", async () => {
@@ -272,14 +278,15 @@ describe("경로를 찾은 때에만 낸다(R3)", () => {
     expect(mockTransit).not.toHaveBeenCalled();
   });
 
-  it("자동차 en: 경유지 미지원 마커에는 렌더가 없다", async () => {
+  it("자동차 en + 경유지: 경로를 찾으면 경유지를 실은 렌더를 낸다(E94 — 종전 미지원 마커)", async () => {
     const r = await executeFunction(
       "get_car_route",
       { destination: "여의도역", via: "천호역" },
       { ...startCtx, locale: "en", dataLocale: "en" },
     );
-    expect(r.data).toMatchObject({ briefing: null, unsupported: "waypoint" });
-    expect(r.render).toBeUndefined();
+    expect(r.data).not.toHaveProperty("unsupported");
+    expect(r.render).toMatchObject({ type: "route-start", mode: "car", carProvider: null });
+    expect((r.render as { via: { label: string } | null }).via?.label).toBe("천호역");
   });
 
   it("대중교통: 카드용 조회만 실패하면 답은 그대로이고 렌더만 없다", async () => {

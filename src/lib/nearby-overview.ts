@@ -2,10 +2,11 @@ import { coordToAddress, coordToRegion } from "./providers/kakao-address";
 import { findSurroundingsNear } from "./providers/surroundings";
 import { findKidsPlacesNear } from "./providers/kids-places";
 import { searchBarrierFreeNearby } from "./providers/tour-barrier-free";
-import { findEventsNear } from "./culture-events";
+import { findEventsNear, withCultureEventTermsEn } from "./culture-events";
 import { metersOutsideSeoul } from "./coverage";
 import { fetchNearbyBusStops, isUncoveredBusRegion } from "./bus";
 import { findStationsNear } from "./subway-stations";
+import { subwayLineNameEn } from "./subway-line-names";
 import { stripRegionPrefix } from "./where-am-i";
 import { hasDataGoKrKey, hasKakaoKey, hasSeoulOpenDataKey } from "./env";
 import { bearingDegrees, bearingToCompass8, type CompassDirection } from "./geo/bearing";
@@ -64,6 +65,8 @@ export interface OverviewStation {
   /** seed 영문 역명(원천 영문 — 로마자를 만들지 않는다). */
   nameEn?: string;
   line?: string;
+  /** `line`의 영문 노선명(E94, `lang=en`에만, E27 표 `subwayLineNameEn` — 예 "Line 1"). 표 미스면 부재이고 소비자는 `line`을 쓴다. */
+  lineEn?: string;
   bearing: CompassDirection;
   distanceMeters: number;
   /** seed 역 좌표(옵트인 `places=1`, E65) — 역 상세·전화 조회 재료. */
@@ -119,6 +122,27 @@ export interface Located {
   projected?: Place;
   /** 문화 행사 원본(행사 조각만). 옵트인 `places=1`이 `OverviewPlace.event`로 싣는다. */
   event?: CultureEvent;
+}
+
+/**
+ * `lang=en` 투영(E94). 역 노선의 `lineEn`(E27 표), 상세 재료로 실린 문화행사의 분류·자치구 영문
+ * (`withCultureEventTermsEn`, 문화행사 목록 라우트와 같은 값). 표 미스는 부재이고 ko 응답은 불변 — 라우트가 en일 때만 부른다.
+ */
+export function withOverviewTermsEn(o: NearbyOverview): NearbyOverview {
+  return {
+    ...o,
+    bullets: o.bullets.map((b) => {
+      if (b.kind === "transit") {
+        const lineEn = b.station?.line ? subwayLineNameEn(b.station.line) : null;
+        return lineEn && b.station ? { ...b, station: { ...b.station, lineEn } } : b;
+      }
+      if (b.state !== "ok") return b;
+      return {
+        ...b,
+        nearest: b.nearest.map((p) => (p.event ? { ...p, event: withCultureEventTermsEn([p.event])[0] } : p)),
+      };
+    }),
+  };
 }
 
 /** `composeOverview` 입력. null 조각 = 키 없음(게이트), "unavailable" = 국내 미제공 선판정. */

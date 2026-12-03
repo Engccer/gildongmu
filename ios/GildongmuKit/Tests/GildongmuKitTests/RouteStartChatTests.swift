@@ -45,6 +45,7 @@ private func payloads(_ renders: [ChatRenderPayload]) -> [RouteStartChatPayload]
         #expect(walk.transit == nil)
         #expect(car.via?.label == "잠실역")
         #expect(car.via?.lat == 37.5133)
+        #expect(car.via?.labelRoman == "Jamsil Station")
         #expect(car.carProvider == "tmap")
         #expect(!car.accessible)
         #expect(transit.via == nil)
@@ -55,6 +56,14 @@ private func payloads(_ renders: [ChatRenderPayload]) -> [RouteStartChatPayload]
         // 결과는 길찾기 화면의 대중교통 결과 타입 그대로다 — 추천 경로와 대안이 선다.
         #expect(transit.transit?.result.recommended.routeKey == "p0")
         #expect(transit.transit?.result.alternatives.count == 2)
+    }
+
+    @Test func 경유지_로마자_키가_없는_옛_응답은_nil로_읽는다() throws {
+        var car = try fixtureRenders()[1]
+        car["via"] = ["lat": 37.5133, "lng": 127.1001, "label": "잠실역"]
+        let decoded = payloads(try decodeRenders([car]))
+        #expect(decoded.first?.via?.label == "잠실역")
+        #expect(decoded.first?.via?.labelRoman == nil)
     }
 
     @Test func 로마자와_수동_위치가_디코딩된다() throws {

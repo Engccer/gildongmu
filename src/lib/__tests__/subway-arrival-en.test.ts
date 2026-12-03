@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import fixture from "./fixtures/subway-arrival-en-cases.json";
-import { enrichArrivalEn, type ArrivalEnContext } from "../subway-arrival-en";
+import { destinationNameEn, enrichArrivalEn, type ArrivalEnContext } from "../subway-arrival-en";
 import { matchStationsByName } from "../subway-stations";
 import type { SubwayArrival, SubwayStation } from "../types";
+import en from "../../../messages/en.json";
 
 const STATIONS: SubwayStation[] = fixture.stations.map((s, i) => ({
   stationId: `T${i}`,
@@ -70,5 +71,24 @@ describe("enrichArrivalEn — arvlCd×문장 행렬·seed 영문(E27 §3.4)", ()
     expect(calls.length).toBe(1);
     expect(String(calls[0][0])).not.toContain("잠실");
     warn.mockRestore();
+  });
+});
+
+describe("도착 줄의 상행·하행 낱말은 시간표 줄과 같다(E94 문구 확정 18번)", () => {
+  // 한 역 화면에서 「Line 6 Down」(도착)과 「Line 6 Downbound」(시간표)로 갈렸던 회귀(2026-12-02 실기기 점검)
+  const base: SubwayArrival = { direction: "", trainLineNm: "", destination: "", message: "", arrivalSeconds: 0, express: false };
+  it.each([
+    ["상행", en.timetable.direction.up],
+    ["하행", en.timetable.direction.down],
+  ])("%s → %s", (direction, word) => {
+    expect(enrichArrivalEn({ ...base, direction }, { findStations: () => [] }).directionEn).toBe(word);
+  });
+});
+
+describe("종착 자리 영문(`destinationNameEn`) — 행선 줄과 대중교통 안내가 같은 규칙(E94 응암 순환 판정 2026-12-03)", () => {
+  it("6호선 응암순환(상선) 종착은 Eungam Loop, 다른 노선·다른 역은 역명 규칙 그대로", () => {
+    expect(destinationNameEn(ctx, "응암순환(상선)", "6호선")).toBe("Eungam Loop");
+    expect(destinationNameEn(ctx, "응암순환(상선)", "3호선")).toBeNull();
+    expect(destinationNameEn(ctx, "신내", "6호선")).toBe("Sinnae");
   });
 });

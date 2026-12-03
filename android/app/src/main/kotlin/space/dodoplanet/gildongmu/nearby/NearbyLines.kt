@@ -18,6 +18,7 @@ import space.dodoplanet.gildongmu.kit.formatDistance
 import space.dodoplanet.gildongmu.kit.joinText
 import space.dodoplanet.gildongmu.kit.pickCategory
 import space.dodoplanet.gildongmu.kit.subwayArrivalPlanStation
+import space.dodoplanet.gildongmu.kit.subwayArrivalLooseProse
 import space.dodoplanet.gildongmu.kit.subwayArrivalProse
 import space.dodoplanet.gildongmu.kit.subwayArrivalProseSegments
 import space.dodoplanet.gildongmu.kit.subwayShowsCurrentLocationTail
@@ -106,6 +107,7 @@ private fun subwayArrivalProseText(plan: SubwayArrivalPlan, station: String?, se
 fun subwayArrivalLine(
     arrival: SubwayArrival,
     isEn: Boolean,
+    looseProse: Boolean,
     segmentText: (SubwayArrivalSegment) -> String,
     expressLabel: String,
     currentLocationTail: (String) -> String,
@@ -114,7 +116,9 @@ fun subwayArrivalLine(
     // 노선 미매핑(`line` null)은 ko도 그 조각이 없으므로 영문 요구 대상이 아니다("" 자리 표시).
     val headEnParts: List<String?> = listOf(if (arrival.line == null) "" else arrival.lineEn, arrival.directionEn, arrival.trainLineNmEn)
 
+    // 보조 읽기(E94)는 es·fr·it·ja 화면만 — 한국어·영어 화면은 부르지 않아 출력이 그대로다.
     val plan = subwayArrivalProse(arrival.message, arrival.currentLocation)
+        ?: if (looseProse) subwayArrivalLooseProse(arrival.message, arrival.currentLocation) else null
     if (plan != null) {
         val koStation = subwayArrivalPlanStation(plan)
         val station = if (isEn) arrival.currentLocationEn else koStation
@@ -151,8 +155,13 @@ fun busStopHeading(stop: BusStop, lang: String): LineText {
     return LineText(joinText(name.display, rest), joinText(name.primary, rest))
 }
 
-/** 버스 도착 한 줄. 저상은 교통약자 정본이라 텍스트로 흡수. 서울 완성 문장이 있으면 그대로, 없으면(TAGO) 슬롯 조합. */
+/**
+ * 버스 도착 한 줄. 저상은 교통약자 정본이라 텍스트로 흡수. 서울 완성 문장이 있으면 그대로, 없으면(TAGO) 슬롯 조합.
+ * `en`(데이터 언어 영어, 기본값 없음)일 때만 `routeTypeEn`(E94)과 `arrivalMessageEn`(E94 넷째 웨이브 2)을 쓴다 — 언어를 바꾼 직후
+ * 남은 영어 응답이 한국어 줄에 섞이지 않게.
+ */
 fun busArrivalLine(
+    en: Boolean,
     arrival: BusArrival,
     routeNo: (String) -> String,
     lowFloorLabel: String,
@@ -160,10 +169,11 @@ fun busArrivalLine(
     minutesAway: (String) -> String,
 ): String {
     val lowFloor = if (arrival.lowFloor) lowFloorLabel else null
-    val message = arrival.arrivalMessage
-    if (!message.isNullOrEmpty()) return joinText(routeNo(arrival.routeNo), arrival.routeType, lowFloor, message)
+    val message = if (en) arrival.arrivalMessageEn ?: arrival.arrivalMessage else arrival.arrivalMessage
+    val routeType = if (en) arrival.routeTypeEn ?: arrival.routeType else arrival.routeType
+    if (!message.isNullOrEmpty()) return joinText(routeNo(arrival.routeNo), routeType, lowFloor, message)
     return joinText(
-        routeNo(arrival.routeNo), arrival.routeType, lowFloor,
+        routeNo(arrival.routeNo), routeType, lowFloor,
         stopsBefore(arrival.prevStationCount), minutesAway(maxOf(1, arrival.arrivalSeconds / 60).toString()),
     )
 }

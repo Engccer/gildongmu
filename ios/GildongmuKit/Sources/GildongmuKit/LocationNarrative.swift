@@ -108,7 +108,8 @@ private func overviewBulletText(_ bullet: OverviewBullet, lang: String, radius: 
         case .transit(let station, let bus):
             var parts: [String] = []
             if let station {
-                let line = station.line.map { kitLocalized("whereAmI.overview.transitLine", lang: lang, $0) } ?? ""
+                // 노선 이름은 서버 영문(`lineEn`, E94 W8)을 우선하고 부재면 원문(웹 `stationLine` 미러).
+                let line = (station.lineEn ?? station.line).map { kitLocalized("whereAmI.overview.transitLine", lang: lang, $0) } ?? ""
                 // ⚠ 인자 순서는 ko 플레이스홀더 등장 순서(direction, distance, line, name).
                 parts.append(kitLocalized("whereAmI.overview.transitStation", lang: lang,
                                           directionWord(station.bearing, lang: lang),

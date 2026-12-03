@@ -89,6 +89,8 @@ class RouteTextTest {
         )
         assertEquals(listOf("출발지", "우회전, 79m", "경유지 마트 도착", "강동역, 1.2km"), carStepItems(b, "마트", ko))
         assertEquals("출발지", carStepItems(car, null, ko).first())
+        // 영어 안내문(NCP)의 거리는 이전 지점부터 이 지점까지라 문장 앞에 둔다(E94, 공유 fixture `car-step-line.json`).
+        assertEquals("In 79m, 우회전", carStepItems(b.copy(guidanceLang = "en"), null, ko)[1])
     }
 
     @Test fun `요금 구분자는 앱 로케일`() {

@@ -28,7 +28,7 @@ extension StubNetworkTests {
             default: return (404, Data())
             }
         }
-        let outcome = await SearchService(client: stubbedClient()).search(query: "q", lat: nil, lng: nil, lang: "ko")
+        let outcome = await SearchService(client: stubbedClient()).search(query: "q", lat: nil, lng: nil, lang: "ko", seoulNames: false)
         #expect(outcome.orderedSections.count == 1)
         if case .web(let w) = outcome.orderedSections[0] { #expect(w.count == 1) } else { Issue.record("웹 폴백 섹션이어야 함") }
     }
@@ -51,12 +51,12 @@ extension StubNetworkTests {
             default: return (404, Data())
             }
         }
-        let outcome = await SearchService(client: stubbedClient()).search(query: "q", lat: nil, lng: nil, lang: "ko", sort: .review)
+        let outcome = await SearchService(client: stubbedClient()).search(query: "q", lat: nil, lng: nil, lang: "ko", seoulNames: false, sort: .review)
         #expect(placesQuery.contains("sort=review"))
         #expect(!addressQuery.contains("sort="))
         #expect(outcome.placesProvider == "naver-local")
 
-        let plain = await SearchService(client: stubbedClient()).search(query: "q", lat: nil, lng: nil, lang: "ko")
+        let plain = await SearchService(client: stubbedClient()).search(query: "q", lat: nil, lng: nil, lang: "ko", seoulNames: false)
         #expect(!placesQuery.contains("sort="))
         #expect(plain.placesProvider == "naver-local")
     }
@@ -71,7 +71,7 @@ extension StubNetworkTests {
             default: return (404, Data())
             }
         }
-        let outcome = await SearchService(client: stubbedClient()).search(query: "q", lat: nil, lng: nil, lang: "ko")
+        let outcome = await SearchService(client: stubbedClient()).search(query: "q", lat: nil, lng: nil, lang: "ko", seoulNames: false)
         #expect(outcome.orderedSections.count == 1)  // 주소는 살아 있음(장소 502에 안 죽음)
         #expect(outcome.allFailed == false)          // 한쪽만 실패면 전체 실패 아님
     }
@@ -85,7 +85,7 @@ extension StubNetworkTests {
             default: return (404, Data())
             }
         }
-        let outcome = await SearchService(client: stubbedClient()).search(query: "q", lat: nil, lng: nil, lang: "ko")
+        let outcome = await SearchService(client: stubbedClient()).search(query: "q", lat: nil, lng: nil, lang: "ko", seoulNames: false)
         #expect(outcome.places.isFailed)
         #expect(!outcome.addresses.isFailed)
         #expect(outcome.allFailed == false)
@@ -94,7 +94,7 @@ extension StubNetworkTests {
     @Test func totalFailureIsSignaledNotSilenced() async throws {
         // 3-state 불변식: 정본 두 트랙(장소·주소) 모두 실패는 "결과 없음"이 아니라 "조회 실패"
         StubURLProtocol.handler = { _ in (502, Data(#"{"error":"실패"}"#.utf8)) }
-        let outcome = await SearchService(client: stubbedClient()).search(query: "q", lat: nil, lng: nil, lang: "ko")
+        let outcome = await SearchService(client: stubbedClient()).search(query: "q", lat: nil, lng: nil, lang: "ko", seoulNames: false)
         #expect(outcome.allFailed == true)
         #expect(outcome.orderedSections.isEmpty)
     }
@@ -115,7 +115,7 @@ extension StubNetworkTests {
             default: return (404, Data())
             }
         }
-        _ = await SearchService(client: stubbedClient()).search(query: "q", lat: 37.5547, lng: 126.9707, lang: "ko")
+        _ = await SearchService(client: stubbedClient()).search(query: "q", lat: 37.5547, lng: 126.9707, lang: "ko", seoulNames: false)
         #expect(capturedQuery?.contains("lat=37.5547") == true)
         #expect(capturedQuery?.contains("lng=126.9707") == true)
     }
@@ -135,7 +135,7 @@ extension StubNetworkTests {
             }
         }
         let outcome = await SearchService(client: stubbedClient())
-            .search(query: "q", lat: nil, lng: nil, lang: "ko", includeWeb: false)
+            .search(query: "q", lat: nil, lng: nil, lang: "ko", seoulNames: false, includeWeb: false)
         #expect(outcome.orderedSections.isEmpty)
         #expect(outcome.web.items.isEmpty)
     }
@@ -238,5 +238,27 @@ extension StubNetworkTests {
             name: "신명중학교", lat: 37.5414909, lng: 127.1495375, fromLat: nil, fromLng: nil
         )
         #expect(match == nil)  // 실패도 부재와 같은 행동(원래 목적지로 조회)
+    }
+
+    /// E94: seoulNames는 참이고 lang이 en일 때만 쿼리에 실린다(없으면 응답이 종전과 같다).
+    @Test func seoulNamesQueryOnlyWhenTrueAndEnglish() async throws {
+        nonisolated(unsafe) var placesQuery = ""
+        StubURLProtocol.handler = { request in
+            switch request.url!.path() {
+            case "/api/places":
+                placesQuery = request.url!.query() ?? ""
+                return (200, Data(#"{"places":[],"provider":"none","query":"q"}"#.utf8))
+            case "/api/address/search":
+                return (200, Data(#"{"addresses":[],"query":"q"}"#.utf8))
+            default: return (200, Data(#"{"web":[]}"#.utf8))
+            }
+        }
+        let service = SearchService(client: stubbedClient())
+        _ = await service.search(query: "q", lat: nil, lng: nil, lang: "en", seoulNames: true)
+        #expect(placesQuery.contains("seoulNames=1"))
+        _ = await service.search(query: "q", lat: nil, lng: nil, lang: "en", seoulNames: false)
+        #expect(!placesQuery.contains("seoulNames"))
+        _ = await service.search(query: "q", lat: nil, lng: nil, lang: "ko", seoulNames: true)
+        #expect(!placesQuery.contains("seoulNames"))
     }
 }

@@ -52,7 +52,7 @@ describe("Kit 채팅 route-start 렌더 fixture = 서버 렌더 모양", () => {
 
   it("자동차 건은 경유지를 싣는다", () => {
     const car = fixture.find((r) => r.mode === "car");
-    expect(Object.keys(car?.via as object).sort()).toEqual(["label", "lat", "lng"]);
+    expect(Object.keys(car?.via as object).sort()).toEqual(["label", "labelRoman", "lat", "lng"]);
   });
 
   it("대중교통 건의 조회 결과가 길찾기 화면의 결과 모양이다", () => {

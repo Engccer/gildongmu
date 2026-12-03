@@ -51,6 +51,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import space.dodoplanet.gildongmu.guide.sheetTitleTexts
+import space.dodoplanet.gildongmu.kit.bilingualName
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.testTagsAsResourceId
@@ -320,8 +323,11 @@ private fun TrackingContent(ui: WalkGuideUiState, strings: Strings, nav: GuideNa
         InfoBandColumn(viewportHeight = constraints.maxHeight, modifier = Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) {
+                    // 목적지는 앱의 다른 자리와 같은 병기(E94 넷째 웨이브 3): 시각 `Roman (한글)`, 낭독은 괄호 앞까지.
+                    val (titleVisual, titleSpoken) = sheetTitleTexts(ui, AppLocale.current(context.resources), strings)
                     GuideTitleMenu(
-                        title = joinText(strings.get(if (ui.sessionKind == GuideSessionKind.car) "beacon.carHeading" else "beacon.walkHeading"), ui.destinationLabel),
+                        title = titleVisual,
+                        spokenTitle = titleSpoken,
                         strings = strings,
                         items = guideTitleMenuItems(destinationPhone, inJourney),
                         focus = titleFocus,
@@ -354,7 +360,7 @@ private fun TrackingContent(ui: WalkGuideUiState, strings: Strings, nav: GuideNa
                 if (waypoint != null) {
                     // 누르면 자신이 사라진다 — 새 경로의 첫 정보 행으로(E57, 재조회와 삭제 통지가 끝난 뒤).
                     Button(
-                        onClick = { if (GuideSession.walk.removeWaypoint()) landing.request("waypointRemoved", expectsSystemPlacement = false) },
+                        onClick = { if (GuideSession.walk.removeWaypoint()) { GuideFormSync.postWaypointCleared(); landing.request("waypointRemoved", expectsSystemPlacement = false) } },
                         modifier = Modifier.fillMaxWidth().tapTarget().testTag("guide-waypoint-remove"),
                     ) { Text(strings.get("android.guide.waypointRemove")) }
                 }
@@ -376,8 +382,10 @@ private fun TrackingContent(ui: WalkGuideUiState, strings: Strings, nav: GuideNa
                     modifier = Modifier.fillMaxWidth().tapTarget().testTag(SheetRow.reroute.tag),
                 ) { Text(strings.get(if (ui.isRerouting) "guide.rerouteBusy" else "guide.rerouteButton")) }
             }
-            // 직선거리 주석은 출구 대기(E84) 중 숨긴다: 아직 거리를 안내하지 않는다(iOS 동형).
-            if (ui.mode == GuideMode.brief && ui.exitHoldExit == null) BodyLine(strings.get("beacon.straightLineNote"), "guide-brief-note")
+            // 직선거리 주석은 출구 대기(E84)와 경로 조회 대기(시작·경유지·목적지 바꾸기) 중 숨긴다: 아직 거리를 안내하지 않는다(iOS 동형).
+            // 조회 대기 중엔 그 자리에 기존 문장 「경로를 조회하고 있습니다.」(E94h 위원장 판정 2026-12-03). 화면 줄이라 통지로 다시 싣지 않는다.
+            if (ui.mode == GuideMode.brief && ui.exitHoldExit == null && ui.awaitingRoute) BodyLine(strings.get("android.guide.destChangedFetching"), "guide-route-fetching")
+            if (ui.mode == GuideMode.brief && ui.exitHoldExit == null && !ui.awaitingRoute) BodyLine(strings.get("beacon.straightLineNote"), "guide-brief-note")
             // 정보 행 셋(첫 정보 행 후보, 이 순서가 곧 착지 우선순위) — 렌더 조건은 `sheetRowExists` 한 곳.
             // 정보 띠(E81): 남은 거리 1 : 지금 할 행동(윗줄 또는 상태 문장) 2 : 다음 예고 1. 줄을 더하지 않고 키우기만 한다.
             val detail = ui.mode == GuideMode.detail
@@ -504,7 +512,7 @@ private fun InfoBandColumn(viewportHeight: Int, modifier: Modifier = Modifier, c
  * 제목으로 되돌린다(팝업이 닫힌 뒤 커서가 어디로 갈지 시스템에 맡기지 않는다). 착지 requester는 clickable의 focusable 앞.
  */
 @Composable
-internal fun GuideTitleMenu(title: String, strings: Strings, items: List<GuideTitleMenuItem>, focus: FocusRequester, onSelect: (GuideTitleMenuItem) -> Unit, onDismissWithoutChoice: () -> Unit) {
+internal fun GuideTitleMenu(title: String, spokenTitle: String? = null, strings: Strings, items: List<GuideTitleMenuItem>, focus: FocusRequester, onSelect: (GuideTitleMenuItem) -> Unit, onDismissWithoutChoice: () -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     val firstItemFocus = remember { FocusRequester() }
     // 메뉴가 열리면 첫 항목에 착지한다 — 팝업 윈도로 커서를 옮기는 것은 TalkBack 관례이지 보장이 아니다(설계 리뷰 #10).
@@ -518,7 +526,7 @@ internal fun GuideTitleMenu(title: String, strings: Strings, items: List<GuideTi
             .testTag("guide-title")
             .defaultMinSize(minHeight = 48.dp)
             .padding(top = 12.dp, bottom = 4.dp)
-            .semantics(mergeDescendants = true) { heading() },
+            .semantics(mergeDescendants = true) { heading(); spokenTitle?.let { contentDescription = it } },
         style = MaterialTheme.typography.titleMedium,
     )
     DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false; onDismissWithoutChoice() }) {
@@ -645,8 +653,8 @@ private fun commitGuideEndpoint(endpoint: DirectionsEndpoint, field: DirectionsF
     val place = endpoint as? DirectionsEndpoint.Place ?: return null
     val dest = BeaconDest(place.lat, place.lng)
     when (field) {
-        DirectionsFieldTarget.to -> if (GuideSession.walk.changeDestination(dest, place.label)) GuideFormSync.post(place) else return null
-        DirectionsFieldTarget.via -> if (GuideSession.walk.setWaypoint(dest, place.label)) GuideFormSync.postWaypoint(place) else return null
+        DirectionsFieldTarget.to -> if (GuideSession.walk.changeDestination(dest, place.label, place.labelRoman)) GuideFormSync.post(place) else return null
+        DirectionsFieldTarget.via -> if (GuideSession.walk.setWaypoint(dest, place.label, place.labelRoman)) GuideFormSync.postWaypoint(place) else return null
         DirectionsFieldTarget.from, DirectionsFieldTarget.manualLocation, DirectionsFieldTarget.transfer,
         DirectionsFieldTarget.boardStation, DirectionsFieldTarget.alightStation -> return null
     }
@@ -701,7 +709,9 @@ private fun EndScreen(ui: WalkGuideUiState, strings: Strings, nav: GuideNav) {
         }
     }
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp)) {
-        HeadingLine(joinText(strings.get(headingKey), ui.destinationLabel), "guide-end-title")
+        // 제목 줄과 같은 병기(E94 넷째 웨이브 3).
+        val endName = bilingualName(AppLocale.current(LocalContext.current.resources), ui.destinationLabel, en = null, roman = ui.destinationRoman)
+        HeadingLine(joinText(strings.get(headingKey), endName.display), "guide-end-title", spoken = joinText(strings.get(headingKey), endName.primary))
         Text(sentence, Modifier.fillMaxWidth().mergedRow("guide-end", focus = arrivedFocus).padding(vertical = 8.dp))
         ui.arrivalHealth?.let { health ->
             Text(text.healthLine(health, ui.weightPromptShown), Modifier.fillMaxWidth().mergedRow("guide-end-health", focus = healthFocus).padding(vertical = 8.dp))

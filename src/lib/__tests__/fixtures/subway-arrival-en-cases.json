@@ -79,7 +79,7 @@
     {
       "name": "이촌",
       "nameEn": "Ichon",
-      "lineName": "4호선"
+      "lineName": "경원선"
     },
     {
       "name": "문산",
@@ -155,6 +155,51 @@
       "name": "공덕",
       "nameEn": "Gongdeok",
       "lineName": "인천국제공항선"
+    },
+    {
+      "name": "이촌(국립중앙박물관)",
+      "nameEn": "Ichon (National Museum of Korea)",
+      "lineName": "4호선"
+    },
+    {
+      "name": "회기",
+      "nameEn": "Hoegi",
+      "lineName": "경원선"
+    },
+    {
+      "name": "응암",
+      "nameEn": "Eungam",
+      "lineName": "6호선"
+    },
+    {
+      "name": "망원",
+      "nameEn": "Mangwon",
+      "lineName": "6호선"
+    },
+    {
+      "name": "신내",
+      "nameEn": "Sinnae",
+      "lineName": "6호선"
+    },
+    {
+      "name": "월곡(동덕여대)",
+      "nameEn": "Wolgok (Dongduk Women's Univ.)",
+      "lineName": "6호선"
+    },
+    {
+      "name": "월곡",
+      "nameEn": "Wolgok(Dongduk)",
+      "lineName": "경원선"
+    },
+    {
+      "name": "창동",
+      "nameEn": "Changdong",
+      "lineName": "4호선"
+    },
+    {
+      "name": "창동역",
+      "nameEn": "Chang-dong",
+      "lineName": "경원선"
     }
   ],
   "cases": [
@@ -189,7 +234,7 @@
       },
       "expect": {
         "lineEn": "Shinbundang Line",
-        "directionEn": "Down",
+        "directionEn": "Downbound",
         "trainLineNmEn": "To Gwanggyo via Yangjae",
         "messageEn": "Approaching Gangnam"
       }
@@ -206,7 +251,7 @@
       },
       "expect": {
         "lineEn": "Line 1",
-        "directionEn": "Up",
+        "directionEn": "Upbound",
         "trainLineNmEn": "To Dongducheon via City Hall",
         "messageEn": "Departed Seoul Station"
       }
@@ -223,6 +268,79 @@
       },
       "expect": {
         "messageEn": "Departed previous station"
+      }
+    },
+    {
+      "name": "코드 3 `{역} 전역출발` — 역명은 싣지 않고 같은 문구",
+      "arrival": {
+        "line": "5호선",
+        "direction": "하행",
+        "trainLineNm": "하남검단산행 - 하남검단산방면",
+        "destination": "하남검단산",
+        "message": "강일 전역출발",
+        "currentLocation": "강일",
+        "arrivalCode": "3"
+      },
+      "expect": {
+        "messageEn": "Departed previous station"
+      }
+    },
+    {
+      "name": "코드 3 `{역} 전역출발` — arvlMsg3가 바로 앞 역이어도 문장에 역이 없어 참이다(실호출 2026-12-03)",
+      "arrival": {
+        "line": "5호선",
+        "direction": "상행",
+        "trainLineNm": "방화행 - 아차산방면",
+        "destination": "방화",
+        "message": "광나루(장신대) 전역출발",
+        "currentLocation": "천호(풍납토성)",
+        "arrivalCode": "3"
+      },
+      "expect": {
+        "messageEn": "Departed previous station"
+      }
+    },
+    {
+      "name": "코드 3 `{역} 전역출발 ({역})` 괄호 변형(실호출 2026-12-03)",
+      "arrival": {
+        "line": "5호선",
+        "direction": "하행",
+        "trainLineNm": "마천행 - 마천방면",
+        "destination": "마천",
+        "message": "강동 전역출발 (둔촌동)",
+        "currentLocation": "둔촌동",
+        "arrivalCode": "3"
+      },
+      "expect": {
+        "messageEn": "Departed previous station"
+      }
+    },
+    {
+      "name": "코드 3 `{역} 전역출발` 관측 밖 변형(괄호 앞 공백 없음) → 부재",
+      "arrival": {
+        "line": "5호선",
+        "direction": "하행",
+        "trainLineNm": "마천행 - 마천방면",
+        "destination": "마천",
+        "message": "강동 전역출발(둔촌동)",
+        "arrivalCode": "3"
+      },
+      "expect": {
+        "messageEn": "absent"
+      }
+    },
+    {
+      "name": "코드 3 `전전역출발`(두 역 앞)은 이 문구가 아니다 → 부재",
+      "arrival": {
+        "line": "5호선",
+        "direction": "하행",
+        "trainLineNm": "마천행 - 마천방면",
+        "destination": "마천",
+        "message": "전전역출발",
+        "arrivalCode": "3"
+      },
+      "expect": {
+        "messageEn": "absent"
       }
     },
     {
@@ -474,7 +592,7 @@
       }
     },
     {
-      "name": "동명이역 영문이 갈리고 노선 우선으로도 못 가르면 부재(신촌, 노선 힌트 없음·도착 노선 미매칭)",
+      "name": "동명이역의 괄호가 노선 표지뿐이면 기본 이름(신촌 ↔ Sinchon(Gyeongui Line), 도착 노선 미매칭) — 한국어도 「신촌」뿐이라 더 단정하지 않는다(E94 2026-12-03)",
       "arrival": {
         "line": "신림선",
         "direction": "상행",
@@ -484,7 +602,7 @@
         "arrivalCode": "1"
       },
       "expect": {
-        "messageEn": "absent"
+        "messageEn": "Arrived at Sinchon"
       }
     },
     {
@@ -576,6 +694,179 @@
       },
       "expect": {
         "messageEn": "absent"
+      }
+    },
+    {
+      "name": "괄호 속 부역명만 다른 같은 역은 기본 이름(이촌: Ichon ↔ Ichon (National Museum of Korea), 경의중앙선 — E94 판정 2026-12-03)",
+      "arrival": {
+        "direction": "상행",
+        "destination": "문산",
+        "arrivalCode": "99",
+        "line": "경의중앙선",
+        "trainLineNm": "문산행 - 이촌방면",
+        "message": "[2]번째 전역 (이촌)"
+      },
+      "expect": {
+        "trainLineNmEn": "To Munsan via Ichon",
+        "messageEn": "2 stations away",
+        "currentLocationEn": "Ichon"
+      }
+    },
+    {
+      "name": "같은 노선 행이 하나면 그 이름 그대로(4호선 이촌은 부역명까지)",
+      "arrival": {
+        "direction": "상행",
+        "destination": "x",
+        "arrivalCode": "1",
+        "line": "4호선",
+        "trainLineNm": "x",
+        "message": "이촌(국립중앙박물관) 도착",
+        "currentLocation": "이촌(국립중앙박물관)"
+      },
+      "expect": {
+        "messageEn": "Arrived at Ichon (National Museum of Korea)",
+        "currentLocationEn": "Ichon (National Museum of Korea)"
+      }
+    },
+    {
+      "name": "다른 도시 같은 이름 역이 후보에 있어도 기본 이름이 같으면 그 이름(용산 ↔ Yongsan(Daegu), 경춘선)",
+      "arrival": {
+        "direction": "상행",
+        "destination": "x",
+        "arrivalCode": "1",
+        "line": "경춘선",
+        "trainLineNm": "x",
+        "message": "용산 도착",
+        "currentLocation": "용산"
+      },
+      "expect": {
+        "messageEn": "Arrived at Yongsan",
+        "currentLocationEn": "Yongsan"
+      }
+    },
+    {
+      "name": "괄호 없는 seed 이름이 없으면 기본 이름을 지어내지 않는다(월곡 두 표기 모두 괄호) → 부재",
+      "arrival": {
+        "direction": "상행",
+        "destination": "x",
+        "arrivalCode": "1",
+        "line": "신림선",
+        "trainLineNm": "x",
+        "message": "월곡 도착",
+        "currentLocation": "월곡"
+      },
+      "expect": {
+        "messageEn": "absent",
+        "currentLocationEn": "absent"
+      }
+    },
+    {
+      "name": "행선 꼬리 (ITX)는 영문에도 싣는다(경춘선 실측 2026-12-03)",
+      "arrival": {
+        "direction": "상행",
+        "destination": "용산",
+        "arrivalCode": "99",
+        "line": "경춘선",
+        "trainLineNm": "용산행 - 회기방면 (ITX)",
+        "message": "5분 후",
+        "currentLocation": "회기"
+      },
+      "expect": {
+        "trainLineNmEn": "To Yongsan via Hoegi (ITX)",
+        "messageEn": "In 5 min",
+        "currentLocationEn": "Hoegi"
+      }
+    },
+    {
+      "name": "관측 밖 행선 꼬리는 부재((특급) 같은 변형)",
+      "arrival": {
+        "direction": "상행",
+        "destination": "용산",
+        "arrivalCode": "99",
+        "line": "경춘선",
+        "trainLineNm": "용산행 - 회기방면 (특급)",
+        "message": "5분 후"
+      },
+      "expect": {
+        "trainLineNmEn": "absent"
+      }
+    },
+    {
+      "name": "6호선 응암순환(상선) 행선은 Eungam Loop(E94 판정 2026-12-03)",
+      "arrival": {
+        "direction": "상행",
+        "destination": "응암순환(상선)",
+        "arrivalCode": "99",
+        "line": "6호선",
+        "trainLineNm": "응암순환(상선)행 - 망원방면",
+        "message": "3분 후"
+      },
+      "expect": {
+        "trainLineNmEn": "To Eungam Loop via Mangwon"
+      }
+    },
+    {
+      "name": "6호선 응암순환(상선)이 방면·현재역·문장 자리에 오면 역 Eungam",
+      "arrival": {
+        "direction": "하행",
+        "destination": "신내",
+        "arrivalCode": "1",
+        "line": "6호선",
+        "trainLineNm": "신내행 - 응암순환(상선)방면",
+        "message": "응암순환(상선) 도착",
+        "currentLocation": "응암순환(상선)"
+      },
+      "expect": {
+        "trainLineNmEn": "To Sinnae via Eungam",
+        "messageEn": "Arrived at Eungam",
+        "currentLocationEn": "Eungam"
+      }
+    },
+    {
+      "name": "6호선 응암(하선-종착) 현재역은 Eungam",
+      "arrival": {
+        "direction": "상행",
+        "destination": "신내",
+        "arrivalCode": "99",
+        "line": "6호선",
+        "trainLineNm": "신내행 - 응암순환(상선)방면",
+        "message": "3분 후",
+        "currentLocation": "응암(하선-종착)"
+      },
+      "expect": {
+        "trainLineNmEn": "To Sinnae via Eungam",
+        "currentLocationEn": "Eungam"
+      }
+    },
+    {
+      "name": "6호선이 아닌 노선의 응암순환(상선)은 부재",
+      "arrival": {
+        "direction": "상행",
+        "destination": "x",
+        "arrivalCode": "99",
+        "line": "3호선",
+        "trainLineNm": "응암순환(상선)행 - 망원방면",
+        "message": "3분 후"
+      },
+      "expect": {
+        "trainLineNmEn": "absent"
+      }
+    },
+    {
+      "name": "창동은 seed 두 표기(Changdong·Chang-dong)를 Changdong 하나로 낸다(E94 판정 2026-12-03, 이 역만)",
+      "arrival": {
+        "direction": "상행",
+        "destination": "용산",
+        "arrivalCode": "99",
+        "line": "1호선",
+        "trainLineNm": "용산행 - 창동방면",
+        "message": "5분 후",
+        "currentLocation": "창동"
+      },
+      "expect": {
+        "trainLineNmEn": "To Yongsan via Changdong",
+        "messageEn": "In 5 min",
+        "currentLocationEn": "Changdong"
       }
     }
   ]

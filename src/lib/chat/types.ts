@@ -104,8 +104,11 @@ export interface RouteStartRenderPayload {
   destRoman: string | null;
   /** 도착지 전화번호(E90: iOS 안내 시트의 「전화 걸기」). 장소 검색이 번호를 주지 않았으면 null. */
   destPhone: string | null;
-  /** 도보·자동차만. 대중교통은 늘 null. */
-  via: { lat: number; lng: number; label: string } | null;
+  /**
+   * 도보·자동차만. 대중교통은 늘 null. `labelRoman`은 영문 원천이 없을 때의 서버 로마자(`destRoman`과 같은 규칙, E94)이고
+   * 없으면 null이다(키는 늘 있다 — 옛 앱은 모르는 키를 버린다).
+   */
+  via: { lat: number; lng: number; label: string; labelRoman: string | null } | null;
   /** 도보의 계단 회피. 그 밖의 수단은 false. */
   accessible: boolean;
   /** 자동차 경로의 provider(예: `"tmap"`). 그 밖의 수단은 null. */

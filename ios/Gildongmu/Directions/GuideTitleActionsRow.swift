@@ -12,7 +12,9 @@ import SwiftUI
 /// 도착 종료·핸드오프 화면에는 두지 않는다 — 세션이 끝난 화면이라 "목적지 바꾸기"가 성립하지 않는다.
 struct GuideTitleActionsRow<Refresh: View>: View {
     let heading: String
-    let label: String
+    /// 목적지 이름(E94 넷째 웨이브 3): 한국어가 아닌 화면은 앱의 다른 자리와 같은 병기(E28 `bilingual`)라 시각은
+    /// `Roman (한글)`, 낭독은 괄호 앞까지다(`bilingualLine`). 종전엔 한글 라벨을 그대로 써 「Walking guidance, 서울특별시청」이었다.
+    let label: BilingualName
     /// 목적지에 전화 걸기(E90) — 목적지 전화번호부(`destinationTelURL`)가 번호를 알 때만. nil이면 버튼이 없다.
     let onCall: (() -> Void)?
     /// 경유지 추가/바꾸기 — 라벨이 곧 상태(「경유지 추가」 / 「{경유지}, 경유지 바꾸기」). 대중교통·비-ko는 nil.
@@ -26,7 +28,7 @@ struct GuideTitleActionsRow<Refresh: View>: View {
     /// 접기 왼쪽 슬롯 — 도보·자동차 시트의 경로 새로고침(`GuideRefreshButton`). 착지 바인딩을 호출부가 달 수 있게 뷰로 받는다.
     @ViewBuilder let refresh: () -> Refresh
 
-    init(heading: String, label: String,
+    init(heading: String, label: BilingualName,
          onCall: (() -> Void)?,
          waypoint: (label: String, action: () -> Void)?,
          onRemoveWaypoint: (() -> Void)?,
@@ -48,7 +50,7 @@ struct GuideTitleActionsRow<Refresh: View>: View {
     var body: some View {
         // ⚠ 거는 순서는 왼쪽 밀기(안쪽) → 오른쪽 밀기(바깥) — `PlaceRowActions`와 같은 관측 조건.
         GuideTitleRow {
-            Text(joinText(heading, label))
+            bilingualLine(visible: joinText(heading, label.display), accessible: joinText(heading, label.primary))
                 .accessibilityAddTraits(.isHeader)
         } trailing: {
             refresh()

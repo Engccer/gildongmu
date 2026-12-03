@@ -15,6 +15,7 @@ import space.dodoplanet.gildongmu.kit.transitAlightStationName
 import space.dodoplanet.gildongmu.kit.transitBriefingLineName
 import space.dodoplanet.gildongmu.kit.transitBriefingName
 import space.dodoplanet.gildongmu.kit.transitLegUsesEnglish
+import space.dodoplanet.gildongmu.nearby.upperFirst
 
 // 대중교통 구간 문장(spec §3-4-a·b, iOS `RouteBriefing.swift` `transitLegLine`·`transitLegText`·`transitAlternativeName` 대응).
 // 판정(출구를 어느 줄이 싣나·영어 자격·도보 문구 키·대안 이름 키)은 전부 :kit, 여기는 키 → 문장 조립만.
@@ -110,7 +111,9 @@ fun transitLegText(
     // 버스 노선 집합(E76)이면 「370, 371」(:kit `transitBriefingLineName`).
     val lineName = transitBriefingName(transitBriefingLineName(leg, english = names is LegNames.English))
     val lineText = lineName?.let { if (leg.mode == "bus") strings.get("route.transit.busNo", it) else it }
-    return joinText(
+    // 줄 머리의 첫 글자를 올린다(E94 넷째 웨이브 4: en 「bus 370, board at …」). 「bus {route}」·「board at {name}」은
+    // 문장 가운데에도 쓰는 공용 문구라 값을 바꾸지 않고 조립하는 쪽에서 올린다(iOS `transitLegText` 동형).
+    return upperFirst(joinText(
         lineText,
         fromName?.let { strings.get("android.route.board", it) },
         toName?.let { strings.get("android.route.alight", it) },
@@ -119,7 +122,7 @@ fun transitLegText(
         // 승차 출구 폴백(E25) — 앞 도보 줄이 없을 때만 값이 온다. 운행 밖 경고보다 앞.
         boardExit?.let { strings.get("route.transit.legBoardExit", it) },
         serviceOutside,
-    )
+    ))
 }
 
 /**

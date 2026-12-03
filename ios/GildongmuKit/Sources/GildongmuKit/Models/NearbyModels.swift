@@ -99,6 +99,8 @@ public struct BusArrival: Codable, Sendable, Hashable {
     public let routeNo: String
     /// 노선유형(한글, 예 "간선버스")
     public let routeType: String
+    /// `routeType`의 영문(`lang=en`에만, E94). 없으면 nil — 한국어 원문을 그대로 보인다.
+    public var routeTypeEn: String? = nil
     public let arrivalSeconds: Int
     /// 남은 정류장 수
     public let prevStationCount: Int
@@ -106,6 +108,8 @@ public struct BusArrival: Codable, Sendable, Hashable {
     public let lowFloor: Bool
     /// 완성 도착 문장(낭독 정본). 서울 TOPIS만 채움(arrmsg1) — TAGO는 nil이라 슬롯 조합 렌더
     public let arrivalMessage: String?
+    /// `arrivalMessage`의 영문(`lang=en`에만, E94 넷째 웨이브 2 — 대중교통 안내와 같은 투영). 모양 밖이면 nil — 한국어 원문을 그대로 보인다.
+    public var arrivalMessageEn: String? = nil
     /// 제공자("tago"/"seoul")
     public let source: String
 }
@@ -306,10 +310,14 @@ public struct CultureEvent: Codable, Sendable, Identifiable, Hashable {
     public var titleRoman: String? = nil
     /// "전시/미술"·"교육/체험"·"콘서트" 등
     public let category: String
+    /// `category`의 영문(`lang=en`에만, E94). 없으면 nil.
+    public var categoryEn: String? = nil
     public let place: String
     public var placeRoman: String? = nil
     /// 자치구
     public let district: String
+    /// `district`의 영문(`lang=en`에만, E94). 없으면 nil.
+    public var districtEn: String? = nil
     /// 원본 완성 표기("2026-06-04~2026-08-23") — 재조합 금지
     public let dateText: String
     /// "19:30"·"10:00 ~ 18:00 (월요일 휴관)" 등 자유텍스트
@@ -370,6 +378,8 @@ public struct OverviewStation: Codable, Sendable, Hashable {
     /// seed 영문 역명(원천 영문 — 로마자를 만들지 않는다).
     public var nameEn: String? = nil
     public let line: String?
+    /// `line`의 영문 노선명(E94, `lang=en` 요청에만, 서버 E27 표). 부재면 `line` 그대로.
+    public var lineEn: String? = nil
     public let bearing: String
     public let distanceMeters: Int
     /// seed 역 좌표(옵트인 `places=1`, E65) — 역 상세 진입 재료.

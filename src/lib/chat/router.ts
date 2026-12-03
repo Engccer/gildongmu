@@ -22,7 +22,7 @@ import {
 } from "@/lib/providers/subway-nearby";
 import { fetchSubwayArrivals, withArrivalsEn } from "@/lib/providers/seoul-subway-arrival";
 import { chatArrivalLines } from "./subway-arrival-lines";
-import { fetchNearbyBusStops, isUncoveredBusRegion } from "@/lib/bus";
+import { fetchNearbyBusStops, isUncoveredBusRegion, withBusArrivalsEn } from "@/lib/bus";
 import {
   busRouteDeps,
   describeBusRoute,
@@ -43,11 +43,11 @@ import {
 import { fetchStationTimetable } from "@/lib/providers/tago-subway";
 import { findKidsPlacesNear } from "@/lib/providers/kids-places";
 import { findSurroundingsNear } from "@/lib/providers/surroundings";
-import { findEventsNear, isEventServiceArea } from "@/lib/culture-events";
+import { findEventsNear, isEventServiceArea, withCultureEventTermsEn } from "@/lib/culture-events";
 import { findCongestionNear } from "@/lib/congestion";
 import { findStationMeta } from "@/lib/subway-stations";
 import { fetchStationFacilities } from "@/lib/providers/korail-facilities";
-import { fetchSeoulMetroFacilities } from "@/lib/providers/seoul-metro-facilities";
+import { fetchSeoulMetroFacilities, withMetroFacilityLinesEn } from "@/lib/providers/seoul-metro-facilities";
 import { getCarRoute } from "@/lib/car-route";
 import { getCarRouteBriefingEn } from "@/lib/providers/ncp-directions";
 import { getTransitRoute } from "@/lib/providers/odsay";
@@ -59,7 +59,7 @@ import { hasNcpMapsKeys, hasWalkRouteKey } from "@/lib/env";
 import { placesToRender, placesToData, addressesToRender, addressesToData } from "./render";
 import { overviewSources, sourceFor } from "./sources";
 import { assembleWhereAmI } from "@/lib/where-am-i";
-import { assembleNearbyOverview } from "@/lib/nearby-overview";
+import { assembleNearbyOverview, withOverviewTermsEn } from "@/lib/nearby-overview";
 import { isInKorea } from "@/lib/coverage";
 import { assembleScene } from "@/lib/surroundings-scene";
 import { entranceSidesData } from "./entrance-sides";
@@ -117,12 +117,12 @@ async function resolveCoord(
 async function resolveVia(
   args: Record<string, unknown>,
   ctx: ExecutionContext,
-): Promise<{ name: string; lat: number; lng: number } | null | undefined> {
+): Promise<{ name: string; nameRoman: string | null; lat: number; lng: number } | null | undefined> {
   const via = args.via ? String(args.via) : undefined;
   if (!via) return undefined;
   const r = await searchPlaces({ query: via, lang: ctx.dataLocale });
   const p = r.places[0];
-  return p ? { name: p.name, lat: p.lat, lng: p.lng } : null;
+  return p ? { name: p.name, nameRoman: p.nameRoman ?? null, lat: p.lat, lng: p.lng } : null;
 }
 
 /**
@@ -302,9 +302,16 @@ function routeStartRender(p: Place, fields: RouteStartFields): RouteStartRenderP
   };
 }
 
-/** 도구가 푼 경유지 → 렌더의 `via`(없으면 null). */
-function routeStartVia(via: { name: string; lat: number; lng: number } | undefined): RouteStartRenderPayload["via"] {
-  return via ? { lat: via.lat, lng: via.lng, label: via.name } : null;
+/** 경로 서비스에 넘기는 경유지(로마자는 렌더에만 싣고 서비스 입력은 종전 모양 그대로 둔다). */
+function viaCoord(via: { name: string; lat: number; lng: number } | undefined) {
+  return via && { name: via.name, lat: via.lat, lng: via.lng };
+}
+
+/** 도구가 푼 경유지 → 렌더의 `via`(없으면 null). 로마자는 도착지 `destRoman`과 같은 출처다(E94). */
+function routeStartVia(
+  via: { name: string; nameRoman: string | null; lat: number; lng: number } | undefined,
+): RouteStartRenderPayload["via"] {
+  return via ? { lat: via.lat, lng: via.lng, label: via.name, labelRoman: via.nameRoman } : null;
 }
 
 /** get_walk_route가 LLM에 넘기는 steps 상한 — Tmap 도보 경로는 교차로마다
@@ -445,7 +452,12 @@ export async function executeFunction(
       if (!isEventServiceArea(anchor.lat, anchor.lng)) return { data: SEOUL_ONLY, source: src };
       // 카드 없이 산문이 정본 — 목록을 두 벌로 만들지 않는다(get_weather 동형).
       const { events, total } = await findEventsNear(anchor.lat, anchor.lng);
-      return { data: { ...placeNote(anchor), count: total, events: events.slice(0, 8) }, source: src };
+      // 영어 대화는 분류·자치구의 영문 필드를 더한다(E94, 라우트 `lang=en`과 같은 투영). 한국어는 그대로다.
+      const shownEvents = events.slice(0, 8);
+      return {
+        data: { ...placeNote(anchor), count: total, events: ctx.dataLocale === "en" ? withCultureEventTermsEn(shownEvents) : shownEvents },
+        source: src,
+      };
     }
     case "get_congestion": {
       const explicit = args.place ? String(args.place) : undefined;
@@ -522,8 +534,9 @@ export async function executeFunction(
       // 조회에도 낸다 — self-fetch 카드 금지(placeMode)는 좌표가 어긋나는 카드에만 걸린다.
       // 이 카드가 iOS "장소 N곳" 헤딩·산문 블록 버튼(chatPlaceMentions)의 유일한 근거다(spec 2026-08-24 §2.2).
       const { overview, places } = await assembleNearbyOverview(coord.lat, coord.lng);
+      // 영어 대화는 역 노선과 행사 분류·자치구의 영문 필드를 더한다(E94, 라우트 `lang=en`과 같은 투영). 카드 `places`는 그대로다.
       return {
-        data: { ...placeNote(coord), ...overview },
+        data: { ...placeNote(coord), ...(ctx.dataLocale === "en" ? withOverviewTermsEn(overview) : overview) },
         render: places.length > 0 ? ({ type: "places", places } as const) : undefined,
         source: overviewSources(overview.bullets),
       };
@@ -543,7 +556,13 @@ export async function executeFunction(
       const render = placeMode
         ? { type: "bus" as const, mode: "place" as const, lat: coord.lat, lng: coord.lng }
         : { type: "bus" as const, mode: "current" as const };
-      return { data: { ...placeNote(coord), count: stops.length, stops: stops.slice(0, 5) }, render, source: src };
+      // 영어 대화는 버스 종류의 영문(`routeTypeEn`)을 더한다(E94, 라우트 `lang=en`과 같은 투영).
+      const shownStops = stops.slice(0, 5);
+      return {
+        data: { ...placeNote(coord), count: stops.length, stops: ctx.dataLocale === "en" ? withBusArrivalsEn(shownStops) : shownStops },
+        render,
+        source: src,
+      };
     }
     case "get_bus_route": {
       // 노선 번호 조회(E87). 카드 없음 — 산문이 정본. 좌표는 노선을 고르고 타는 정류소를 짐작하는 데만 쓰고 data에 싣지 않는다.
@@ -639,7 +658,12 @@ export async function executeFunction(
         fetchStationFacilities(stationName),
         fetchSeoulMetroFacilities(stationName),
       ]);
-      return { data: { korail, metro }, render: { type: "station-facilities", stationName }, source: src };
+      // 영어 대화는 서울교통공사 시설 이름·화장실 종류·노선의 영문(`nameEn`·`restroomTypeEn`·`lineEn`)을 더한다(E94, 라우트 `lang=en`과 같은 투영).
+      return {
+        data: { korail, metro: ctx.dataLocale === "en" ? withMetroFacilityLinesEn(metro) : metro },
+        render: { type: "station-facilities", stationName },
+        source: src,
+      };
     }
     case "get_station_timetable": {
       const stationName = String(args.stationName ?? "");
@@ -730,12 +754,8 @@ export async function executeFunction(
       // 말한 출발지(E88): 종전 카드는 기기 위치로 다시 조회하고 안내 시작 카드는 실제 위치에서만 시작하므로 어느 렌더도 내지 않는다.
       const originName = originArg(args);
       const render = args.via || startCard || originName ? undefined : { type: "car-route" as const, dest };
+      // en(NCP)도 경유지를 받는다(E94 2026-12-02 실호출 — `/api/route/car`와 같은 분기). 종전엔 미지원 마커였다.
       const useEn = ctx.dataLocale === "en" && hasNcpMapsKeys();
-      // en(NCP)은 경유지 계약이 없다 — ko 서비스로 내리면 영어 사용자에게 한국어 안내문이 간다(리뷰
-      // 검출). 대중교통과 같은 정직 마커로 답한다(upstream·지명 해석 미호출).
-      if (args.via && useEn) {
-        return { data: { destination: p.name, briefing: null, ...TRANSIT_WAYPOINT_UNSUPPORTED }, source: src };
-      }
       const named = originName ? await resolveCoord(originName, ctx) : undefined;
       if (originName && !named) return { data: placeNotFound(originName) };
       const origin = named ? { lat: named.lat, lng: named.lng } : ctx.userLocation;
@@ -748,8 +768,8 @@ export async function executeFunction(
       if (viaGated) return viaGated;
       const blocked = spokenOriginBlocksStart(named, ctx);
       const briefing = useEn
-        ? await getCarRouteBriefingEn({ origin, dest: { lat: p.lat, lng: p.lng } })
-        : await getCarRoute({ origin, dest: { lat: p.lat, lng: p.lng }, via });
+        ? await getCarRouteBriefingEn({ origin, dest: { lat: p.lat, lng: p.lng }, via: via && { lat: via.lat, lng: via.lng } })
+        : await getCarRoute({ origin, dest: { lat: p.lat, lng: p.lng }, via: viaCoord(via) });
       return {
         data: {
           destination: p.name,
@@ -871,7 +891,7 @@ export async function executeFunction(
         accessible,
         // 앱 화면 첫 줄(E42 — ko는 최단)과 맞춘다. 계단 회피 요청은 서버 계단 회피 파이프라인(화면의 계단 회피 줄과 같은 축)이다.
         ...(accessible ? {} : { variant: "shortest" as const }),
-        via,
+        via: viaCoord(via),
         // 서버 내부 호출이라 스토어 빌드 호환과 무관하다 — 문안 확정본(판본 2).
         text: { wording: 2 },
       });

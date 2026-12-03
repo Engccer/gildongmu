@@ -26,7 +26,7 @@ enum class GuideHereAction(val tag: String) {
 }
 
 /**
- * 어떤 버튼을 보이는가 — 도보 안내 추적 중에만. 경유지는 상세 조회가 있는 로케일(ko)만이고(`waypointAvailable`, 안내 시트 경유지 버튼과 같은 조건),
+ * 어떤 버튼을 보이는가 — 도보 안내 추적 중에만. 경유지는 도보면 모든 언어, 자동차면 ko만이고(`waypointAvailable`, 안내 시트 경유지 버튼과 같은 조건, E94),
  * 동작이 교체라 미도착 경유지가 있으면 라벨이 "변경"이다(라벨이 곧 상태).
  * 여정 중이면 「여기로 목적지 변경」이 없다(iOS `guideSession.journey == nil`). ⚠ `inJourney`는 기본값 없음.
  */
@@ -61,10 +61,10 @@ fun GuideHereButtons(place: Place) {
                     GuideHereAction.changeDest -> {
                         // 안내 제목의 이름·좌표가 이 장소가 되므로 번호를 먼저 적는다(E90, iOS `noteDestinationPhone(place)`).
                         AppConfig.placePhoneBook.noteDestination(place)
-                        if (GuideSession.walk.changeDestination(dest, place.name)) GuideFormSync.post(endpoint)
+                        if (GuideSession.walk.changeDestination(dest, place.name, place.nameRoman)) GuideFormSync.post(endpoint)
                     }
                     GuideHereAction.addWaypoint, GuideHereAction.changeWaypoint ->
-                        if (GuideSession.walk.setWaypoint(dest, place.name)) GuideFormSync.postWaypoint(endpoint)
+                        if (GuideSession.walk.setWaypoint(dest, place.name, place.nameRoman)) GuideFormSync.postWaypoint(endpoint)
                 }
             },
             modifier = Modifier.tapTarget().testTag(action.tag),

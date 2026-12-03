@@ -166,37 +166,37 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "네. 영어를 포함한 6개 언어 화면을 제공하고, 장소 정보는 한국어와 영어로 제공됩니다."
+            "value": "네. 영어를 포함한 6개 언어 화면을 제공하고, 장소 정보는 한국어와 영어로 제공됩니다. 다만 iOS 앱의 자동차 실시간 안내, 택시와 대중교통을 포함하는 복합 경로 안내, 장소 검색 결과 네이버 리뷰순 정렬은 화면 언어가 한국어일 때만 쓸 수 있습니다."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Yes. The interface is available in six languages including English, and place data is available in Korean and English."
+            "value": "Yes. The interface is available in six languages including English, and place data is available in Korean and English. However, live car guidance in the iOS app, combined routes that include a taxi and transit, and sorting place search results by Naver reviews work only when the interface language is Korean."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sí. La interfaz está disponible en seis idiomas, incluido el español, y los datos de lugares están en coreano e inglés."
+            "value": "Sí. La interfaz está disponible en seis idiomas, incluido el español, y los datos de lugares están en coreano e inglés. Sin embargo, la guía en tiempo real en coche de la app para iOS, las rutas combinadas que incluyen taxi y transporte público, y la ordenación de los resultados de búsqueda de lugares por reseñas de Naver solo están disponibles cuando el idioma de la interfaz es el coreano."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Oui. L'interface est disponible en six langues, dont le français, et les données de lieux sont en coréen et en anglais."
+            "value": "Oui. L'interface est disponible en six langues, dont le français, et les données de lieux sont en coréen et en anglais. Toutefois, le guidage en voiture en temps réel de l'app iOS, les itinéraires combinés incluant taxi et transports en commun, et le tri des résultats de recherche de lieux par avis Naver ne sont disponibles que lorsque la langue de l'interface est le coréen."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sì. L'interfaccia è disponibile in sei lingue, incluso l'italiano, e i dati sui luoghi sono in coreano e in inglese."
+            "value": "Sì. L'interfaccia è disponibile in sei lingue, incluso l'italiano, e i dati sui luoghi sono in coreano e in inglese. Tuttavia, la guida in tempo reale in auto dell'app per iOS, i percorsi combinati con taxi e mezzi pubblici e l'ordinamento dei risultati di ricerca dei luoghi per recensioni Naver sono disponibili solo quando la lingua dell'interfaccia è il coreano."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "はい。日本語を含む6言語の画面を提供しており、場所のデータは韓国語と英語で提供されます。"
+            "value": "はい。日本語を含む6言語の画面を提供しており、場所のデータは韓国語と英語で提供されます。ただし、iOS アプリの車のリアルタイム案内、タクシーと公共交通を組み合わせた経路案内、場所の検索結果の Naver レビュー順の並べ替えは、画面の言語が韓国語のときだけ使えます。"
           }
         }
       }
@@ -532,7 +532,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nearby information: real-time subway arrivals, buses, late-night pediatric clinics, barrier-free tourist sites, and pedestrian infrastructure such as audible signals, based on your current location. Some data, including bike share, cultural events, and crowd levels, covers Seoul."
+            "value": "Nearby information: real-time subway arrivals, buses, late-night pediatric clinics, barrier-free tourist sites, and pedestrian infrastructure such as audible pedestrian signals, based on your current location. Some data, including bike share, cultural events, and crowd levels, covers Seoul."
           }
         },
         "es": {
@@ -1132,7 +1132,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bad"
+            "value": "Unhealthy"
           }
         },
         "es": {
@@ -1252,7 +1252,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Very bad"
+            "value": "Very unhealthy"
           }
         },
         "es": {
@@ -1292,7 +1292,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Air Quality"
+            "value": "Air quality"
           }
         },
         "es": {
@@ -1732,7 +1732,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Could not load look-around."
+            "value": "Couldn't look around."
           }
         },
         "es": {
@@ -2012,7 +2012,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Loading look-around…"
+            "value": "Looking around…"
           }
         },
         "es": {
@@ -2052,7 +2052,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Checking your location…"
+            "value": "Getting your location…"
           }
         },
         "es": {
@@ -2092,7 +2092,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Could not load nearby shops and facilities"
+            "value": "Couldn't load nearby shops and facilities"
           }
         },
         "es": {
@@ -2172,7 +2172,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Look-around is ready"
+            "value": "Here's what's around you"
           }
         },
         "es": {
@@ -2212,7 +2212,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Surroundings of the set location are ready"
+            "value": "Surroundings of the location you set are ready"
           }
         },
         "es": {
@@ -2332,7 +2332,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Source: Kakao Map. Directions are compass bearings from north."
+            "value": "Source: KakaoMap. Directions are compass bearings from north."
           }
         },
         "es": {
@@ -4766,37 +4766,37 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "정확한 위치가 꺼져 있어 거리를 추적할 수 없습니다"
+            "value": "정확한 위치가 꺼져 있어 남은 거리를 알려 드릴 수 없습니다"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Can’t track distance because Precise Location is off"
+            "value": "Can’t show the remaining distance because Precise Location is off"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se puede seguir la distancia porque la ubicación precisa está desactivada"
+            "value": "No se puede mostrar la distancia restante porque la ubicación precisa está desactivada"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Impossible de suivre la distance car la position précise est désactivée"
+            "value": "Impossible d'afficher la distance restante car la position précise est désactivée"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Impossibile tracciare la distanza perché la posizione precisa è disattivata"
+            "value": "Impossibile mostrare la distanza rimanente perché la posizione precisa è disattivata"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "正確な位置情報がオフのため距離を追跡できません"
+            "value": "正確な位置情報がオフのため残りの距離をお知らせできません"
           }
         }
       }
@@ -4932,7 +4932,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Stop guidance"
+            "value": "End guidance"
           }
         },
         "es": {
@@ -4972,7 +4972,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Live guidance stopped"
+            "value": "Live guidance ended"
           }
         },
         "es": {
@@ -5172,25 +5172,25 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "as of %1$@"
+            "value": "As of %1$@"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "a las %1$@"
+            "value": "A las %1$@"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "à %1$@"
+            "value": "À %1$@"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "alle %1$@"
+            "value": "Alle %1$@"
           }
         },
         "ja": {
@@ -5212,7 +5212,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ available, {2, plural, one {%2$@ rack} other {%2$@ racks}}"
+            "value": "{1, plural, one {%1$@ bike} other {%1$@ bikes}} available, {2, plural, one {%2$@ dock} other {%2$@ docks}}"
           }
         },
         "es": {
@@ -5332,7 +5332,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Could not load bike information."
+            "value": "Couldn't load bike information."
           }
         },
         "es": {
@@ -5812,7 +5812,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Could not load arrival info for this stop."
+            "value": "Couldn't load arrival info for this stop."
           }
         },
         "es": {
@@ -5852,25 +5852,25 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "as of %1$@"
+            "value": "As of %1$@"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "a las %1$@"
+            "value": "A las %1$@"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "à %1$@"
+            "value": "À %1$@"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "alle %1$@"
+            "value": "Alle %1$@"
           }
         },
         "ja": {
@@ -5972,7 +5972,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Failed to load bus info."
+            "value": "Couldn't load bus info."
           }
         },
         "es": {
@@ -6492,7 +6492,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Failed to load stops on route %1$@."
+            "value": "Couldn't load stops on route %1$@."
           }
         },
         "es": {
@@ -6612,7 +6612,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Source: MOLIT TAGO and Seoul TOPIS."
+            "value": "Source: TAGO, Ministry of Land, Infrastructure and Transport, and Seoul TOPIS."
           }
         },
         "es": {
@@ -7732,7 +7732,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "driving route"
+            "value": "car route"
           }
         },
         "es": {
@@ -7812,7 +7812,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "kids places"
+            "value": "places for kids"
           }
         },
         "es": {
@@ -8572,7 +8572,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "MOIS Road Name Address"
+            "value": "Road Name Address, Ministry of the Interior and Safety"
           }
         },
         "es": {
@@ -8772,7 +8772,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Korea Rail Network Authority"
+            "value": "Korea National Railway"
           }
         },
         "es": {
@@ -9092,7 +9092,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "MOLIT TAGO"
+            "value": "TAGO, Ministry of Land, Infrastructure and Transport"
           }
         },
         "es": {
@@ -9332,25 +9332,25 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "as of %1$@"
+            "value": "As of %1$@"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "a las %1$@"
+            "value": "A las %1$@"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "à %1$@"
+            "value": "À %1$@"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "alle %1$@"
+            "value": "Alle %1$@"
           }
         },
         "ja": {
@@ -9652,7 +9652,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Failed to load clinic info."
+            "value": "Couldn't load clinic info."
           }
         },
         "es": {
@@ -11012,7 +11012,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Found {1, plural, one {%1$@ candidate} other {%1$@ candidates}}."
+            "value": "Found {1, plural, one {%1$@ result} other {%1$@ results}}."
           }
         },
         "es": {
@@ -11052,7 +11052,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Candidate search failed."
+            "value": "Search failed."
           }
         },
         "es": {
@@ -11092,7 +11092,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No candidates found."
+            "value": "No results found."
           }
         },
         "es": {
@@ -11132,7 +11132,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Couldn't determine coordinates for the selected address."
+            "value": "Couldn't find the location of the selected address."
           }
         },
         "es": {
@@ -11452,7 +11452,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Locating you…"
+            "value": "Getting your location…"
           }
         },
         "es": {
@@ -11572,7 +11572,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Re-checking current location"
+            "value": "Getting your location again"
           }
         },
         "es": {
@@ -12624,7 +12624,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "à %1$@"
+            "value": "À %1$@"
           }
         },
         "it": {
@@ -12852,7 +12852,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Could not load cultural events."
+            "value": "Couldn't load cultural events."
           }
         },
         "es": {
@@ -13052,7 +13052,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Checking your location…"
+            "value": "Getting your location…"
           }
         },
         "es": {
@@ -13652,7 +13652,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "In about %1$@. %2$@"
+            "value": "In about %1$@: %2$@"
           }
         },
         "es": {
@@ -18532,7 +18532,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Location confidence is low. Last instruction, %1$@"
+            "value": "Your location is uncertain. Last instruction, %1$@"
           }
         },
         "es": {
@@ -18572,7 +18572,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Re-locating you on the route"
+            "value": "Getting your location again…"
           }
         },
         "es": {
@@ -18732,7 +18732,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Re-query route, in progress"
+            "value": "Refresh route, in progress"
           }
         },
         "es": {
@@ -18772,7 +18772,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Re-query route"
+            "value": "Refresh route"
           }
         },
         "es": {
@@ -18852,7 +18852,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Route query failed. Keeping the current route"
+            "value": "Couldn't refresh the route. Keeping the current route"
           }
         },
         "es": {
@@ -19292,7 +19292,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Location confidence is low"
+            "value": "Your location is uncertain"
           }
         },
         "es": {
@@ -19332,7 +19332,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Location confidence recovered"
+            "value": "Found your location again"
           }
         },
         "es": {
@@ -20092,7 +20092,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "You walked {1, plural, one {%1$@ step} other {%1$@ steps}} on this leg and burned about %2$@ kcal."
+            "value": "You walked {1, plural, one {%1$@ step} other {%1$@ steps}} on this segment and burned about %2$@ kcal."
           }
         },
         "es": {
@@ -20132,7 +20132,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "You walked {1, plural, one {%1$@ step} other {%1$@ steps}} on this leg and burned about %3$@ kcal, based on %2$@ kg."
+            "value": "You walked {1, plural, one {%1$@ step} other {%1$@ steps}} on this segment and burned about %3$@ kcal, based on %2$@ kg."
           }
         },
         "es": {
@@ -20252,7 +20252,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@. Walking guidance could not start; moving straight to boarding wait."
+            "value": "%1$@. Couldn't start walking guidance, so going straight to waiting for your ride."
           }
         },
         "es": {
@@ -20366,37 +20366,37 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "거리 추적을 종료했습니다."
+            "value": "안내를 종료했습니다."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Distance tracking stopped."
+            "value": "Guidance ended."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Seguimiento de distancia detenido."
+            "value": "Guía detenida."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Suivi de distance arrêté."
+            "value": "Guidage arrêté."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tracciamento della distanza interrotto."
+            "value": "Guida fermata."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "距離の追跡を停止しました。"
+            "value": "案内を停止しました。"
           }
         }
       }
@@ -20406,37 +20406,37 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "거리 추적을 종료했습니다"
+            "value": "안내를 종료했습니다"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Distance tracking stopped"
+            "value": "Guidance ended"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Seguimiento de distancia detenido"
+            "value": "Guía detenida"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Suivi de distance arrêté"
+            "value": "Guidage arrêté"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tracciamento della distanza interrotto"
+            "value": "Guida fermata"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "距離の追跡を停止しました"
+            "value": "案内を停止しました"
           }
         }
       }
@@ -20492,7 +20492,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@. Walking guidance stopped; moving to boarding wait."
+            "value": "%1$@. Walking guidance stopped, so going to waiting for your ride."
           }
         },
         "es": {
@@ -20772,7 +20772,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "About AI Chat"
+            "value": "About AI chat"
           }
         },
         "es": {
@@ -22692,7 +22692,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Waypoint %1$@ removed, re-fetching the route"
+            "value": "Waypoint %1$@ removed, finding the route again"
           }
         },
         "es": {
@@ -22732,7 +22732,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Waypoint %1$@, fetching the route again"
+            "value": "Waypoint %1$@, finding the route again"
           }
         },
         "es": {
@@ -24302,7 +24302,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Look-around is ready"
+            "value": "Here's what's around you"
           }
         },
         "es": {
@@ -24382,7 +24382,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Could not load nearby shops and facilities"
+            "value": "Couldn't load nearby shops and facilities"
           }
         },
         "es": {
@@ -25262,7 +25262,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kids places"
+            "value": "Places for kids"
           }
         },
         "es": {
@@ -25302,7 +25302,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No kids play places (kids cafes, playgrounds, parks) nearby"
+            "value": "No places for kids (kids cafes, playgrounds, parks) nearby"
           }
         },
         "es": {
@@ -25822,7 +25822,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Failed to load route stops"
+            "value": "Couldn't load route stops"
           }
         },
         "es": {
@@ -26016,37 +26016,37 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "구름 조금"
+            "value": "구름많음"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Partly cloudy"
+            "value": "Mostly cloudy"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Parcialmente nublado"
+            "value": "Mayormente nublado"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Partiellement nuageux"
+            "value": "Très nuageux"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Parzialmente nuvoloso"
+            "value": "Molto nuvoloso"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "晴れ時々くもり"
+            "value": "くもり多め"
           }
         }
       }
@@ -26462,31 +26462,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "until %1$@ h %2$@ min"
+            "value": "until %1$@:%2$@"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "hasta las %1$@ h %2$@ min"
+            "value": "hasta las %1$@:%2$@"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "jusqu'à %1$@ h %2$@ min"
+            "value": "jusqu'à %1$@ h %2$@"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "fino alle %1$@ h %2$@ min"
+            "value": "fino alle %1$@:%2$@"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@時%2$@分まで"
+            "value": "%1$@:%2$@まで"
           }
         }
       }
@@ -27302,7 +27302,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Crosswalk ahead, with audible signal"
+            "value": "Crosswalk ahead, with audible pedestrian signal"
           }
         },
         "es": {
@@ -27942,7 +27942,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Passed places"
+            "value": "Places you passed"
           }
         },
         "es": {
@@ -28182,7 +28182,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Junction ahead"
+            "value": "Fork ahead"
           }
         },
         "es": {
@@ -28222,7 +28222,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Crossroads ahead"
+            "value": "Intersection ahead"
           }
         },
         "es": {
@@ -28302,7 +28302,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Way on your left"
+            "value": "Path on your left"
           }
         },
         "es": {
@@ -28382,7 +28382,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Way on your right"
+            "value": "Path on your right"
           }
         },
         "es": {
@@ -28422,7 +28422,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "T-junction ahead"
+            "value": "T-intersection ahead"
           }
         },
         "es": {
@@ -28902,7 +28902,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "junction"
+            "value": "fork"
           }
         },
         "es": {
@@ -28942,7 +28942,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "crossroads"
+            "value": "intersection"
           }
         },
         "es": {
@@ -29022,7 +29022,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "way on your left"
+            "value": "path on your left"
           }
         },
         "es": {
@@ -29102,7 +29102,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "way on your right"
+            "value": "path on your right"
           }
         },
         "es": {
@@ -29142,7 +29142,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "T-junction"
+            "value": "T-intersection"
           }
         },
         "es": {
@@ -29382,7 +29382,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "About stroll (beta)"
+            "value": "About Stroll (beta)"
           }
         },
         "es": {
@@ -29822,7 +29822,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Stroll (Beta)"
+            "value": "Stroll (beta)"
           }
         },
         "es": {
@@ -29862,31 +29862,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Start stroll (beta)"
+            "value": "Stroll (beta)"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Iniciar paseo (beta)"
+            "value": "Paseo (beta)"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Commencer la balade (bêta)"
+            "value": "Balade (bêta)"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Inizia passeggiata (beta)"
+            "value": "Passeggiata (beta)"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "お散歩（ベータ版）を開始"
+            "value": "お散歩（ベータ版）"
           }
         }
       }
@@ -29942,7 +29942,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "End stroll"
+            "value": "End Stroll"
           }
         },
         "es": {
@@ -30536,37 +30536,37 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "집에서 나와 정류장까지 걷고, 버스나 지하철을 타고, 내려서 목적지까지 다시 걷는 경로 내내 끊김 없이 안내를 받으실 수 있어요."
+            "value": "채팅 탭에서는 장소, 길찾기, 주변 정보를 말로 물어보실 수 있어요. 검색 탭에서는 가게 이름이나 주소로 장소를 찾고, 전화번호와 주소, 지하철역의 시설과 시간표를 확인하실 수 있어요."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Get guidance without a break for your whole trip: walking from home to the stop, riding the bus or subway, and walking from where you get off to your destination."
+            "value": "In the Chat tab, you can ask about places, directions, or what's nearby in your own words. In the Search tab, you can find a place by name or address and check its phone number and address, or a subway station's facilities and timetable."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Recibe guía sin interrupciones durante todo el trayecto: caminar de casa a la parada, ir en autobús o metro y caminar desde donde bajas hasta tu destino."
+            "value": "En la pestaña Chat puedes preguntar por lugares, cómo llegar o lo que hay cerca con tus propias palabras. En la pestaña Buscar puedes encontrar un lugar por su nombre o dirección y consultar su teléfono y dirección, o las instalaciones y el horario de una estación de metro."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Profitez d’un guidage sans interruption sur tout votre trajet : la marche de chez vous jusqu’à l’arrêt, le trajet en bus ou en métro, puis la marche de la descente jusqu’à votre destination."
+            "value": "Dans l’onglet Chat, vous pouvez poser vos questions sur des lieux, des itinéraires ou les environs, avec vos propres mots. Dans l’onglet Recherche, vous pouvez trouver un lieu par son nom ou son adresse et consulter son numéro de téléphone et son adresse, ou les équipements et les horaires d’une station de métro."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ricevi la guida senza interruzioni per tutto il viaggio: la camminata da casa alla fermata, il tratto in autobus o metropolitana e la camminata da dove scendi fino a destinazione."
+            "value": "Nella scheda Chat puoi chiedere di luoghi, indicazioni o di ciò che hai intorno con parole tue. Nella scheda Cerca puoi trovare un luogo per nome o indirizzo e controllarne il numero di telefono e l'indirizzo, oppure i servizi e gli orari di una stazione della metropolitana."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "家を出て停留所まで歩き、バスや地下鉄に乗り、降りて目的地まで再び歩く道のりの間ずっと、途切れなく案内を受けられます。"
+            "value": "チャットタブでは、場所や経路、周辺の情報を自分の言葉で質問できます。検索タブでは、店名や住所で場所を探し、電話番号や住所、地下鉄駅の設備と時刻表を確認できます。"
           }
         }
       }
@@ -30576,37 +30576,37 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "길찾기 탭에서 대중교통 경로를 고르고 안내 시작 버튼을 눌러 보세요. 지하철이나 버스를 기다릴 때 어떤 차량이 오고 있는지 알려드려요. 타고 가는 동안에는 남은 정거장을 표시하고, 도착하는 지하철역에 전화를 걸 수도 있어요."
+            "value": "채팅 답변 기본 모델이 오픈AI 모델로 바뀌었어요. 필요한 정보를 정확히 찾아 핵심만 간결하게 답해요. 대화하다가 경로가 정해지면 답변 아래에 안내 시작 버튼이 나타나요. 탭을 바꾸지 않고 그 자리에서 바로 실시간 안내를 받으실 수 있어요."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pick a transit route in the Directions tab and press the start button. While you wait for a train or bus, the app tells you which vehicles are coming. While you ride, it shows the remaining stops, and you can even call the subway station you are arriving at."
+            "value": "Chat now uses an OpenAI model by default. It finds the information you need accurately and answers briefly with just the key points. When a route is settled during a chat, a button to start guidance appears below the answer. You can get live guidance right there, without switching tabs."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elige una ruta de transporte público en la pestaña Cómo llegar y pulsa el botón de inicio. Mientras esperas el metro o el autobús, la app te dice qué vehículos vienen. Durante el viaje muestra las paradas que faltan, e incluso puedes llamar a la estación de metro a la que llegas."
+            "value": "El chat ahora usa por defecto un modelo de OpenAI. Encuentra con precisión la información que necesitas y responde de forma breve, solo con lo esencial. Cuando se decide una ruta durante el chat, aparece debajo de la respuesta un botón para iniciar la guía. Puedes recibir guía en tiempo real ahí mismo, sin cambiar de pestaña."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choisissez un itinéraire en transports en commun dans l’onglet Itinéraire et appuyez sur le bouton de démarrage. Pendant l’attente du métro ou du bus, l’app vous dit quels véhicules arrivent. Pendant le trajet, elle affiche les arrêts restants, et vous pouvez même appeler la station de métro où vous arrivez."
+            "value": "Le chat utilise désormais par défaut un modèle d’OpenAI. Il trouve avec précision les informations dont vous avez besoin et répond brièvement, à l’essentiel. Quand un itinéraire est arrêté au cours de la conversation, un bouton pour démarrer le guidage apparaît sous la réponse. Vous pouvez recevoir le guidage en temps réel sur place, sans changer d’onglet."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Scegli un percorso con i mezzi pubblici nella scheda Indicazioni e premi il pulsante di avvio. Mentre aspetti la metropolitana o l'autobus, l'app ti dice quali mezzi stanno arrivando. Durante il viaggio mostra le fermate rimanenti e puoi persino chiamare la stazione della metropolitana a cui stai arrivando."
+            "value": "Ora la chat usa per impostazione predefinita un modello di OpenAI. Trova con precisione le informazioni che ti servono e risponde in breve, solo con l'essenziale. Quando durante la chat si definisce un percorso, sotto la risposta compare un pulsante per avviare la guida. Puoi ricevere la guida in tempo reale lì stesso, senza cambiare scheda."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "経路検索タブで公共交通機関の経路を選び、案内開始ボタンを押してみてください。地下鉄やバスを待つ間はどの車両が来ているかをお知らせします。乗っている間は残りの停留所を表示し、到着する地下鉄の駅に電話をかけることもできます。"
+            "value": "チャットの回答の既定モデルが OpenAI のモデルに変わりました。必要な情報を正確に探し、要点だけを簡潔に答えます。会話の中で経路が決まると、回答の下に案内開始ボタンが表示されます。タブを切り替えずに、その場でリアルタイムの案内を受けられます。"
           }
         }
       }
@@ -30616,37 +30616,37 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "자동차로 이동할 때는 자동차 경로에서 안내를 눌러 보세요. 자동차가 어떤 길로 가고 있는지, 목적지까지 얼마나 남았는지 알려드려요. 자동차 안내는 한국어에서만 돼요."
+            "value": "나들이(베타)는 목적지 없이 걸을 때 주변 가게, 건물, 교차로, 횡단보도를 알려 줘요. 화면 왼쪽 위의 \"나들이(베타) 시작\"을 눌러 보세요. 나들이 중에는 \"말로 묻기\" 버튼을 누르고 궁금한 것을 말하면 지금 주변 상황을 바탕으로 답해 드려요."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "When you travel by car, press start on the car route. The app tells you which road the car is on and how far it is to your destination. Driving guidance is available in Korean only."
+            "value": "Stroll (beta) tells you about nearby shops, buildings, intersections, and crosswalks as you walk without a destination. Press \"Stroll (beta)\" at the top left of the screen. During a stroll, press the \"Ask by voice\" button and say what you want to know. The answer is based on what is around you right now."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cuando viajes en coche, pulsa iniciar en la ruta en coche. La app te dice por qué calle va el coche y cuánto falta hasta el destino. La guía en coche solo está disponible en coreano."
+            "value": "Paseo (beta) te avisa de tiendas, edificios, cruces y pasos de peatones cercanos mientras caminas sin destino. Pulsa \"Paseo (beta)\" en la parte superior izquierda de la pantalla. Durante un paseo, pulsa el botón \"Preguntar por voz\" y di lo que quieras saber. La respuesta se basa en lo que te rodea en ese momento."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "En voiture, appuyez sur démarrer dans l’itinéraire voiture. L’app vous dit sur quelle route la voiture se trouve et la distance restante jusqu’à la destination. Le guidage en voiture n’est disponible qu’en coréen."
+            "value": "La balade (bêta) vous signale les commerces, bâtiments, intersections et passages piétons à proximité quand vous marchez sans destination. Appuyez sur « Balade (bêta) » en haut à gauche de l’écran. Pendant une balade, appuyez sur le bouton « Demander à voix haute » et dites ce que vous voulez savoir. La réponse se fonde sur ce qui vous entoure à ce moment-là."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quando viaggi in auto, premi avvia sul percorso in auto. L'app ti dice su quale strada si trova l'auto e quanto manca alla destinazione. La guida in auto è disponibile solo in coreano."
+            "value": "Passeggiata (beta) ti segnala negozi, edifici, incroci e attraversamenti pedonali vicini mentre cammini senza una meta. Premi \"Passeggiata (beta)\" in alto a sinistra dello schermo. Durante una passeggiata, premi il pulsante \"Chiedi a voce\" e di' cosa vuoi sapere. La risposta si basa su ciò che hai intorno in quel momento."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "自動車で移動するときは、自動車の経路で案内を押してみてください。車がどの道を走っているか、目的地まであとどれくらいかをお知らせします。自動車の案内は韓国語のみ対応です。"
+            "value": "お散歩（ベータ版）は、目的地を決めずに歩くときに、周りのお店や建物、交差点、横断歩道をお知らせします。画面左上の「お散歩（ベータ版）」を押してください。お散歩中は「声で質問」ボタンを押して知りたいことを話すと、今の周りの状況をもとにお答えします。"
           }
         }
       }
@@ -30656,37 +30656,37 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "이제 화면을 잠근 상태에서도 음성 안내를 들으실 수 있어요. 설정의 \"백그라운드 음성 안내\"를 켜 두면 주요 구간에서 어느 방향으로 갈지 음성으로 들을 수 있어요. 기본은 켜져 있어요."
+            "value": "자동차 실시간 안내, 택시와 대중교통을 포함하는 복합 경로 안내, 장소 검색 결과 네이버 리뷰순 정렬은 앱 언어가 한국어일 때만 쓸 수 있어요."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "You can now hear voice guidance even with the screen locked. Turn on \"Background voice guidance\" in Settings and the app tells you which way to go at the key points of your route. It is on by default."
+            "value": "Live car guidance, combined routes that include a taxi and transit, and sorting place search results by Naver reviews work only when the app language is Korean."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ahora puedes oír la guía por voz incluso con la pantalla bloqueada. Activa \"Guía por voz en segundo plano\" en Ajustes y la app te dirá hacia dónde ir en los puntos clave del trayecto. Está activado de forma predeterminada."
+            "value": "La guía en tiempo real en coche, las rutas combinadas que incluyen taxi y transporte público, y la ordenación de los resultados de búsqueda de lugares por reseñas de Naver solo están disponibles cuando el idioma de la app es el coreano."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vous pouvez désormais entendre le guidage vocal même avec l’écran verrouillé. Activez « Guidage vocal en arrière-plan » dans les Réglages et l’app vous dit quelle direction prendre aux points clés du trajet. Il est activé par défaut."
+            "value": "Le guidage en voiture en temps réel, les itinéraires combinés incluant taxi et transports en commun, et le tri des résultats de recherche de lieux par avis Naver ne sont disponibles que lorsque la langue de l’app est le coréen."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ora puoi sentire la guida vocale anche con lo schermo bloccato. Attiva \"Guida vocale in background\" nelle Impostazioni e l'app ti dice in quale direzione andare nei punti chiave del percorso. È attiva per impostazione predefinita."
+            "value": "La guida in tempo reale in auto, i percorsi combinati con taxi e mezzi pubblici e l'ordinamento dei risultati di ricerca dei luoghi per recensioni Naver sono disponibili solo quando la lingua dell'app è il coreano."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "画面をロックしたままでも音声案内を聞けるようになりました。設定の「バックグラウンド音声案内」をオンにしておくと、経路の主要な地点でどの方向へ進むかを音声で聞けます。最初はオンになっています。"
+            "value": "車のリアルタイム案内、タクシーと公共交通を組み合わせた経路案内、場所の検索結果の Naver レビュー順の並べ替えは、アプリの言語が韓国語のときだけ使えます。"
           }
         }
       }
@@ -30771,6 +30771,46 @@
         }
       }
     },
+    "ios.releaseNotice.body7": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "길찾기 탭에서는 도보, 대중교통, 자동차 경로를 확인할 수 있고, 안내 시작 버튼을 눌러 실시간 안내를 받으실 수 있어요. 내 주변 탭에서는 지금 계신 곳 가까이의 지하철과 버스 도착 정보, 날씨와 공기질, 무장애 관광지, 소아 야간진료 기관, 음향신호기 같은 다양한 주변 정보를 확인하실 수 있어요."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In the Directions tab, you can check walking, transit, and car routes, and press the start button to get live guidance. In the Nearby tab, you can check subway and bus arrivals near you, weather and air quality, barrier-free attractions, pediatric night care, audible pedestrian signals, and more."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En la pestaña Cómo llegar puedes consultar rutas a pie, en transporte público y en coche, y pulsar el botón de inicio para recibir guía en tiempo real. En la pestaña Cerca puedes consultar las llegadas de metro y autobús cerca de ti, el tiempo y la calidad del aire, atracciones sin barreras, atención pediátrica nocturna, semáforos con aviso sonoro y mucho más."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dans l’onglet Itinéraire, vous pouvez consulter les itinéraires à pied, en transports en commun et en voiture, et appuyer sur le bouton de démarrage pour recevoir un guidage en temps réel. Dans l’onglet À proximité, vous pouvez consulter les arrivées de métro et de bus près de vous, la météo et la qualité de l’air, les sites accessibles, les soins pédiatriques de nuit, les feux sonores et bien d’autres informations."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nella scheda Indicazioni puoi controllare i percorsi a piedi, con i mezzi pubblici e in auto, e premere il pulsante di avvio per ricevere una guida in tempo reale. Nella scheda Nei dintorni puoi controllare gli arrivi di metropolitana e autobus vicino a te, il meteo e la qualità dell'aria, le attrazioni accessibili, l'assistenza pediatrica notturna, i semafori acustici e molto altro."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "経路タブでは、徒歩、公共交通、車の経路を確認でき、案内開始ボタンを押すとリアルタイムの案内を受けられます。周辺タブでは、近くの地下鉄やバスの到着情報、天気と大気質、バリアフリー観光地、小児夜間診療、音響信号機など、さまざまな周辺情報を確認できます。"
+          }
+        }
+      }
+    },
     "ios.releaseNotice.confirm": {
       "localizations": {
         "ko": {
@@ -30816,37 +30856,37 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "무엇이 달라졌나요"
+            "value": "이런 걸 할 수 있어요"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "What is new"
+            "value": "What you can do"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Qué hay de nuevo"
+            "value": "Lo que puedes hacer"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quoi de neuf"
+            "value": "Ce que vous pouvez faire"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cosa c'è di nuovo"
+            "value": "Cosa puoi fare"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "何が変わったの？"
+            "value": "できること"
           }
         }
       }
@@ -30891,42 +30931,82 @@
         }
       }
     },
-    "ios.releaseNotice.intro": {
+    "ios.releaseNotice.head3": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "이제 대중교통을 이용하거나 자동차로 이동할 때도 실시간 안내를 받아 보세요."
+            "value": "길동무 3에서 새로 들어온 기능"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Now get real-time guidance when you ride transit or travel by car, too."
+            "value": "New in Gildongmu 3"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ahora recibe guía en tiempo real también cuando usas el transporte público o viajas en coche."
+            "value": "Novedades de Gildongmu 3"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Profitez maintenant du guidage en temps réel aussi dans les transports en commun et en voiture."
+            "value": "Nouveautés de Gildongmu 3"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ora ricevi la guida in tempo reale anche quando usi i mezzi pubblici o viaggi in auto."
+            "value": "Novità di Gildongmu 3"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "公共交通機関を利用するときも、自動車で移動するときも、リアルタイム案内を受けられるようになりました。"
+            "value": "キルトンム 3 の新機能"
+          }
+        }
+      }
+    },
+    "ios.releaseNotice.intro": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "길동무는 장소를 찾고, 경로를 확인하고, 실시간 안내를 받을 수 있는 앱이에요."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gildongmu helps you find places, check routes, and get live guidance."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gildongmu es una app para buscar lugares, consultar rutas y recibir guía en tiempo real."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gildongmu est une app pour trouver des lieux, consulter des itinéraires et recevoir un guidage en temps réel."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gildongmu è un'app per trovare luoghi, controllare i percorsi e ricevere una guida in tempo reale."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キルトンムは、場所を探し、経路を確認し、リアルタイムの案内を受けられるアプリです。"
           }
         }
       }
@@ -30936,37 +31016,37 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "길동무 2.0으로 업데이트되었습니다!"
+            "value": "길동무 3.1을 설치해 주셔서 감사합니다"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gildongmu has been updated to 2.0!"
+            "value": "Thank you for installing Gildongmu 3.1"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "¡Gildongmu se ha actualizado a la versión 2.0!"
+            "value": "Gracias por instalar Gildongmu 3.1"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gildongmu est passé en version 2.0 !"
+            "value": "Merci d’avoir installé Gildongmu 3.1"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gildongmu è stato aggiornato alla versione 2.0!"
+            "value": "Grazie per aver installato Gildongmu 3.1"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "キルトンムが 2.0 にアップデートされました！"
+            "value": "キルトンム 3.1 をインストールしていただきありがとうございます"
           }
         }
       }
@@ -31262,7 +31342,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "fare %1$@ KRW"
+            "value": "fare %1$@ won"
           }
         },
         "es": {
@@ -31582,7 +31662,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "taxi fare about %1$@ KRW"
+            "value": "taxi fare about %1$@ won"
           }
         },
         "es": {
@@ -31622,7 +31702,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "tolls %1$@ KRW"
+            "value": "tolls %1$@ won"
           }
         },
         "es": {
@@ -32102,7 +32182,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "AI Chat"
+            "value": "AI chat"
           }
         },
         "es": {
@@ -33062,7 +33142,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hear stroll (beta) guidance in device voice"
+            "value": "Hear Stroll (beta) guidance in device voice"
           }
         },
         "es": {
@@ -33102,7 +33182,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "During a stroll, speaks nearby places, junctions, and crosswalks in the device voice instead of VoiceOver, even with the screen on."
+            "value": "During a stroll, speaks nearby places, intersections, and crosswalks in the device voice instead of VoiceOver, even with the screen on."
           }
         },
         "es": {
@@ -33182,7 +33262,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Could not load release notes"
+            "value": "Couldn't load release notes"
           }
         },
         "es": {
@@ -34611,6 +34691,46 @@
         }
       }
     },
+    "ios.station.metaError": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "노선 정보를 불러오지 못했습니다."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't load line info."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo cargar la información de las líneas."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible de charger les infos sur les lignes."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossibile caricare le informazioni sulle linee."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "路線情報を取得できませんでした。"
+          }
+        }
+      }
+    },
     "ios.station.nameSuffixed": {
       "localizations": {
         "ko": {
@@ -34927,6 +35047,86 @@
           "stringUnit": {
             "state": "translated",
             "value": "バリアフリー設備(鉄道)"
+          }
+        }
+      }
+    },
+    "ios.station.refreshPartlyFailed": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "일부 정보를 새로고침하지 못했습니다"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some information couldn't be refreshed"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo actualizar parte de la información"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Certaines informations n'ont pas pu être actualisées"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossibile aggiornare alcune informazioni"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一部の情報を更新できませんでした"
+          }
+        }
+      }
+    },
+    "ios.station.refreshed": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "새로고침했습니다"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refreshed"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actualizado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actualisé"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aggiornato"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更新しました"
           }
         }
       }
@@ -35742,7 +35942,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No transit route from here can be guided in real time."
+            "value": "There's no transit route from here with live guidance."
           }
         },
         "es": {
@@ -36502,7 +36702,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Press and hold to speak; release to send. Slide up while holding to lock: what you said so far goes into the text field, where you can edit it, then press and hold again to continue dictating. Slide left while holding to cancel"
+            "value": "Hold and speak. Lift your finger to send. Slide up while holding to lock dictation, and what you have said so far goes into the text field. Slide left while holding to cancel."
           }
         },
         "es": {
@@ -36542,7 +36742,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Press and hold to speak; release to search"
+            "value": "Hold and speak. Lift your finger to search."
           }
         },
         "es": {
@@ -39474,7 +39674,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "à %1$@"
+            "value": "À %1$@"
           }
         },
         "it": {
@@ -39502,7 +39702,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kids play places near me"
+            "value": "Places for kids near me"
           }
         },
         "es": {
@@ -39622,7 +39822,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No kids play places (kids cafes, playgrounds, parks) nearby."
+            "value": "No places for kids (kids cafes, playgrounds, parks) nearby."
           }
         },
         "es": {
@@ -39662,7 +39862,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Couldn't load kids play places."
+            "value": "Couldn't load places for kids."
           }
         },
         "es": {
@@ -40062,7 +40262,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Finding kids play places nearby…"
+            "value": "Finding places for kids nearby…"
           }
         },
         "es": {
@@ -40102,7 +40302,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Checking your location…"
+            "value": "Getting your location…"
           }
         },
         "es": {
@@ -40182,7 +40382,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kids play places near you."
+            "value": "Places for kids near you."
           }
         },
         "es": {
@@ -40302,7 +40502,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No coordinates are registered for that address."
+            "value": "No location is registered for that address."
           }
         },
         "es": {
@@ -40622,7 +40822,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Checking current location"
+            "value": "Getting your location"
           }
         },
         "es": {
@@ -40662,7 +40862,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Set location, %1$@"
+            "value": "Location you set, %1$@"
           }
         },
         "es": {
@@ -40702,7 +40902,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Set location, %1$@ (cannot verify)"
+            "value": "Location you set, %1$@ (can't verify)"
           }
         },
         "es": {
@@ -41742,7 +41942,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Open in Kakao Map"
+            "value": "Open in KakaoMap"
           }
         },
         "es": {
@@ -41927,6 +42127,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "道路名"
+          }
+        }
+      }
+    },
+    "place.seoulNamesSource": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "일부 영어 이름 출처: 서울특별시 공공데이터(서울 열린데이터광장) 외국어 표기사전."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Source of some English names: Seoul public data (Seoul Open Data Plaza), Foreign Language Dictionary."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fuente de algunos nombres en inglés: Datos públicos de Seúl (Portal de datos abiertos de Seúl), diccionario de nombres en lenguas extranjeras."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Source de certains noms en anglais : Données publiques de la ville de Séoul (Portail données ouvertes de Séoul), dictionnaire des noms en langues étrangères."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fonte di alcuni nomi in inglese: Dati pubblici di Seoul (Portale dati aperti di Seoul), dizionario dei nomi in lingue straniere."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一部の英語名の出典: ソウル特別市公共データ(ソウルオープンデータ広場)外国語表記辞典。"
           }
         }
       }
@@ -44862,7 +45102,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Could not get your location. Please check the browser's location permission."
+            "value": "Couldn't get your location. Please check the browser's location permission."
           }
         },
         "es": {
@@ -45342,7 +45582,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Driving directions are unavailable."
+            "value": "Car directions are unavailable."
           }
         },
         "es": {
@@ -45462,7 +45702,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Total %1$@, about %2$@ min. Estimated taxi fare %3$@ KRW."
+            "value": "Total %1$@, about %2$@ min. Estimated taxi fare %3$@ won."
           }
         },
         "es": {
@@ -45502,7 +45742,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Toll %1$@ KRW not included."
+            "value": "Toll %1$@ won not included."
           }
         },
         "es": {
@@ -46182,7 +46422,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Public transit to here"
+            "value": "Transit to here"
           }
         },
         "es": {
@@ -46862,7 +47102,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Locating you…"
+            "value": "Getting your location…"
           }
         },
         "es": {
@@ -47582,7 +47822,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "incl. %1$@ min walking"
+            "value": "including %1$@ min walking"
           }
         },
         "es": {
@@ -47662,7 +47902,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Couldn't locate coordinates for this address; cannot open details."
+            "value": "Couldn't find the location of this address, so details can't be opened."
           }
         },
         "es": {
@@ -48491,6 +48731,246 @@
         }
       }
     },
+    "shell.errorBody": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "잠시 뒤 다시 시도해 주세요."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try again in a moment."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vuelve a intentarlo en un momento."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réessayez dans un instant."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Riprova tra un momento."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "しばらくしてからもう一度お試しください。"
+          }
+        }
+      }
+    },
+    "shell.errorTitle": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "화면을 표시하지 못했습니다"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't show this page"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo mostrar esta página"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible d'afficher cette page"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossibile mostrare questa pagina"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このページを表示できませんでした"
+          }
+        }
+      }
+    },
+    "shell.home": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "처음 화면으로 가기"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Go to the main page"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ir a la página principal"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aller à la page principale"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vai alla pagina principale"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "トップページへ"
+          }
+        }
+      }
+    },
+    "shell.notFoundBody": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "주소가 바뀌었거나 잘못 입력되었을 수 있습니다."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The address may have changed or been mistyped."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es posible que la dirección haya cambiado o esté mal escrita."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'adresse a peut-être changé ou été mal saisie."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'indirizzo potrebbe essere cambiato o contenere un errore."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アドレスが変わったか、入力が間違っている可能性があります。"
+          }
+        }
+      }
+    },
+    "shell.notFoundTitle": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "찾는 화면이 없습니다"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Page not found"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se encontró la página"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Page introuvable"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pagina non trovata"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ページが見つかりません"
+          }
+        }
+      }
+    },
+    "shell.retry": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "새로고침"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refresh"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actualizar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actualiser"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aggiorna"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更新"
+          }
+        }
+      }
+    },
     "station.accessibleSlope": {
       "localizations": {
         "ko": {
@@ -48702,7 +49182,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Failed to load facilities."
+            "value": "Couldn't load facilities."
           }
         },
         "es": {
@@ -49182,7 +49662,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Source: National urban-railway station standard data (KR National Railway)."
+            "value": "Source: National urban-railway station standard data (Korea National Railway)."
           }
         },
         "es": {
@@ -49742,7 +50222,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Failed to load station facilities."
+            "value": "Couldn't load station facilities."
           }
         },
         "es": {
@@ -49942,7 +50422,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Accessibility helper"
+            "value": "Mobility assistance staff"
           }
         },
         "es": {
@@ -50062,7 +50542,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Safety step"
+            "value": "Platform gap filler"
           }
         },
         "es": {
@@ -50902,7 +51382,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Departed the station {1, plural, one {%1$@ stop} other {%1$@ stops}} back."
+            "value": "{1, plural, one {Departed previous station.} other {Departed the station %1$@ stops back.}}"
           }
         },
         "es": {
@@ -50982,7 +51462,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Failed to load arrivals."
+            "value": "Couldn't load arrivals."
           }
         },
         "es": {
@@ -51662,7 +52142,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Could not load arrival info for this station."
+            "value": "Couldn't load arrival info for this station."
           }
         },
         "es": {
@@ -51702,25 +52182,25 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "as of %1$@"
+            "value": "As of %1$@"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "a las %1$@"
+            "value": "A las %1$@"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "à %1$@"
+            "value": "À %1$@"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "alle %1$@"
+            "value": "Alle %1$@"
           }
         },
         "ja": {
@@ -51902,7 +52382,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Failed to load subway arrivals."
+            "value": "Couldn't load subway arrivals."
           }
         },
         "es": {
@@ -52902,7 +53382,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Could not load surroundings."
+            "value": "Couldn't load surroundings."
           }
         },
         "es": {
@@ -53142,7 +53622,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Source: Kakao Map"
+            "value": "Source: KakaoMap"
           }
         },
         "es": {
@@ -54302,7 +54782,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@: no boardable trains today."
+            "value": "%1$@: no more trains to board today."
           }
         },
         "es": {
@@ -54542,7 +55022,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Down"
+            "value": "Downbound"
           }
         },
         "es": {
@@ -54582,7 +55062,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Up"
+            "value": "Upbound"
           }
         },
         "es": {
@@ -54902,7 +55382,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Source: MOLIT TAGO"
+            "value": "Source: TAGO, Ministry of Land, Infrastructure and Transport"
           }
         },
         "es": {
@@ -56702,7 +57182,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Slowing the update interval."
+            "value": "Too many live requests, so updates will come less often."
           }
         },
         "es": {
@@ -56742,7 +57222,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Change boarding"
+            "value": "Choose a different train or bus"
           }
         },
         "es": {
@@ -57222,25 +57702,25 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Toward Exit %1$@"
+            "value": "toward Exit %1$@"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hacia la salida %1$@"
+            "value": "hacia la salida %1$@"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vers la sortie %1$@"
+            "value": "vers la sortie %1$@"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verso l'uscita %1$@"
+            "value": "verso l'uscita %1$@"
           }
         },
         "ja": {
@@ -57622,7 +58102,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "We can't find the vehicle you boarded. If you took a different one, use Change boarding."
+            "value": "We can't find the vehicle you boarded. If you took a different one, press Choose a different train or bus."
           }
         },
         "es": {
@@ -57982,7 +58462,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "current leg"
+            "value": "current segment"
           }
         },
         "es": {
@@ -58422,7 +58902,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Walking guidance could not start; moving straight to boarding wait."
+            "value": "Couldn't start walking guidance, so going straight to waiting for your ride."
           }
         },
         "es": {
@@ -60422,7 +60902,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "{1, plural, one {%1$@ stop} other {%1$@ stops}} on this leg"
+            "value": "{1, plural, one {%1$@ stop} other {%1$@ stops}} on this segment"
           }
         },
         "es": {
@@ -60462,7 +60942,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "{1, plural, one {%1$@ station} other {%1$@ stations}} on this leg"
+            "value": "{1, plural, one {%1$@ station} other {%1$@ stations}} on this segment"
           }
         },
         "es": {
@@ -60942,7 +61422,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Could not start the microphone."
+            "value": "Couldn't start the microphone."
           }
         },
         "es": {
@@ -61022,7 +61502,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Could not recognize the speech."
+            "value": "Couldn't recognize the speech."
           }
         },
         "es": {
@@ -61142,7 +61622,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The dictation is too short."
+            "value": "The recording was too short."
           }
         },
         "es": {
@@ -61342,25 +61822,25 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "as of %1$@"
+            "value": "As of %1$@"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "a las %1$@"
+            "value": "A las %1$@"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "à %1$@"
+            "value": "À %1$@"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "alle %1$@"
+            "value": "Alle %1$@"
           }
         },
         "ja": {
@@ -61382,7 +61862,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Could not load audio traffic signal info"
+            "value": "Couldn't load audible pedestrian signal info"
           }
         },
         "es": {
@@ -61422,7 +61902,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No audio traffic signals registered within 300m"
+            "value": "No audible pedestrian signals registered within 300m"
           }
         },
         "es": {
@@ -61542,7 +62022,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Audio traffic signal info is only available in Seoul"
+            "value": "Audible pedestrian signal info is only available in Seoul"
           }
         },
         "es": {
@@ -61662,7 +62142,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Could not load crosswalk info"
+            "value": "Couldn't load crosswalk info"
           }
         },
         "es": {
@@ -61742,7 +62222,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Could not load walking infrastructure."
+            "value": "Couldn't load walking infrastructure."
           }
         },
         "es": {
@@ -61902,7 +62382,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Audio traffic signals"
+            "value": "Audible pedestrian signals"
           }
         },
         "es": {
@@ -62502,7 +62982,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Could not load crosswalk/tactile paving info"
+            "value": "Couldn't load crosswalk/tactile paving info"
           }
         },
         "es": {
@@ -62702,7 +63182,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Audio traffic signals: provided by Seoul (as of %1$@)"
+            "value": "Audible pedestrian signals: provided by Seoul (as of %1$@)"
           }
         },
         "es": {
@@ -62822,7 +63302,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Could not load tactile paving info"
+            "value": "Couldn't load tactile paving info"
           }
         },
         "es": {
@@ -63102,7 +63582,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chance of rain %1$@%%"
+            "value": "Chance of precipitation %1$@%%"
           }
         },
         "es": {
@@ -63422,25 +63902,25 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Partly cloudy"
+            "value": "Mostly cloudy"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Parcialmente nublado"
+            "value": "Mayormente nublado"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Partiellement nuageux"
+            "value": "Très nuageux"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Parzialmente nuvoloso"
+            "value": "Molto nuvoloso"
           }
         },
         "ja": {
@@ -63462,7 +63942,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Source: KMA short-term forecast."
+            "value": "Source: Korea Meteorological Administration short-term forecast."
           }
         },
         "es": {
@@ -63862,7 +64342,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Could not load the at-a-glance summary"
+            "value": "Couldn't load the at-a-glance summary"
           }
         },
         "es": {
@@ -64542,7 +65022,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Could not load bus stops."
+            "value": "Couldn't load bus stops."
           }
         },
         "es": {
@@ -64662,7 +65142,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Transit: %1$@"
+            "value": "%1$@"
           }
         },
         "es": {

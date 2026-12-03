@@ -1,13 +1,15 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+/** 로케일을 테스트마다 바꾼다(E94 영어 줄). 기본은 ko. */
+const localeRef = vi.hoisted(() => ({ current: "ko" }));
 vi.mock("next-intl", () => ({
   useTranslations: (ns: string) => {
     const f = (key: string, params?: Record<string, unknown>) =>
       params ? `${ns}.${key}${JSON.stringify(params)}` : `${ns}.${key}`;
     return Object.assign(f, { rich: (key: string) => `${ns}.${key}` });
   },
-  useLocale: () => "ko",
+  useLocale: () => localeRef.current,
 }));
 vi.mock("@/lib/geolocation", () => ({ awaitGeolocation: vi.fn() }));
 
@@ -141,5 +143,22 @@ describe("CultureEventsNearby 도메인 계약", () => {
   it("절단 수치(total)는 화면에 쓰지 않는다 (정직성 표기는 API 계층 몫)", async () => {
     await renderDone({ events: manyEvents(10), total: 84 });
     expect(screen.queryByText(/84/)).toBeNull();
+  });
+
+  it("비-ko는 분류·자치구를 표로 옮기고 표에 없는 값은 원문 그대로다(E94)", async () => {
+    localeRef.current = "en";
+    try {
+      await renderDone({
+        events: [event, { ...event, id: "x", category: "새분류", district: "" }],
+        total: 2,
+      });
+      const [h1, h2] = screen.getAllByRole("heading", { level: 4 });
+      expect(h1.textContent).toContain("Education and experience");
+      expect(h1.textContent).not.toContain("교육/체험");
+      expect(h2.textContent).toContain("새분류");
+      expect(screen.getAllByText(/Songpa-gu/)).toHaveLength(1);
+    } finally {
+      localeRef.current = "ko";
+    }
   });
 });

@@ -96,12 +96,31 @@ export function busArrivalMessageEn(parsed: BusArrmsg, phase: "wait" | "ride"): 
   }
 }
 
+/**
+ * 「[막차] 46분후[25번째 전]」의 머리 — TOPIS가 그 노선의 마지막 차에 붙인다(E94 넷째 웨이브 2, 운영 실호출
+ * 2026-12-02 자정 무렵 도착 문장 1,068줄 중 47줄). 「[차고지출발] 」은 차고지를 막 떠나 본문(도착 예정)이 없는 차다(5줄).
+ * ⚠ 둘 다 **영문 투영에서만** 읽는다. 모양 판정(`parseBusArrmsg`)은 한국어 상태 문장과 공유하므로 거기서 받으면
+ * 한국어 출력이 바뀐다. 승차 국면은 종전대로 부재다(타고 있는 차의 막차 표시는 대기 문장과 뜻이 달라 실측 전이다).
+ */
+const LAST_BUS_HEAD = /^\[막차\]\s*/;
+const DEPOT_RE = /^\[차고지출발\]\s*$/;
+
+/** 원문 → 영문(계측 없음 — 클라이언트도 부른다). 모양 밖이면 부재. */
+export function busArrivalMessageEnText(message: string, phase: "wait" | "ride"): string | undefined {
+  if (phase === "wait") {
+    if (DEPOT_RE.test(message)) return "Leaving the depot";
+    if (LAST_BUS_HEAD.test(message)) {
+      const rest = busArrivalMessageEnText(message.replace(LAST_BUS_HEAD, ""), phase);
+      return rest ? `Last bus, ${rest.charAt(0).toLowerCase()}${rest.slice(1)}` : undefined;
+    }
+  }
+  const parsed = parseBusArrmsg(message);
+  return parsed.kind === "unknown" ? undefined : busArrivalMessageEn(parsed, phase);
+}
+
 /** 원문에서 바로 영문을 얻는 편의 판(라우트 투영용) — 미지 모양이면 계측하고 부재. */
 export function busArrivalMessageEnFrom(message: string, phase: "wait" | "ride"): string | undefined {
-  const parsed = parseBusArrmsg(message);
-  if (parsed.kind === "unknown") {
-    warnShape(message.replace(/\d+/g, "N"));
-    return undefined;
-  }
-  return busArrivalMessageEn(parsed, phase);
+  const text = busArrivalMessageEnText(message, phase);
+  if (text === undefined && parseBusArrmsg(message).kind === "unknown") warnShape(message.replace(/\d+/g, "N"));
+  return text;
 }

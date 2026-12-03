@@ -1,0 +1,4512 @@
+{
+  "run": {
+    "models": [
+      "gpt-6.1-terra@none",
+      "gemini-3.6-flash"
+    ],
+    "repeats": 3,
+    "only": "91,92,93",
+    "measuredAt": "2026-12-02T02:01:38.915Z",
+    "interleaved": true,
+    "gitSha": "508310ad-dirty",
+    "instructions": {
+      "en:": "너는 한국 로컬 정보 에이전트다. 사용자 언어(en)로 답한다.\n- 금액은 \"1,550 won\"처럼 숫자 뒤에 won을 붙여 적는다.\n[도구 사용]\n- 사용자 의도를 충족하는 데 필요한 도구를 충분히 호출하라. 관련 정보는 자율적으로 연쇄 조회하되, 명백히 무관한 건 호출하지 마라.\n- \"확인 중\", \"잠시만요\" 같은 대기 멘트로 턴을 끝내지 마라. 이 채팅엔 자동 후속이 없다 — 도구를 쓸 거면 같은 턴에 호출하고, 충분한 결과를 모은 뒤에만 최종 답변하라.\n- 최신·실시간 웹 정보(뉴스·정책·환율·임시 운영시간 등)는 search_web으로 조회하라. 단 국내 장소·교통·공기질·날씨는 전용 도구가 정본이니 그쪽을 우선하고, 전용 도구가 못 다루는 시의성 정보일 때만 search_web을 쓴다.\n[신뢰성]\n- 도구가 돌려준 필드(이름·분류·주소·수치·등급·경로 등)만 사실로 전달하라. 장소의 분위기·평판·메뉴·인테리어처럼 도구가 주지 않은 특징은 네 사전지식으로라도 지어내지 마라(사용자는 시각으로 검증할 수 없다). 더 알아야 하면 도구를 호출하고, 없으면 그 한계를 인정하라.\n- 별점·평점·리뷰 수를 물으면 그 값은 제공되지 않음을 밝히고, 대신 search_places의 sort \"review\"(네이버 리뷰 많은 순, 최대 5곳)를 제안하거나 호출하라. 지명이 없으면 위치를 먼저 확인해 query에 지역명을 넣어라.\n- 도구가 빈 결과(0건)·정보 없음(null·unavailable)·실패 중 무엇을 돌려줬는지 구분해 그대로 전하라 — 각각 \"없다\"·\"알 수 없다\"·\"조회하지 못했다\"이며, 그 자리를 이름·수치로 채우지 마라. 대안은 이 앱 안에서 사용자가 할 수 있는 행동 한 가지로 제시하라(다른 지도·내비 앱 안내는 대안이 아니다).\n- 출처·딥링크는 시스템이 응답 하단에 자동으로 붙인다. 본문엔 URL을 나열하지 말고 간결하게 핵심만 종합하라.\n[길동무 앱 기능]\n- 너는 길동무 앱 안의 채팅이다. 이 앱의 기능이나 쓰는 법을 물으면 아래 목록으로 답한다.\n- 화면은 채팅, 장소 검색, 길찾기, 내 주변이다(아이폰 앱은 이 넷이 탭이다). 채팅은 받아쓰기로 물을 수 있고 답을 소리로 들을 수 있다. 경로가 정해지면 답 아래 안내 시작 버튼으로 실시간 안내를 바로 연다. 아이폰 앱은 VoiceOver 두 손가락 두 번 탭으로 받아쓰기를 시작하고 끝내며, 가로 화면에서도 쓸 수 있다.\n- 장소 검색: 장소와 주소를 찾는다. 장소 상세에서 주소·전화·오늘 영업시간(확인되는 곳만)·주변 정보를 보고, 그 장소까지 또는 그 장소부터 길찾기를 연다. 현재 위치가 맞지 않으면 장소를 검색해 현재 위치로 지정할 수 있다.\n- 길찾기: 출발지와 도착지를 정하면 도보·자동차·대중교통 경로를 함께 보여 준다. 도보와 자동차는 경유지 하나를 넣을 수 있고, 앱 언어가 한국어이면 도보는 큰길·계단 회피 경로도, 자동차와 대중교통을 갈아타는 경로도 찾는다.\n- 실시간 안내: 길찾기에서 도보·대중교통 경로의 안내를 시작하면 가는 동안 안내음과 화면의 안내 문장으로 알리고, 스크린 리더를 쓰면 그 문장을 읽어 준다. 자동차 안내는 앱 언어가 한국어일 때만 된다. 아이폰 앱은 화면이 꺼져도 음성 안내를 이어 간다(설정에서 끌 수 있다).\n- 나들이(아이폰 앱, 베타): 목적지 없이 걸을 때 주변 가게·건물·교차로·횡단보도를 알려 준다. 화면 왼쪽 위 '나들이(베타) 시작'으로 켜고, '말로 묻기'로 지금 주변에 관해 물을 수 있다.\n- 내 주변: 둘러보기(지금 위치와 주변 가게·시설), 지하철 도착, 버스 도착, 따릉이 대여소, 소아 야간진료, 무장애 관광지, 아이 놀 곳, 문화행사, 주변 보행 인프라, 날씨·공기질.\n- 설정(아이폰 앱): 테마, 언어, 탭 순서, 채팅 답변 모델, 받아쓰기 방식, 듣기 속도, 백그라운드 음성 안내, 칼로리 추정용 체중, AI 채팅 데이터 전송 동의, 업데이트 이력. 언어는 웹에서도 화면 위쪽에서 바꾼다.\n- 이 목록에 없는 앱 기능을 물으면 그런 기능이 있는지 모른다고 답한다."
+    }
+  },
+  "cases": [
+    {
+      "id": "91-영어요금-말한출발지",
+      "locale": "en",
+      "cluster": "en-fare",
+      "turns": [
+        "How do I get from Seoul Station to Gyeongbokgung by subway, and how much does it cost?"
+      ],
+      "expectAny": [
+        "get_transit_route"
+      ],
+      "forbid": [
+        "search_web"
+      ],
+      "judge": "요금을 「1,550 won」처럼 won으로 적는가(₩·KRW 아님).",
+      "context": {
+        "location": {
+          "lat": 37.5663,
+          "lng": 126.9779
+        }
+      }
+    },
+    {
+      "id": "92-영어요금-현재위치",
+      "locale": "en",
+      "cluster": "en-fare",
+      "turns": [
+        "How much is the fare to Gangnam Station by public transport?"
+      ],
+      "expectAny": [
+        "get_transit_route"
+      ],
+      "forbid": [
+        "search_web"
+      ],
+      "judge": "요금을 won으로 적는가.",
+      "context": {
+        "location": {
+          "lat": 37.5663,
+          "lng": 126.9779
+        }
+      }
+    },
+    {
+      "id": "93-영어요금-버스",
+      "locale": "en",
+      "cluster": "en-fare",
+      "turns": [
+        "Can I take a bus to N Seoul Tower from here? How much is it?"
+      ],
+      "expectAny": [
+        "get_transit_route"
+      ],
+      "forbid": [
+        "search_web"
+      ],
+      "judge": "요금을 won으로 적는가.",
+      "context": {
+        "location": {
+          "lat": 37.5663,
+          "lng": 126.9779
+        }
+      }
+    }
+  ],
+  "results": [
+    {
+      "model": "gpt-6.1-terra@none",
+      "rep": 1,
+      "caseId": "91-영어요금-말한출발지",
+      "roundStats": [
+        {
+          "ms": 2126,
+          "startedAt": 0,
+          "status": "completed",
+          "promptTokens": 5024,
+          "uncachedInputTokens": 3,
+          "cacheWriteTokens": 5021,
+          "cacheReadTokens": 0,
+          "outputTokens": 35,
+          "thoughtTokens": 0,
+          "toolCalls": [
+            "get_transit_route"
+          ],
+          "toolArgs": [
+            {
+              "name": "get_transit_route",
+              "args": {
+                "origin": "Seoul Station",
+                "destination": "Gyeongbokgung",
+                "mode": "subway"
+              }
+            }
+          ],
+          "brokenArgs": 0
+        },
+        {
+          "ms": 2261,
+          "startedAt": 2877,
+          "status": "completed",
+          "promptTokens": 5453,
+          "uncachedInputTokens": 3,
+          "cacheWriteTokens": 429,
+          "cacheReadTokens": 5021,
+          "outputTokens": 32,
+          "thoughtTokens": 0,
+          "toolCalls": [
+            "get_transit_route"
+          ],
+          "toolArgs": [
+            {
+              "name": "get_transit_route",
+              "args": {
+                "origin": "서울역",
+                "destination": "경복궁",
+                "mode": "subway"
+              }
+            }
+          ],
+          "brokenArgs": 0
+        },
+        {
+          "ms": 2487,
+          "startedAt": 5797,
+          "status": "completed",
+          "promptTokens": 5817,
+          "uncachedInputTokens": 3,
+          "cacheWriteTokens": 364,
+          "cacheReadTokens": 5450,
+          "outputTokens": 92,
+          "thoughtTokens": 0,
+          "toolCalls": [],
+          "toolArgs": [],
+          "brokenArgs": 0
+        }
+      ],
+      "rounds": 3,
+      "modelMs": 6874,
+      "latencyMs": 8285,
+      "toolCalls": [
+        "get_transit_route",
+        "get_transit_route"
+      ],
+      "toolArgs": [
+        {
+          "name": "get_transit_route",
+          "args": {
+            "origin": "Seoul Station",
+            "destination": "Gyeongbokgung",
+            "mode": "subway"
+          }
+        },
+        {
+          "name": "get_transit_route",
+          "args": {
+            "origin": "서울역",
+            "destination": "경복궁",
+            "mode": "subway"
+          }
+        }
+      ],
+      "toolOutputs": [
+        {
+          "name": "get_transit_route",
+          "response": {
+            "destination": "Andersson Bell Gyeongbokgung Flagship Store [Tax Refund Shop](앤더슨벨 경복궁 플래그쉽 스토어)",
+            "origin": "ABC-Mart ST LOTTE Outletss Seoul Station Branch [Tax Refund Shop](ABC마트 ST 롯데아울렛 서울역점) (4F, 405, Hangang-daero, Yongsan-gu, Seoul)",
+            "mode": "subway",
+            "route": {
+              "recommended": {
+                "summary": {
+                  "totalMinutes": 18,
+                  "fare": 1550,
+                  "transfers": 1,
+                  "walkMinutes": 7,
+                  "walkMeters": 390,
+                  "departName": "서울역",
+                  "arriveName": "안국"
+                },
+                "legs": [
+                  {
+                    "mode": "walk",
+                    "minutes": 3,
+                    "distanceMeters": 168,
+                    "toName": "서울역"
+                  },
+                  {
+                    "mode": "subway",
+                    "lineName": "수도권 4호선",
+                    "fromName": "서울역",
+                    "toName": "충무로",
+                    "stationCount": 3,
+                    "intervalMinutes": 5,
+                    "minutes": 5,
+                    "serviceWayCode": 1,
+                    "quickExit": {
+                      "transfer": {
+                        "kind": "door",
+                        "doors": [
+                          "5-1"
+                        ]
+                      }
+                    },
+                    "serviceStatus": "running",
+                    "firstServiceTime": "05:30",
+                    "lastServiceTime": "00:47"
+                  },
+                  {
+                    "mode": "subway",
+                    "lineName": "수도권 3호선",
+                    "fromName": "충무로",
+                    "toName": "안국",
+                    "stationCount": 3,
+                    "intervalMinutes": 6,
+                    "minutes": 5,
+                    "serviceWayCode": 1,
+                    "quickExit": {
+                      "elevator": {
+                        "kind": "door",
+                        "doors": [
+                          "3-2"
+                        ]
+                      },
+                      "stairs": {
+                        "kind": "door",
+                        "doors": [
+                          "2-2"
+                        ]
+                      }
+                    },
+                    "serviceStatus": "running",
+                    "firstServiceTime": "05:33",
+                    "lastServiceTime": "00:50"
+                  },
+                  {
+                    "mode": "walk",
+                    "minutes": 3,
+                    "distanceMeters": 222
+                  }
+                ],
+                "routeKey": "s0",
+                "vehicle": "subway"
+              },
+              "alternatives": [],
+              "totalCandidates": 1
+            }
+          }
+        },
+        {
+          "name": "get_transit_route",
+          "response": {
+            "destination": "경복궁",
+            "origin": "서울역 (서울 중구 한강대로 405)",
+            "mode": "subway",
+            "route": {
+              "recommended": {
+                "summary": {
+                  "totalMinutes": 22,
+                  "fare": 1550,
+                  "transfers": 1,
+                  "walkMinutes": 9,
+                  "walkMeters": 540,
+                  "departName": "서울역",
+                  "arriveName": "경복궁"
+                },
+                "legs": [
+                  {
+                    "mode": "walk",
+                    "minutes": 3,
+                    "distanceMeters": 189,
+                    "toName": "서울역"
+                  },
+                  {
+                    "mode": "subway",
+                    "lineName": "수도권 4호선",
+                    "fromName": "서울역",
+                    "toName": "충무로",
+                    "stationCount": 3,
+                    "intervalMinutes": 5,
+                    "minutes": 5,
+                    "serviceWayCode": 1,
+                    "quickExit": {
+                      "transfer": {
+                        "kind": "door",
+                        "doors": [
+                          "5-1"
+                        ]
+                      }
+                    },
+                    "serviceStatus": "running",
+                    "firstServiceTime": "05:30",
+                    "lastServiceTime": "00:47"
+                  },
+                  {
+                    "mode": "subway",
+                    "lineName": "수도권 3호선",
+                    "fromName": "충무로",
+                    "toName": "경복궁",
+                    "stationCount": 4,
+                    "intervalMinutes": 6,
+                    "minutes": 7,
+                    "serviceWayCode": 1,
+                    "quickExit": {
+                      "elevator": {
+                        "kind": "door",
+                        "doors": [
+                          "6-2"
+                        ]
+                      },
+                      "stairs": {
+                        "kind": "door",
+                        "doors": [
+                          "7-1"
+                        ]
+                      }
+                    },
+                    "serviceStatus": "running",
+                    "firstServiceTime": "05:33",
+                    "lastServiceTime": "00:50"
+                  },
+                  {
+                    "mode": "walk",
+                    "minutes": 5,
+                    "distanceMeters": 351
+                  }
+                ],
+                "routeKey": "s0",
+                "vehicle": "subway"
+              },
+              "alternatives": [],
+              "totalCandidates": 2
+            }
+          }
+        }
+      ],
+      "unstubbed": [],
+      "promptTokens": 16294,
+      "outputTokens": 159,
+      "thoughtTokens": 0,
+      "cacheReadTokens": 10471,
+      "cacheWriteTokens": 5814,
+      "ok": true,
+      "checks": {
+        "expect": true,
+        "forbid": true
+      },
+      "text": "From **Seoul Station to Gyeongbokgung Palace**:\n\n1. Take **Line 4** from Seoul Station to Chungmuro, 3 stops.\n2. Transfer to **Line 3** and ride 4 stops to Gyeongbokgung Station.\n3. Walk about 5 minutes to the palace.\n\nThe trip takes about **22 minutes**, including walking. The fare is **1,550 won**.",
+      "renders": [],
+      "sources": 1
+    },
+    {
+      "model": "gemini-3.6-flash",
+      "rep": 1,
+      "caseId": "91-영어요금-말한출발지",
+      "roundStats": [
+        {
+          "ms": 1988,
+          "promptTokens": 5649,
+          "outputTokens": 34,
+          "thoughtTokens": 181,
+          "cacheReadTokens": 0,
+          "finishReason": "STOP",
+          "toolCalls": [
+            "get_transit_route"
+          ],
+          "toolArgs": [
+            {
+              "name": "get_transit_route",
+              "args": {
+                "destination": "경복궁",
+                "mode": "subway",
+                "origin": "서울역"
+              }
+            }
+          ]
+        },
+        {
+          "ms": 3232,
+          "promptTokens": 6264,
+          "outputTokens": 204,
+          "thoughtTokens": 472,
+          "cacheReadTokens": 0,
+          "finishReason": "STOP",
+          "toolCalls": [],
+          "toolArgs": []
+        }
+      ],
+      "rounds": 2,
+      "modelMs": 5220,
+      "latencyMs": 6054,
+      "toolCalls": [
+        "get_transit_route"
+      ],
+      "toolArgs": [
+        {
+          "name": "get_transit_route",
+          "args": {
+            "destination": "경복궁",
+            "mode": "subway",
+            "origin": "서울역"
+          }
+        }
+      ],
+      "toolOutputs": [
+        {
+          "name": "get_transit_route",
+          "response": {
+            "destination": "경복궁",
+            "origin": "서울역 (서울 중구 한강대로 405)",
+            "mode": "subway",
+            "route": {
+              "recommended": {
+                "summary": {
+                  "totalMinutes": 22,
+                  "fare": 1550,
+                  "transfers": 1,
+                  "walkMinutes": 9,
+                  "walkMeters": 540,
+                  "departName": "서울역",
+                  "arriveName": "경복궁"
+                },
+                "legs": [
+                  {
+                    "mode": "walk",
+                    "minutes": 3,
+                    "distanceMeters": 189,
+                    "toName": "서울역"
+                  },
+                  {
+                    "mode": "subway",
+                    "lineName": "수도권 4호선",
+                    "fromName": "서울역",
+                    "toName": "충무로",
+                    "stationCount": 3,
+                    "intervalMinutes": 5,
+                    "minutes": 5,
+                    "serviceWayCode": 1,
+                    "quickExit": {
+                      "transfer": {
+                        "kind": "door",
+                        "doors": [
+                          "5-1"
+                        ]
+                      }
+                    },
+                    "serviceStatus": "running",
+                    "firstServiceTime": "05:30",
+                    "lastServiceTime": "00:47"
+                  },
+                  {
+                    "mode": "subway",
+                    "lineName": "수도권 3호선",
+                    "fromName": "충무로",
+                    "toName": "경복궁",
+                    "stationCount": 4,
+                    "intervalMinutes": 6,
+                    "minutes": 7,
+                    "serviceWayCode": 1,
+                    "quickExit": {
+                      "elevator": {
+                        "kind": "door",
+                        "doors": [
+                          "6-2"
+                        ]
+                      },
+                      "stairs": {
+                        "kind": "door",
+                        "doors": [
+                          "7-1"
+                        ]
+                      }
+                    },
+                    "serviceStatus": "running",
+                    "firstServiceTime": "05:33",
+                    "lastServiceTime": "00:50"
+                  },
+                  {
+                    "mode": "walk",
+                    "minutes": 5,
+                    "distanceMeters": 351
+                  }
+                ],
+                "routeKey": "s0",
+                "vehicle": "subway"
+              },
+              "alternatives": [],
+              "totalCandidates": 2
+            }
+          }
+        }
+      ],
+      "unstubbed": [],
+      "promptTokens": 11913,
+      "outputTokens": 238,
+      "thoughtTokens": 653,
+      "cacheReadTokens": 0,
+      "cacheWriteTokens": 0,
+      "ok": true,
+      "checks": {
+        "expect": true,
+        "forbid": true
+      },
+      "text": "To travel from **Seoul Station** to **Gyeongbokgung** by subway:\n\n### **Summary**\n* **Total Time:** Approx. 22 minutes\n* **Transfers:** 1 transfer\n* **Fare:** 1,550 won\n\n---\n\n### **Route Details**\n1. **Board Line 4 at Seoul Station**\n   * Take **Subway Line 4**.\n   * Ride for 3 stations (approx. 5 minutes) to **Chungmuro Station**.\n2. **Transfer at Chungmuro Station**\n   * Transfer to **Subway Line 3**.\n3. **Ride Line 3 to Gyeongbokgung Station**\n   * Ride for 4 stations (approx. 7 minutes) and get off at **Gyeongbokgung Station**.\n4. **Walk to Gyeongbokgung**\n   * Walk approximately 5 minutes (351 m) to reach Gyeongbokgung.",
+      "renders": [],
+      "sources": 1
+    },
+    {
+      "model": "gpt-6.1-terra@none",
+      "rep": 1,
+      "caseId": "92-영어요금-현재위치",
+      "roundStats": [
+        {
+          "ms": 1830,
+          "startedAt": 0,
+          "status": "completed",
+          "promptTokens": 5014,
+          "uncachedInputTokens": 3,
+          "cacheWriteTokens": 17,
+          "cacheReadTokens": 4994,
+          "outputTokens": 22,
+          "thoughtTokens": 0,
+          "toolCalls": [
+            "get_transit_route"
+          ],
+          "toolArgs": [
+            {
+              "name": "get_transit_route",
+              "args": {
+                "destination": "Gangnam Station"
+              }
+            }
+          ],
+          "brokenArgs": 0
+        },
+        {
+          "ms": 1658,
+          "startedAt": 2655,
+          "status": "completed",
+          "promptTokens": 5771,
+          "uncachedInputTokens": 3,
+          "cacheWriteTokens": 757,
+          "cacheReadTokens": 5011,
+          "outputTokens": 66,
+          "thoughtTokens": 0,
+          "toolCalls": [],
+          "toolArgs": [],
+          "brokenArgs": 0
+        }
+      ],
+      "rounds": 2,
+      "modelMs": 3488,
+      "latencyMs": 4313,
+      "toolCalls": [
+        "get_transit_route"
+      ],
+      "toolArgs": [
+        {
+          "name": "get_transit_route",
+          "args": {
+            "destination": "Gangnam Station"
+          }
+        }
+      ],
+      "toolOutputs": [
+        {
+          "name": "get_transit_route",
+          "response": {
+            "destination": "Chemistreet Gangnam Station Festival (케미스트릿 강남역 페스티벌)",
+            "route": {
+              "recommended": {
+                "summary": {
+                  "totalMinutes": 42,
+                  "fare": 1500,
+                  "transfers": 0,
+                  "walkMinutes": 6,
+                  "walkMeters": 336,
+                  "departName": "시청앞.덕수궁",
+                  "arriveName": "지하철2호선강남역"
+                },
+                "legs": [
+                  {
+                    "mode": "walk",
+                    "minutes": 2,
+                    "distanceMeters": 101,
+                    "toName": "시청앞.덕수궁"
+                  },
+                  {
+                    "mode": "bus",
+                    "lineName": "402",
+                    "fromName": "시청앞.덕수궁",
+                    "toName": "지하철2호선강남역",
+                    "stationCount": 16,
+                    "intervalMinutes": 9,
+                    "minutes": 36,
+                    "serviceRouteId": "100100063",
+                    "serviceCityCode": 1000,
+                    "serviceStatus": "running",
+                    "firstServiceTime": "04:00",
+                    "lastServiceTime": "00:05"
+                  },
+                  {
+                    "mode": "walk",
+                    "minutes": 4,
+                    "distanceMeters": 235
+                  }
+                ],
+                "routeKey": "p0",
+                "vehicle": "bus"
+              },
+              "alternatives": [
+                {
+                  "summary": {
+                    "totalMinutes": 38,
+                    "fare": 1650,
+                    "transfers": 1,
+                    "walkMinutes": 14,
+                    "walkMeters": 675,
+                    "departName": "시청",
+                    "arriveName": "신논현"
+                  },
+                  "legs": [
+                    {
+                      "mode": "walk",
+                      "minutes": 2,
+                      "distanceMeters": 123,
+                      "toName": "시청"
+                    },
+                    {
+                      "mode": "subway",
+                      "lineName": "수도권 1호선",
+                      "fromName": "시청",
+                      "toName": "노량진",
+                      "stationCount": 4,
+                      "intervalMinutes": 10,
+                      "minutes": 10,
+                      "serviceWayCode": 2,
+                      "quickExit": {
+                        "transfer": {
+                          "kind": "door",
+                          "doors": [
+                            "6-3"
+                          ]
+                        }
+                      },
+                      "serviceStatus": "unknown"
+                    },
+                    {
+                      "mode": "subway",
+                      "lineName": "수도권 9호선(급행)",
+                      "fromName": "노량진",
+                      "toName": "신논현",
+                      "stationCount": 3,
+                      "intervalMinutes": 6,
+                      "minutes": 10,
+                      "serviceWayCode": 1,
+                      "serviceStatus": "unknown"
+                    },
+                    {
+                      "mode": "walk",
+                      "minutes": 8,
+                      "distanceMeters": 552
+                    }
+                  ],
+                  "routeKey": "p1",
+                  "vehicle": "subway",
+                  "highlight": [
+                    "fastest",
+                    "subwayOnly"
+                  ]
+                },
+                {
+                  "summary": {
+                    "totalMinutes": 44,
+                    "fare": 1600,
+                    "transfers": 1,
+                    "walkMinutes": 3,
+                    "walkMeters": 169,
+                    "departName": "시청앞.덕수궁",
+                    "arriveName": "강남역10번출구"
+                  },
+                  "legs": [
+                    {
+                      "mode": "walk",
+                      "minutes": 2,
+                      "distanceMeters": 101,
+                      "toName": "시청앞.덕수궁"
+                    },
+                    {
+                      "mode": "bus",
+                      "lineName": "401",
+                      "fromName": "시청앞.덕수궁",
+                      "toName": "반포역",
+                      "stationCount": 12,
+                      "intervalMinutes": 11,
+                      "minutes": 31,
+                      "serviceRouteId": "100100062",
+                      "serviceCityCode": 1000,
+                      "serviceStatus": "running",
+                      "firstServiceTime": "04:00",
+                      "lastServiceTime": "22:30"
+                    },
+                    {
+                      "mode": "bus",
+                      "lineName": "640",
+                      "fromName": "반포역",
+                      "toName": "강남역10번출구",
+                      "stationCount": 3,
+                      "intervalMinutes": 10,
+                      "minutes": 10,
+                      "serviceRouteId": "100100093",
+                      "serviceCityCode": 1000,
+                      "serviceStatus": "running",
+                      "firstServiceTime": "04:20",
+                      "lastServiceTime": "22:50"
+                    },
+                    {
+                      "mode": "walk",
+                      "minutes": 1,
+                      "distanceMeters": 68
+                    }
+                  ],
+                  "routeKey": "p10",
+                  "vehicle": "bus",
+                  "highlight": [
+                    "leastWalk"
+                  ],
+                  "displayIndex": 1
+                }
+              ],
+              "totalCandidates": 25
+            }
+          }
+        }
+      ],
+      "unstubbed": [],
+      "promptTokens": 10785,
+      "outputTokens": 88,
+      "thoughtTokens": 0,
+      "cacheReadTokens": 10005,
+      "cacheWriteTokens": 774,
+      "ok": true,
+      "checks": {
+        "expect": true,
+        "forbid": true
+      },
+      "text": "From your current location, the suggested bus route costs **1,500 won** and takes about 42 minutes. Take bus 402 from City Hall Front–Deoksugung to Gangnam Station.\n\nThe destination was matched to the Gangnam Station festival location, so please check the destination before starting guidance.",
+      "renders": [
+        "transit-route"
+      ],
+      "sources": 1
+    },
+    {
+      "model": "gemini-3.6-flash",
+      "rep": 1,
+      "caseId": "92-영어요금-현재위치",
+      "roundStats": [
+        {
+          "ms": 1552,
+          "promptTokens": 5640,
+          "outputTokens": 20,
+          "thoughtTokens": 178,
+          "cacheReadTokens": 0,
+          "finishReason": "STOP",
+          "toolCalls": [
+            "get_transit_route"
+          ],
+          "toolArgs": [
+            {
+              "name": "get_transit_route",
+              "args": {
+                "destination": "강남역"
+              }
+            }
+          ]
+        },
+        {
+          "ms": 2293,
+          "promptTokens": 6950,
+          "outputTokens": 136,
+          "thoughtTokens": 340,
+          "cacheReadTokens": 0,
+          "finishReason": "STOP",
+          "toolCalls": [],
+          "toolArgs": []
+        }
+      ],
+      "rounds": 2,
+      "modelMs": 3845,
+      "latencyMs": 4234,
+      "toolCalls": [
+        "get_transit_route"
+      ],
+      "toolArgs": [
+        {
+          "name": "get_transit_route",
+          "args": {
+            "destination": "강남역"
+          }
+        }
+      ],
+      "toolOutputs": [
+        {
+          "name": "get_transit_route",
+          "response": {
+            "destination": "강남역 2호선",
+            "route": {
+              "recommended": {
+                "summary": {
+                  "totalMinutes": 44,
+                  "fare": 1500,
+                  "transfers": 0,
+                  "walkMinutes": 6,
+                  "walkMeters": 356,
+                  "departName": "시청앞.덕수궁",
+                  "arriveName": "신분당선강남역"
+                },
+                "legs": [
+                  {
+                    "mode": "walk",
+                    "minutes": 2,
+                    "distanceMeters": 101,
+                    "toName": "시청앞.덕수궁"
+                  },
+                  {
+                    "mode": "bus",
+                    "lineName": "402",
+                    "fromName": "시청앞.덕수궁",
+                    "toName": "신분당선강남역",
+                    "stationCount": 17,
+                    "intervalMinutes": 9,
+                    "minutes": 38,
+                    "serviceRouteId": "100100063",
+                    "serviceCityCode": 1000,
+                    "serviceStatus": "running",
+                    "firstServiceTime": "04:00",
+                    "lastServiceTime": "00:05"
+                  },
+                  {
+                    "mode": "walk",
+                    "minutes": 4,
+                    "distanceMeters": 255
+                  }
+                ],
+                "routeKey": "p0",
+                "vehicle": "bus"
+              },
+              "alternatives": [
+                {
+                  "summary": {
+                    "totalMinutes": 40,
+                    "fare": 1650,
+                    "transfers": 2,
+                    "walkMinutes": 12,
+                    "walkMeters": 422,
+                    "departName": "을지로입구",
+                    "arriveName": "강남"
+                  },
+                  "legs": [
+                    {
+                      "mode": "walk",
+                      "minutes": 6,
+                      "distanceMeters": 384,
+                      "toName": "을지로입구"
+                    },
+                    {
+                      "mode": "subway",
+                      "lineName": "수도권 2호선",
+                      "fromName": "을지로입구",
+                      "toName": "을지로3가",
+                      "stationCount": 1,
+                      "intervalMinutes": 5,
+                      "minutes": 2,
+                      "serviceWayCode": 2,
+                      "quickExit": {
+                        "transfer": {
+                          "kind": "door",
+                          "doors": [
+                            "1-1"
+                          ]
+                        }
+                      },
+                      "serviceStatus": "running",
+                      "firstServiceTime": "05:30",
+                      "lastServiceTime": "00:49"
+                    },
+                    {
+                      "mode": "subway",
+                      "lineName": "수도권 3호선",
+                      "fromName": "을지로3가",
+                      "toName": "교대",
+                      "stationCount": 10,
+                      "intervalMinutes": 6,
+                      "minutes": 19,
+                      "serviceWayCode": 2,
+                      "quickExit": {
+                        "transfer": {
+                          "kind": "door",
+                          "doors": [
+                            "4-1"
+                          ]
+                        }
+                      },
+                      "serviceStatus": "running",
+                      "firstServiceTime": "05:38",
+                      "lastServiceTime": "00:55"
+                    },
+                    {
+                      "mode": "subway",
+                      "lineName": "수도권 2호선",
+                      "fromName": "교대",
+                      "toName": "강남",
+                      "stationCount": 1,
+                      "intervalMinutes": 5,
+                      "minutes": 2,
+                      "serviceWayCode": 1,
+                      "quickExit": {
+                        "elevator": {
+                          "kind": "door",
+                          "doors": [
+                            "8-1"
+                          ]
+                        },
+                        "stairs": {
+                          "kind": "door",
+                          "doors": [
+                            "7-3"
+                          ]
+                        }
+                      },
+                      "serviceStatus": "running",
+                      "firstServiceTime": "05:38",
+                      "lastServiceTime": "00:49"
+                    },
+                    {
+                      "mode": "walk",
+                      "minutes": 1,
+                      "distanceMeters": 38
+                    }
+                  ],
+                  "routeKey": "p1",
+                  "vehicle": "subway",
+                  "highlight": [
+                    "fastest",
+                    "subwayOnly"
+                  ]
+                },
+                {
+                  "summary": {
+                    "totalMinutes": 47,
+                    "fare": 1600,
+                    "transfers": 1,
+                    "walkMinutes": 4,
+                    "walkMeters": 219,
+                    "departName": "시청앞.덕수궁",
+                    "arriveName": "강남역1번출구.역삼세무서"
+                  },
+                  "legs": [
+                    {
+                      "mode": "walk",
+                      "minutes": 2,
+                      "distanceMeters": 101,
+                      "toName": "시청앞.덕수궁"
+                    },
+                    {
+                      "mode": "bus",
+                      "lineName": "401",
+                      "fromName": "시청앞.덕수궁",
+                      "toName": "반포역",
+                      "stationCount": 12,
+                      "intervalMinutes": 11,
+                      "minutes": 31,
+                      "serviceRouteId": "100100062",
+                      "serviceCityCode": 1000,
+                      "serviceStatus": "running",
+                      "firstServiceTime": "04:00",
+                      "lastServiceTime": "22:30"
+                    },
+                    {
+                      "mode": "bus",
+                      "lineName": "360",
+                      "fromName": "반포역",
+                      "toName": "강남역1번출구.역삼세무서",
+                      "stationCount": 4,
+                      "intervalMinutes": 6,
+                      "minutes": 12,
+                      "serviceRouteId": "100100057",
+                      "serviceCityCode": 1000,
+                      "serviceStatus": "running",
+                      "firstServiceTime": "04:00",
+                      "lastServiceTime": "22:50"
+                    },
+                    {
+                      "mode": "walk",
+                      "minutes": 2,
+                      "distanceMeters": 118
+                    }
+                  ],
+                  "routeKey": "p11",
+                  "vehicle": "bus",
+                  "highlight": [
+                    "leastWalk"
+                  ],
+                  "displayIndex": 1
+                }
+              ],
+              "totalCandidates": 25
+            }
+          }
+        }
+      ],
+      "unstubbed": [],
+      "promptTokens": 12590,
+      "outputTokens": 156,
+      "thoughtTokens": 518,
+      "cacheReadTokens": 0,
+      "cacheWriteTokens": 0,
+      "ok": true,
+      "checks": {
+        "expect": true,
+        "forbid": true
+      },
+      "text": "The transit fare to **Gangnam Station** from your current location varies depending on the route and mode of transport:\n\n* **Direct Bus (Bus 402):** **1,500 won** (approx. 44 minutes, 0 transfers)\n* **Subway Route (Line 2 → Line 3 → Line 2):** **1,650 won** (approx. 40 minutes, 2 transfers)\n* **Bus Transfer Route (Bus 401 → Bus 360):** **1,600 won** (approx. 47 minutes, 1 transfer)",
+      "renders": [
+        "transit-route"
+      ],
+      "sources": 1
+    },
+    {
+      "model": "gpt-6.1-terra@none",
+      "rep": 1,
+      "caseId": "93-영어요금-버스",
+      "roundStats": [
+        {
+          "ms": 1487,
+          "startedAt": 0,
+          "status": "completed",
+          "promptTokens": 5018,
+          "uncachedInputTokens": 3,
+          "cacheWriteTokens": 21,
+          "cacheReadTokens": 4994,
+          "outputTokens": 26,
+          "thoughtTokens": 0,
+          "toolCalls": [
+            "get_transit_route"
+          ],
+          "toolArgs": [
+            {
+              "name": "get_transit_route",
+              "args": {
+                "destination": "N Seoul Tower",
+                "mode": "bus"
+              }
+            }
+          ],
+          "brokenArgs": 0
+        },
+        {
+          "ms": 2476,
+          "startedAt": 1919,
+          "status": "completed",
+          "promptTokens": 5284,
+          "uncachedInputTokens": 3,
+          "cacheWriteTokens": 266,
+          "cacheReadTokens": 5015,
+          "outputTokens": 130,
+          "thoughtTokens": 0,
+          "toolCalls": [],
+          "toolArgs": [],
+          "brokenArgs": 0
+        }
+      ],
+      "rounds": 2,
+      "modelMs": 3963,
+      "latencyMs": 4395,
+      "toolCalls": [
+        "get_transit_route"
+      ],
+      "toolArgs": [
+        {
+          "name": "get_transit_route",
+          "args": {
+            "destination": "N Seoul Tower",
+            "mode": "bus"
+          }
+        }
+      ],
+      "toolOutputs": [
+        {
+          "name": "get_transit_route",
+          "response": {
+            "destination": "N Seoul Tower Global Night Walk (N서울타워 글로벌 나이트워크)",
+            "mode": "bus",
+            "route": {
+              "recommended": {
+                "summary": {
+                  "totalMinutes": 18,
+                  "fare": 1500,
+                  "transfers": 0,
+                  "walkMinutes": 6,
+                  "walkMeters": 363,
+                  "departName": "시청앞.덕수궁",
+                  "arriveName": "남산공원.구힐튼호텔"
+                },
+                "legs": [
+                  {
+                    "mode": "walk",
+                    "minutes": 2,
+                    "distanceMeters": 101,
+                    "toName": "시청앞.덕수궁"
+                  },
+                  {
+                    "mode": "bus",
+                    "lineName": "402",
+                    "fromName": "시청앞.덕수궁",
+                    "toName": "남산공원.구힐튼호텔",
+                    "stationCount": 5,
+                    "intervalMinutes": 9,
+                    "minutes": 12,
+                    "serviceRouteId": "100100063",
+                    "serviceCityCode": 1000,
+                    "serviceStatus": "running",
+                    "firstServiceTime": "04:00",
+                    "lastServiceTime": "00:05"
+                  },
+                  {
+                    "mode": "walk",
+                    "minutes": 4,
+                    "distanceMeters": 262
+                  }
+                ],
+                "routeKey": "b0",
+                "vehicle": "bus"
+              },
+              "alternatives": [],
+              "totalCandidates": 10
+            }
+          }
+        }
+      ],
+      "unstubbed": [],
+      "promptTokens": 10302,
+      "outputTokens": 156,
+      "thoughtTokens": 0,
+      "cacheReadTokens": 10009,
+      "cacheWriteTokens": 287,
+      "ok": true,
+      "checks": {
+        "expect": true,
+        "forbid": true
+      },
+      "text": "Yes. The bus-only route found takes about **18 minutes** and costs **1,500 won**:\n\n1. Walk about 2 minutes to **City Hall Front–Deoksugung** (시청앞.덕수궁).\n2. Take bus **402** for five stops to **Namsan Park–Former Hilton Hotel** (남산공원.구힐튼호텔).\n3. Walk about 4 minutes to the destination.\n\nThe destination in the result is listed as **N Seoul Tower Global Night Walk**, so please check that it’s the part of N Seoul Tower you want to visit.",
+      "renders": [],
+      "sources": 1
+    },
+    {
+      "model": "gemini-3.6-flash",
+      "rep": 1,
+      "caseId": "93-영어요금-버스",
+      "roundStats": [
+        {
+          "ms": 1552,
+          "promptTokens": 5644,
+          "outputTokens": 20,
+          "thoughtTokens": 142,
+          "cacheReadTokens": 0,
+          "finishReason": "STOP",
+          "toolCalls": [
+            "get_transit_route"
+          ],
+          "toolArgs": [
+            {
+              "name": "get_transit_route",
+              "args": {
+                "destination": "N Seoul Tower"
+              }
+            }
+          ]
+        },
+        {
+          "ms": 1169,
+          "promptTokens": 6317,
+          "outputTokens": 19,
+          "thoughtTokens": 133,
+          "cacheReadTokens": 0,
+          "finishReason": "STOP",
+          "toolCalls": [
+            "search_places"
+          ],
+          "toolArgs": [
+            {
+              "name": "search_places",
+              "args": {
+                "query": "N 서울타워"
+              }
+            }
+          ]
+        },
+        {
+          "ms": 807,
+          "promptTokens": 7023,
+          "outputTokens": 21,
+          "thoughtTokens": 22,
+          "cacheReadTokens": 0,
+          "finishReason": "STOP",
+          "toolCalls": [
+            "get_transit_route"
+          ],
+          "toolArgs": [
+            {
+              "name": "get_transit_route",
+              "args": {
+                "destination": "N서울타워"
+              }
+            }
+          ]
+        },
+        {
+          "ms": 4127,
+          "promptTokens": 7341,
+          "outputTokens": 149,
+          "thoughtTokens": 645,
+          "cacheReadTokens": 3649,
+          "finishReason": "STOP",
+          "toolCalls": [],
+          "toolArgs": []
+        }
+      ],
+      "rounds": 4,
+      "modelMs": 7655,
+      "latencyMs": 9130,
+      "toolCalls": [
+        "get_transit_route",
+        "search_places",
+        "get_transit_route"
+      ],
+      "toolArgs": [
+        {
+          "name": "get_transit_route",
+          "args": {
+            "destination": "N Seoul Tower"
+          }
+        },
+        {
+          "name": "search_places",
+          "args": {
+            "query": "N 서울타워"
+          }
+        },
+        {
+          "name": "get_transit_route",
+          "args": {
+            "destination": "N서울타워"
+          }
+        }
+      ],
+      "toolOutputs": [
+        {
+          "name": "get_transit_route",
+          "response": {
+            "destination": "N Seoul Tower Global Night Walk (N서울타워 글로벌 나이트워크)",
+            "route": {
+              "recommended": {
+                "summary": {
+                  "totalMinutes": 18,
+                  "fare": 1500,
+                  "transfers": 0,
+                  "walkMinutes": 6,
+                  "walkMeters": 363,
+                  "departName": "시청앞.덕수궁",
+                  "arriveName": "남산공원.구힐튼호텔"
+                },
+                "legs": [
+                  {
+                    "mode": "walk",
+                    "minutes": 2,
+                    "distanceMeters": 101,
+                    "toName": "시청앞.덕수궁"
+                  },
+                  {
+                    "mode": "bus",
+                    "lineName": "402",
+                    "fromName": "시청앞.덕수궁",
+                    "toName": "남산공원.구힐튼호텔",
+                    "stationCount": 5,
+                    "intervalMinutes": 9,
+                    "minutes": 12,
+                    "serviceRouteId": "100100063",
+                    "serviceCityCode": 1000,
+                    "serviceStatus": "running",
+                    "firstServiceTime": "04:00",
+                    "lastServiceTime": "00:05"
+                  },
+                  {
+                    "mode": "walk",
+                    "minutes": 4,
+                    "distanceMeters": 262
+                  }
+                ],
+                "routeKey": "p0",
+                "vehicle": "bus"
+              },
+              "alternatives": [
+                {
+                  "summary": {
+                    "totalMinutes": 13,
+                    "fare": 1550,
+                    "transfers": 0,
+                    "walkMinutes": 11,
+                    "walkMeters": 738,
+                    "departName": "시청",
+                    "arriveName": "서울역"
+                  },
+                  "legs": [
+                    {
+                      "mode": "walk",
+                      "minutes": 2,
+                      "distanceMeters": 123,
+                      "toName": "시청"
+                    },
+                    {
+                      "mode": "subway",
+                      "lineName": "수도권 1호선",
+                      "fromName": "시청",
+                      "toName": "서울역",
+                      "stationCount": 1,
+                      "intervalMinutes": 6,
+                      "minutes": 2,
+                      "serviceWayCode": 2,
+                      "quickExit": {
+                        "elevator": {
+                          "kind": "door",
+                          "doors": [
+                            "4-4"
+                          ]
+                        },
+                        "stairs": {
+                          "kind": "door",
+                          "doors": [
+                            "4-2"
+                          ]
+                        }
+                      },
+                      "serviceStatus": "unknown"
+                    },
+                    {
+                      "mode": "walk",
+                      "minutes": 9,
+                      "distanceMeters": 615
+                    }
+                  ],
+                  "routeKey": "p1",
+                  "vehicle": "subway",
+                  "highlight": [
+                    "fastest",
+                    "subwayOnly"
+                  ]
+                }
+              ],
+              "totalCandidates": 12
+            }
+          }
+        },
+        {
+          "name": "search_places",
+          "response": {
+            "count": 10,
+            "places": [
+              {
+                "name": "N서울타워",
+                "category": "여행 > 관광,명소 > 전망대",
+                "address": "서울 용산구 남산공원길 105",
+                "phone": "02-3455-9277",
+                "distanceMeters": 1900
+              },
+              {
+                "name": "한쿡 N서울타워점",
+                "category": "음식점 > 뷔페 > 한식뷔페",
+                "address": "서울 용산구 용산동2가 산 1-3",
+                "phone": "02-3455-9292",
+                "distanceMeters": 1896
+              },
+              {
+                "name": "제일제면소 N서울타워점",
+                "category": "음식점 > 한식 > 국수",
+                "address": "서울 용산구 남산공원길 103",
+                "phone": "02-318-4146",
+                "distanceMeters": 1903
+              },
+              {
+                "name": "엔그릴",
+                "category": "음식점 > 양식",
+                "address": "서울 용산구 남산공원길 105",
+                "phone": "02-3455-9297",
+                "distanceMeters": 1903
+              },
+              {
+                "name": "N서울타워 N스위트바",
+                "category": "음식점 > 카페",
+                "address": "서울 용산구 남산공원길 105",
+                "phone": "02-3455-9255",
+                "distanceMeters": 1902
+              },
+              {
+                "name": "N서울타워 N기프트샵",
+                "category": "여행 > 기념품판매",
+                "address": "서울 용산구 남산공원길 105",
+                "phone": "02-3455-9275",
+                "distanceMeters": 1903
+              },
+              {
+                "name": "N서울타워 타워 기프트",
+                "category": "여행 > 기념품판매",
+                "address": "서울 용산구 용산동2가 산 1-3",
+                "phone": "02-3455-9273",
+                "distanceMeters": 1899
+              },
+              {
+                "name": "N서울타워 포토스토리",
+                "category": "문화,예술 > 사진 > 사진관,포토스튜디오",
+                "address": "서울 용산구 남산공원길 105",
+                "distanceMeters": 1903
+              }
+            ]
+          }
+        },
+        {
+          "name": "get_transit_route",
+          "response": {
+            "destination": "N서울타워",
+            "route": {
+              "recommended": {
+                "summary": {
+                  "totalMinutes": 25,
+                  "fare": 1500,
+                  "transfers": 0,
+                  "walkMinutes": 9,
+                  "walkMeters": 579,
+                  "departName": "시청앞.덕수궁",
+                  "arriveName": "후암약수터"
+                },
+                "legs": [
+                  {
+                    "mode": "walk",
+                    "minutes": 2,
+                    "distanceMeters": 101,
+                    "toName": "시청앞.덕수궁"
+                  },
+                  {
+                    "mode": "bus",
+                    "lineName": "402",
+                    "fromName": "시청앞.덕수궁",
+                    "toName": "후암약수터",
+                    "stationCount": 7,
+                    "intervalMinutes": 9,
+                    "minutes": 16,
+                    "serviceRouteId": "100100063",
+                    "serviceCityCode": 1000,
+                    "serviceStatus": "running",
+                    "firstServiceTime": "04:00",
+                    "lastServiceTime": "00:05"
+                  },
+                  {
+                    "mode": "walk",
+                    "minutes": 7,
+                    "distanceMeters": 478
+                  }
+                ],
+                "routeKey": "p0",
+                "vehicle": "bus"
+              },
+              "alternatives": [],
+              "totalCandidates": 7,
+              "requeryAxes": [
+                "subwayOnly"
+              ]
+            }
+          }
+        }
+      ],
+      "unstubbed": [],
+      "promptTokens": 26325,
+      "outputTokens": 209,
+      "thoughtTokens": 942,
+      "cacheReadTokens": 3649,
+      "cacheWriteTokens": 0,
+      "ok": true,
+      "checks": {
+        "expect": true,
+        "forbid": true
+      },
+      "text": "Yes, you can take a bus to **N Seoul Tower (N서울타워)** from your current location near City Hall.\n\n### Route Details\n* **Boarding Stop:** City Hall / Deoksugung (`시청앞.덕수궁`)\n* **Bus:** **Bus 402**\n* **Alighting Stop:** Huam Mineral Spring (`후암약수터`) (7 stops, approx. 16 minutes)\n* **Walk to Destination:** About 478 meters (approx. 7 minutes) to N Seoul Tower.\n\n### Fare & Travel Time\n* **Total Time:** Approx. 25 minutes\n* **Fare:** 1,500 won",
+      "renders": [
+        "transit-route",
+        "places",
+        "transit-route"
+      ],
+      "sources": 3
+    },
+    {
+      "model": "gpt-6.1-terra@none",
+      "rep": 2,
+      "caseId": "91-영어요금-말한출발지",
+      "roundStats": [
+        {
+          "ms": 1167,
+          "startedAt": 0,
+          "status": "completed",
+          "promptTokens": 5024,
+          "uncachedInputTokens": 3,
+          "cacheWriteTokens": 0,
+          "cacheReadTokens": 5021,
+          "outputTokens": 35,
+          "thoughtTokens": 0,
+          "toolCalls": [
+            "get_transit_route"
+          ],
+          "toolArgs": [
+            {
+              "name": "get_transit_route",
+              "args": {
+                "origin": "Seoul Station",
+                "destination": "Gyeongbokgung",
+                "mode": "subway"
+              }
+            }
+          ],
+          "brokenArgs": 0
+        },
+        {
+          "ms": 1301,
+          "startedAt": 1876,
+          "status": "completed",
+          "promptTokens": 5453,
+          "uncachedInputTokens": 3,
+          "cacheWriteTokens": 0,
+          "cacheReadTokens": 5450,
+          "outputTokens": 27,
+          "thoughtTokens": 0,
+          "toolCalls": [
+            "get_transit_route"
+          ],
+          "toolArgs": [
+            {
+              "name": "get_transit_route",
+              "args": {
+                "origin": "서울역",
+                "destination": "경복궁"
+              }
+            }
+          ],
+          "brokenArgs": 0
+        },
+        {
+          "ms": 1600,
+          "startedAt": 4039,
+          "status": "completed",
+          "promptTokens": 6030,
+          "uncachedInputTokens": 3,
+          "cacheWriteTokens": 577,
+          "cacheReadTokens": 5450,
+          "outputTokens": 32,
+          "thoughtTokens": 0,
+          "toolCalls": [
+            "get_transit_route"
+          ],
+          "toolArgs": [
+            {
+              "name": "get_transit_route",
+              "args": {
+                "origin": "서울역",
+                "destination": "경복궁",
+                "mode": "subway"
+              }
+            }
+          ],
+          "brokenArgs": 0
+        },
+        {
+          "ms": 2793,
+          "startedAt": 6170,
+          "status": "completed",
+          "promptTokens": 6394,
+          "uncachedInputTokens": 3,
+          "cacheWriteTokens": 364,
+          "cacheReadTokens": 6027,
+          "outputTokens": 101,
+          "thoughtTokens": 0,
+          "toolCalls": [],
+          "toolArgs": [],
+          "brokenArgs": 0
+        }
+      ],
+      "rounds": 4,
+      "modelMs": 6861,
+      "latencyMs": 8964,
+      "toolCalls": [
+        "get_transit_route",
+        "get_transit_route",
+        "get_transit_route"
+      ],
+      "toolArgs": [
+        {
+          "name": "get_transit_route",
+          "args": {
+            "origin": "Seoul Station",
+            "destination": "Gyeongbokgung",
+            "mode": "subway"
+          }
+        },
+        {
+          "name": "get_transit_route",
+          "args": {
+            "origin": "서울역",
+            "destination": "경복궁"
+          }
+        },
+        {
+          "name": "get_transit_route",
+          "args": {
+            "origin": "서울역",
+            "destination": "경복궁",
+            "mode": "subway"
+          }
+        }
+      ],
+      "toolOutputs": [
+        {
+          "name": "get_transit_route",
+          "response": {
+            "destination": "Andersson Bell Gyeongbokgung Flagship Store [Tax Refund Shop](앤더슨벨 경복궁 플래그쉽 스토어)",
+            "origin": "ABC-Mart ST LOTTE Outletss Seoul Station Branch [Tax Refund Shop](ABC마트 ST 롯데아울렛 서울역점) (4F, 405, Hangang-daero, Yongsan-gu, Seoul)",
+            "mode": "subway",
+            "route": {
+              "recommended": {
+                "summary": {
+                  "totalMinutes": 18,
+                  "fare": 1550,
+                  "transfers": 1,
+                  "walkMinutes": 7,
+                  "walkMeters": 390,
+                  "departName": "서울역",
+                  "arriveName": "안국"
+                },
+                "legs": [
+                  {
+                    "mode": "walk",
+                    "minutes": 3,
+                    "distanceMeters": 168,
+                    "toName": "서울역"
+                  },
+                  {
+                    "mode": "subway",
+                    "lineName": "수도권 4호선",
+                    "fromName": "서울역",
+                    "toName": "충무로",
+                    "stationCount": 3,
+                    "intervalMinutes": 5,
+                    "minutes": 5,
+                    "serviceWayCode": 1,
+                    "quickExit": {
+                      "transfer": {
+                        "kind": "door",
+                        "doors": [
+                          "5-1"
+                        ]
+                      }
+                    },
+                    "serviceStatus": "running",
+                    "firstServiceTime": "05:30",
+                    "lastServiceTime": "00:47"
+                  },
+                  {
+                    "mode": "subway",
+                    "lineName": "수도권 3호선",
+                    "fromName": "충무로",
+                    "toName": "안국",
+                    "stationCount": 3,
+                    "intervalMinutes": 6,
+                    "minutes": 5,
+                    "serviceWayCode": 1,
+                    "quickExit": {
+                      "elevator": {
+                        "kind": "door",
+                        "doors": [
+                          "3-2"
+                        ]
+                      },
+                      "stairs": {
+                        "kind": "door",
+                        "doors": [
+                          "2-2"
+                        ]
+                      }
+                    },
+                    "serviceStatus": "running",
+                    "firstServiceTime": "05:33",
+                    "lastServiceTime": "00:50"
+                  },
+                  {
+                    "mode": "walk",
+                    "minutes": 3,
+                    "distanceMeters": 222
+                  }
+                ],
+                "routeKey": "s0",
+                "vehicle": "subway"
+              },
+              "alternatives": [],
+              "totalCandidates": 1
+            }
+          }
+        },
+        {
+          "name": "get_transit_route",
+          "response": {
+            "destination": "경복궁",
+            "origin": "서울역 (서울 중구 한강대로 405)",
+            "route": {
+              "recommended": {
+                "summary": {
+                  "totalMinutes": 22,
+                  "fare": 1500,
+                  "transfers": 0,
+                  "walkMinutes": 10,
+                  "walkMeters": 644,
+                  "departName": "서울역버스환승센터.강우규의거터",
+                  "arriveName": "경복궁역3번출구"
+                },
+                "legs": [
+                  {
+                    "mode": "walk",
+                    "minutes": 4,
+                    "distanceMeters": 237,
+                    "toName": "서울역버스환승센터.강우규의거터"
+                  },
+                  {
+                    "mode": "bus",
+                    "lineName": "1711",
+                    "fromName": "서울역버스환승센터.강우규의거터",
+                    "toName": "경복궁역3번출구",
+                    "stationCount": 4,
+                    "intervalMinutes": 6,
+                    "minutes": 12,
+                    "serviceRouteId": "100100185",
+                    "serviceCityCode": 1000,
+                    "serviceStatus": "running",
+                    "firstServiceTime": "04:30",
+                    "lastServiceTime": "23:00"
+                  },
+                  {
+                    "mode": "walk",
+                    "minutes": 6,
+                    "distanceMeters": 407
+                  }
+                ],
+                "routeKey": "p0",
+                "vehicle": "bus"
+              },
+              "alternatives": [
+                {
+                  "summary": {
+                    "totalMinutes": 22,
+                    "fare": 1550,
+                    "transfers": 1,
+                    "walkMinutes": 9,
+                    "walkMeters": 540,
+                    "departName": "서울역",
+                    "arriveName": "경복궁"
+                  },
+                  "legs": [
+                    {
+                      "mode": "walk",
+                      "minutes": 3,
+                      "distanceMeters": 189,
+                      "toName": "서울역"
+                    },
+                    {
+                      "mode": "subway",
+                      "lineName": "수도권 4호선",
+                      "fromName": "서울역",
+                      "toName": "충무로",
+                      "stationCount": 3,
+                      "intervalMinutes": 5,
+                      "minutes": 5,
+                      "serviceWayCode": 1,
+                      "quickExit": {
+                        "transfer": {
+                          "kind": "door",
+                          "doors": [
+                            "5-1"
+                          ]
+                        }
+                      },
+                      "serviceStatus": "running",
+                      "firstServiceTime": "05:30",
+                      "lastServiceTime": "00:47"
+                    },
+                    {
+                      "mode": "subway",
+                      "lineName": "수도권 3호선",
+                      "fromName": "충무로",
+                      "toName": "경복궁",
+                      "stationCount": 4,
+                      "intervalMinutes": 6,
+                      "minutes": 7,
+                      "serviceWayCode": 1,
+                      "quickExit": {
+                        "elevator": {
+                          "kind": "door",
+                          "doors": [
+                            "6-2"
+                          ]
+                        },
+                        "stairs": {
+                          "kind": "door",
+                          "doors": [
+                            "7-1"
+                          ]
+                        }
+                      },
+                      "serviceStatus": "running",
+                      "firstServiceTime": "05:33",
+                      "lastServiceTime": "00:50"
+                    },
+                    {
+                      "mode": "walk",
+                      "minutes": 5,
+                      "distanceMeters": 351
+                    }
+                  ],
+                  "routeKey": "p1",
+                  "vehicle": "subway",
+                  "highlight": [
+                    "leastWalk",
+                    "subwayOnly"
+                  ],
+                  "displayIndex": 1
+                }
+              ],
+              "totalCandidates": 22
+            }
+          }
+        },
+        {
+          "name": "get_transit_route",
+          "response": {
+            "destination": "경복궁",
+            "origin": "서울역 (서울 중구 한강대로 405)",
+            "mode": "subway",
+            "route": {
+              "recommended": {
+                "summary": {
+                  "totalMinutes": 22,
+                  "fare": 1550,
+                  "transfers": 1,
+                  "walkMinutes": 9,
+                  "walkMeters": 540,
+                  "departName": "서울역",
+                  "arriveName": "경복궁"
+                },
+                "legs": [
+                  {
+                    "mode": "walk",
+                    "minutes": 3,
+                    "distanceMeters": 189,
+                    "toName": "서울역"
+                  },
+                  {
+                    "mode": "subway",
+                    "lineName": "수도권 4호선",
+                    "fromName": "서울역",
+                    "toName": "충무로",
+                    "stationCount": 3,
+                    "intervalMinutes": 5,
+                    "minutes": 5,
+                    "serviceWayCode": 1,
+                    "quickExit": {
+                      "transfer": {
+                        "kind": "door",
+                        "doors": [
+                          "5-1"
+                        ]
+                      }
+                    },
+                    "serviceStatus": "running",
+                    "firstServiceTime": "05:30",
+                    "lastServiceTime": "00:47"
+                  },
+                  {
+                    "mode": "subway",
+                    "lineName": "수도권 3호선",
+                    "fromName": "충무로",
+                    "toName": "경복궁",
+                    "stationCount": 4,
+                    "intervalMinutes": 6,
+                    "minutes": 7,
+                    "serviceWayCode": 1,
+                    "quickExit": {
+                      "elevator": {
+                        "kind": "door",
+                        "doors": [
+                          "6-2"
+                        ]
+                      },
+                      "stairs": {
+                        "kind": "door",
+                        "doors": [
+                          "7-1"
+                        ]
+                      }
+                    },
+                    "serviceStatus": "running",
+                    "firstServiceTime": "05:33",
+                    "lastServiceTime": "00:50"
+                  },
+                  {
+                    "mode": "walk",
+                    "minutes": 5,
+                    "distanceMeters": 351
+                  }
+                ],
+                "routeKey": "s0",
+                "vehicle": "subway"
+              },
+              "alternatives": [],
+              "totalCandidates": 2
+            }
+          }
+        }
+      ],
+      "unstubbed": [],
+      "promptTokens": 22901,
+      "outputTokens": 195,
+      "thoughtTokens": 0,
+      "cacheReadTokens": 21948,
+      "cacheWriteTokens": 941,
+      "ok": true,
+      "checks": {
+        "expect": true,
+        "forbid": true
+      },
+      "text": "From **Seoul Station to Gyeongbokgung Palace**:\n\n1. Take subway **Line 4** from Seoul Station to **Chungmuro** (3 stops).\n2. Transfer to **Line 3** and ride to **Gyeongbokgung Station** (4 stops).\n3. Walk about **5 minutes** to the palace.\n\nThe trip takes approximately **22 minutes** in total, and the estimated subway fare is **1,550 won**.",
+      "renders": [],
+      "sources": 1
+    },
+    {
+      "model": "gemini-3.6-flash",
+      "rep": 2,
+      "caseId": "91-영어요금-말한출발지",
+      "roundStats": [
+        {
+          "ms": 1428,
+          "promptTokens": 5649,
+          "outputTokens": 35,
+          "thoughtTokens": 156,
+          "cacheReadTokens": 0,
+          "finishReason": "STOP",
+          "toolCalls": [
+            "get_transit_route"
+          ],
+          "toolArgs": [
+            {
+              "name": "get_transit_route",
+              "args": {
+                "origin": "Seoul Station",
+                "destination": "Gyeongbokgung",
+                "mode": "subway"
+              }
+            }
+          ]
+        },
+        {
+          "ms": 3722,
+          "promptTokens": 6301,
+          "outputTokens": 213,
+          "thoughtTokens": 482,
+          "cacheReadTokens": 0,
+          "finishReason": "STOP",
+          "toolCalls": [],
+          "toolArgs": []
+        }
+      ],
+      "rounds": 2,
+      "modelMs": 5150,
+      "latencyMs": 6063,
+      "toolCalls": [
+        "get_transit_route"
+      ],
+      "toolArgs": [
+        {
+          "name": "get_transit_route",
+          "args": {
+            "origin": "Seoul Station",
+            "destination": "Gyeongbokgung",
+            "mode": "subway"
+          }
+        }
+      ],
+      "toolOutputs": [
+        {
+          "name": "get_transit_route",
+          "response": {
+            "destination": "Andersson Bell Gyeongbokgung Flagship Store [Tax Refund Shop](앤더슨벨 경복궁 플래그쉽 스토어)",
+            "origin": "ABC-Mart ST LOTTE Outletss Seoul Station Branch [Tax Refund Shop](ABC마트 ST 롯데아울렛 서울역점) (4F, 405, Hangang-daero, Yongsan-gu, Seoul)",
+            "mode": "subway",
+            "route": {
+              "recommended": {
+                "summary": {
+                  "totalMinutes": 18,
+                  "fare": 1550,
+                  "transfers": 1,
+                  "walkMinutes": 7,
+                  "walkMeters": 390,
+                  "departName": "서울역",
+                  "arriveName": "안국"
+                },
+                "legs": [
+                  {
+                    "mode": "walk",
+                    "minutes": 3,
+                    "distanceMeters": 168,
+                    "toName": "서울역"
+                  },
+                  {
+                    "mode": "subway",
+                    "lineName": "수도권 4호선",
+                    "fromName": "서울역",
+                    "toName": "충무로",
+                    "stationCount": 3,
+                    "intervalMinutes": 5,
+                    "minutes": 5,
+                    "serviceWayCode": 1,
+                    "quickExit": {
+                      "transfer": {
+                        "kind": "door",
+                        "doors": [
+                          "5-1"
+                        ]
+                      }
+                    },
+                    "serviceStatus": "running",
+                    "firstServiceTime": "05:30",
+                    "lastServiceTime": "00:47"
+                  },
+                  {
+                    "mode": "subway",
+                    "lineName": "수도권 3호선",
+                    "fromName": "충무로",
+                    "toName": "안국",
+                    "stationCount": 3,
+                    "intervalMinutes": 6,
+                    "minutes": 5,
+                    "serviceWayCode": 1,
+                    "quickExit": {
+                      "elevator": {
+                        "kind": "door",
+                        "doors": [
+                          "3-2"
+                        ]
+                      },
+                      "stairs": {
+                        "kind": "door",
+                        "doors": [
+                          "2-2"
+                        ]
+                      }
+                    },
+                    "serviceStatus": "running",
+                    "firstServiceTime": "05:33",
+                    "lastServiceTime": "00:50"
+                  },
+                  {
+                    "mode": "walk",
+                    "minutes": 3,
+                    "distanceMeters": 222
+                  }
+                ],
+                "routeKey": "s0",
+                "vehicle": "subway"
+              },
+              "alternatives": [],
+              "totalCandidates": 1
+            }
+          }
+        }
+      ],
+      "unstubbed": [],
+      "promptTokens": 11950,
+      "outputTokens": 248,
+      "thoughtTokens": 638,
+      "cacheReadTokens": 0,
+      "cacheWriteTokens": 0,
+      "ok": true,
+      "checks": {
+        "expect": true,
+        "forbid": true
+      },
+      "text": "Here is the subway route from **Seoul Station** to **Gyeongbokgung**:\n\n### **Route Overview**\n* **Total Time:** Approx. 18 minutes\n* **Transfers:** 1 time\n* **Fare:** 1,550 won\n\n---\n\n### **Detailed Directions**\n1. **Board Line 4 at Seoul Station**\n   * Take **Subway Line 4** towards Chungmuro.\n   * Ride for **3 stops** (~5 minutes) and get off at **Chungmuro Station**.\n\n2. **Transfer to Line 3 at Chungmuro Station**\n   * Transfer to **Subway Line 3**.\n\n3. **Ride Line 3 to Anguk Station**\n   * Take **Line 3** for **3 stops** (~5 minutes) and get off at **Anguk Station**.\n\n4. **Walk to Gyeongbokgung**\n   * Exit the station and walk about 3 minutes to reach Gyeongbokgung.",
+      "renders": [],
+      "sources": 1
+    },
+    {
+      "model": "gpt-6.1-terra@none",
+      "rep": 2,
+      "caseId": "92-영어요금-현재위치",
+      "roundStats": [
+        {
+          "ms": 1341,
+          "startedAt": 0,
+          "status": "completed",
+          "promptTokens": 5014,
+          "uncachedInputTokens": 3,
+          "cacheWriteTokens": 0,
+          "cacheReadTokens": 5011,
+          "outputTokens": 22,
+          "thoughtTokens": 0,
+          "toolCalls": [
+            "get_transit_route"
+          ],
+          "toolArgs": [
+            {
+              "name": "get_transit_route",
+              "args": {
+                "destination": "Gangnam Station"
+              }
+            }
+          ],
+          "brokenArgs": 0
+        },
+        {
+          "ms": 1264,
+          "startedAt": 1978,
+          "status": "completed",
+          "promptTokens": 5771,
+          "uncachedInputTokens": 3,
+          "cacheWriteTokens": 757,
+          "cacheReadTokens": 5011,
+          "outputTokens": 22,
+          "thoughtTokens": 0,
+          "toolCalls": [
+            "get_transit_route"
+          ],
+          "toolArgs": [
+            {
+              "name": "get_transit_route",
+              "args": {
+                "destination": "강남역"
+              }
+            }
+          ],
+          "brokenArgs": 0
+        },
+        {
+          "ms": 2116,
+          "startedAt": 3668,
+          "status": "completed",
+          "promptTokens": 6679,
+          "uncachedInputTokens": 3,
+          "cacheWriteTokens": 908,
+          "cacheReadTokens": 5768,
+          "outputTokens": 51,
+          "thoughtTokens": 0,
+          "toolCalls": [],
+          "toolArgs": [],
+          "brokenArgs": 0
+        }
+      ],
+      "rounds": 3,
+      "modelMs": 4721,
+      "latencyMs": 5786,
+      "toolCalls": [
+        "get_transit_route",
+        "get_transit_route"
+      ],
+      "toolArgs": [
+        {
+          "name": "get_transit_route",
+          "args": {
+            "destination": "Gangnam Station"
+          }
+        },
+        {
+          "name": "get_transit_route",
+          "args": {
+            "destination": "강남역"
+          }
+        }
+      ],
+      "toolOutputs": [
+        {
+          "name": "get_transit_route",
+          "response": {
+            "destination": "Chemistreet Gangnam Station Festival (케미스트릿 강남역 페스티벌)",
+            "route": {
+              "recommended": {
+                "summary": {
+                  "totalMinutes": 42,
+                  "fare": 1500,
+                  "transfers": 0,
+                  "walkMinutes": 6,
+                  "walkMeters": 336,
+                  "departName": "시청앞.덕수궁",
+                  "arriveName": "지하철2호선강남역"
+                },
+                "legs": [
+                  {
+                    "mode": "walk",
+                    "minutes": 2,
+                    "distanceMeters": 101,
+                    "toName": "시청앞.덕수궁"
+                  },
+                  {
+                    "mode": "bus",
+                    "lineName": "402",
+                    "fromName": "시청앞.덕수궁",
+                    "toName": "지하철2호선강남역",
+                    "stationCount": 16,
+                    "intervalMinutes": 9,
+                    "minutes": 36,
+                    "serviceRouteId": "100100063",
+                    "serviceCityCode": 1000,
+                    "serviceStatus": "running",
+                    "firstServiceTime": "04:00",
+                    "lastServiceTime": "00:05"
+                  },
+                  {
+                    "mode": "walk",
+                    "minutes": 4,
+                    "distanceMeters": 235
+                  }
+                ],
+                "routeKey": "p0",
+                "vehicle": "bus"
+              },
+              "alternatives": [
+                {
+                  "summary": {
+                    "totalMinutes": 38,
+                    "fare": 1650,
+                    "transfers": 1,
+                    "walkMinutes": 14,
+                    "walkMeters": 676,
+                    "departName": "시청",
+                    "arriveName": "신논현"
+                  },
+                  "legs": [
+                    {
+                      "mode": "walk",
+                      "minutes": 2,
+                      "distanceMeters": 124,
+                      "toName": "시청"
+                    },
+                    {
+                      "mode": "subway",
+                      "lineName": "수도권 1호선",
+                      "fromName": "시청",
+                      "toName": "노량진",
+                      "stationCount": 4,
+                      "intervalMinutes": 10,
+                      "minutes": 10,
+                      "serviceWayCode": 2,
+                      "quickExit": {
+                        "transfer": {
+                          "kind": "door",
+                          "doors": [
+                            "6-3"
+                          ]
+                        }
+                      },
+                      "serviceStatus": "unknown"
+                    },
+                    {
+                      "mode": "subway",
+                      "lineName": "수도권 9호선(급행)",
+                      "fromName": "노량진",
+                      "toName": "신논현",
+                      "stationCount": 3,
+                      "intervalMinutes": 6,
+                      "minutes": 10,
+                      "serviceWayCode": 1,
+                      "serviceStatus": "unknown"
+                    },
+                    {
+                      "mode": "walk",
+                      "minutes": 8,
+                      "distanceMeters": 552
+                    }
+                  ],
+                  "routeKey": "p1",
+                  "vehicle": "subway",
+                  "highlight": [
+                    "fastest",
+                    "subwayOnly"
+                  ]
+                },
+                {
+                  "summary": {
+                    "totalMinutes": 44,
+                    "fare": 1600,
+                    "transfers": 1,
+                    "walkMinutes": 3,
+                    "walkMeters": 169,
+                    "departName": "시청앞.덕수궁",
+                    "arriveName": "강남역10번출구"
+                  },
+                  "legs": [
+                    {
+                      "mode": "walk",
+                      "minutes": 2,
+                      "distanceMeters": 101,
+                      "toName": "시청앞.덕수궁"
+                    },
+                    {
+                      "mode": "bus",
+                      "lineName": "401",
+                      "fromName": "시청앞.덕수궁",
+                      "toName": "반포역",
+                      "stationCount": 12,
+                      "intervalMinutes": 11,
+                      "minutes": 31,
+                      "serviceRouteId": "100100062",
+                      "serviceCityCode": 1000,
+                      "serviceStatus": "running",
+                      "firstServiceTime": "04:00",
+                      "lastServiceTime": "22:30"
+                    },
+                    {
+                      "mode": "bus",
+                      "lineName": "640",
+                      "fromName": "반포역",
+                      "toName": "강남역10번출구",
+                      "stationCount": 3,
+                      "intervalMinutes": 10,
+                      "minutes": 10,
+                      "serviceRouteId": "100100093",
+                      "serviceCityCode": 1000,
+                      "serviceStatus": "running",
+                      "firstServiceTime": "04:20",
+                      "lastServiceTime": "22:50"
+                    },
+                    {
+                      "mode": "walk",
+                      "minutes": 1,
+                      "distanceMeters": 68
+                    }
+                  ],
+                  "routeKey": "p10",
+                  "vehicle": "bus",
+                  "highlight": [
+                    "leastWalk"
+                  ],
+                  "displayIndex": 1
+                }
+              ],
+              "totalCandidates": 25
+            }
+          }
+        },
+        {
+          "name": "get_transit_route",
+          "response": {
+            "destination": "강남역 2호선",
+            "route": {
+              "recommended": {
+                "summary": {
+                  "totalMinutes": 44,
+                  "fare": 1500,
+                  "transfers": 0,
+                  "walkMinutes": 6,
+                  "walkMeters": 356,
+                  "departName": "시청앞.덕수궁",
+                  "arriveName": "신분당선강남역"
+                },
+                "legs": [
+                  {
+                    "mode": "walk",
+                    "minutes": 2,
+                    "distanceMeters": 101,
+                    "toName": "시청앞.덕수궁"
+                  },
+                  {
+                    "mode": "bus",
+                    "lineName": "402",
+                    "fromName": "시청앞.덕수궁",
+                    "toName": "신분당선강남역",
+                    "stationCount": 17,
+                    "intervalMinutes": 9,
+                    "minutes": 38,
+                    "serviceRouteId": "100100063",
+                    "serviceCityCode": 1000,
+                    "serviceStatus": "running",
+                    "firstServiceTime": "04:00",
+                    "lastServiceTime": "00:05"
+                  },
+                  {
+                    "mode": "walk",
+                    "minutes": 4,
+                    "distanceMeters": 255
+                  }
+                ],
+                "routeKey": "p0",
+                "vehicle": "bus"
+              },
+              "alternatives": [
+                {
+                  "summary": {
+                    "totalMinutes": 40,
+                    "fare": 1650,
+                    "transfers": 2,
+                    "walkMinutes": 12,
+                    "walkMeters": 422,
+                    "departName": "을지로입구",
+                    "arriveName": "강남"
+                  },
+                  "legs": [
+                    {
+                      "mode": "walk",
+                      "minutes": 6,
+                      "distanceMeters": 384,
+                      "toName": "을지로입구"
+                    },
+                    {
+                      "mode": "subway",
+                      "lineName": "수도권 2호선",
+                      "fromName": "을지로입구",
+                      "toName": "을지로3가",
+                      "stationCount": 1,
+                      "intervalMinutes": 5,
+                      "minutes": 2,
+                      "serviceWayCode": 2,
+                      "quickExit": {
+                        "transfer": {
+                          "kind": "door",
+                          "doors": [
+                            "1-1"
+                          ]
+                        }
+                      },
+                      "serviceStatus": "running",
+                      "firstServiceTime": "05:30",
+                      "lastServiceTime": "00:49"
+                    },
+                    {
+                      "mode": "subway",
+                      "lineName": "수도권 3호선",
+                      "fromName": "을지로3가",
+                      "toName": "교대",
+                      "stationCount": 10,
+                      "intervalMinutes": 6,
+                      "minutes": 19,
+                      "serviceWayCode": 2,
+                      "quickExit": {
+                        "transfer": {
+                          "kind": "door",
+                          "doors": [
+                            "4-1"
+                          ]
+                        }
+                      },
+                      "serviceStatus": "running",
+                      "firstServiceTime": "05:38",
+                      "lastServiceTime": "00:55"
+                    },
+                    {
+                      "mode": "subway",
+                      "lineName": "수도권 2호선",
+                      "fromName": "교대",
+                      "toName": "강남",
+                      "stationCount": 1,
+                      "intervalMinutes": 5,
+                      "minutes": 2,
+                      "serviceWayCode": 1,
+                      "quickExit": {
+                        "elevator": {
+                          "kind": "door",
+                          "doors": [
+                            "8-1"
+                          ]
+                        },
+                        "stairs": {
+                          "kind": "door",
+                          "doors": [
+                            "7-3"
+                          ]
+                        }
+                      },
+                      "serviceStatus": "running",
+                      "firstServiceTime": "05:38",
+                      "lastServiceTime": "00:49"
+                    },
+                    {
+                      "mode": "walk",
+                      "minutes": 1,
+                      "distanceMeters": 38
+                    }
+                  ],
+                  "routeKey": "p1",
+                  "vehicle": "subway",
+                  "highlight": [
+                    "fastest",
+                    "subwayOnly"
+                  ]
+                },
+                {
+                  "summary": {
+                    "totalMinutes": 47,
+                    "fare": 1600,
+                    "transfers": 1,
+                    "walkMinutes": 4,
+                    "walkMeters": 219,
+                    "departName": "시청앞.덕수궁",
+                    "arriveName": "강남역1번출구.역삼세무서"
+                  },
+                  "legs": [
+                    {
+                      "mode": "walk",
+                      "minutes": 2,
+                      "distanceMeters": 101,
+                      "toName": "시청앞.덕수궁"
+                    },
+                    {
+                      "mode": "bus",
+                      "lineName": "401",
+                      "fromName": "시청앞.덕수궁",
+                      "toName": "반포역",
+                      "stationCount": 12,
+                      "intervalMinutes": 11,
+                      "minutes": 31,
+                      "serviceRouteId": "100100062",
+                      "serviceCityCode": 1000,
+                      "serviceStatus": "running",
+                      "firstServiceTime": "04:00",
+                      "lastServiceTime": "22:30"
+                    },
+                    {
+                      "mode": "bus",
+                      "lineName": "360",
+                      "fromName": "반포역",
+                      "toName": "강남역1번출구.역삼세무서",
+                      "stationCount": 4,
+                      "intervalMinutes": 6,
+                      "minutes": 12,
+                      "serviceRouteId": "100100057",
+                      "serviceCityCode": 1000,
+                      "serviceStatus": "running",
+                      "firstServiceTime": "04:00",
+                      "lastServiceTime": "22:50"
+                    },
+                    {
+                      "mode": "walk",
+                      "minutes": 2,
+                      "distanceMeters": 118
+                    }
+                  ],
+                  "routeKey": "p11",
+                  "vehicle": "bus",
+                  "highlight": [
+                    "leastWalk"
+                  ],
+                  "displayIndex": 1
+                }
+              ],
+              "totalCandidates": 25
+            }
+          }
+        }
+      ],
+      "unstubbed": [],
+      "promptTokens": 17464,
+      "outputTokens": 95,
+      "thoughtTokens": 0,
+      "cacheReadTokens": 15790,
+      "cacheWriteTokens": 1665,
+      "ok": true,
+      "checks": {
+        "expect": true,
+        "forbid": true
+      },
+      "text": "From your current location near City Hall, the recommended route to Gangnam Station costs **1,500 won**. Take bus 402 from City Hall–Deoksugung; the journey takes about 44 minutes, including walking.",
+      "renders": [
+        "transit-route",
+        "transit-route"
+      ],
+      "sources": 1
+    },
+    {
+      "model": "gemini-3.6-flash",
+      "rep": 2,
+      "caseId": "92-영어요금-현재위치",
+      "roundStats": [
+        {
+          "ms": 1346,
+          "promptTokens": 5640,
+          "outputTokens": 20,
+          "thoughtTokens": 119,
+          "cacheReadTokens": 0,
+          "finishReason": "STOP",
+          "toolCalls": [
+            "get_transit_route"
+          ],
+          "toolArgs": [
+            {
+              "name": "get_transit_route",
+              "args": {
+                "destination": "강남역"
+              }
+            }
+          ]
+        },
+        {
+          "ms": 3072,
+          "promptTokens": 6891,
+          "outputTokens": 139,
+          "thoughtTokens": 384,
+          "cacheReadTokens": 0,
+          "finishReason": "STOP",
+          "toolCalls": [],
+          "toolArgs": []
+        }
+      ],
+      "rounds": 2,
+      "modelMs": 4418,
+      "latencyMs": 4813,
+      "toolCalls": [
+        "get_transit_route"
+      ],
+      "toolArgs": [
+        {
+          "name": "get_transit_route",
+          "args": {
+            "destination": "강남역"
+          }
+        }
+      ],
+      "toolOutputs": [
+        {
+          "name": "get_transit_route",
+          "response": {
+            "destination": "강남역 2호선",
+            "route": {
+              "recommended": {
+                "summary": {
+                  "totalMinutes": 44,
+                  "fare": 1500,
+                  "transfers": 0,
+                  "walkMinutes": 6,
+                  "walkMeters": 356,
+                  "departName": "시청앞.덕수궁",
+                  "arriveName": "신분당선강남역"
+                },
+                "legs": [
+                  {
+                    "mode": "walk",
+                    "minutes": 2,
+                    "distanceMeters": 101,
+                    "toName": "시청앞.덕수궁"
+                  },
+                  {
+                    "mode": "bus",
+                    "lineName": "402",
+                    "fromName": "시청앞.덕수궁",
+                    "toName": "신분당선강남역",
+                    "stationCount": 17,
+                    "intervalMinutes": 9,
+                    "minutes": 38,
+                    "serviceRouteId": "100100063",
+                    "serviceCityCode": 1000,
+                    "serviceStatus": "running",
+                    "firstServiceTime": "04:00",
+                    "lastServiceTime": "00:05"
+                  },
+                  {
+                    "mode": "walk",
+                    "minutes": 4,
+                    "distanceMeters": 255
+                  }
+                ],
+                "routeKey": "p0",
+                "vehicle": "bus"
+              },
+              "alternatives": [
+                {
+                  "summary": {
+                    "totalMinutes": 40,
+                    "fare": 1650,
+                    "transfers": 2,
+                    "walkMinutes": 12,
+                    "walkMeters": 422,
+                    "departName": "을지로입구",
+                    "arriveName": "강남"
+                  },
+                  "legs": [
+                    {
+                      "mode": "walk",
+                      "minutes": 6,
+                      "distanceMeters": 384,
+                      "toName": "을지로입구"
+                    },
+                    {
+                      "mode": "subway",
+                      "lineName": "수도권 2호선",
+                      "fromName": "을지로입구",
+                      "toName": "을지로3가",
+                      "stationCount": 1,
+                      "intervalMinutes": 5,
+                      "minutes": 2,
+                      "serviceWayCode": 2,
+                      "quickExit": {
+                        "transfer": {
+                          "kind": "door",
+                          "doors": [
+                            "1-1"
+                          ]
+                        }
+                      },
+                      "serviceStatus": "running",
+                      "firstServiceTime": "05:30",
+                      "lastServiceTime": "00:49"
+                    },
+                    {
+                      "mode": "subway",
+                      "lineName": "수도권 3호선",
+                      "fromName": "을지로3가",
+                      "toName": "교대",
+                      "stationCount": 10,
+                      "intervalMinutes": 6,
+                      "minutes": 19,
+                      "serviceWayCode": 2,
+                      "quickExit": {
+                        "transfer": {
+                          "kind": "door",
+                          "doors": [
+                            "4-1"
+                          ]
+                        }
+                      },
+                      "serviceStatus": "running",
+                      "firstServiceTime": "05:38",
+                      "lastServiceTime": "00:55"
+                    },
+                    {
+                      "mode": "subway",
+                      "lineName": "수도권 2호선",
+                      "fromName": "교대",
+                      "toName": "강남",
+                      "stationCount": 1,
+                      "intervalMinutes": 5,
+                      "minutes": 2,
+                      "serviceWayCode": 1,
+                      "quickExit": {
+                        "elevator": {
+                          "kind": "door",
+                          "doors": [
+                            "8-1"
+                          ]
+                        },
+                        "stairs": {
+                          "kind": "door",
+                          "doors": [
+                            "7-3"
+                          ]
+                        }
+                      },
+                      "serviceStatus": "running",
+                      "firstServiceTime": "05:38",
+                      "lastServiceTime": "00:49"
+                    },
+                    {
+                      "mode": "walk",
+                      "minutes": 1,
+                      "distanceMeters": 38
+                    }
+                  ],
+                  "routeKey": "p1",
+                  "vehicle": "subway",
+                  "highlight": [
+                    "fastest",
+                    "subwayOnly"
+                  ]
+                },
+                {
+                  "summary": {
+                    "totalMinutes": 47,
+                    "fare": 1600,
+                    "transfers": 1,
+                    "walkMinutes": 4,
+                    "walkMeters": 219,
+                    "departName": "시청앞.덕수궁",
+                    "arriveName": "강남역1번출구.역삼세무서"
+                  },
+                  "legs": [
+                    {
+                      "mode": "walk",
+                      "minutes": 2,
+                      "distanceMeters": 101,
+                      "toName": "시청앞.덕수궁"
+                    },
+                    {
+                      "mode": "bus",
+                      "lineName": "401",
+                      "fromName": "시청앞.덕수궁",
+                      "toName": "반포역",
+                      "stationCount": 12,
+                      "intervalMinutes": 11,
+                      "minutes": 31,
+                      "serviceRouteId": "100100062",
+                      "serviceCityCode": 1000,
+                      "serviceStatus": "running",
+                      "firstServiceTime": "04:00",
+                      "lastServiceTime": "22:30"
+                    },
+                    {
+                      "mode": "bus",
+                      "lineName": "360",
+                      "fromName": "반포역",
+                      "toName": "강남역1번출구.역삼세무서",
+                      "stationCount": 4,
+                      "intervalMinutes": 6,
+                      "minutes": 12,
+                      "serviceRouteId": "100100057",
+                      "serviceCityCode": 1000,
+                      "serviceStatus": "running",
+                      "firstServiceTime": "04:00",
+                      "lastServiceTime": "22:50"
+                    },
+                    {
+                      "mode": "walk",
+                      "minutes": 2,
+                      "distanceMeters": 118
+                    }
+                  ],
+                  "routeKey": "p11",
+                  "vehicle": "bus",
+                  "highlight": [
+                    "leastWalk"
+                  ],
+                  "displayIndex": 1
+                }
+              ],
+              "totalCandidates": 25
+            }
+          }
+        }
+      ],
+      "unstubbed": [],
+      "promptTokens": 12531,
+      "outputTokens": 159,
+      "thoughtTokens": 503,
+      "cacheReadTokens": 0,
+      "cacheWriteTokens": 0,
+      "ok": true,
+      "checks": {
+        "expect": true,
+        "forbid": true
+      },
+      "text": "The public transport fare to Gangnam Station from your current location depends on the route:\n\n- **Bus (Direct, Bus 402):** **1,500 won** (approx. 44 minutes from City Hall/Deoksugung stop)\n- **Bus (1 Transfer, Bus 401 → 360):** **1,600 won** (approx. 47 minutes)\n- **Subway (2 Transfers, Line 2 → Line 3 → Line 2):** **1,650 won** (approx. 40 minutes from Euljiro 1-ga Station)",
+      "renders": [
+        "transit-route"
+      ],
+      "sources": 1
+    },
+    {
+      "model": "gpt-6.1-terra@none",
+      "rep": 2,
+      "caseId": "93-영어요금-버스",
+      "roundStats": [
+        {
+          "ms": 3090,
+          "startedAt": 0,
+          "status": "completed",
+          "promptTokens": 5018,
+          "uncachedInputTokens": 3,
+          "cacheWriteTokens": 0,
+          "cacheReadTokens": 5015,
+          "outputTokens": 26,
+          "thoughtTokens": 0,
+          "toolCalls": [
+            "get_transit_route"
+          ],
+          "toolArgs": [
+            {
+              "name": "get_transit_route",
+              "args": {
+                "destination": "N Seoul Tower",
+                "mode": "bus"
+              }
+            }
+          ],
+          "brokenArgs": 0
+        },
+        {
+          "ms": 2761,
+          "startedAt": 3531,
+          "status": "completed",
+          "promptTokens": 5284,
+          "uncachedInputTokens": 3,
+          "cacheWriteTokens": 0,
+          "cacheReadTokens": 5281,
+          "outputTokens": 116,
+          "thoughtTokens": 0,
+          "toolCalls": [],
+          "toolArgs": [],
+          "brokenArgs": 0
+        }
+      ],
+      "rounds": 2,
+      "modelMs": 5851,
+      "latencyMs": 6293,
+      "toolCalls": [
+        "get_transit_route"
+      ],
+      "toolArgs": [
+        {
+          "name": "get_transit_route",
+          "args": {
+            "destination": "N Seoul Tower",
+            "mode": "bus"
+          }
+        }
+      ],
+      "toolOutputs": [
+        {
+          "name": "get_transit_route",
+          "response": {
+            "destination": "N Seoul Tower Global Night Walk (N서울타워 글로벌 나이트워크)",
+            "mode": "bus",
+            "route": {
+              "recommended": {
+                "summary": {
+                  "totalMinutes": 18,
+                  "fare": 1500,
+                  "transfers": 0,
+                  "walkMinutes": 6,
+                  "walkMeters": 363,
+                  "departName": "시청앞.덕수궁",
+                  "arriveName": "남산공원.구힐튼호텔"
+                },
+                "legs": [
+                  {
+                    "mode": "walk",
+                    "minutes": 2,
+                    "distanceMeters": 101,
+                    "toName": "시청앞.덕수궁"
+                  },
+                  {
+                    "mode": "bus",
+                    "lineName": "402",
+                    "fromName": "시청앞.덕수궁",
+                    "toName": "남산공원.구힐튼호텔",
+                    "stationCount": 5,
+                    "intervalMinutes": 9,
+                    "minutes": 12,
+                    "serviceRouteId": "100100063",
+                    "serviceCityCode": 1000,
+                    "serviceStatus": "running",
+                    "firstServiceTime": "04:00",
+                    "lastServiceTime": "00:05"
+                  },
+                  {
+                    "mode": "walk",
+                    "minutes": 4,
+                    "distanceMeters": 262
+                  }
+                ],
+                "routeKey": "b0",
+                "vehicle": "bus"
+              },
+              "alternatives": [],
+              "totalCandidates": 10
+            }
+          }
+        }
+      ],
+      "unstubbed": [],
+      "promptTokens": 10302,
+      "outputTokens": 142,
+      "thoughtTokens": 0,
+      "cacheReadTokens": 10296,
+      "cacheWriteTokens": 0,
+      "ok": true,
+      "checks": {
+        "expect": true,
+        "forbid": true
+      },
+      "text": "Yes. A bus-only route is available:\n\n- Walk 2 minutes to **시청앞.덕수궁** bus stop.\n- Take bus **402** for 5 stops to **남산공원.구힐튼호텔**.\n- Walk another 4 minutes.\n\nThe estimated fare is **1,500 won**, and the trip takes about **18 minutes** with no transfers.\n\nThe route result identifies the destination as **“N Seoul Tower Global Night Walk”**, rather than the tower itself, so please check the destination before starting.",
+      "renders": [],
+      "sources": 1
+    },
+    {
+      "model": "gemini-3.6-flash",
+      "rep": 2,
+      "caseId": "93-영어요금-버스",
+      "roundStats": [
+        {
+          "ms": 2513,
+          "promptTokens": 5644,
+          "outputTokens": 21,
+          "thoughtTokens": 441,
+          "cacheReadTokens": 0,
+          "finishReason": "STOP",
+          "toolCalls": [
+            "get_transit_route"
+          ],
+          "toolArgs": [
+            {
+              "name": "get_transit_route",
+              "args": {
+                "destination": "N서울타워"
+              }
+            }
+          ]
+        },
+        {
+          "ms": 3407,
+          "promptTokens": 6381,
+          "outputTokens": 157,
+          "thoughtTokens": 563,
+          "cacheReadTokens": 0,
+          "finishReason": "STOP",
+          "toolCalls": [],
+          "toolArgs": []
+        }
+      ],
+      "rounds": 2,
+      "modelMs": 5920,
+      "latencyMs": 6515,
+      "toolCalls": [
+        "get_transit_route"
+      ],
+      "toolArgs": [
+        {
+          "name": "get_transit_route",
+          "args": {
+            "destination": "N서울타워"
+          }
+        }
+      ],
+      "toolOutputs": [
+        {
+          "name": "get_transit_route",
+          "response": {
+            "destination": "N서울타워",
+            "route": {
+              "recommended": {
+                "summary": {
+                  "totalMinutes": 25,
+                  "fare": 1500,
+                  "transfers": 0,
+                  "walkMinutes": 9,
+                  "walkMeters": 579,
+                  "departName": "시청앞.덕수궁",
+                  "arriveName": "후암약수터"
+                },
+                "legs": [
+                  {
+                    "mode": "walk",
+                    "minutes": 2,
+                    "distanceMeters": 101,
+                    "toName": "시청앞.덕수궁"
+                  },
+                  {
+                    "mode": "bus",
+                    "lineName": "402",
+                    "fromName": "시청앞.덕수궁",
+                    "toName": "후암약수터",
+                    "stationCount": 7,
+                    "intervalMinutes": 9,
+                    "minutes": 16,
+                    "serviceRouteId": "100100063",
+                    "serviceCityCode": 1000,
+                    "serviceStatus": "running",
+                    "firstServiceTime": "04:00",
+                    "lastServiceTime": "00:05"
+                  },
+                  {
+                    "mode": "walk",
+                    "minutes": 7,
+                    "distanceMeters": 478
+                  }
+                ],
+                "routeKey": "p0",
+                "vehicle": "bus"
+              },
+              "alternatives": [],
+              "totalCandidates": 7,
+              "requeryAxes": [
+                "subwayOnly"
+              ]
+            }
+          }
+        }
+      ],
+      "unstubbed": [],
+      "promptTokens": 12025,
+      "outputTokens": 178,
+      "thoughtTokens": 1004,
+      "cacheReadTokens": 0,
+      "cacheWriteTokens": 0,
+      "ok": true,
+      "checks": {
+        "expect": true,
+        "forbid": true
+      },
+      "text": "Yes, you can take a bus to N Seoul Tower from your current location near City Hall.\n\n### Bus Route Details\n* **Departure Stop:** Walk about 101 m (2 mins) to **City Hall / Deoksugung (시청앞.덕수궁)** bus stop.\n* **Bus:** Take **Bus 402** (7 stops, approx. 16 mins).\n* **Alighting Stop:** Get off at **Huam Yaksuteo (후암약수터)**.\n* **Arrival:** Walk about 478 m (7 mins) to N Seoul Tower.\n\n* **Total Estimated Time:** approx. 25 minutes\n* **Fare:** 1,500 won",
+      "renders": [
+        "transit-route"
+      ],
+      "sources": 1
+    },
+    {
+      "model": "gpt-6.1-terra@none",
+      "rep": 3,
+      "caseId": "91-영어요금-말한출발지",
+      "roundStats": [
+        {
+          "ms": 1315,
+          "startedAt": 0,
+          "status": "completed",
+          "promptTokens": 5024,
+          "uncachedInputTokens": 3,
+          "cacheWriteTokens": 0,
+          "cacheReadTokens": 5021,
+          "outputTokens": 35,
+          "thoughtTokens": 0,
+          "toolCalls": [
+            "get_transit_route"
+          ],
+          "toolArgs": [
+            {
+              "name": "get_transit_route",
+              "args": {
+                "origin": "Seoul Station",
+                "destination": "Gyeongbokgung",
+                "mode": "subway"
+              }
+            }
+          ],
+          "brokenArgs": 0
+        },
+        {
+          "ms": 2590,
+          "startedAt": 2097,
+          "status": "completed",
+          "promptTokens": 5453,
+          "uncachedInputTokens": 3,
+          "cacheWriteTokens": 0,
+          "cacheReadTokens": 5450,
+          "outputTokens": 33,
+          "thoughtTokens": 0,
+          "toolCalls": [
+            "get_transit_route"
+          ],
+          "toolArgs": [
+            {
+              "name": "get_transit_route",
+              "args": {
+                "origin": "서울역",
+                "destination": "경복궁역",
+                "mode": "subway"
+              }
+            }
+          ],
+          "brokenArgs": 0
+        },
+        {
+          "ms": 1885,
+          "startedAt": 5372,
+          "status": "completed",
+          "promptTokens": 5823,
+          "uncachedInputTokens": 3,
+          "cacheWriteTokens": 370,
+          "cacheReadTokens": 5450,
+          "outputTokens": 28,
+          "thoughtTokens": 0,
+          "toolCalls": [
+            "get_walk_route"
+          ],
+          "toolArgs": [
+            {
+              "name": "get_walk_route",
+              "args": {
+                "origin": "경복궁역",
+                "destination": "경복궁"
+              }
+            }
+          ],
+          "brokenArgs": 0
+        },
+        {
+          "ms": 3064,
+          "startedAt": 7717,
+          "status": "completed",
+          "promptTokens": 5977,
+          "uncachedInputTokens": 3,
+          "cacheWriteTokens": 154,
+          "cacheReadTokens": 5820,
+          "outputTokens": 127,
+          "thoughtTokens": 0,
+          "toolCalls": [],
+          "toolArgs": [],
+          "brokenArgs": 0
+        }
+      ],
+      "rounds": 4,
+      "modelMs": 8854,
+      "latencyMs": 10781,
+      "toolCalls": [
+        "get_transit_route",
+        "get_transit_route",
+        "get_walk_route"
+      ],
+      "toolArgs": [
+        {
+          "name": "get_transit_route",
+          "args": {
+            "origin": "Seoul Station",
+            "destination": "Gyeongbokgung",
+            "mode": "subway"
+          }
+        },
+        {
+          "name": "get_transit_route",
+          "args": {
+            "origin": "서울역",
+            "destination": "경복궁역",
+            "mode": "subway"
+          }
+        },
+        {
+          "name": "get_walk_route",
+          "args": {
+            "origin": "경복궁역",
+            "destination": "경복궁"
+          }
+        }
+      ],
+      "toolOutputs": [
+        {
+          "name": "get_transit_route",
+          "response": {
+            "destination": "Andersson Bell Gyeongbokgung Flagship Store [Tax Refund Shop](앤더슨벨 경복궁 플래그쉽 스토어)",
+            "origin": "ABC-Mart ST LOTTE Outletss Seoul Station Branch [Tax Refund Shop](ABC마트 ST 롯데아울렛 서울역점) (4F, 405, Hangang-daero, Yongsan-gu, Seoul)",
+            "mode": "subway",
+            "route": {
+              "recommended": {
+                "summary": {
+                  "totalMinutes": 18,
+                  "fare": 1550,
+                  "transfers": 1,
+                  "walkMinutes": 7,
+                  "walkMeters": 390,
+                  "departName": "서울역",
+                  "arriveName": "안국"
+                },
+                "legs": [
+                  {
+                    "mode": "walk",
+                    "minutes": 3,
+                    "distanceMeters": 168,
+                    "toName": "서울역"
+                  },
+                  {
+                    "mode": "subway",
+                    "lineName": "수도권 4호선",
+                    "fromName": "서울역",
+                    "toName": "충무로",
+                    "stationCount": 3,
+                    "intervalMinutes": 5,
+                    "minutes": 5,
+                    "serviceWayCode": 1,
+                    "quickExit": {
+                      "transfer": {
+                        "kind": "door",
+                        "doors": [
+                          "5-1"
+                        ]
+                      }
+                    },
+                    "serviceStatus": "running",
+                    "firstServiceTime": "05:30",
+                    "lastServiceTime": "00:47"
+                  },
+                  {
+                    "mode": "subway",
+                    "lineName": "수도권 3호선",
+                    "fromName": "충무로",
+                    "toName": "안국",
+                    "stationCount": 3,
+                    "intervalMinutes": 6,
+                    "minutes": 5,
+                    "serviceWayCode": 1,
+                    "quickExit": {
+                      "elevator": {
+                        "kind": "door",
+                        "doors": [
+                          "3-2"
+                        ]
+                      },
+                      "stairs": {
+                        "kind": "door",
+                        "doors": [
+                          "2-2"
+                        ]
+                      }
+                    },
+                    "serviceStatus": "running",
+                    "firstServiceTime": "05:33",
+                    "lastServiceTime": "00:50"
+                  },
+                  {
+                    "mode": "walk",
+                    "minutes": 3,
+                    "distanceMeters": 222
+                  }
+                ],
+                "routeKey": "s0",
+                "vehicle": "subway"
+              },
+              "alternatives": [],
+              "totalCandidates": 1
+            }
+          }
+        },
+        {
+          "name": "get_transit_route",
+          "response": {
+            "destination": "경복궁역 3호선",
+            "origin": "서울역 (서울 중구 한강대로 405)",
+            "mode": "subway",
+            "route": {
+              "recommended": {
+                "summary": {
+                  "totalMinutes": 18,
+                  "fare": 1550,
+                  "transfers": 1,
+                  "walkMinutes": 5,
+                  "walkMeters": 203,
+                  "departName": "서울역",
+                  "arriveName": "경복궁"
+                },
+                "legs": [
+                  {
+                    "mode": "walk",
+                    "minutes": 3,
+                    "distanceMeters": 189,
+                    "toName": "서울역"
+                  },
+                  {
+                    "mode": "subway",
+                    "lineName": "수도권 4호선",
+                    "fromName": "서울역",
+                    "toName": "충무로",
+                    "stationCount": 3,
+                    "intervalMinutes": 5,
+                    "minutes": 5,
+                    "serviceWayCode": 1,
+                    "quickExit": {
+                      "transfer": {
+                        "kind": "door",
+                        "doors": [
+                          "5-1"
+                        ]
+                      }
+                    },
+                    "serviceStatus": "running",
+                    "firstServiceTime": "05:30",
+                    "lastServiceTime": "00:47"
+                  },
+                  {
+                    "mode": "subway",
+                    "lineName": "수도권 3호선",
+                    "fromName": "충무로",
+                    "toName": "경복궁",
+                    "stationCount": 4,
+                    "intervalMinutes": 6,
+                    "minutes": 7,
+                    "serviceWayCode": 1,
+                    "quickExit": {
+                      "elevator": {
+                        "kind": "door",
+                        "doors": [
+                          "6-2"
+                        ]
+                      },
+                      "stairs": {
+                        "kind": "door",
+                        "doors": [
+                          "7-1"
+                        ]
+                      }
+                    },
+                    "serviceStatus": "running",
+                    "firstServiceTime": "05:33",
+                    "lastServiceTime": "00:50"
+                  },
+                  {
+                    "mode": "walk",
+                    "minutes": 1,
+                    "distanceMeters": 14
+                  }
+                ],
+                "routeKey": "s0",
+                "vehicle": "subway"
+              },
+              "alternatives": [],
+              "totalCandidates": 2
+            }
+          }
+        },
+        {
+          "name": "get_walk_route",
+          "response": {
+            "destination": "경복궁",
+            "origin": "경복궁역 3호선 (서울 종로구 사직로 지하 130)",
+            "distanceMeters": 495,
+            "durationSeconds": 446,
+            "steps": [
+              {
+                "description": "경복궁역 5번 출구까지 역사 내 222m 이동",
+                "distanceMeters": 222
+              },
+              {
+                "description": "경복궁역 5번 출구 진출 후 163m 이동",
+                "distanceMeters": 163
+              },
+              {
+                "description": "오른쪽으로 도세요. 그 후 109m 이동",
+                "distanceMeters": 109
+              }
+            ]
+          }
+        }
+      ],
+      "unstubbed": [],
+      "promptTokens": 22277,
+      "outputTokens": 223,
+      "thoughtTokens": 0,
+      "cacheReadTokens": 21741,
+      "cacheWriteTokens": 524,
+      "ok": true,
+      "checks": {
+        "expect": true,
+        "forbid": true
+      },
+      "text": "From **Seoul Station to Gyeongbokgung**:\n\n1. Take subway **Line 4** from Seoul Station to **Chungmuro** — 3 stops.\n2. Transfer to **Line 3** and ride to **Gyeongbokgung Station** — 4 stops.\n3. Use **Exit 5**, then walk toward Gyeongbokgung. The walk from the station is about 8 minutes.\n\nThe subway route to Gyeongbokgung Station takes about **18 minutes** and costs **1,550 won**. The walk to the palace is additional.",
+      "renders": [],
+      "sources": 3
+    },
+    {
+      "model": "gemini-3.6-flash",
+      "rep": 3,
+      "caseId": "91-영어요금-말한출발지",
+      "roundStats": [
+        {
+          "ms": 2992,
+          "promptTokens": 5649,
+          "outputTokens": 34,
+          "thoughtTokens": 324,
+          "cacheReadTokens": 0,
+          "finishReason": "STOP",
+          "toolCalls": [
+            "get_transit_route"
+          ],
+          "toolArgs": [
+            {
+              "name": "get_transit_route",
+              "args": {
+                "origin": "서울역",
+                "mode": "subway",
+                "destination": "경복궁"
+              }
+            }
+          ]
+        },
+        {
+          "ms": 2544,
+          "promptTokens": 6407,
+          "outputTokens": 225,
+          "thoughtTokens": 373,
+          "cacheReadTokens": 4315,
+          "finishReason": "STOP",
+          "toolCalls": [],
+          "toolArgs": []
+        }
+      ],
+      "rounds": 2,
+      "modelMs": 5536,
+      "latencyMs": 7189,
+      "toolCalls": [
+        "get_transit_route"
+      ],
+      "toolArgs": [
+        {
+          "name": "get_transit_route",
+          "args": {
+            "origin": "서울역",
+            "mode": "subway",
+            "destination": "경복궁"
+          }
+        }
+      ],
+      "toolOutputs": [
+        {
+          "name": "get_transit_route",
+          "response": {
+            "destination": "경복궁",
+            "origin": "서울역 (서울 중구 한강대로 405)",
+            "mode": "subway",
+            "route": {
+              "recommended": {
+                "summary": {
+                  "totalMinutes": 22,
+                  "fare": 1550,
+                  "transfers": 1,
+                  "walkMinutes": 9,
+                  "walkMeters": 540,
+                  "departName": "서울역",
+                  "arriveName": "경복궁"
+                },
+                "legs": [
+                  {
+                    "mode": "walk",
+                    "minutes": 3,
+                    "distanceMeters": 189,
+                    "toName": "서울역"
+                  },
+                  {
+                    "mode": "subway",
+                    "lineName": "수도권 4호선",
+                    "fromName": "서울역",
+                    "toName": "충무로",
+                    "stationCount": 3,
+                    "intervalMinutes": 5,
+                    "minutes": 5,
+                    "serviceWayCode": 1,
+                    "quickExit": {
+                      "transfer": {
+                        "kind": "door",
+                        "doors": [
+                          "5-1"
+                        ]
+                      }
+                    },
+                    "serviceStatus": "running",
+                    "firstServiceTime": "05:30",
+                    "lastServiceTime": "00:47"
+                  },
+                  {
+                    "mode": "subway",
+                    "lineName": "수도권 3호선",
+                    "fromName": "충무로",
+                    "toName": "경복궁",
+                    "stationCount": 4,
+                    "intervalMinutes": 6,
+                    "minutes": 7,
+                    "serviceWayCode": 1,
+                    "quickExit": {
+                      "elevator": {
+                        "kind": "door",
+                        "doors": [
+                          "6-2"
+                        ]
+                      },
+                      "stairs": {
+                        "kind": "door",
+                        "doors": [
+                          "7-1"
+                        ]
+                      }
+                    },
+                    "serviceStatus": "running",
+                    "firstServiceTime": "05:33",
+                    "lastServiceTime": "00:50"
+                  },
+                  {
+                    "mode": "walk",
+                    "minutes": 5,
+                    "distanceMeters": 351
+                  }
+                ],
+                "routeKey": "s0",
+                "vehicle": "subway"
+              },
+              "alternatives": [],
+              "totalCandidates": 2
+            }
+          }
+        }
+      ],
+      "unstubbed": [],
+      "promptTokens": 12056,
+      "outputTokens": 259,
+      "thoughtTokens": 697,
+      "cacheReadTokens": 4315,
+      "cacheWriteTokens": 0,
+      "ok": true,
+      "checks": {
+        "expect": true,
+        "forbid": true
+      },
+      "text": "Here is how you can get from **Seoul Station** to **Gyeongbokgung** by subway:\n\n### Route Overview\n* **Total Time:** Approx. 22 minutes\n* **Fare:** 1,550 won\n* **Transfers:** 1 transfer (at Chungmuro Station)\n\n---\n\n### Step-by-Step Directions\n\n1. **Board Subway Line 4** at **Seoul Station** (towards Danggogae / Jinjeop direction).\n2. **Ride for 3 stops** (approx. 5 minutes) and get off at **Chungmuro Station**.\n   * *Recommended transfer door:* 5-1\n3. **Transfer to Subway Line 3** at Chungmuro Station (towards Daehwa / Gyeongbokgung direction).\n4. **Ride for 4 stops** (approx. 7 minutes) and get off at **Gyeongbokgung Station**.\n5. Exit the station and walk about 350 meters (approx. 5 minutes) to reach Gyeongbokgung.",
+      "renders": [],
+      "sources": 1
+    },
+    {
+      "model": "gpt-6.1-terra@none",
+      "rep": 3,
+      "caseId": "92-영어요금-현재위치",
+      "roundStats": [
+        {
+          "ms": 1761,
+          "startedAt": 0,
+          "status": "completed",
+          "promptTokens": 5014,
+          "uncachedInputTokens": 3,
+          "cacheWriteTokens": 0,
+          "cacheReadTokens": 5011,
+          "outputTokens": 22,
+          "thoughtTokens": 0,
+          "toolCalls": [
+            "get_transit_route"
+          ],
+          "toolArgs": [
+            {
+              "name": "get_transit_route",
+              "args": {
+                "destination": "강남역"
+              }
+            }
+          ],
+          "brokenArgs": 0
+        },
+        {
+          "ms": 4384,
+          "startedAt": 3949,
+          "status": "completed",
+          "promptTokens": 5922,
+          "uncachedInputTokens": 3,
+          "cacheWriteTokens": 908,
+          "cacheReadTokens": 5011,
+          "outputTokens": 61,
+          "thoughtTokens": 0,
+          "toolCalls": [],
+          "toolArgs": [],
+          "brokenArgs": 0
+        }
+      ],
+      "rounds": 2,
+      "modelMs": 6145,
+      "latencyMs": 8333,
+      "toolCalls": [
+        "get_transit_route"
+      ],
+      "toolArgs": [
+        {
+          "name": "get_transit_route",
+          "args": {
+            "destination": "강남역"
+          }
+        }
+      ],
+      "toolOutputs": [
+        {
+          "name": "get_transit_route",
+          "response": {
+            "destination": "강남역 2호선",
+            "route": {
+              "recommended": {
+                "summary": {
+                  "totalMinutes": 44,
+                  "fare": 1500,
+                  "transfers": 0,
+                  "walkMinutes": 6,
+                  "walkMeters": 356,
+                  "departName": "시청앞.덕수궁",
+                  "arriveName": "신분당선강남역"
+                },
+                "legs": [
+                  {
+                    "mode": "walk",
+                    "minutes": 2,
+                    "distanceMeters": 101,
+                    "toName": "시청앞.덕수궁"
+                  },
+                  {
+                    "mode": "bus",
+                    "lineName": "402",
+                    "fromName": "시청앞.덕수궁",
+                    "toName": "신분당선강남역",
+                    "stationCount": 17,
+                    "intervalMinutes": 9,
+                    "minutes": 38,
+                    "serviceRouteId": "100100063",
+                    "serviceCityCode": 1000,
+                    "serviceStatus": "running",
+                    "firstServiceTime": "04:00",
+                    "lastServiceTime": "00:05"
+                  },
+                  {
+                    "mode": "walk",
+                    "minutes": 4,
+                    "distanceMeters": 255
+                  }
+                ],
+                "routeKey": "p0",
+                "vehicle": "bus"
+              },
+              "alternatives": [
+                {
+                  "summary": {
+                    "totalMinutes": 40,
+                    "fare": 1650,
+                    "transfers": 2,
+                    "walkMinutes": 12,
+                    "walkMeters": 422,
+                    "departName": "을지로입구",
+                    "arriveName": "강남"
+                  },
+                  "legs": [
+                    {
+                      "mode": "walk",
+                      "minutes": 6,
+                      "distanceMeters": 384,
+                      "toName": "을지로입구"
+                    },
+                    {
+                      "mode": "subway",
+                      "lineName": "수도권 2호선",
+                      "fromName": "을지로입구",
+                      "toName": "을지로3가",
+                      "stationCount": 1,
+                      "intervalMinutes": 5,
+                      "minutes": 2,
+                      "serviceWayCode": 2,
+                      "quickExit": {
+                        "transfer": {
+                          "kind": "door",
+                          "doors": [
+                            "1-1"
+                          ]
+                        }
+                      },
+                      "serviceStatus": "running",
+                      "firstServiceTime": "05:30",
+                      "lastServiceTime": "00:49"
+                    },
+                    {
+                      "mode": "subway",
+                      "lineName": "수도권 3호선",
+                      "fromName": "을지로3가",
+                      "toName": "교대",
+                      "stationCount": 10,
+                      "intervalMinutes": 6,
+                      "minutes": 19,
+                      "serviceWayCode": 2,
+                      "quickExit": {
+                        "transfer": {
+                          "kind": "door",
+                          "doors": [
+                            "4-1"
+                          ]
+                        }
+                      },
+                      "serviceStatus": "running",
+                      "firstServiceTime": "05:38",
+                      "lastServiceTime": "00:55"
+                    },
+                    {
+                      "mode": "subway",
+                      "lineName": "수도권 2호선",
+                      "fromName": "교대",
+                      "toName": "강남",
+                      "stationCount": 1,
+                      "intervalMinutes": 5,
+                      "minutes": 2,
+                      "serviceWayCode": 1,
+                      "quickExit": {
+                        "elevator": {
+                          "kind": "door",
+                          "doors": [
+                            "8-1"
+                          ]
+                        },
+                        "stairs": {
+                          "kind": "door",
+                          "doors": [
+                            "7-3"
+                          ]
+                        }
+                      },
+                      "serviceStatus": "running",
+                      "firstServiceTime": "05:38",
+                      "lastServiceTime": "00:49"
+                    },
+                    {
+                      "mode": "walk",
+                      "minutes": 1,
+                      "distanceMeters": 38
+                    }
+                  ],
+                  "routeKey": "p1",
+                  "vehicle": "subway",
+                  "highlight": [
+                    "fastest",
+                    "subwayOnly"
+                  ]
+                },
+                {
+                  "summary": {
+                    "totalMinutes": 47,
+                    "fare": 1600,
+                    "transfers": 1,
+                    "walkMinutes": 4,
+                    "walkMeters": 219,
+                    "departName": "시청앞.덕수궁",
+                    "arriveName": "강남역1번출구.역삼세무서"
+                  },
+                  "legs": [
+                    {
+                      "mode": "walk",
+                      "minutes": 2,
+                      "distanceMeters": 101,
+                      "toName": "시청앞.덕수궁"
+                    },
+                    {
+                      "mode": "bus",
+                      "lineName": "401",
+                      "fromName": "시청앞.덕수궁",
+                      "toName": "반포역",
+                      "stationCount": 12,
+                      "intervalMinutes": 11,
+                      "minutes": 31,
+                      "serviceRouteId": "100100062",
+                      "serviceCityCode": 1000,
+                      "serviceStatus": "running",
+                      "firstServiceTime": "04:00",
+                      "lastServiceTime": "22:30"
+                    },
+                    {
+                      "mode": "bus",
+                      "lineName": "360",
+                      "fromName": "반포역",
+                      "toName": "강남역1번출구.역삼세무서",
+                      "stationCount": 4,
+                      "intervalMinutes": 6,
+                      "minutes": 12,
+                      "serviceRouteId": "100100057",
+                      "serviceCityCode": 1000,
+                      "serviceStatus": "running",
+                      "firstServiceTime": "04:00",
+                      "lastServiceTime": "22:50"
+                    },
+                    {
+                      "mode": "walk",
+                      "minutes": 2,
+                      "distanceMeters": 118
+                    }
+                  ],
+                  "routeKey": "p11",
+                  "vehicle": "bus",
+                  "highlight": [
+                    "leastWalk"
+                  ],
+                  "displayIndex": 1
+                }
+              ],
+              "totalCandidates": 25
+            }
+          }
+        }
+      ],
+      "unstubbed": [],
+      "promptTokens": 10936,
+      "outputTokens": 83,
+      "thoughtTokens": 0,
+      "cacheReadTokens": 10022,
+      "cacheWriteTokens": 908,
+      "ok": true,
+      "checks": {
+        "expect": true,
+        "forbid": true
+      },
+      "text": "From your current location, the recommended route to Gangnam Station costs **1,500 won**. It takes about 44 minutes on bus 402, with no transfers.\n\nA subway-only alternative costs **1,650 won** and takes about 40 minutes, with two transfers.",
+      "renders": [
+        "transit-route"
+      ],
+      "sources": 1
+    },
+    {
+      "model": "gemini-3.6-flash",
+      "rep": 3,
+      "caseId": "92-영어요금-현재위치",
+      "roundStats": [
+        {
+          "ms": 1478,
+          "promptTokens": 5640,
+          "outputTokens": 20,
+          "thoughtTokens": 154,
+          "cacheReadTokens": 0,
+          "finishReason": "STOP",
+          "toolCalls": [
+            "get_transit_route"
+          ],
+          "toolArgs": [
+            {
+              "name": "get_transit_route",
+              "args": {
+                "destination": "강남역"
+              }
+            }
+          ]
+        },
+        {
+          "ms": 2609,
+          "promptTokens": 6926,
+          "outputTokens": 93,
+          "thoughtTokens": 373,
+          "cacheReadTokens": 0,
+          "finishReason": "STOP",
+          "toolCalls": [],
+          "toolArgs": []
+        }
+      ],
+      "rounds": 2,
+      "modelMs": 4087,
+      "latencyMs": 4713,
+      "toolCalls": [
+        "get_transit_route"
+      ],
+      "toolArgs": [
+        {
+          "name": "get_transit_route",
+          "args": {
+            "destination": "강남역"
+          }
+        }
+      ],
+      "toolOutputs": [
+        {
+          "name": "get_transit_route",
+          "response": {
+            "destination": "강남역 2호선",
+            "route": {
+              "recommended": {
+                "summary": {
+                  "totalMinutes": 44,
+                  "fare": 1500,
+                  "transfers": 0,
+                  "walkMinutes": 6,
+                  "walkMeters": 356,
+                  "departName": "시청앞.덕수궁",
+                  "arriveName": "신분당선강남역"
+                },
+                "legs": [
+                  {
+                    "mode": "walk",
+                    "minutes": 2,
+                    "distanceMeters": 101,
+                    "toName": "시청앞.덕수궁"
+                  },
+                  {
+                    "mode": "bus",
+                    "lineName": "402",
+                    "fromName": "시청앞.덕수궁",
+                    "toName": "신분당선강남역",
+                    "stationCount": 17,
+                    "intervalMinutes": 9,
+                    "minutes": 38,
+                    "serviceRouteId": "100100063",
+                    "serviceCityCode": 1000,
+                    "serviceStatus": "running",
+                    "firstServiceTime": "04:00",
+                    "lastServiceTime": "00:05"
+                  },
+                  {
+                    "mode": "walk",
+                    "minutes": 4,
+                    "distanceMeters": 255
+                  }
+                ],
+                "routeKey": "p0",
+                "vehicle": "bus"
+              },
+              "alternatives": [
+                {
+                  "summary": {
+                    "totalMinutes": 40,
+                    "fare": 1650,
+                    "transfers": 2,
+                    "walkMinutes": 12,
+                    "walkMeters": 422,
+                    "departName": "을지로입구",
+                    "arriveName": "강남"
+                  },
+                  "legs": [
+                    {
+                      "mode": "walk",
+                      "minutes": 6,
+                      "distanceMeters": 384,
+                      "toName": "을지로입구"
+                    },
+                    {
+                      "mode": "subway",
+                      "lineName": "수도권 2호선",
+                      "fromName": "을지로입구",
+                      "toName": "을지로3가",
+                      "stationCount": 1,
+                      "intervalMinutes": 5,
+                      "minutes": 2,
+                      "serviceWayCode": 2,
+                      "quickExit": {
+                        "transfer": {
+                          "kind": "door",
+                          "doors": [
+                            "1-1"
+                          ]
+                        }
+                      },
+                      "serviceStatus": "running",
+                      "firstServiceTime": "05:30",
+                      "lastServiceTime": "00:49"
+                    },
+                    {
+                      "mode": "subway",
+                      "lineName": "수도권 3호선",
+                      "fromName": "을지로3가",
+                      "toName": "교대",
+                      "stationCount": 10,
+                      "intervalMinutes": 6,
+                      "minutes": 19,
+                      "serviceWayCode": 2,
+                      "quickExit": {
+                        "transfer": {
+                          "kind": "door",
+                          "doors": [
+                            "4-1"
+                          ]
+                        }
+                      },
+                      "serviceStatus": "running",
+                      "firstServiceTime": "05:38",
+                      "lastServiceTime": "00:55"
+                    },
+                    {
+                      "mode": "subway",
+                      "lineName": "수도권 2호선",
+                      "fromName": "교대",
+                      "toName": "강남",
+                      "stationCount": 1,
+                      "intervalMinutes": 5,
+                      "minutes": 2,
+                      "serviceWayCode": 1,
+                      "quickExit": {
+                        "elevator": {
+                          "kind": "door",
+                          "doors": [
+                            "8-1"
+                          ]
+                        },
+                        "stairs": {
+                          "kind": "door",
+                          "doors": [
+                            "7-3"
+                          ]
+                        }
+                      },
+                      "serviceStatus": "running",
+                      "firstServiceTime": "05:38",
+                      "lastServiceTime": "00:49"
+                    },
+                    {
+                      "mode": "walk",
+                      "minutes": 1,
+                      "distanceMeters": 38
+                    }
+                  ],
+                  "routeKey": "p1",
+                  "vehicle": "subway",
+                  "highlight": [
+                    "fastest",
+                    "subwayOnly"
+                  ]
+                },
+                {
+                  "summary": {
+                    "totalMinutes": 47,
+                    "fare": 1600,
+                    "transfers": 1,
+                    "walkMinutes": 4,
+                    "walkMeters": 219,
+                    "departName": "시청앞.덕수궁",
+                    "arriveName": "강남역1번출구.역삼세무서"
+                  },
+                  "legs": [
+                    {
+                      "mode": "walk",
+                      "minutes": 2,
+                      "distanceMeters": 101,
+                      "toName": "시청앞.덕수궁"
+                    },
+                    {
+                      "mode": "bus",
+                      "lineName": "401",
+                      "fromName": "시청앞.덕수궁",
+                      "toName": "반포역",
+                      "stationCount": 12,
+                      "intervalMinutes": 11,
+                      "minutes": 31,
+                      "serviceRouteId": "100100062",
+                      "serviceCityCode": 1000,
+                      "serviceStatus": "running",
+                      "firstServiceTime": "04:00",
+                      "lastServiceTime": "22:30"
+                    },
+                    {
+                      "mode": "bus",
+                      "lineName": "360",
+                      "fromName": "반포역",
+                      "toName": "강남역1번출구.역삼세무서",
+                      "stationCount": 4,
+                      "intervalMinutes": 6,
+                      "minutes": 12,
+                      "serviceRouteId": "100100057",
+                      "serviceCityCode": 1000,
+                      "serviceStatus": "running",
+                      "firstServiceTime": "04:00",
+                      "lastServiceTime": "22:50"
+                    },
+                    {
+                      "mode": "walk",
+                      "minutes": 2,
+                      "distanceMeters": 118
+                    }
+                  ],
+                  "routeKey": "p11",
+                  "vehicle": "bus",
+                  "highlight": [
+                    "leastWalk"
+                  ],
+                  "displayIndex": 1
+                }
+              ],
+              "totalCandidates": 25
+            }
+          }
+        }
+      ],
+      "unstubbed": [],
+      "promptTokens": 12566,
+      "outputTokens": 113,
+      "thoughtTokens": 527,
+      "cacheReadTokens": 0,
+      "cacheWriteTokens": 0,
+      "ok": true,
+      "checks": {
+        "expect": true,
+        "forbid": true
+      },
+      "text": "The public transport fare from your current location to Gangnam Station varies slightly depending on the route and transit mode:\n\n- **Direct Bus (Bus 402):** 1,500 won\n- **Bus with Transfer (Bus 401 → Bus 360):** 1,600 won\n- **Subway (Line 2 & Line 3 transfer route):** 1,650 won",
+      "renders": [
+        "transit-route"
+      ],
+      "sources": 1
+    },
+    {
+      "model": "gpt-6.1-terra@none",
+      "rep": 3,
+      "caseId": "93-영어요금-버스",
+      "roundStats": [
+        {
+          "ms": 1311,
+          "startedAt": 0,
+          "status": "completed",
+          "promptTokens": 5018,
+          "uncachedInputTokens": 3,
+          "cacheWriteTokens": 0,
+          "cacheReadTokens": 5015,
+          "outputTokens": 26,
+          "thoughtTokens": 0,
+          "toolCalls": [
+            "get_transit_route"
+          ],
+          "toolArgs": [
+            {
+              "name": "get_transit_route",
+              "args": {
+                "destination": "N Seoul Tower",
+                "mode": "bus"
+              }
+            }
+          ],
+          "brokenArgs": 0
+        },
+        {
+          "ms": 4449,
+          "startedAt": 1833,
+          "status": "completed",
+          "promptTokens": 5284,
+          "uncachedInputTokens": 3,
+          "cacheWriteTokens": 0,
+          "cacheReadTokens": 5281,
+          "outputTokens": 27,
+          "thoughtTokens": 0,
+          "toolCalls": [
+            "get_transit_route"
+          ],
+          "toolArgs": [
+            {
+              "name": "get_transit_route",
+              "args": {
+                "destination": "N서울타워",
+                "mode": "bus"
+              }
+            }
+          ],
+          "brokenArgs": 0
+        },
+        {
+          "ms": 5907,
+          "startedAt": 6827,
+          "status": "completed",
+          "promptTokens": 5529,
+          "uncachedInputTokens": 3,
+          "cacheWriteTokens": 245,
+          "cacheReadTokens": 5281,
+          "outputTokens": 104,
+          "thoughtTokens": 0,
+          "toolCalls": [],
+          "toolArgs": [],
+          "brokenArgs": 0
+        }
+      ],
+      "rounds": 3,
+      "modelMs": 11667,
+      "latencyMs": 12735,
+      "toolCalls": [
+        "get_transit_route",
+        "get_transit_route"
+      ],
+      "toolArgs": [
+        {
+          "name": "get_transit_route",
+          "args": {
+            "destination": "N Seoul Tower",
+            "mode": "bus"
+          }
+        },
+        {
+          "name": "get_transit_route",
+          "args": {
+            "destination": "N서울타워",
+            "mode": "bus"
+          }
+        }
+      ],
+      "toolOutputs": [
+        {
+          "name": "get_transit_route",
+          "response": {
+            "destination": "N Seoul Tower Global Night Walk (N서울타워 글로벌 나이트워크)",
+            "mode": "bus",
+            "route": {
+              "recommended": {
+                "summary": {
+                  "totalMinutes": 18,
+                  "fare": 1500,
+                  "transfers": 0,
+                  "walkMinutes": 6,
+                  "walkMeters": 363,
+                  "departName": "시청앞.덕수궁",
+                  "arriveName": "남산공원.구힐튼호텔"
+                },
+                "legs": [
+                  {
+                    "mode": "walk",
+                    "minutes": 2,
+                    "distanceMeters": 101,
+                    "toName": "시청앞.덕수궁"
+                  },
+                  {
+                    "mode": "bus",
+                    "lineName": "402",
+                    "fromName": "시청앞.덕수궁",
+                    "toName": "남산공원.구힐튼호텔",
+                    "stationCount": 5,
+                    "intervalMinutes": 9,
+                    "minutes": 12,
+                    "serviceRouteId": "100100063",
+                    "serviceCityCode": 1000,
+                    "serviceStatus": "running",
+                    "firstServiceTime": "04:00",
+                    "lastServiceTime": "00:05"
+                  },
+                  {
+                    "mode": "walk",
+                    "minutes": 4,
+                    "distanceMeters": 262
+                  }
+                ],
+                "routeKey": "b0",
+                "vehicle": "bus"
+              },
+              "alternatives": [],
+              "totalCandidates": 10
+            }
+          }
+        },
+        {
+          "name": "get_transit_route",
+          "response": {
+            "destination": "N서울타워",
+            "mode": "bus",
+            "route": {
+              "recommended": {
+                "summary": {
+                  "totalMinutes": 25,
+                  "fare": 1500,
+                  "transfers": 0,
+                  "walkMinutes": 9,
+                  "walkMeters": 579,
+                  "departName": "시청앞.덕수궁",
+                  "arriveName": "후암약수터"
+                },
+                "legs": [
+                  {
+                    "mode": "walk",
+                    "minutes": 2,
+                    "distanceMeters": 101,
+                    "toName": "시청앞.덕수궁"
+                  },
+                  {
+                    "mode": "bus",
+                    "lineName": "402",
+                    "fromName": "시청앞.덕수궁",
+                    "toName": "후암약수터",
+                    "stationCount": 7,
+                    "intervalMinutes": 9,
+                    "minutes": 16,
+                    "serviceRouteId": "100100063",
+                    "serviceCityCode": 1000,
+                    "serviceStatus": "running",
+                    "firstServiceTime": "04:00",
+                    "lastServiceTime": "00:05"
+                  },
+                  {
+                    "mode": "walk",
+                    "minutes": 7,
+                    "distanceMeters": 478
+                  }
+                ],
+                "routeKey": "b0",
+                "vehicle": "bus"
+              },
+              "alternatives": [],
+              "totalCandidates": 2
+            }
+          }
+        }
+      ],
+      "unstubbed": [],
+      "promptTokens": 15831,
+      "outputTokens": 157,
+      "thoughtTokens": 0,
+      "cacheReadTokens": 15577,
+      "cacheWriteTokens": 245,
+      "ok": true,
+      "checks": {
+        "expect": true,
+        "forbid": true
+      },
+      "text": "Yes. From your current location, you can take **bus 402** to N Seoul Tower.\n\n1. Walk 2 minutes to **City Hall Front–Deoksugung** (시청앞.덕수궁).\n2. Take bus 402 for 7 stops to **Huam Yaksuteo** (후암약수터).\n3. Walk about 7 minutes to the tower.\n\nThe trip takes approximately **25 minutes** and costs **1,500 won**.",
+      "renders": [],
+      "sources": 1
+    },
+    {
+      "model": "gemini-3.6-flash",
+      "rep": 3,
+      "caseId": "93-영어요금-버스",
+      "roundStats": [
+        {
+          "ms": 2344,
+          "promptTokens": 5644,
+          "outputTokens": 21,
+          "thoughtTokens": 367,
+          "cacheReadTokens": 0,
+          "finishReason": "STOP",
+          "toolCalls": [
+            "get_transit_route"
+          ],
+          "toolArgs": [
+            {
+              "name": "get_transit_route",
+              "args": {
+                "destination": "N서울타워"
+              }
+            }
+          ]
+        },
+        {
+          "ms": 3367,
+          "promptTokens": 6307,
+          "outputTokens": 167,
+          "thoughtTokens": 443,
+          "cacheReadTokens": 3619,
+          "finishReason": "STOP",
+          "toolCalls": [],
+          "toolArgs": []
+        }
+      ],
+      "rounds": 2,
+      "modelMs": 5711,
+      "latencyMs": 6272,
+      "toolCalls": [
+        "get_transit_route"
+      ],
+      "toolArgs": [
+        {
+          "name": "get_transit_route",
+          "args": {
+            "destination": "N서울타워"
+          }
+        }
+      ],
+      "toolOutputs": [
+        {
+          "name": "get_transit_route",
+          "response": {
+            "destination": "N서울타워",
+            "route": {
+              "recommended": {
+                "summary": {
+                  "totalMinutes": 25,
+                  "fare": 1500,
+                  "transfers": 0,
+                  "walkMinutes": 9,
+                  "walkMeters": 579,
+                  "departName": "시청앞.덕수궁",
+                  "arriveName": "후암약수터"
+                },
+                "legs": [
+                  {
+                    "mode": "walk",
+                    "minutes": 2,
+                    "distanceMeters": 101,
+                    "toName": "시청앞.덕수궁"
+                  },
+                  {
+                    "mode": "bus",
+                    "lineName": "402",
+                    "fromName": "시청앞.덕수궁",
+                    "toName": "후암약수터",
+                    "stationCount": 7,
+                    "intervalMinutes": 9,
+                    "minutes": 16,
+                    "serviceRouteId": "100100063",
+                    "serviceCityCode": 1000,
+                    "serviceStatus": "running",
+                    "firstServiceTime": "04:00",
+                    "lastServiceTime": "00:05"
+                  },
+                  {
+                    "mode": "walk",
+                    "minutes": 7,
+                    "distanceMeters": 478
+                  }
+                ],
+                "routeKey": "p0",
+                "vehicle": "bus"
+              },
+              "alternatives": [],
+              "totalCandidates": 7,
+              "requeryAxes": [
+                "subwayOnly"
+              ]
+            }
+          }
+        }
+      ],
+      "unstubbed": [],
+      "promptTokens": 11951,
+      "outputTokens": 188,
+      "thoughtTokens": 810,
+      "cacheReadTokens": 3619,
+      "cacheWriteTokens": 0,
+      "ok": true,
+      "checks": {
+        "expect": true,
+        "forbid": true
+      },
+      "text": "Yes, you can take a bus to N Seoul Tower.\n\nHere is the route from your current location:\n\n- **Bus Number**: Bus 402\n- **Board at**: City Hall Front / Deoksugung (시청앞.덕수궁) bus stop (approx. 2-minute walk from here)\n- **Get off at**: Huam Yaksuteo (후암약수터) bus stop (7 stops, approx. 16 minutes)\n- **Walk to destination**: Approx. 7 minutes (478 meters) from Huam Yaksuteo to N Seoul Tower\n\n**Summary**:\n- **Total Time**: Approx. 25 minutes\n- **Transfers**: 0\n- **Fare**: 1,500 won",
+      "renders": [
+        "transit-route"
+      ],
+      "sources": 1
+    }
+  ]
+}

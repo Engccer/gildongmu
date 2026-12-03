@@ -61,6 +61,6 @@ class JourneyStageButtonTest {
         val here = pkg.resolve("guide/ui/GuideHereButtons.kt").readText()
         assertTrue(here.contains("inJourney = GuideSession.journeyUi.value != null"), here)
         val walk = pkg.resolve("guide/WalkGuideModel.kt").readText()
-        assertTrue(walk.contains("fun waypointAvailable(): Boolean = isTracking && dataLocale() == DataLocale.ko && !inJourney()"), walk)
+        assertTrue(walk.contains("fun waypointAvailable(): Boolean = isTracking && (sessionKind == GuideSessionKind.walk || dataLocale() == DataLocale.ko) && !inJourney()"), walk)
     }
 }

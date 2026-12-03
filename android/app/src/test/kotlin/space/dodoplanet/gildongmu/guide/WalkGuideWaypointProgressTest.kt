@@ -45,7 +45,7 @@ class WalkGuideWaypointProgressTest {
         }
     }
 
-    private val via = GuideWaypoint(BeaconDest(north(150.0).lat, lng0), "장미공원")
+    private val via = GuideWaypoint(BeaconDest(north(150.0).lat, lng0), "장미공원", null)
 
     private fun GuideTestHarness.fixAt(along: Double, lateral: Double = 0.0, acc: Double = 8.0): GuideFixPayload {
         val lat = lat0 + along * meterLat

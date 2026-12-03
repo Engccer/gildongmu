@@ -52,31 +52,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your location is used to find nearby transit, places, and local information."
+            "value": "Your location is used to find nearby transit, places, and local information, and to tell you by voice how far you are from your destination."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tu ubicación se usa para encontrar transporte, lugares e información local cercanos."
+            "value": "Tu ubicación se usa para encontrar transporte, lugares e información local cercanos, y para indicarte por voz la distancia que queda hasta tu destino."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Votre position sert à trouver les transports, lieux et informations locales à proximité."
+            "value": "Votre position sert à trouver les transports, lieux et informations locales à proximité, et à vous annoncer à voix haute la distance restante jusqu'à votre destination."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "La tua posizione è usata per trovare trasporti, luoghi e informazioni locali nelle vicinanze."
+            "value": "La tua posizione è usata per trovare trasporti, luoghi e informazioni locali nelle vicinanze, e per dirti a voce quanta strada manca alla destinazione."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "現在地の近くの交通・場所・生活情報を探すために位置情報を使用します。"
+            "value": "現在地の近くの交通・場所・生活情報を探し、目的地までの残りの距離を音声で案内するために位置情報を使用します。"
           }
         }
       }
@@ -207,37 +207,37 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "주변 정보 검색과 거리 추적은 정확한 위치가 필요합니다."
+            "value": "주변 정보 검색과 길 안내는 정확한 위치가 필요합니다."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nearby search and distance tracking require your precise location."
+            "value": "Nearby search and guidance require your precise location."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La búsqueda cercana y el seguimiento de distancia requieren su ubicación precisa."
+            "value": "La búsqueda cercana y la guía requieren su ubicación precisa."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "La recherche à proximité et le suivi de distance nécessitent votre position précise."
+            "value": "La recherche à proximité et le guidage nécessitent votre position précise."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "La ricerca nelle vicinanze e il tracciamento della distanza richiedono la tua posizione precisa."
+            "value": "La ricerca nelle vicinanze e la guida richiedono la tua posizione precisa."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "周辺情報の検索と距離の追跡には正確な位置情報が必要です。"
+            "value": "周辺情報の検索と案内には正確な位置情報が必要です。"
           }
         }
       }

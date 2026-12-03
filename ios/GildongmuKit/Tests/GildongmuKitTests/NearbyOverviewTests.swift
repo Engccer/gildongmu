@@ -100,7 +100,14 @@ private func decode(_ json: String) throws -> NearbyOverviewResponse {
     #expect(lines[2] == "Cafes: 3. The nearest are 스타벅스, 90m to the west, 카페 1971, 200m to the north.")
     #expect(lines[3] == "Places for kids: none within 1km.")
     // 조사는 ko에서만 붙는다.
-    #expect(lines[0].hasPrefix("Transit: The nearest subway station is 길동 (5호선), 262m to the northeast."))
+    #expect(lines[0].hasPrefix("The nearest subway station is 길동 (5호선), 262m to the northeast."))
+}
+
+/// E94 W8: 노선 이름은 서버 `lineEn`을 우선한다(부재면 원문 — 위 테스트의 「(5호선)」).
+@Test func overviewStationLineUsesServerEnglish() throws {
+    let json = #"{"data":{"place":null,"radiusMeters":1000,"bullets":[{"kind":"transit","state":"ok","station":{"name":"시청","nameEn":"City Hall","line":"1호선","lineEn":"Line 1","bearing":"s","distanceMeters":15},"busStops":null}]}}"#
+    let data = try #require(try decode(json).data)
+    #expect(buildOverviewLines(data, lang: "en")[0].text == "The nearest subway station is City Hall (Line 1), 15m to the south.")
 }
 
 @Test func overviewNearestUsesSingularSentenceForOnePlace() throws {

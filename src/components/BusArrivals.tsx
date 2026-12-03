@@ -1,8 +1,11 @@
 "use client";
 
 import { KoTail, langFor, useBilingualName } from "@/components/BilingualName";
+import { busArrivalMessageEnText } from "@/lib/bus-arrival-en";
 import { useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { prefersEnglish } from "@/lib/data-locale";
+import { busRouteTypeEn } from "@/lib/data-terms-en";
 import type { BusStop } from "@/lib/types";
 import { formatDistance, durationToMinutes, joinText } from "@/lib/format";
 import { useNearbyFetch } from "@/hooks/useNearbyFetch";
@@ -30,6 +33,7 @@ export function BusArrivals(
     | { mode: "place"; lat: number; lng: number },
 ) {
   const t = useTranslations("bus");
+  const isEn = prefersEnglish(useLocale());
   const bilingual = useBilingualName();
   const tActions = useTranslations("actions");
   const tCommon = useTranslations("common");
@@ -110,31 +114,35 @@ export function BusArrivals(
               ) : (
                 <ul className="mt-1 space-y-1 text-sm">
                   {stop.arrivals.map((a, i) => {
-                    const type =
-                      a.routeType || (a.lowFloor ? t("lowFloor") : t("normalBus"));
+                    // 버스 종류는 닫힌 집합이라 비-ko에서 표로 옮긴다(E94). 표에 없으면 한국어 원문 그대로.
+                    const routeType = (isEn && busRouteTypeEn(a.routeType)) || a.routeType;
+                    const type = routeType || (a.lowFloor ? t("lowFloor") : t("normalBus"));
+                    // 서울 도착 문장(arrmsg1)은 대중교통 안내와 같은 영문 투영(대기 국면)으로 옮긴다(E94 넷째 웨이브 2).
+                    // 모양 밖이면 투영이 부재라 한국어 원문 그대로다(거짓 문장보다 부재). 앱은 서버 `arrivalMessageEn`.
+                    const arrivalLine = joinText(
+                      a.arrivalMessage
+                        ? t("arrivalMessage", {
+                            route: a.routeNo,
+                            type,
+                            message: (isEn && busArrivalMessageEnText(a.arrivalMessage, "wait")) || a.arrivalMessage,
+                          })
+                        : t("arrival", {
+                            route: a.routeNo,
+                            type,
+                            prev: a.prevStationCount,
+                            min: durationToMinutes(a.arrivalSeconds),
+                          }),
+                      a.routeType && a.lowFloor && t("lowFloor"),
+                    );
                     return (
                       <li key={`${a.source}-${a.routeId}-${i}`}>
                         {/* 한 줄 = 한 객체: 도착 문장과 저상버스 배지를 단일
                             텍스트로 합친다. 저상 정보는 routeType이 없을 때 이미
                             type으로 낭독되므로, 중복 낭독을 피해 routeType이 있을
                             때만 배지를 흡수한다(정보 집합은 동일). */}
-                        <span lang="ko">
+                        <span lang={langFor(arrivalLine)}>
                           {/* 서울은 arrmsg1 완성 문장이 정본(arrivalMessage), TAGO는 슬롯형. */}
-                          {joinText(
-                            a.arrivalMessage
-                              ? t("arrivalMessage", {
-                                  route: a.routeNo,
-                                  type,
-                                  message: a.arrivalMessage,
-                                })
-                              : t("arrival", {
-                                  route: a.routeNo,
-                                  type,
-                                  prev: a.prevStationCount,
-                                  min: durationToMinutes(a.arrivalSeconds),
-                                }),
-                            a.routeType && a.lowFloor && t("lowFloor"),
-                          )}
+                          {arrivalLine}
                         </span>
                         <BusRouteStops
                           source={stop.source}

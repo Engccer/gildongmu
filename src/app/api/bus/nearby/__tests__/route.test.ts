@@ -138,3 +138,70 @@ describe("미커버 지역 마커 (A2)", () => {
     expect(await (await GET(makeRequest(길동))).json()).toEqual({ stops: [] });
   });
 });
+
+/** E94 — 버스 종류 영문은 `lang=en`에만 additive. 빈 값·표 미스는 부재. */
+describe("GET /api/bus/nearby — lang", () => {
+  const arrival = (routeType: string) => ({
+    routeId: "r",
+    routeNo: "272",
+    routeType,
+    arrivalSeconds: 120,
+    prevStationCount: 2,
+    lowFloor: false,
+    source: "seoul" as const,
+  });
+  const STOPS = [
+    {
+      nodeId: "n",
+      name: "서울역",
+      lat: 37.55,
+      lng: 126.97,
+      distanceMeters: 50,
+      source: "seoul",
+      arrivals: [arrival("간선버스"), arrival(""), arrival("새버스")],
+    },
+  ];
+  beforeEach(() => {
+    mockHasKey.mockReturnValue(true);
+    mockFetch.mockReset();
+    mockFetch.mockResolvedValue(STOPS as never);
+  });
+
+  it("ko·미지정은 동일하고 routeTypeEn이 없다", async () => {
+    const ko = await (await GET(makeRequest("?lat=37.5547&lng=126.9707"))).json();
+    const ko2 = await (await GET(makeRequest("?lat=37.5547&lng=126.9707&lang=ko"))).json();
+    expect(ko2).toEqual(ko);
+    expect(ko).toEqual({ stops: STOPS });
+  });
+
+  it("en은 도착 완성 문장을 대기 국면 영문으로 옮겨 arrivalMessageEn을 싣고, 모양 밖은 싣지 않는다(E94 넷째 웨이브 2)", async () => {
+    const msgs = ["15분후[8번째 전]", "곧 도착", "운행종료", "출발대기", "[막차] 46분후[25번째 전]", "[차고지출발] ", "알 수 없음"];
+    mockFetch.mockResolvedValue([{ ...STOPS[0], arrivals: msgs.map((m) => ({ ...arrival(""), arrivalMessage: m })) }] as never);
+    const en = await (await GET(makeRequest("?lat=37.5547&lng=126.9707&lang=en"))).json();
+    expect(en.stops[0].arrivals.map((a: { arrivalMessageEn?: string }) => a.arrivalMessageEn)).toEqual([
+      "In 15 min, 8 stops away",
+      "Arriving soon",
+      "Service ended",
+      "Waiting to depart",
+      "Last bus, in 46 min, 25 stops away",
+      "Leaving the depot",
+      undefined,
+    ]);
+    // 원문은 그대로다.
+    expect(en.stops[0].arrivals.map((a: { arrivalMessage: string }) => a.arrivalMessage)).toEqual(msgs);
+    const ko = await (await GET(makeRequest("?lat=37.5547&lng=126.9707"))).json();
+    expect(ko.stops[0].arrivals.some((a: object) => "arrivalMessageEn" in a)).toBe(false);
+  });
+
+  it("en은 표에 있는 종류만 routeTypeEn을 싣는다", async () => {
+    const en = await (await GET(makeRequest("?lat=37.5547&lng=126.9707&lang=en"))).json();
+    const [trunk, empty, unknown] = en.stops[0].arrivals;
+    expect(trunk).toEqual({ ...STOPS[0].arrivals[0], routeTypeEn: "Trunk bus" });
+    expect(empty).toEqual(STOPS[0].arrivals[1]);
+    expect(unknown).toEqual(STOPS[0].arrivals[2]);
+  });
+
+  it("미지 lang은 400", async () => {
+    expect((await GET(makeRequest("?lat=37.5547&lng=126.9707&lang=jp"))).status).toBe(400);
+  });
+});

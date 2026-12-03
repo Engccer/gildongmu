@@ -66,6 +66,8 @@ data class SearchOutcome(
 class SearchService(val client: APIClient) {
     /**
      * `includeWeb=false`는 길찾기 필드 후보 검색용(좌표가 필요해 웹 결과가 무의미, 유료 폴백 회피).
+     * `seoulNames`는 **기본값 없는 필수 인자**다(E94) — 서울시 표기사전 영어 이름은 출처 문장을 그리는 화면(검색 탭)만 옵트인한다.
+     * 생략이 컴파일을 통과하면 출처 문장 없는 화면에 사전 이름이 새므로 모든 호출자가 명시한다. 참이고 `lang == "en"`일 때만 `seoulNames=1`.
      * `sort=review`는 장소 트랙만 네이버 리뷰순으로 바꾼다. 미지정(accuracy)이면 sort 파라미터를 붙이지 않는다.
      */
     suspend fun search(
@@ -73,6 +75,7 @@ class SearchService(val client: APIClient) {
         lat: Double?,
         lng: Double?,
         lang: String,
+        seoulNames: Boolean,
         includeWeb: Boolean = true,
         sort: PlaceSort = PlaceSort.accuracy,
     ): SearchOutcome = coroutineScope {
@@ -84,7 +87,8 @@ class SearchService(val client: APIClient) {
         }
         val placesQuery = coordQuery + ("lang" to lang)
         val placesQueryWithSort = if (sort == PlaceSort.review) placesQuery + ("sort" to "review") else placesQuery
-        val placesTask = async { optional { client.get<PlaceSearchResult>("/api/places", placesQueryWithSort) } }
+        val placesQueryFinal = if (seoulNames && lang == "en") placesQueryWithSort + ("seoulNames" to "1") else placesQueryWithSort
+        val placesTask = async { optional { client.get<PlaceSearchResult>("/api/places", placesQueryFinal) } }
         val addressTask = async { optional { client.get<AddressSearchResponse>("/api/address/search", listOf("query" to query)) } }
 
         val placesResult = placesTask.await()

@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
+  upperFirst,
   formatDistance,
   durationToMinutes,
   joinText,
@@ -89,6 +90,20 @@ describe("joinText (스크린 리더 한 줄 합치기)", () => {
   });
   it("가운뎃점을 구분자로 쓰지 않는다(쉼표만)", () => {
     expect(joinText("a", "b")).not.toContain("·");
+  });
+});
+
+describe("upperFirst (목록 항목 첫머리의 방위 낱말, E94 W12)", () => {
+  it("영어·로망스어 소문자 첫 글자를 올린다", () => {
+    expect(upperFirst("south, 12m, has tactile paving")).toBe("South, 12m, has tactile paving");
+    expect(upperFirst("sud-ouest, 13 m")).toBe("Sud-ouest, 13 m");
+    expect(upperFirst("éste")).toBe("Éste");
+  });
+  it("한국어·일본어·숫자로 시작하는 줄과 빈 문자열은 그대로다", () => {
+    expect(upperFirst("남쪽, 12m")).toBe("남쪽, 12m");
+    expect(upperFirst("南、12m")).toBe("南、12m");
+    expect(upperFirst("12m")).toBe("12m");
+    expect(upperFirst("")).toBe("");
   });
 });
 

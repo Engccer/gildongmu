@@ -1,11 +1,20 @@
 package space.dodoplanet.gildongmu.guide
 
 import space.dodoplanet.gildongmu.kit.BeaconDest
+import space.dodoplanet.gildongmu.kit.TransitWalkLegText
 import space.dodoplanet.gildongmu.kit.WalkRouteVariant
 import space.dodoplanet.gildongmu.kit.models.WalkLineKind
 
-/** 경유지(N4). 좌표와 라벨 한 벌. */
-data class GuideWaypoint(val dest: BeaconDest, val label: String)
+/**
+ * 경유지(N4). 좌표와 라벨 한 벌. `labelRoman`은 라틴 표기(E28 서버 로마자)이고 **기본값 없음** — 빠뜨리면 영어 안내가 한글 이름을 낭독한다(E94, iOS `Waypoint.labelRoman`).
+ */
+data class GuideWaypoint(val dest: BeaconDest, val label: String, val labelRoman: String?) {
+    /**
+     * 화면·통지에 쓰는 이름(iOS `Waypoint.spokenName`). 목적지와 같은 판정(`TransitWalkLegText.destinationName`)이고, en인데 라틴 표기가 없으면
+     * 한글 라벨로 물러난다. `english`는 호출부가 `transitGuideIsEn(dataLocale())`로 정한다.
+     */
+    fun spokenName(english: Boolean): String = TransitWalkLegText.destinationName(label = label, roman = labelRoman, english = english) ?: label
+}
 
 /** 안내 세션의 수단(iOS `BeaconModel.GuideSessionKind`). 도보·자동차가 한 모델(`WalkGuideModel`)을 쓰고 대중교통은 따로다(M5 spec §2-1). */
 enum class GuideSessionKind { walk, car }
@@ -17,6 +26,8 @@ enum class GuideSessionKind { walk, car }
 sealed interface BeaconStartRequest {
     val dest: BeaconDest
     val label: String
+    /** 목적지 라벨의 라틴 표기(E28·E94, iOS `StartRequest.labelRoman`). 기본값 없음 — 빠뜨리면 영어 안내가 한글 이름을 낭독한다. */
+    val labelRoman: String?
     val waypoint: GuideWaypoint?
     val kind: GuideSessionKind
 }
@@ -25,6 +36,7 @@ sealed interface BeaconStartRequest {
 data class CarStartRequest(
     override val dest: BeaconDest,
     override val label: String,
+    override val labelRoman: String?,
     override val waypoint: GuideWaypoint?,
 ) : BeaconStartRequest {
     override val kind: GuideSessionKind get() = GuideSessionKind.car
@@ -38,6 +50,7 @@ data class CarStartRequest(
 data class WalkStartRequest(
     override val dest: BeaconDest,
     override val label: String,
+    override val labelRoman: String?,
     val accessible: Boolean,
     val variant: WalkRouteVariant?,
     /**

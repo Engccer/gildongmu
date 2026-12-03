@@ -30,7 +30,7 @@ import space.dodoplanet.gildongmu.kit.canStartCarGuide
  * 시작 실패 행이고, 이 버튼이 낸 시작일 때만 선다.
  */
 @Composable
-fun CarGuideStartButton(dest: BeaconDest, label: String, waypoint: GuideWaypoint?, onStart: () -> Unit) {
+fun CarGuideStartButton(dest: BeaconDest, label: String, labelRoman: String?, waypoint: GuideWaypoint?, onStart: () -> Unit) {
     val res = LocalContext.current.resources
     val strings = remember(res) { guideStrings(res) }
     val ui by GuideSession.walk.ui.collectAsState()
@@ -39,7 +39,7 @@ fun CarGuideStartButton(dest: BeaconDest, label: String, waypoint: GuideWaypoint
             // `onStart`는 시작 요청 직전에 — 화면이 "현재 위치에서 시작한다" 고지를 낸다(iOS `announceGuideStartIfManualOrigin` 자리).
             onClick = {
                 onStart()
-                GuideSession.startCar(CarStartRequest(dest, label, waypoint))
+                GuideSession.startCar(CarStartRequest(dest, label, labelRoman, waypoint))
             },
             modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).tapTarget().testTag("guide-start-car"),
         ) { Text(strings.get("beacon.guideStartCar")) }
@@ -56,6 +56,8 @@ fun carGuideStartSlot(s: DirectionsUiState, dataLocale: String, provider: String
     val (label, dest) = s.promotedDestination?.let { it.label to BeaconDest(it.lat, it.lng) }
         ?: (s.to as? DirectionsEndpoint.Place)?.let { it.label to BeaconDest(it.lat, it.lng) }
         ?: return null
-    val waypoint = s.via?.let { GuideWaypoint(BeaconDest(it.lat, it.lng), it.label) }
-    return { CarGuideStartButton(dest, label, waypoint, onStart) }
+    // 승격본(출구, A11)은 ko 데이터 로케일에서만 서므로 라틴 표기가 없다(iOS `destinationPlaceRoman`).
+    val labelRoman = if (s.promotedDestination == null) (s.to as? DirectionsEndpoint.Place)?.labelRoman else null
+    val waypoint = s.via?.let { GuideWaypoint(BeaconDest(it.lat, it.lng), it.label, it.labelRoman) }
+    return { CarGuideStartButton(dest, label, labelRoman, waypoint, onStart) }
 }

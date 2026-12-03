@@ -395,6 +395,39 @@ iOS 지도 버튼·검색 로터 액션은 URL 빌더가 성공할 때만 만들
 
 **ko 문장의 플레이스홀더 순서는 iOS 위치 인자 ABI이고 `ios/i18n/arg-order.json`이 그것을 잠근다**(2026-09-02, §8 게이트): `messages-to-xcstrings.mjs`가 로케일별 `%N$@` 인덱스를 **ko 등장 순서**로 고정하므로 호출부(`appLocalized`·`kitLocalized`)는 로케일과 무관하게 ko 순서 하나만 지킨다 — ko 번역을 자연스럽게 재배열하기만 해도 호출부 인자가 뒤바뀌는데 빌드·린터·테스트가 전부 통과한다(메모리 `gildongmu-ios-i18n-architecture` 함정 6). 그래서 스크립트가 키별 순서를 manifest로 생성·대조하고 **기존 키의 순서가 바뀌면 exit 1**이다(`xcstrings-arg-order.test.ts`도 저장본 동조를 본다). ko 어순을 바꿔야 하면 그 키의 호출부 인자 순서를 같이 고친 뒤 `node ios/scripts/messages-to-xcstrings.mjs all --update-arg-order`로 manifest를 갱신한다 — 플래그 없이 통과시키는 길은 없다. 안드로이드는 별도 manifest `android/i18n/arg-order.json`이 같은 규칙으로 잠기므로 `node android/scripts/messages-to-android-strings.mjs --update-arg-order`로 함께 갱신한다(`android/README.md` §6). 신규 키·사라진 키는 자동 반영(계약의 생성·소멸이지 변경이 아니다 — 그래서 **키 개명은 게이트 밖이다**: 개명하며 ko 어순을 바꾸면 "제거 1·등록 1"로 통과하니 개명 때는 호출부 인자 순서를 눈으로 본다). 인자 없는 키는 manifest에 없다(0 → 1인자는 호출부가 어차피 바뀐다). ⚠ 인자를 문장 **중간**에 더하는 것도 순서 변경이다(뒤 인자 인덱스가 밀린다). 게이트는 카탈로그를 쓰기 **전에** 돌아 실패하면 두 카탈로그 다 그대로이고, manifest가 없을 때의 부트스트랩도 플래그로만 한다(지우고 재생성하면 재기준선이 되므로). manifest는 앱·Kit 두 타깃 공용 한 벌이라 같은 키가 extra 오버라이드로 타깃마다 순서가 다르면 생성이 throw한다.
 
+### 영어 문구는 용어표를 따른다
+
+**영어 문구는 용어표를 따른다**(E94, 2026-12-02, 진단 `docs/ux-audits/2026-12-02-lang-english.md` 3.11): 한국어만 다듬는 사이 영어에 같은 것을 가리키는 표기가 여럿 쌓였다(KRW와 won, segment와 leg 등). 새 영어 문장은 아래 표기를 쓰고, 표에 없는 낱말은 한국어 문장의 뜻을 따르되 개발자 말(candidate, coordinates, query, fetch)을 쓰지 않는다. 섞이면 낭독에서 바로 티가 나는 것은 `english-terms.test.ts`가 잠근다.
+
+| 대상 | 표기 | 쓰지 않는 표기 |
+|---|---|---|
+| 통화 | `15,000 won` | `KRW`(철자로 읽힌다), `₩` |
+| 카카오 지도 앱 | `KakaoMap`(네이버는 `Naver Map`) | `Kakao Map` |
+| 위치를 찾는 중 | `Getting your location…`, 다시 찾을 때 `Getting your location again…` | `Checking your location…`, `Locating you…` |
+| 실패 문장의 머리 | `Couldn't …` | `Could not …`, `Failed to …` |
+| 경로의 한 구간 | `segment` | `leg` |
+| 나들이 | 기능 이름은 언제나 `Stroll`, 베타는 `(beta)` | `stroll (beta)`, `(Beta)` |
+| 대중교통 | `Transit` | `Public transit` |
+| 자동차 | 수단 이름은 `Car`(동사 `driving`은 그대로) | `Driving directions` 같은 수단 이름 |
+| 아이 놀 곳 | `Places for kids` | `Kids play places`, `Kids places` |
+| 음향신호기 | `audible pedestrian signal`(서버 도보 안내 문장과 같다) | `audio traffic signal` |
+| 제목 대소문자 | 문장형(첫 낱말만), 고유 명칭과 iOS 설정 이름은 그대로 | `Air Quality` 같은 낱말별 대문자 |
+| 교차로 | 미국식 `intersection`, `T-intersection`, `fork`, `crosswalk` | `crossroads`, `T-junction`, `junction` |
+| 기관 이름 | 약어를 풀어 쓴다: `Ministry of Land, Infrastructure and Transport`, `Ministry of the Interior and Safety`, `Korea Meteorological Administration`, `Korea National Railway`(2020년 개칭) | `MOLIT`, `MOIS`, `KMA`, `Korea Rail Network Authority` |
+| 대기질 등급 | 에어코리아 영문 `Good`, `Moderate`, `Unhealthy`, `Very unhealthy` | `Bad`, `Very bad` |
+
+### iOS 위쪽 막대 버튼 이름에는 폭 상한이 있다
+
+**iOS 위쪽 막대 버튼 이름에는 폭 상한이 있다**(E94 넷째 웨이브, 2026-12-02 실기기 미러링·2026-12-03 시뮬레이터 측정): 네 탭 공통 막대(`TitleMenu.swift`)의 가운데 「길동무」 메뉴는 설정으로 가는 유일한 길인데, 양옆 버튼 이름이 길어 자리가 모자라면 iOS가 가운데 항목을 그리지 않고 접근성 트리에서도 뺀다. 오류도 경고도 없고 한국어 화면에서는 보이지 않는다. 시뮬레이터 17e(390pt)에서는 가운데 양옆 여유의 합이 약 18pt 아래로 내려가면 사라졌고, 실기기(13 Pro, 같은 폭, iOS 27.2.1, 실험판)는 영어 옛 이름(여유 합 약 29pt)에서도 사라졌다. 구성 차이는 아니다: 같은 옛 코드를 시뮬레이터에 실험판과 Debug로 띄우면 둘 다 여유 합 29.0에서 메뉴가 남는다(2026-12-03). 실기기에서 메뉴가 남는 선은 재지 못했다.
+
+- **막는 방식**: 이름을 다섯 언어에서 줄인 데 더해, 왼쪽 버튼 글자를 화면에서만 한 줄로 자른다(위원장 판정 2026-12-03). 최대 폭은 언어별 상수가 아니라 `화면 오른쪽 끝 − 좌우 막대 여백 − 가운데 글자 − 오른쪽 틀 − 남길 여유 − 왼쪽 틀 여백`으로 계산한다. 남길 여유는 모든 글자 크기에서 44pt다(실기기 실패값 29보다 넉넉하게, 그래서 영어도 xxl 이상에서는 잘린다). **한국어는 이 계산을 지나지 않는다**: 앱 언어가 한국어면 왼쪽은 자르지도 재지도 않는 종전 버튼이다. 계산으로 지키던 때는 375pt 폭이나 어긋난 측정값에서 한국어가 잘렸다(리뷰 2026-12-03). 접근성 이름은 Text 전체 문자열이라 VoiceOver는 잘린 글자가 아니라 전체 이름을 읽는다(`accessibilityLabel`로 덮지 않는다).
+- **글자 폭**: 숨긴 측정용 Text로 잰다(가운데가 이미 빠져도 잴 수 있어야 한다). 가운데 메뉴 라벨은 기본 본문 글꼴이고(`.headline`은 4pt 크다), 측정용 Text는 `.dynamicTypeSize(...xxLarge)`로 막대와 같은 상한을 건다(없으면 접근성 크기에서 한국어를 자른다). 버튼 틀은 글자보다 24pt(좌우 12) 넓다.
+- ⚠ **막대 여백은 기기마다 다르다**(17e 20, 18 Pro Max 24): 왼쪽 글자 위치에서 얻되, 버튼 라벨에 `onGeometryChange`를 붙이면 iOS가 틀 안쪽 여백을 12에서 6으로 바꿔 한국어 모양이 달라진다. `.background`의 GeometryReader로 재고 오른쪽 버튼은 건드리지 않는다.
+- ⚠ **자른 뒤의 위치를 받으면 화면이 멈춘다**: 자르면 iOS가 틀 여백을 바꿔 왼쪽 글자 위치가 26·32·38을 오가고, 그 값을 받으면 다시 계산하는 고리가 돌아 앱이 하얀 화면으로 멈췄다(CPU 100%). 위치는 자르지 않은 레이아웃에서 잰 값만 받는다. 그 값을 만든 레이아웃의 조건(잘랐는가, 막대 폭)을 콜백 클로저가 함께 캡처해 넘기므로 도착 순서나 시간에 기대지 않는다. 한 번만 받고 굳히거나 0.3초 뒤 받는 방식은 회전·글자 크기 변경 뒤 다시 재지 못하고 굳었다(자르기가 꺼져 메뉴가 빠지거나 중간값으로 더 잘림). 막대 폭이 바뀌면 측정 회차를 올리고 측정 뷰를 `.id(회차)`로 새로 만들어, 위치가 그대로라 알림이 오지 않는 경우에도 새 폭에서 다시 받는다. ⚠ 회전이나 상세 화면 복귀 중에는 자리 잡기 전의 위치(애니메이션 값)가 먼저 와서 지나치게 잘린 채 굳었다(시뮬레이터 실측): 자른 뒤 들어온 위치가 받은 값보다 7pt 넘게 왼쪽이면(자른 상태의 여백 변화는 6) 다시 재고, 막대 폭 하나에 8번까지만 한다. 7pt 안쪽으로 틀린 값은 남아 몇 번에 한 번 8~14pt 더 잘린다(메뉴는 남는다).
+- **측정법**: 양옆 이름이나 이 계산을 바꾸면 **여섯 언어 × 글자 크기 여섯**(`xcrun simctl ui <기기> content_size <값>` 뒤 앱 재실행)을 390pt 기기와 더 넓은 기기 하나에서 잰다. 프레임은 xcodebuildmcp 번들 axe `describe-ui`(`snapshot-ui`는 프레임이 없다), 언어는 UserDefaults `appLanguage`, 첫 실행 공지는 `releaseNoticeV3`. 볼 것은 가운데 메뉴가 트리에 있는가, 눌러 설정이 뜨는가, 왼쪽 접근성 이름이 전체인가, 한국어 프레임이 그대로인가, 앱 CPU가 가라앉는가. 조합마다 앱을 새로 띄우는 측정은 다시 재는 길을 지나지 않으니 앱을 켠 채 하는 조작(회전 왕복, 글자 크기 변경, 상세 화면 복귀, 설정 시트에서 언어 변경, 탭 전환)도 본다. Xcode 27에는 Simulator 앱과 simctl 회전 수단이 없어, 측정 빌드에만 넣는 임시 훅(Darwin 알림을 받아 `requestGeometryUpdate`)으로 돌렸다.
+- **iOS 18~25는 재지 않았다**: 배포 타깃은 iOS 18.0이다. 버튼 틀(좌우 12)은 iOS 26 이상 막대에서 잰 값이고, 틀이 없는 18~25 막대에서는 계산이 자리를 덜 준다(더 자르는 쪽, 메뉴는 남는 쪽). iOS 18 시뮬레이터 런타임이 없어 시험하지 않았다.
+- **접근성 글자 크기의 가운데 메뉴**: 접근성 크기 두 단계에서는 가운데 메뉴를 손가락으로 눌러도(좌표 누름, 라벨 누름, 길게 누름) 시뮬레이터에서 설정이 뜨지 않고, 길게 누르면 시스템 「큰 글자 보기」 표시가 뜬다. 같은 크기에서 왼쪽 버튼은 눌린다. 이번 변경 전 한국어(출시된 3.0)부터 같다. VoiceOver 활성화는 시뮬레이터에서 시험하지 못했다.
+
 ### iOS 피커는 언어가 바뀌어도 현재 값·선택지를 다시 그리지 않는다
 
 **iOS 피커는 언어가 바뀌어도 현재 값·선택지를 다시 그리지 않는다**(A51, 2026-09-30; 메뉴 피커도 같다 — E59 2026-10-02 실측): 설정 시트는 앱 루트 `.id` 재생성 밖이라 열린 채 언어가 바뀌고, 본문은 `@AppStorage(AppLanguage.selectionKey)` 관찰로 다시 계산돼 제목·피커 라벨은 새 언어가 되지만 `.pickerStyle(.inline)`의 선택지 행은 태그 정체성이 같아 옛 문자열로 남는다(미러링 관찰: Español → 한국어 전환 뒤 "Claro"·"1,5x"). 언어 피커 밖의 피커마다(E59 뒤로 설정의 피커는 전부 메뉴 스타일이고 인라인은 가드가 금지한다) `.id("<피커>-\(AppLanguage.current)")`로 언어를 정체성에 넣는다. 이름은 형제 행끼리 겹치지 않게 붙이고, 커서가 있는 언어 메뉴 피커에는 걸지 않는다(재생성이 커서를 옮긴다). 가드 `settings-language-relabel.test.ts`. ⚠ 동작 판정은 실기기(§2 A51) — 가드는 배선만 본다.
@@ -536,7 +569,7 @@ privacy `agent` 절은 웹 전용이라 iOS `PrivacyInfo`·ASC 라벨 3자 일�
 
 ### 코드 게이트
 
-**코드 게이트**: `experimentalJourneyEnabled`(2026-10-17 E70 여정)는 길찾기 탭의 「경유지/자동차 환승 추가」 입구(검색 시트 + 확인 대화상자, E77)·역/정류장 칸·여정 결과와 `GuideSession.shared.startJourney` 호출 자리를 막고(역·정류장 지정 E70-e와 지금 탄 열차 출발지 E71도 같은 플래그 뒤, 가드가 그 호출이 조건 안인지 잠근다) 실차·실보행 판정 뒤 졸업한다. 졸업한 플래그: 도보(2026-08-15), 자동차·대중교통 `experimentalGuidanceEnabled`와 백그라운드 음성 `experimentalBackgroundSpeechEnabled`(2026-10-01 2.0, spec `2026-10-01-release-2.0-graduation-design.md`), 건너는 길 이름 `experimentalCrossingRoadEnabled`(2026-10-05, 서버 판본 2의 일부로 접어 옵트인 `crossingRoad=1`도 없앴다, INTEGRATIONS §판본 2 문장과 횡단 방향), 안내 시트 제목 행 `experimentalGuideTitleActionsEnabled`(2026-10-27 E75, spec `2026-10-27-e75-guide-sheet-refresh-design.md`), 나들이 `experimentalOutingEnabled`·상단 줄 새로고침 자리 `experimentalTopBarRefreshEnabled`·채팅 답의 수단별 안내 시작 `experimentalChatGuideEnabled`(2026-11-27 3.0)·탭 순서 `experimentalTabOrderEnabled`(2026-11-28 3.0, spec `2026-11-27-e92-release-3.0-design.md` §4. 나들이 안의 「말로 묻기」 답변 모델 줄만 `#if DEBUG || EXPERIMENTAL`에 남고 정식판은 `openai` 고정) — 선언째 지웠고 가드가 식별자 0건을 센다. 실험 기능을 새로 넣을 때도 같은 방식이다: `#if EXPERIMENTAL`로 갈리는 상수 하나, 그 상수를 보는 자리는 진입점(세션 시작 호출)이며, 졸업은 검사 삭제다.
+**코드 게이트**: 안내 세션 진입점을 막는 실험 플래그는 지금 없다. 졸업한 플래그: 도보(2026-08-15), 자동차·대중교통 `experimentalGuidanceEnabled`와 백그라운드 음성 `experimentalBackgroundSpeechEnabled`(2026-10-01 2.0, spec `2026-10-01-release-2.0-graduation-design.md`), 건너는 길 이름 `experimentalCrossingRoadEnabled`(2026-10-05, 서버 판본 2의 일부로 접어 옵트인 `crossingRoad=1`도 없앴다, INTEGRATIONS §판본 2 문장과 횡단 방향), 안내 시트 제목 행 `experimentalGuideTitleActionsEnabled`(2026-10-27 E75, spec `2026-10-27-e75-guide-sheet-refresh-design.md`), 여정 `experimentalJourneyEnabled`(2026-11-14), 나들이 `experimentalOutingEnabled`·상단 줄 새로고침 자리 `experimentalTopBarRefreshEnabled`·채팅 답의 수단별 안내 시작 `experimentalChatGuideEnabled`(2026-11-27 3.0)·탭 순서 `experimentalTabOrderEnabled`(2026-11-28 3.0, spec `2026-11-27-e92-release-3.0-design.md` §4. 나들이 안의 「말로 묻기」 답변 모델 줄만 `#if DEBUG || EXPERIMENTAL`에 남고 정식판은 `openai` 고정) — 선언째 지웠고 가드가 식별자 0건을 센다. 실험 기능을 새로 넣을 때도 같은 방식이다: `#if EXPERIMENTAL`로 갈리는 상수 하나, 그 상수를 보는 자리는 진입점(세션 시작 호출)이며, 졸업은 검사 삭제다.
 
 ### 봉인의 판정 축은 플래그 참조 목록이 아니라 세션을 시작시키는 호출 전수다
 
@@ -603,6 +636,10 @@ privacy `agent` 절은 웹 전용이라 iOS `PrivacyInfo`·ASC 라벨 3자 일�
 ### 배포 직후 React #418(hydration) transient
 
 ⚠ **배포 직후 React #418(hydration) transient**는 스테일 SW 캐시 탓, 코드 결함 아님([[pwa-stale-sw-deploy-hydration-418]]) — dev 클린·캐시제거 먼저 확인. PWA는 수제 서비스워커(`public/sw.js`, Serwist가 Next 16 Turbopack 미지원이라 폴백), document network-first·`/api/` 비캐시.
+
+### 없는 주소와 오류 화면은 두 겹이고, 로케일 밖 겹은 브라우저가 언어를 고른다
+
+**없는 주소와 오류 화면은 두 겹이고, 로케일 밖 겹은 브라우저가 언어를 고른다**(E94 W9, 2026-12-02): 로케일 안의 없는 주소(`/en/없는주소`)는 `[locale]/[...rest]/page.tsx`가 `notFound()`를 던져 `[locale]/not-found.tsx`가 머리글과 `html lang`이 있는 레이아웃 안에서 그린다. 이 catch-all이 없으면 Next 기본 404가 레이아웃 밖에서 나온다. 화면 오류는 `[locale]/error.tsx`(Next 16 `retry`). 로케일 밖(proxy가 건너뛰는 `/foo.txt` 같은 경로)과 레이아웃 자체의 오류는 루트 `not-found.tsx`·`global-error.tsx`가 맡고, 이 둘은 루트 레이아웃(`app/layout.tsx`, children만 넘긴다)을 요구한다. ⚠ `cacheComponents`에서 루트 `not-found.tsx`는 빌드 때 정적으로 그려져 `cookies()`·`headers()`를 읽으면 빌드가 멈춘다(「uncached or runtime data during prerendering」). 그래서 둘 다 클라이언트 `ShellFallback`이 주소 첫 마디 → 브라우저 언어(`pickSupportedLanguage`) → en으로 고르고 그 언어 문구 파일 하나만 동적으로 불러온다. 세 화면 문구는 `shell` 키 하나로 같다. 응답 HTML만 보면 로케일 안 404도 `__next_error__` 문서라 화면 확인은 실브라우저로 한다.
 
 ### 대외 정본 도메인
 

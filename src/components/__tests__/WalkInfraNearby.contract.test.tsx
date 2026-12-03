@@ -49,7 +49,9 @@ describeNearbyContract({
   triggerName: "walkInfra.button",
   expectedUrl: (lat, lng) => `/api/walk/nearby?lat=${lat}&lng=${lng}`,
   successBody: { walk },
-  successProbe: "walkInfra.audioSite",
+  // 목록 항목은 첫 글자를 올려 조립한다(E94 W12 "south, 12m" → "South, 12m").
+  // 가짜 번역이 이름공간을 앞에 두므로 대문자로 올라간 그 머리가 적용의 증거다.
+  successProbe: "WalkInfra.audioSite",
   // 결과 0건이라는 상태가 없다 — 소스별 상태(ok/unsupported/error)가 정본.
   hasCoverage: false,
   // done live는 두 소스의 합성 문자열 — 아래 고유 it이 전문을 못 박는다.

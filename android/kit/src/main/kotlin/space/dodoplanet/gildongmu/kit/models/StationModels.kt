@@ -56,6 +56,14 @@ data class SeoulMetroFacility(
     val detail: String? = null,
     /** 서버 합성 한국어의 구조화 원재료(A26). 구버전 응답엔 없다. */
     val parts: SeoulMetroFacilityParts? = null,
+    /** `name`의 영문(`lang=en`에만, E94). 없으면 null — 한국어 원문을 그대로 보인다. */
+    val nameEn: String? = null,
+    /** `floors`의 영문(`lang=en`에만, E94). 없으면 null — 한국어 원문을 그대로 보인다. */
+    val floorsEn: String? = null,
+    /** `location`의 영문(`lang=en`에만, E94 — 꼴이 정해진 값만, 예 "Exit 3"). 없으면 null. */
+    val locationEn: String? = null,
+    /** `detail`의 영문(`lang=en`에만, E94 — 에스컬레이터 "Going up"·"Going down"). 없으면 null. */
+    val detailEn: String? = null,
 )
 
 /** `SeoulMetroFacility.parts` — 그룹 종류별로 쓰는 필드가 다르다. */
@@ -72,6 +80,8 @@ data class SeoulMetroFacilityParts(
     val compass: String? = null,
     val meters: Int? = null,
     val dong: String? = null,
+    /** `restroomType`의 영문(`lang=en`에만, E94). */
+    val restroomTypeEn: String? = null,
 )
 
 /** 한 시설 종류의 묶음. 데이터가 있는 종류만 포함. */

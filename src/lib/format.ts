@@ -48,6 +48,16 @@ export function joinText(
 }
 
 /**
+ * 줄 첫 글자를 대문자로 올린다(E94 W12). 방위 낱말("south")처럼 문장 가운데에도 쓰이는
+ * 공용 문구가 목록 항목 첫머리에 올 때, 키를 나누지 않고 조립하는 쪽에서 올린다.
+ * 대소문자가 없는 한국어·일본어와 숫자로 시작하는 줄은 그대로다.
+ * 미러: iOS `WalkInfraNearbyView.upperFirst`, 안드로이드 `WalkInfraLines.upperFirst`.
+ */
+export function upperFirst(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/**
  * 한글(음절·호환 자모)이 하나라도 있는가 — 비-ko 페이지(`<html lang="en">`)에 놓이는 한국어
  * 데이터 블록(장소명·분류)에 `lang="ko"`를 달 판정(A26). 영어 엔진은 한글을 읽지 못하고(철자
  * 낭독·침묵), 한국어 엔진은 영어 낱말을 그런대로 읽으므로 판정은 "한글이 있는가" 한 축이다.

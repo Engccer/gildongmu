@@ -4,6 +4,7 @@ import { useCallback, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import type { SeoulMetroFacilities as Facilities } from "@/lib/types";
 import { hasHangul } from "@/lib/format";
+import { prefersEnglish } from "@/lib/data-locale";
 import { metroFacilityGroups, metroHeadingLine } from "@/lib/place-lines/station-metro";
 import { useAxisSource } from "@/hooks/useAxisBridge";
 import type { AxisSnapshot } from "@/lib/webmcp/tools/context";
@@ -53,7 +54,8 @@ export function SeoulMetroFacilities({ stationName }: { stationName: string }) {
       }));
       try {
         const res = await fetch(
-          `/api/station/metro-facilities?station=${encodeURIComponent(stationName)}`,
+          // 비-ko는 영문 위치·방향(`locationEn`·`detailEn`)을 받는다 — 역 이름 영문 조회가 서버 seed라 표를 직접 타지 못한다.
+          `/api/station/metro-facilities?station=${encodeURIComponent(stationName)}${prefersEnglish(locale) ? "&lang=en" : ""}`,
           force ? { cache: "no-store" } : undefined,
         );
         const body = await res.json();
@@ -74,7 +76,7 @@ export function SeoulMetroFacilities({ stationName }: { stationName: string }) {
         inFlightRef.current = false;
       }
     },
-    [stationName],
+    [stationName, locale],
   );
   const toSnapshot = useCallback(
     (s: Status): AxisSnapshot => {

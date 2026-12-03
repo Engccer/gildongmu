@@ -23,6 +23,20 @@ class GuideNotificationTest {
     @Test fun `알림 본문 — 상태 문장 우선, 비면 띠바 요약, 제목은 시트 제목과 같은 문장`() {
         assertEquals("길동역까지 안내 중", notificationBodyText(tracking, ko))
         assertEquals("경로에서 벗어난 것 같습니다", notificationBodyText(tracking.copy(statusText = "경로에서 벗어난 것 같습니다", bandDistanceMeters = 80), ko))
-        assertEquals("도보 안내, 길동역", notificationTitleText(tracking, ko))
+        assertEquals("도보 안내, 길동역", notificationTitleText(tracking, "ko", ko))
+    }
+
+    @Test fun `시트 제목 — 한국어가 아닌 화면은 목적지를 앱의 다른 자리와 같은 병기로(E94 넷째 웨이브 3)`() {
+        val en = CatalogStrings("en")
+        val city = WalkGuideUiState(status = GuideStatus.tracking, destinationLabel = "서울특별시청", destinationRoman = "Seoulteukbyeolsicheong")
+        val walk = en.get("beacon.walkHeading")
+        assertEquals(
+            "$walk, Seoulteukbyeolsicheong (서울특별시청)" to "$walk, Seoulteukbyeolsicheong",
+            sheetTitleTexts(city, "en", en),
+        )
+        assertEquals("$walk, Seoulteukbyeolsicheong (서울특별시청)", notificationTitleText(city, "en", en))
+        // 라틴 표기가 없으면 한글 원명(종전 그대로), 한국어 화면은 로마자가 있어도 원명만.
+        assertEquals("$walk, 서울특별시청", sheetTitleTexts(city.copy(destinationRoman = null), "en", en).first)
+        assertEquals("도보 안내, 서울특별시청" to "도보 안내, 서울특별시청", sheetTitleTexts(city, "ko", ko))
     }
 }

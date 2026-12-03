@@ -21,6 +21,33 @@ func copyAddressToPasteboard(_ address: String) {
     AccessibilityNotification.Announcement(copied).post()
 }
 
+/// 화면에 늘 보이는 주소 복사 버튼(장소 상세의 주소 줄 옆). 복사 결과가 낭독으로만 전해지면 눈으로 쓰는 사람은
+/// 복사됐는지 알 수 없어(감사 2026-12-03 §3.4), VoiceOver가 꺼져 있을 때만 버튼 글자를 잠깐 통지 문장으로 바꿨다 되돌린다.
+/// 역 제목 전화 걸기의 `visibleNotice`와 같은 판정이다(`SubwayNearbyView`).
+/// ⚠ VoiceOver가 켜져 있으면 글자를 바꾸지 않는다 — 같은 문장을 통지로 이미 들었고, 커서가 놓인 버튼의 이름이 바뀌면 한 번 더 읽힌다.
+/// 밀기 버튼·로터 동작에는 쓰지 않는다(누르면 닫혀 글자를 바꿀 자리가 없다).
+struct AddressCopyButton: View {
+    let title: String
+    let address: String
+    @State private var showsCopied = false
+    @State private var revertTask: Task<Void, Never>?
+
+    var body: some View {
+        Button(showsCopied ? appLocalized("place.addressCopied") : title) {
+            copyAddressToPasteboard(address)
+            guard !UIAccessibility.isVoiceOverRunning else { return }
+            showsCopied = true
+            // 연달아 누르면 마지막 누름부터 다시 센다.
+            revertTask?.cancel()
+            revertTask = Task { @MainActor in
+                try? await Task.sleep(for: .seconds(2))
+                guard !Task.isCancelled else { return }
+                showsCopied = false
+            }
+        }
+    }
+}
+
 extension View {
     /// 주소 행 VoiceOver 커스텀 액션(한 손가락 위/아래 쓸기): 도로명·지번·영문
     /// 복사 — PlaceRow 전화·길찾기 동형. 종류별 분리는 장소 상세 복사 버튼

@@ -1,0 +1,700 @@
+{
+ "_source": "NCP Maps Directions 5 driving, option=trafast, lang=en 실호출 2026-12-02. 공공장소 사이 10경로의 guide만(좌표 path 제외).",
+ "routes": {
+  "busanstation-haeundae": [
+   {
+    "type": 2,
+    "instructions": "Turn left",
+    "distance": 90
+   },
+   {
+    "type": 2,
+    "instructions": "Turn left toward 'Jungang-daero 236beon-gil'",
+    "distance": 146
+   },
+   {
+    "type": 3,
+    "instructions": "Turn right",
+    "distance": 52
+   },
+   {
+    "type": 3,
+    "instructions": "Turn right toward 'Busan Harbor Int'l Passenger Terminal'",
+    "distance": 233
+   },
+   {
+    "type": 56,
+    "instructions": "Enter underpass at 1st Underground Roadway",
+    "distance": 7
+   },
+   {
+    "type": 3,
+    "instructions": "Turn right toward 'Chungjang-daero'",
+    "distance": 245
+   },
+   {
+    "type": 6,
+    "instructions": "U-turn",
+    "distance": 310
+   },
+   {
+    "type": 62,
+    "instructions": "Keep left onto overpass at Chungjangno Elevated Bridge toward 'Seoul, Guseo IC, Sinseondae Pier'",
+    "distance": 1184
+   },
+   {
+    "type": 41,
+    "instructions": "Use the left lane toward 'Seoul'",
+    "distance": 634
+   },
+   {
+    "type": 5,
+    "instructions": "Right side at Mangmi Lamp toward 'Mangmidong'",
+    "distance": 8573
+   },
+   {
+    "type": 2,
+    "instructions": "Turn left at Suyeonggyo toward 'Haeundae'",
+    "distance": 2227
+   },
+   {
+    "type": 5,
+    "instructions": "Right side at Centum City Jct. toward 'Haeundae, Yachting Ctr.'",
+    "distance": 254
+   },
+   {
+    "type": 5,
+    "instructions": "Right side",
+    "distance": 3061
+   },
+   {
+    "type": 88,
+    "instructions": "Destination",
+    "distance": 338
+   }
+  ],
+  "cityhall-lotteworldtower": [
+   {
+    "type": 5,
+    "instructions": "Right side at Cheonggye Plaza toward 'Cheonggye 1 Ga'",
+    "distance": 283
+   },
+   {
+    "type": 3,
+    "instructions": "Turn right toward 'Eulji-ro 3-gil'",
+    "distance": 359
+   },
+   {
+    "type": 2,
+    "instructions": "Turn left toward 'Dadong-gil'",
+    "distance": 103
+   },
+   {
+    "type": 3,
+    "instructions": "Turn right toward 'Namdaemun-ro'",
+    "distance": 126
+   },
+   {
+    "type": 2,
+    "instructions": "Turn left at Euljiro 1 Ga toward 'Euljiro 2 Ga'",
+    "distance": 223
+   },
+   {
+    "type": 3,
+    "instructions": "Turn right at Euljiro 2 Ga toward 'Namsan No. 1 Tunnel'",
+    "distance": 434
+   },
+   {
+    "type": 121,
+    "instructions": "Namsan No. 1 Tunnel TG (Gangnam) (toll fee 0 KRW)",
+    "distance": 1315
+   },
+   {
+    "type": 55,
+    "instructions": "Enter overpass at Hannamje 1 Overpass",
+    "distance": 1705
+   },
+   {
+    "type": 4,
+    "instructions": "Left side toward 'Gyeongbu Exp, HannamdaeBridge'",
+    "distance": 622
+   },
+   {
+    "type": 68,
+    "instructions": "City-expressway entrance on the right at Hannamdaegyo Bridge Southern toward 'Olympic Daero (Sports Cmplx. · Gimpo Int'l Airport)'",
+    "distance": 1546
+   },
+   {
+    "type": 62,
+    "instructions": "Keep left onto overpass toward 'Sports Cmplx.'",
+    "distance": 290
+   },
+   {
+    "type": 69,
+    "instructions": "City-expressway exit on the right at Sports Cmplx. JC toward 'Sports Cmplx.'",
+    "distance": 7086
+   },
+   {
+    "type": 3,
+    "instructions": "Turn right at Sports Cmplx. JC",
+    "distance": 107
+   },
+   {
+    "type": 2,
+    "instructions": "Turn left at Sports Cmplx. toward 'Jamsil Station'",
+    "distance": 571
+   },
+   {
+    "type": 3,
+    "instructions": "Turn right at Jamsil Station toward 'Seokchon Station'",
+    "distance": 1834
+   },
+   {
+    "type": 2,
+    "instructions": "Turn left at Seokchon Hosu [ Buk ] toward 'Ogeum-ro'",
+    "distance": 354
+   },
+   {
+    "type": 56,
+    "instructions": "Enter underpass at Songpa Naru Underground Roadway",
+    "distance": 74
+   },
+   {
+    "type": 5,
+    "instructions": "Right side",
+    "distance": 155
+   },
+   {
+    "type": 2,
+    "instructions": "Turn left",
+    "distance": 131
+   },
+   {
+    "type": 88,
+    "instructions": "Destination",
+    "distance": 145
+   }
+  ],
+  "ddp-itaewonstation": [
+   {
+    "type": 6,
+    "instructions": "U-turn",
+    "distance": 148
+   },
+   {
+    "type": 3,
+    "instructions": "Turn right at Namsan No. 2 Tunnel Entrance toward 'Namsan No. 2 Tunnel'",
+    "distance": 1450
+   },
+   {
+    "type": 56,
+    "instructions": "Enter underpass at Namsan No. 2 Tunnel Entrance Underground Roadway",
+    "distance": 1906
+   },
+   {
+    "type": 74,
+    "instructions": "Lane right of the underpass toward 'Itaewon Station, Samgakji Station'",
+    "distance": 950
+   },
+   {
+    "type": 2,
+    "instructions": "Turn left at Noksapyeong Station toward 'Itaewon Station'",
+    "distance": 173
+   },
+   {
+    "type": 2,
+    "instructions": "Turn left at Noksapyeong Station toward 'Itaewon Station'",
+    "distance": 106
+   },
+   {
+    "type": 88,
+    "instructions": "Destination",
+    "distance": 571
+   }
+  ],
+  "gimpoairport-gyeongbokgung": [
+   {
+    "type": 2,
+    "instructions": "Turn left",
+    "distance": 98
+   },
+   {
+    "type": 3,
+    "instructions": "Turn right",
+    "distance": 124
+   },
+   {
+    "type": 13,
+    "instructions": "Left 11 o'clock direction toward 'Lotte Mall'",
+    "distance": 184
+   },
+   {
+    "type": 2,
+    "instructions": "Turn left at Gimpo Int'l Airport Entrance toward 'Incheon Int'l Airport, Olyimpic-daero'",
+    "distance": 679
+   },
+   {
+    "type": 64,
+    "instructions": "Keep left onto underpass toward 'Incheon Int'l Airport, Cheongna, HaengjudaeBridge'",
+    "distance": 366
+   },
+   {
+    "type": 5,
+    "instructions": "Right side toward 'KINTEX, Goyang (Ilsan), Haengjusanseong'",
+    "distance": 5027
+   },
+   {
+    "type": 4,
+    "instructions": "Left side toward 'KINTEX, GayangdaeBridge, Jayuro (Munsan · Seoul)'",
+    "distance": 24
+   },
+   {
+    "type": 42,
+    "instructions": "Use the right lane toward 'GayangdaeBridge, Haengjusanseong'",
+    "distance": 322
+   },
+   {
+    "type": 71,
+    "instructions": "Keep right onto overpass toward 'Naebu Circuit (Hongeun Way)'",
+    "distance": 7790
+   },
+   {
+    "type": 69,
+    "instructions": "City-expressway exit on the right at Hongje Jct. toward 'Hongeun Jct.'",
+    "distance": 6004
+   },
+   {
+    "type": 54,
+    "instructions": "Enter junction at Hongeun Jct. toward 'Nokbeon Station, Hongjegyo'",
+    "distance": 558
+   },
+   {
+    "type": 3,
+    "instructions": "Turn right at Segeomjeong toward 'Gwanghwamun'",
+    "distance": 2372
+   },
+   {
+    "type": 5,
+    "instructions": "Right side toward 'Octagonal Pavilion, Cheongundong'",
+    "distance": 849
+   },
+   {
+    "type": 2,
+    "instructions": "Turn left toward 'Hyoja-ro'",
+    "distance": 1772
+   },
+   {
+    "type": 3,
+    "instructions": "Turn right",
+    "distance": 1057
+   },
+   {
+    "type": 88,
+    "instructions": "Destination",
+    "distance": 17
+   }
+  ],
+  "gwanghwamun-namsantower": [
+   {
+    "type": 2,
+    "instructions": "Turn left at Gwanghwamun toward 'City Hall'",
+    "distance": 37
+   },
+   {
+    "type": 2,
+    "instructions": "Turn left at City Hall toward 'Namsan No. 3 Tunnel'",
+    "distance": 1143
+   },
+   {
+    "type": 3,
+    "instructions": "Turn right",
+    "distance": 94
+   },
+   {
+    "type": 121,
+    "instructions": "Namsan No. 3 Tunnel TG (Gangnam) (toll fee 0 KRW)",
+    "distance": 1060
+   },
+   {
+    "type": 6,
+    "instructions": "U-turn at Jaejeong Management Department Ap",
+    "distance": 2081
+   },
+   {
+    "type": 88,
+    "instructions": "Destination",
+    "distance": 1355
+   }
+  ],
+  "hwaseonghaenggung-pangyostation": [
+   {
+    "type": 3,
+    "instructions": "Turn right",
+    "distance": 17
+   },
+   {
+    "type": 2,
+    "instructions": "Turn left",
+    "distance": 135
+   },
+   {
+    "type": 3,
+    "instructions": "Turn right",
+    "distance": 236
+   },
+   {
+    "type": 22,
+    "instructions": "U-turn at the rotary at Paldalmun Rotary",
+    "distance": 649
+   },
+   {
+    "type": 3,
+    "instructions": "Turn right toward 'Dongsuwon IC· Gwangju, Suwon Museum, Gyeonggi Nambu Police Agency'",
+    "distance": 438
+   },
+   {
+    "type": 66,
+    "instructions": "Expressway entrance on the right at Dongsuwon IC toward 'Yeongdong Exp, Dongsuwon IC'",
+    "distance": 3062
+   },
+   {
+    "type": 121,
+    "instructions": "Dongsuwon TG",
+    "distance": 669
+   },
+   {
+    "type": 42,
+    "instructions": "Use the right lane at Dongsuwon IC toward 'Wonju'",
+    "distance": 127
+   },
+   {
+    "type": 5,
+    "instructions": "Right side at Singal JC toward 'Seoul'",
+    "distance": 5054
+   },
+   {
+    "type": 121,
+    "instructions": "Seoul TG (toll fee 1,900 KRW)",
+    "distance": 8873
+   },
+   {
+    "type": 67,
+    "instructions": "Expressway exit on the right at Pangyo IC toward 'Bundang, Pangyo, Resin'",
+    "distance": 3068
+   },
+   {
+    "type": 42,
+    "instructions": "Use the right lane toward 'Bundang, Resin'",
+    "distance": 226
+   },
+   {
+    "type": 2,
+    "instructions": "Turn left at Neutinamu Jct. toward 'Pangyo (Pangyo Techno-Valley) Station'",
+    "distance": 1186
+   },
+   {
+    "type": 6,
+    "instructions": "U-turn at Pangyo Station Jct.",
+    "distance": 480
+   },
+   {
+    "type": 3,
+    "instructions": "Turn right",
+    "distance": 157
+   },
+   {
+    "type": 88,
+    "instructions": "Destination",
+    "distance": 38
+   }
+  ],
+  "incheonairport-seoulstation": [
+   {
+    "type": 4,
+    "instructions": "Left side toward 'Seoul, Incheon'",
+    "distance": 753
+   },
+   {
+    "type": 50,
+    "instructions": "Enter expressway toward 'Incheon International Airport Exp'",
+    "distance": 6798
+   },
+   {
+    "type": 41,
+    "instructions": "Use the left lane at Airport New Town JC toward 'Seoul, Bugincheon'",
+    "distance": 714
+   },
+   {
+    "type": 121,
+    "instructions": "Incheon Int'l Airport TG (toll fee 3,200 KRW)",
+    "distance": 19761
+   },
+   {
+    "type": 67,
+    "instructions": "Expressway exit on the right at 88 JC toward 'Seoul, Olyimpic-daero'",
+    "distance": 13470
+   },
+   {
+    "type": 69,
+    "instructions": "City-expressway exit on the right at Yeoui Sangnyu IC toward 'Seoul Nat'l Cemetery, Yeouido (63 Bldg.), Fish Market'",
+    "distance": 13465
+   },
+   {
+    "type": 42,
+    "instructions": "Use the right lane at Yeoui Sangnyu IC toward 'Yeongdeungpo Rotary'",
+    "distance": 330
+   },
+   {
+    "type": 74,
+    "instructions": "Lane right of the underpass toward 'WonhyodaeBridge, Yeouido'",
+    "distance": 543
+   },
+   {
+    "type": 3,
+    "instructions": "Turn right at Daebang Station Jct.",
+    "distance": 277
+   },
+   {
+    "type": 62,
+    "instructions": "Keep left onto overpass toward 'Seoul Station (Seobu), WonhyodaeBridge'",
+    "distance": 1079
+   },
+   {
+    "type": 5,
+    "instructions": "Right side toward 'Electronics Commercial Ctr.'",
+    "distance": 1741
+   },
+   {
+    "type": 62,
+    "instructions": "Keep left onto overpass at Ukcheon Overpass",
+    "distance": 1389
+   },
+   {
+    "type": 5,
+    "instructions": "Right side",
+    "distance": 2385
+   },
+   {
+    "type": 88,
+    "instructions": "Destination",
+    "distance": 195
+   }
+  ],
+  "nationalassembly-gangnamstation": [
+   {
+    "type": 2,
+    "instructions": "Turn left",
+    "distance": 90
+   },
+   {
+    "type": 3,
+    "instructions": "Turn right toward 'Nat'l Assembly Riverside Parking Lot'",
+    "distance": 45
+   },
+   {
+    "type": 2,
+    "instructions": "Turn left toward 'Yeouiseo-ro'",
+    "distance": 178
+   },
+   {
+    "type": 3,
+    "instructions": "Turn right at Uiwon Hall Ap toward 'Olyimpic-daero'",
+    "distance": 252
+   },
+   {
+    "type": 5,
+    "instructions": "Right side at Yeoui 2 Gyo toward 'Olyimpic-daero'",
+    "distance": 234
+   },
+   {
+    "type": 5,
+    "instructions": "Right side toward 'Gimpo Int'l Airport, Nat'l Assembly Bldg., Yeouido'",
+    "distance": 413
+   },
+   {
+    "type": 68,
+    "instructions": "City-expressway entrance on the right at Yeoui Haryu IC toward 'Sports Cmplx.'",
+    "distance": 30
+   },
+   {
+    "type": 54,
+    "instructions": "Enter junction toward 'Sports Cmplx., DongjakdaeBridge'",
+    "distance": 4656
+   },
+   {
+    "type": 69,
+    "instructions": "City-expressway exit on the right at Hannam IC toward 'Busan, Gangnam-daero, HannamdaeBridge'",
+    "distance": 6213
+   },
+   {
+    "type": 5,
+    "instructions": "Right side at Hannam IC toward 'Gangnam-daero, HannamdaeBridge'",
+    "distance": 583
+   },
+   {
+    "type": 4,
+    "instructions": "Left side at Hannam IC toward 'Gangnam-daero, Sinsa Station'",
+    "distance": 277
+   },
+   {
+    "type": 88,
+    "instructions": "Destination",
+    "distance": 2746
+   }
+  ],
+  "sejonggovcomplex-daejeonstation": [
+   {
+    "type": 3,
+    "instructions": "Turn right toward 'Dasom 2-ro'",
+    "distance": 79
+   },
+   {
+    "type": 3,
+    "instructions": "Turn right",
+    "distance": 209
+   },
+   {
+    "type": 2,
+    "instructions": "Turn left toward 'Jeongan IC'",
+    "distance": 272
+   },
+   {
+    "type": 3,
+    "instructions": "Turn right at Cheongsa Jct. toward 'City Hall'",
+    "distance": 298
+   },
+   {
+    "type": 3,
+    "instructions": "Turn right at Bangok Jct. toward 'City Hall, Sejong Police Agency'",
+    "distance": 3776
+   },
+   {
+    "type": 2,
+    "instructions": "Turn left at Sodam Jct. toward 'Daejeon, Korea Development Inst. (KDI)'",
+    "distance": 1133
+   },
+   {
+    "type": 69,
+    "instructions": "City-expressway exit on the right toward 'Agric. & Fish Market, Daejeon Station'",
+    "distance": 19715
+   },
+   {
+    "type": 121,
+    "instructions": "Hanbat TG (toll fee 800 KRW)",
+    "distance": 1567
+   },
+   {
+    "type": 5,
+    "instructions": "Right side toward 'Daejeon Station'",
+    "distance": 892
+   },
+   {
+    "type": 5,
+    "instructions": "Right side toward 'Sinae'",
+    "distance": 963
+   },
+   {
+    "type": 42,
+    "instructions": "Use the right lane toward 'Daeheungdong'",
+    "distance": 2559
+   },
+   {
+    "type": 2,
+    "instructions": "Turn left toward 'Junggyo-ro'",
+    "distance": 980
+   },
+   {
+    "type": 2,
+    "instructions": "Turn left at Jungang Market Jct. toward 'Daejeon Station'",
+    "distance": 247
+   },
+   {
+    "type": 3,
+    "instructions": "Turn right toward 'Yeokjeonsijang-gil'",
+    "distance": 212
+   },
+   {
+    "type": 3,
+    "instructions": "Turn right",
+    "distance": 101
+   },
+   {
+    "type": 88,
+    "instructions": "Destination",
+    "distance": 154
+   }
+  ],
+  "seoulstation-gyeongbokgung": [
+   {
+    "type": 3,
+    "instructions": "Turn right toward 'Cheongpa-ro'",
+    "distance": 115
+   },
+   {
+    "type": 3,
+    "instructions": "Turn right at Jungnimdong Jct. toward 'Seodaemun Station, Seoul Station, Culture Station Seoul 284'",
+    "distance": 390
+   },
+   {
+    "type": 2,
+    "instructions": "Turn left at Yeomcheongyo toward 'Tongil-ro'",
+    "distance": 267
+   },
+   {
+    "type": 3,
+    "instructions": "Turn right toward 'Tongil-ro 2-gil'",
+    "distance": 140
+   },
+   {
+    "type": 2,
+    "instructions": "Turn left toward 'Sejong-daero 7-gil'",
+    "distance": 159
+   },
+   {
+    "type": 3,
+    "instructions": "Turn right toward 'Seosomun-ro'",
+    "distance": 121
+   },
+   {
+    "type": 2,
+    "instructions": "Turn left at City Hall toward 'Gwanghwamun'",
+    "distance": 518
+   },
+   {
+    "type": 3,
+    "instructions": "Turn right at Gwanghwamun toward 'Jongnogu Office'",
+    "distance": 978
+   },
+   {
+    "type": 95,
+    "instructions": "9 o'clock direction from the roundabout toward 'Jong-ro 1-gil'",
+    "distance": 153
+   },
+   {
+    "type": 99,
+    "instructions": "1 o'clock direction from the roundabout toward 'Samcheongdong'",
+    "distance": 200
+   },
+   {
+    "type": 3,
+    "instructions": "Turn right",
+    "distance": 174
+   },
+   {
+    "type": 6,
+    "instructions": "U-turn",
+    "distance": 459
+   },
+   {
+    "type": 3,
+    "instructions": "Turn right",
+    "distance": 50
+   },
+   {
+    "type": 88,
+    "instructions": "Destination",
+    "distance": 17
+   }
+  ]
+ }
+}

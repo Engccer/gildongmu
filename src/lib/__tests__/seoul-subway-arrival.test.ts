@@ -192,3 +192,41 @@ describe("fetchSubwayArrivals — fetch + 장애 구분 + 정식 표기 폴백",
     await expect(fetchSubwayArrivals("강남역")).rejects.toThrow();
   });
 });
+
+describe("fetchSubwayArrivals — 응암은 upstream 이름 응암순환(상선)으로도 묻는다(E94 판정 2026-12-03)", () => {
+  afterEach(() => vi.restoreAllMocks());
+  const ok = (json: unknown) => ({ ok: true, status: 200, json: async () => json }) as unknown as Response;
+  const LOOP = encodeURIComponent("응암순환(상선)");
+  const route = (loop: () => Response, own: () => Response) =>
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (u) => (String(u).endsWith(LOOP) ? loop() : own()));
+
+  it.each(["응암", "응암역", "응암역 6호선"])("%s: 두 이름을 묻고, 응암 INFO-200이어도 응암순환(상선) 도착을 낸다", async (q) => {
+    const { fetchSubwayArrivals } = await import("../providers/seoul-subway-arrival");
+    const spy = route(() => ok(fixture), () => ok(EMPTY));
+    const r = await fetchSubwayArrivals(q);
+    expect(spy.mock.calls.map((c) => String(c[0]).endsWith(LOOP))).toContain(true);
+    expect(r!.stationName).toBe("응암");
+    expect(r!.arrivals.length).toBe(7);
+  });
+
+  it("두 이름 모두 INFO-200이면 null(정보 없음)", async () => {
+    const { fetchSubwayArrivals } = await import("../providers/seoul-subway-arrival");
+    route(() => ok(EMPTY), () => ok(EMPTY));
+    expect(await fetchSubwayArrivals("응암")).toBeNull();
+  });
+
+  it("한쪽이 장애면 0건이나 다른 쪽만으로 뭉개지 않고 throw", async () => {
+    const { fetchSubwayArrivals } = await import("../providers/seoul-subway-arrival");
+    route(() => ok(AUTH_ERR), () => ok(EMPTY));
+    await expect(fetchSubwayArrivals("응암")).rejects.toThrow();
+    route(() => ok(fixture), () => ({ ok: false, status: 503 }) as unknown as Response);
+    await expect(fetchSubwayArrivals("응암")).rejects.toThrow();
+  });
+
+  it("다른 역은 별칭 조회를 하지 않는다", async () => {
+    const { fetchSubwayArrivals } = await import("../providers/seoul-subway-arrival");
+    const spy = route(() => ok(fixture), () => ok(EMPTY));
+    await fetchSubwayArrivals("새절");
+    expect(spy.mock.calls.some((c) => String(c[0]).endsWith(LOOP))).toBe(false);
+  });
+});

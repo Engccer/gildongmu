@@ -86,7 +86,7 @@ describe("RouteStartCard", () => {
   });
 
   it("자동차: 경유지가 있으면 「자동차 안내 시작」을 내지 않는다(R9)", () => {
-    const via = { lat: 37.51, lng: 127.0, label: "편의점" };
+    const via = { lat: 37.51, lng: 127.0, label: "편의점", labelRoman: null };
     render(<RouteStartCard group={groupOf(start("car", { via }))} showDestLine={false} onAction={() => {}} />);
     expect(labels()).toEqual(["openInDirections"]);
   });

@@ -25,6 +25,9 @@ object AppLocale {
     fun dataLocaleOf(lang: String): String = if (lang == "ko") "ko" else "en"
 
     fun dataLocale(res: Resources): String = dataLocaleOf(current(res))
+
+    /** 지하철 도착 줄의 보조 읽기(E94)를 쓰는 화면 — 데이터는 영어인데 앱 화면은 영어가 아닌 es·fr·it·ja. */
+    fun usesLooseSubwayProse(res: Resources): Boolean = current(res).let { it != "ko" && it != "en" }
 }
 
 /**

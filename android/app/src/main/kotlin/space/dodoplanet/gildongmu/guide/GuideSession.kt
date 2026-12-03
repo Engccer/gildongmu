@@ -497,7 +497,7 @@ object GuideSession {
             // 승차역까지의 도보에 경유지·출구 인계는 없다.
             beginBeacon(
                 WalkStartRequest(
-                    dest = BeaconDest(target.lat, target.lng), label = walkLabel, accessible = request.accessible, variant = null, line = null,
+                    dest = BeaconDest(target.lat, target.lng), label = walkLabel, labelRoman = null, accessible = request.accessible, variant = null, line = null,
                     alternate = null, waypoint = null, exitLead = null,
                 ),
             )
@@ -536,7 +536,7 @@ object GuideSession {
                 // 환승역까지의 도보에 경유지·출구 인계는 없다.
                 beginBeacon(
                     WalkStartRequest(
-                        dest = walkDest, label = walkLabel, accessible = handoff.accessible, variant = null, line = null, alternate = null,
+                        dest = walkDest, label = walkLabel, labelRoman = null, accessible = handoff.accessible, variant = null, line = null, alternate = null,
                         waypoint = null, exitLead = null,
                     ),
                 )
@@ -698,7 +698,7 @@ object GuideSession {
             // 대중교통 세션엔 경유지가 없다(ODsay 미지원).
             startWalk(
                 WalkStartRequest(
-                    dest = dest, label = label, accessible = accessible, variant = null, line = null, alternate = null, waypoint = null,
+                    dest = dest, label = label, labelRoman = null, accessible = accessible, variant = null, line = null, alternate = null, waypoint = null,
                     exitLead = exitLead,
                 ),
             )
@@ -878,9 +878,9 @@ object GuideSession {
                 val dest = BeaconDest(board.coord.lat, board.coord.lng)
                 val label = if (atStop) board.name else name + "역"
                 launchJourneyBeacon(
-                    if (stage == JourneyStage.taxiIn) CarStartRequest(dest = dest, label = label, waypoint = null)
+                    if (stage == JourneyStage.taxiIn) CarStartRequest(dest = dest, label = label, labelRoman = null, waypoint = null)
                     else WalkStartRequest(
-                        dest = dest, label = label, accessible = false, variant = null, line = null, alternate = null, waypoint = null, exitLead = null,
+                        dest = dest, label = label, labelRoman = null, accessible = false, variant = null, line = null, alternate = null, waypoint = null, exitLead = null,
                     ),
                     token,
                 )
@@ -927,14 +927,14 @@ object GuideSession {
                 )
                 launchJourneyBeacon(
                     WalkStartRequest(
-                        dest = BeaconDest(option.coord.lat, option.coord.lng), label = option.placeName, accessible = false, variant = null, line = null,
+                        dest = BeaconDest(option.coord.lat, option.coord.lng), label = option.placeName, labelRoman = null, accessible = false, variant = null, line = null,
                         alternate = null, waypoint = null, exitLead = null,
                     ),
                     token,
                 )
             }
             // 여정의 마지막 세션 — chained가 아니다(일반 자동차 종료 화면을 남긴다). 청취자는 늘 동승자다(안드로이드에 운전자 모드가 없다).
-            JourneyStage.taxiOut -> launchJourneyBeacon(CarStartRequest(dest = plan.dest, label = plan.destLabel, waypoint = null), token)
+            JourneyStage.taxiOut -> launchJourneyBeacon(CarStartRequest(dest = plan.dest, label = plan.destLabel, labelRoman = null, waypoint = null), token)
         }
     }
 

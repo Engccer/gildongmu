@@ -117,6 +117,15 @@ describe("buildOverviewLines (en)", () => {
     expect(line.text).toBe("Places for kids: 3. The nearest is 길동어린이공원, 300m to the west.");
   });
 
+  it("비-ko의 표에 없는 노선 이름은 한국어 원문 그대로(E94 — 표 미스를 지우지 않는다)", () => {
+    const [line] = buildOverviewLines(
+      overview([{ kind: "transit", state: "ok", station: { ...station, nameEn: "Gil-dong", line: "없는선" }, busStops: null }]),
+      translator("en"),
+      "en",
+    );
+    expect(line.text).toBe("The nearest subway station is Gil-dong (없는선), 262m to the northeast.");
+  });
+
   it("비-ko는 로마자를 문장에 넣고 한글은 secondary로 모은다(E28) — 역은 seed 영문 우선", () => {
     const lines = buildOverviewLines(
       {
@@ -146,6 +155,8 @@ describe("buildOverviewLines (en)", () => {
     );
     expect(lines[0].text).toContain("Gil-dong");
     expect(lines[0].text).not.toContain("길동역");
+    // W8(E94): 노선 이름도 E27 표의 영문 — 「City Hall (1호선)」처럼 한국어가 끼지 않는다.
+    expect(lines[0].text).toBe("The nearest subway station is Gil-dong (Line 5), 200m to the north.");
     expect(lines[0].secondary).toBe("길동역");
     expect(lines[1].text).toContain("Gildongeorinigongwon, 300m to the west");
     expect(lines[1].text).toContain("GS25, 400m");

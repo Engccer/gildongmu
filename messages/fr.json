@@ -88,7 +88,8 @@
     "addressCopied": "Adresse copiée",
     "copyRoadAddress": "Copier l'adresse de voirie",
     "copyJibunAddress": "Copier l'adresse cadastrale",
-    "copyEnglishAddress": "Copier l'adresse en anglais"
+    "copyEnglishAddress": "Copier l'adresse en anglais",
+    "seoulNamesSource": "Source de certains noms en anglais : Données publiques de la ville de Séoul (Portail données ouvertes de Séoul), dictionnaire des noms en langues étrangères."
   },
   "placeHours": {
     "line": "Horaires du jour {ranges} (Google Maps)",
@@ -322,7 +323,7 @@
     "emptyNearest": "Aucune station de métro à proximité. La plus proche est {station}, à {distance}.",
     "error": "Échec du chargement des arrivées de métro.",
     "ready": "Arrivées de métro à proximité.",
-    "asOf": "à {time}",
+    "asOf": "À {time}",
     "stationDistance": "environ {distance}",
     "arrivalUnavailable": "Impossible de charger les informations d'arrivée pour cette station.",
     "geoDenied": "L'autorisation de localisation est requise. Veuillez autoriser l'accès à la position dans votre navigateur.",
@@ -372,7 +373,7 @@
     "empty": "Aucun arrêt de bus à proximité.",
     "error": "Échec du chargement des infos bus.",
     "ready": "Les informations d'arrivée des bus sont prêtes.",
-    "asOf": "à {time}",
+    "asOf": "À {time}",
     "stopDistance": "environ {distance}",
     "noArrivals": "Aucun bus ne va arriver.",
     "arrivalUnavailable": "Impossible de charger les informations d'arrivée pour cet arrêt.",
@@ -398,7 +399,7 @@
     "empty": "Aucune station de vélos dans un rayon de 1 km.",
     "error": "Impossible de charger les informations sur les vélos.",
     "ready": "Stations de vélos à proximité.",
-    "asOf": "à {time}",
+    "asOf": "À {time}",
     "stationDistance": "{distance} à pied",
     "availability": "{bikes, plural, one {# disponible} other {# disponibles}}, {racks, plural, one {# borne} other {# bornes}}",
     "geoDenied": "L'autorisation de localisation est requise. Veuillez autoriser l'accès à la position dans votre navigateur.",
@@ -413,7 +414,7 @@
     "empty": "Aucun soin pédiatrique de nuit/jours fériés trouvé à proximité.",
     "error": "Échec du chargement des infos cliniques.",
     "ready": "Cliniques pédiatriques de nuit et jours fériés à proximité.",
-    "asOf": "à {time}",
+    "asOf": "À {time}",
     "supplementFailedNotice": "La recherche de cliniques pédiatriques générales a échoué ; seuls les hôpitaux désignés sont affichés.",
     "basisHoliday": "Selon les horaires des jours fériés d'aujourd'hui.",
     "distance": "environ {distance}",
@@ -440,7 +441,7 @@
     "empty": "Aucun lieu de jeux pour enfants (cafés pour enfants, aires de jeux, parcs) à proximité.",
     "error": "Impossible de charger les lieux de jeux pour enfants.",
     "ready": "Lieux de jeux pour enfants à proximité.",
-    "asOf": "à {time}",
+    "asOf": "À {time}",
     "distance": "environ {distance}",
     "kind": {
       "kidscafe": "Café pour enfants",
@@ -467,7 +468,7 @@
     "empty": "Aucun événement culturel n'a lieu près de vous aujourd'hui.",
     "error": "Impossible de charger les événements culturels.",
     "ready": "Événements culturels près de vous.",
-    "asOf": "à {time}",
+    "asOf": "À {time}",
     "distance": "environ {distance}",
     "free": "Gratuit",
     "paid": "Payant {fee}",
@@ -523,7 +524,7 @@
     "unknown": "Pas de données",
     "sky": {
       "clear": "Dégagé",
-      "partlyCloudy": "Partiellement nuageux",
+      "partlyCloudy": "Très nuageux",
       "cloudy": "Couvert"
     },
     "precipitation": {
@@ -710,7 +711,7 @@
     "faq2q": "Les personnes aveugles peuvent-elles l'utiliser avec un lecteur d'écran ?",
     "faq2a": "Oui, c'est le point de départ de Gildongmu. Toutes les informations sont fournies en texte : la recherche, les détails des lieux et les itinéraires fonctionnent avec un lecteur d'écran comme VoiceOver.",
     "faq3q": "Puis-je l'utiliser sans parler coréen ?",
-    "faq3a": "Oui. L'interface est disponible en six langues, dont le français, et les données de lieux sont en coréen et en anglais.",
+    "faq3a": "Oui. L'interface est disponible en six langues, dont le français, et les données de lieux sont en coréen et en anglais. Toutefois, le guidage en voiture en temps réel de l'app iOS, les itinéraires combinés incluant taxi et transports en commun, et le tri des résultats de recherche de lieux par avis Naver ne sont disponibles que lorsque la langue de l'interface est le coréen.",
     "faq4q": "Fonctionne-t-il en dehors de la Corée du Sud ?",
     "faq4a": "Les fonctions qui consultent par nom, comme la recherche de lieux, les informations sur les stations et les itinéraires vers une destination, fonctionnent partout dans le monde. Les fonctions basées sur votre position actuelle ne fonctionnent qu'en Corée du Sud.",
     "faq5q": "Pourquoi n'y a-t-il pas de carte ?",
@@ -735,7 +736,7 @@
     "screenHint": "Gardez l'écran allumé et le téléphone en main. Le guidage s'arrête quand l'écran s'éteint.",
     "screenHintDismiss": "Ne plus afficher",
     "straightLineNote": "Distance à vol d'oiseau.",
-    "reduced": "Impossible de suivre la distance car la position précise est désactivée",
+    "reduced": "Impossible d'afficher la distance restante car la position précise est désactivée",
     "walkHeading": "Guidage à pied",
     "carHeading": "Guidage en voiture",
     "stopped": "Guidage en temps réel arrêté",
@@ -907,6 +908,14 @@
     "heading": "Vous êtes hors ligne",
     "body": "La recherche ne fonctionne qu'en ligne."
   },
+  "shell": {
+    "notFoundTitle": "Page introuvable",
+    "notFoundBody": "L'adresse a peut-être changé ou été mal saisie.",
+    "home": "Aller à la page principale",
+    "errorTitle": "Impossible d'afficher cette page",
+    "errorBody": "Réessayez dans un instant.",
+    "retry": "Actualiser"
+  },
   "surroundingsNearby": {
     "item": "{category}, {direction}, environ {distance}",
     "category": {
@@ -948,7 +957,7 @@
     "loading": "Recherche d'infrastructures piétonnes à proximité…",
     "error": "Impossible de charger les infrastructures piétonnes.",
     "ready": "Infrastructures piétonnes près de vous.",
-    "asOf": "à {time}",
+    "asOf": "À {time}",
     "geoDenied": "L'autorisation de localisation est requise. Veuillez l'autoriser dans votre navigateur.",
     "geoUnsupported": "Ce navigateur ne prend pas en charge la localisation.",
     "groupAudio": "Feux sonores",
@@ -1126,7 +1135,7 @@
     "expressCheck": "Express, vérifiez l'arrêt à {stop}",
     "expressStopsAt": "Express, dessert {stop}",
     "expressSkipsAlight": "Cet express ne dessert pas {stop}",
-    "exitBound": "Vers la sortie {exit}",
+    "exitBound": "vers la sortie {exit}",
     "exitBoundSentence": "Vers la sortie {exit}.",
     "expressPrompt": "Est-ce un train express ?",
     "expressYes": "Train express",

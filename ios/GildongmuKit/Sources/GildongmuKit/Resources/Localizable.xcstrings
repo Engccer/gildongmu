@@ -1252,7 +1252,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Could not get your location. Please check the browser's location permission."
+            "value": "Couldn't get your location. Please check the browser's location permission."
           }
         },
         "es": {
@@ -1732,7 +1732,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Driving directions are unavailable."
+            "value": "Car directions are unavailable."
           }
         },
         "es": {
@@ -1852,7 +1852,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Total %1$@, about %2$@ min. Estimated taxi fare %3$@ KRW."
+            "value": "Total %1$@, about %2$@ min. Estimated taxi fare %3$@ won."
           }
         },
         "es": {
@@ -1892,7 +1892,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Toll %1$@ KRW not included."
+            "value": "Toll %1$@ won not included."
           }
         },
         "es": {
@@ -2572,7 +2572,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Public transit to here"
+            "value": "Transit to here"
           }
         },
         "es": {
@@ -3252,7 +3252,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Locating you…"
+            "value": "Getting your location…"
           }
         },
         "es": {
@@ -3972,7 +3972,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "incl. %1$@ min walking"
+            "value": "including %1$@ min walking"
           }
         },
         "es": {
@@ -4372,7 +4372,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Could not load the at-a-glance summary"
+            "value": "Couldn't load the at-a-glance summary"
           }
         },
         "es": {
@@ -5052,7 +5052,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Could not load bus stops."
+            "value": "Couldn't load bus stops."
           }
         },
         "es": {
@@ -5172,7 +5172,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Transit: %1$@"
+            "value": "%1$@"
           }
         },
         "es": {

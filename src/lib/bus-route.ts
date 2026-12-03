@@ -11,6 +11,7 @@ import { busStopKey } from "./journey/station-identity";
 import { stopSearchDeps } from "./journey/stop-search";
 import { fetchSeoulLineStops, searchSeoulRoutesByNo } from "./providers/seoul-bus";
 import { fetchTagoLineStops, fetchTagoRouteInterval, searchTagoRoutesByNo } from "./providers/tago-bus";
+import { busRouteTypeEn } from "./data-terms-en";
 import { romanNameOf } from "./romanize";
 import { judgeTagoCityCoverage, tagoCityCodeOf } from "./tago-coverage";
 import type { BusLine, BusLineStop, BusSource, Coord } from "./types";
@@ -283,11 +284,14 @@ export interface BusRouteAsk {
 export function summarizeBusLine(c: BusRouteCandidate, roman: boolean): Record<string, unknown> {
   const nm = namer(roman);
   const { line } = c;
+  const typeEn = roman ? busRouteTypeEn(line.routeType) : null;
   return {
     // 지역 꼬리가 붙은 이름(「1003남양주」)은 번호만 남긴다(꼬리는 `region`이 말한다).
     routeNo: c.region && line.routeNo.endsWith(c.region) ? line.routeNo.slice(0, -c.region.length) : line.routeNo,
     ...(c.region ? { region: c.region } : {}),
     ...(line.routeType ? { routeType: line.routeType } : {}),
+    // 영어 대화는 버스 종류의 영문을 더한다(E94, 표 `busRouteTypeEn`). 표 미스는 부재(한국어 원문 `routeType`이 남는다).
+    ...(typeEn ? { routeTypeEn: typeEn } : {}),
     startStop: nm(line.startStop),
     endStop: nm(line.endStop),
     ...(c.nearYou != null ? { passesNearYou: c.nearYou } : {}),

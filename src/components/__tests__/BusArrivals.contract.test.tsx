@@ -1,13 +1,15 @@
 // @vitest-environment jsdom
 import { vi } from "vitest";
 
+/** 로케일을 테스트마다 바꾼다(E94 영어 줄). 기본은 ko. */
+const localeRef = vi.hoisted(() => ({ current: "ko" }));
 vi.mock("next-intl", () => ({
   useTranslations: (ns: string) => {
     const f = (key: string, params?: Record<string, unknown>) =>
       params ? `${ns}.${key}${JSON.stringify(params)}` : `${ns}.${key}`;
     return Object.assign(f, { rich: (key: string) => `${ns}.${key}` });
   },
-  useLocale: () => "ko",
+  useLocale: () => localeRef.current,
 }));
 vi.mock("@/lib/geolocation", () => ({ awaitGeolocation: vi.fn() }));
 
@@ -131,5 +133,41 @@ describe("BusArrivals 도메인 계약", () => {
     await screen.findByRole("heading", { level: 3 });
     expect(container.textContent).toContain("bus.arrivalUnavailable");
     expect(container.textContent).not.toContain("bus.noArrivals");
+  });
+
+  it("비-ko는 버스 종류를 표로 옮기고, 한글이 남지 않은 줄만 lang=ko를 떼다(E94)", async () => {
+    localeRef.current = "en";
+    try {
+      const tago = {
+        ...stop.arrivals[0],
+        routeNo: "102",
+        routeType: "좌석버스",
+        lowFloor: false,
+        arrivalMessage: undefined,
+        source: "tago",
+      };
+      const unknown = { ...tago, routeNo: "9", routeType: "새버스" };
+      const lastBus = { ...stop.arrivals[0], routeNo: "401", arrivalMessage: "[막차] 알 수 없음" };
+      fetchMock.mockResolvedValue(jsonResponse({ stops: [{ ...stop, arrivals: [stop.arrivals[0], tago, unknown, lastBus] }] }));
+      const { container } = render(<BusArrivals mode="place" lat={37.5385} lng={127.1424} />);
+      fireEvent.click(screen.getByRole("button", { name: "bus.placeButton" }));
+      await screen.findByRole("heading", { level: 3 });
+      const spans = Array.from(container.querySelectorAll("li li > span"));
+      // 서울 도착 문장(arrmsg1)은 대중교통 안내와 같은 영문 투영으로 옮긴다(E94 넷째 웨이브 2) → 한글이 없다.
+      expect(spans[0].textContent).toContain('"type":"Trunk bus"');
+      expect(spans[0].textContent).toContain('"message":"In 3 min 54 sec, 2 stops away"');
+      expect(spans[0].hasAttribute("lang")).toBe(false);
+      // 투영 모양 밖은 한국어 원문 그대로(거짓 문장보다 부재) → 그 줄은 ko.
+      expect(spans[3].textContent).toContain('"message":"[막차] 알 수 없음"');
+      expect(spans[3].getAttribute("lang")).toBe("ko");
+      // TAGO 슬롯형 줄은 종류까지 옮겨져 한글이 없다 → 페이지 언어를 따른다.
+      expect(spans[1].textContent).toContain('"type":"Seated bus"');
+      expect(spans[1].hasAttribute("lang")).toBe(false);
+      // 표에 없는 종류는 한국어 원문 그대로(조용히 버리지 않는다).
+      expect(spans[2].textContent).toContain('"type":"새버스"');
+      expect(spans[2].getAttribute("lang")).toBe("ko");
+    } finally {
+      localeRef.current = "ko";
+    }
   });
 });

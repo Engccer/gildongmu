@@ -12,9 +12,11 @@ import { searchPlacesMock } from "./mock";
 import { searchPlacesNaverLocal } from "./naver-local";
 import { romanNameOf } from "../romanize";
 import { stationPlaceNameEn } from "../station-name-en";
+import { loadSeoulPlaceNames, pairTourEnglishNames, seoulPlaceNameEn, seoulPlaceNamesEnabled } from "../place-name-en";
 import { geocodeEnglishAddress } from "./ncp-geocode";
 import { geocodeEnglishAddressJuso } from "./juso-address";
 import { searchPlacesTourApi } from "./tour-api";
+import { koreanAliasOf, koreanFormOfRomanized, promoteNamedPlaces } from "../place-query-ko";
 
 /** 좌표 중복 판정 키 — 4자리(약 11m)면 같은 건물/장소로 본다. */
 function coordKey(p: Place): string {
@@ -86,8 +88,11 @@ export async function searchPlaces(
   params: PlaceSearchParams,
 ): Promise<PlaceSearchResult> {
   const result = await pickPlacesProvider(params);
+  // 서울시 표기사전 영어 이름은 en 요청이 `seoulNames`(출처 문장을 그리는 클라이언트)를 실었고 서버 스위치가 켜졌을 때만.
+  const seoulNames =
+    params.seoulNames && params.lang === "en" && seoulPlaceNamesEnabled() ? await loadSeoulPlaceNames() : null;
   // 로마자 주석(E28)은 로케일 무관 — 한글 이름에만 붙고 TourAPI en 이름은 자동 제외.
-  const romanized = { ...result, places: annotateRoman(result.places) };
+  const romanized = { ...result, places: annotateRoman(result.places, seoulNames) };
   // 거리 "표기"는 서버 일원화 — 정렬 없이 주석만(정확도순 전환, 스펙 §1).
   // 리뷰순 결과도 이 주석만 지난다 — 재정렬하면 축이 그 자리에서 파괴된다.
   if (params.lat != null && params.lng != null) {
@@ -101,11 +106,15 @@ export async function searchPlaces(
 
 /**
  * `nameRoman` 주석 — 정렬·필터 없음. 역 POI는 음차 대신 영문 역명(`stationPlaceNameEn`)이 먼저고,
- * 그 밖은 이미 실린 값(provider 투영)을 존중한다.
+ * 그 밖은 이미 실린 값(provider 투영·TourAPI 짝 이름)을 존중한다. 서울시 표기사전(`seoulNames`가 있을 때)은 그다음,
+ * 로마자는 마지막이다. 사전 이름을 실은 장소에만 `nameRomanSource`를 단다(클라이언트 출처 줄의 근거).
  */
-function annotateRoman(places: Place[]): Place[] {
+function annotateRoman(places: Place[], seoulNames: Record<string, string> | null): Place[] {
   return places.map((p) => {
-    const nameRoman = stationPlaceNameEn(p) ?? p.nameRoman ?? romanNameOf(p.name);
+    const kept = stationPlaceNameEn(p) ?? p.nameRoman;
+    const seoul = kept || !seoulNames ? undefined : seoulPlaceNameEn(p, seoulNames);
+    if (seoul) return { ...p, nameRoman: seoul, nameRomanSource: "seoul-dictionary" as const };
+    const nameRoman = kept ?? romanNameOf(p.name);
     return nameRoman ? { ...p, nameRoman } : p;
   });
 }
@@ -184,7 +193,7 @@ export async function searchPlacesMergedKo(
 }
 
 /**
- * 커버리지 공백 승격 — primary(카카오)에 질의명을 포함한 항목이 하나도 없을
+ * 커버리지 공백 승격(ko 전용, en은 `promoteEnglishTitleMatches`) — primary(카카오)에 질의명을 포함한 항목이 하나도 없을
  * 때만, 질의명을 포함한 보강 항목을 리스트 최상단으로 올린다(그 외엔 무변경).
  * 네이버 보강의 존재 이유인 "카카오 미등록 가게"(여의도 백년찌개집 1971 실측)
  * 가 유사 이름 카카오 결과 + 거리 꼬리 정렬에 밀려 최하단에 깔리는 회귀 수정
@@ -226,6 +235,9 @@ function orderSupplementTail(places: Place[], params: PlaceSearchParams): Place[
  * 다만 둘 다 실패하면 조용히 빈 결과를 주지 않고 에러를 던진다 —
  * "실데이터처럼 보이는 빈 결과"로 장애를 가리지 않기 위해서.
  */
+/** 영어 검색의 한글 재질의 상한. 카카오 왕복은 보통 0.05~0.13초라 넉넉히 두되, 넘기면 영어 결과로 낸다. */
+const KO_REQUERY_TIMEOUT_MS = 1_500;
+
 export async function searchPlacesMergedEn(
   params: PlaceSearchParams,
 ): Promise<PlaceSearchResult> {
@@ -244,13 +256,33 @@ export async function searchPlacesMergedEn(
     console.error("[places] en 병합 — TourAPI 실패:", tourR.reason);
   }
 
-  const kakao = kakaoR.status === "fulfilled" ? kakaoR.value.places : [];
+  const kakaoEn = kakaoR.status === "fulfilled" ? kakaoR.value.places : [];
   const tour = tourR.status === "fulfilled" ? tourR.value.places : [];
-  const merged = promoteCoverageGapMatches(
-    mergePlaces(kakao, orderSupplementTail(tour, params)),
-    kakao,
-    params.query,
-  );
+  // 로마자 지명(「Myeongdong」)과 별칭 표의 영어 이름(「Seoul Tower」)은 한글 형태로 카카오에 한 번 더 묻고, 이름이 그 지명
+  // 자체인 항목을 맨 위로 올린다(E94 e94h-place, 2026-12-03 위원장 판정 B). 카카오는 영어 지명을 「그 지역 안의 볼거리」로 푼다.
+  // 이 재질의가 실패하거나 상한을 넘기면 영어 결과를 그대로 낸다: 검색 전체를 502로 만들지 않고, 빈 결과로 바꾸지도 않는다.
+  const alias = koreanAliasOf(params.query);
+  const ko = alias ?? koreanFormOfRomanized(params.query, kakaoEn.map((p) => p.name));
+  let kakao = kakaoEn;
+  let named = false;
+  if (ko) {
+    try {
+      const again = (await searchPlacesKakaoLocal({ ...params, query: ko }, AbortSignal.timeout(KO_REQUERY_TIMEOUT_MS))).places;
+      const promoted = promoteNamedPlaces(kakaoEn, again, ko, alias !== null);
+      if (promoted) ({ places: kakao, namedPlace: named } = promoted);
+    } catch (e) {
+      console.error("[places] en 병합 — 한글 재질의 실패(영어 결과로 낸다):", e);
+    }
+  }
+  // 커버리지 공백 승격(`promoteCoverageGapMatches`)은 en에 걸지 않는다(E94 2026-12-03 실측). 그 규칙은 카카오 이름이
+  // 질의 글자를 품는지로 "카카오에 없음"을 가르는데, 영어 질의는 한글 카카오 이름에 들어갈 수 없어 늘 발동한다. 그래서
+  // 「Seoul City Hall」에 카카오가 서울특별시청을 1위로 줘도, 제목에 그 글자를 품은 TourAPI 가게(다이소 시청광장점)가 맨 위로 올라갔다.
+  //
+  // 카카오 장소에는 영어 이름이 없다. 같은 곳의 TourAPI 영문 제목이 있으면 그 영어 부분을 카카오 장소에 싣고 중복 TourAPI
+  // 항목을 뺀다(E94 e94g-names, `pairTourEnglishNames`). 짝 후보는 병합에서 이미 빠진 항목까지 TourAPI 응답 전체다.
+  // 지명 항목(역 아님)을 올렸으면 TourAPI 제목 승격은 하지 않는다(「Bukchon」에서 북촌생활사박물관이 북촌한옥마을을 밀어내지 않게).
+  const base = mergePlaces(kakao, orderSupplementTail(tour, params));
+  const merged = pairTourEnglishNames(named ? base : promoteEnglishTitleMatches(base, params.query), tour);
   return {
     places:
       hasJusoKey() || hasNcpMapsKeys()
@@ -259,6 +291,51 @@ export async function searchPlacesMergedEn(
     provider: "merged",
     query: params.query,
   };
+}
+
+/** 승격 대상에서 빼는 TourAPI 영문 분류(`tour-api.ts` 라벨) — 가게·식당·숙소·행사는 "그 이름의 곳"이 아니다. */
+const EN_TITLE_PROMOTION_EXCLUDED = new Set(["Shopping", "Restaurant", "Accommodation", "Festival & Event"]);
+
+/** TourAPI 영문 제목의 핵심 — `[Tax Refund Shop]` 같은 꼬리표와 끝의 한글 괄호를 뗀다. */
+function englishTitleCore(title: string): string {
+  return title
+    .replace(/\[[^\]]*\]/g, " ")
+    .replace(/\([^)]*[가-힣][^)]*\)\s*$/, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9 ]+/g, " ")
+    .trim()
+    .split(/\s+/)
+    .join(" ");
+}
+
+/**
+ * TourAPI 영문 제목 끝의 한글 괄호(「Gyeongbokgung Palace (경복궁)」의 「경복궁」). 없으면 null.
+ * 괄호가 겹치면 안쪽 괄호는 지역·별칭이라 뗀다(「Jogyesa Temple (조계사(서울))」 → 「조계사」).
+ */
+function koreanTitleTail(title: string): string | null {
+  const m = title.match(/\(([^()]*[가-힣][^()]*)(?:\([^()]*\))?\)\s*$/);
+  return m ? m[1].trim() : null;
+}
+
+/**
+ * en 승격(E94 위원장 판정 2026-12-03 「안 2」): 영문 제목이 질의와 같거나 질의 뒤에 한 낱말만 더한 TourAPI 관광 정보(가게·식당·숙소·행사 제외)를,
+ * 그 한글 이름이 카카오 결과에 하나도 없을 때만 맨 위로 올린다(「Gyeongbokgung」 → 「Gyeongbokgung Palace」).
+ * 카카오가 이미 그곳을 찾았으면(「COEX」의 코엑스 아쿠아리움, 「Cheonggyecheon」의 청계천) 카카오 순서 그대로다.
+ */
+export function promoteEnglishTitleMatches(merged: Place[], query: string): Place[] {
+  const q = englishTitleCore(query);
+  if (!q) return merged;
+  const hit = (p: Place) => {
+    if (!p.id.startsWith("tour-") || EN_TITLE_PROMOTION_EXCLUDED.has(p.category)) return false;
+    const core = englishTitleCore(p.name);
+    if (core === q) return true;
+    return core.startsWith(`${q} `) && !core.slice(q.length + 1).includes(" ");
+  };
+  const hits = merged.filter(hit);
+  if (hits.length === 0) return merged;
+  const kakaoNames = new Set(merged.filter((p) => p.id.startsWith("kakao-")).map((p) => normalizeName(p.name)));
+  if (hits.some((p) => { const ko = koreanTitleTail(p.name); return ko != null && kakaoNames.has(normalizeName(ko)); })) return merged;
+  return [...hits, ...merged.filter((p) => !hit(p))];
 }
 
 /**

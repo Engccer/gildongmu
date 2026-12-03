@@ -2,6 +2,7 @@ import { haversineMeters } from "./geo";
 import { metersOutsideSeoul } from "./coverage";
 import { loadRunningEvents } from "./providers/seoul-culture-events";
 import type { CultureEvent } from "./types";
+import { cultureCategoryEn, seoulDistrictEn } from "./data-terms-en";
 
 /**
  * 근처 문화행사 진입점 — 라우트·채팅 도구 공용.
@@ -62,4 +63,20 @@ export async function findEventsNear(
   // total은 정렬·절단 전 반경 내 전체 수 — 캡 이후 길이를 쓰면 "50건 중 12건"이
   // 아니라 "50건 중 12건"으로 상한이 진짜 수를 가린다.
   return { events: inRadius.slice(0, SERVER_CAP), total: inRadius.length };
+}
+
+/**
+ * `lang=en` 투영(E94): 분류 `categoryEn`, 자치구 `districtEn`(표 `cultureCategoryEn`·`seoulDistrictEn`).
+ * 표 미스·빈 값은 부재라 소비자가 한국어 원문을 그대로 보인다. ko 응답은 불변 — 라우트가 en일 때만 부른다.
+ */
+export function withCultureEventTermsEn(events: CultureEvent[]): CultureEvent[] {
+  return events.map((e) => {
+    const categoryEn = cultureCategoryEn(e.category);
+    const districtEn = seoulDistrictEn(e.district);
+    return {
+      ...e,
+      ...(categoryEn ? { categoryEn } : {}),
+      ...(districtEn ? { districtEn } : {}),
+    };
+  });
 }

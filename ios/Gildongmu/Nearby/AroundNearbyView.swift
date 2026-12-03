@@ -55,7 +55,7 @@ final class AroundNearbyModel {
             coverage: .korea,
             fetch: { coord, _ in
                 guard let coord else { preconditionFailure("current 소스는 좌표 보장") }
-                async let overviewR = settled { try await service.nearbyOverview(lat: coord.lat, lng: coord.lng) }
+                async let overviewR = settled { try await service.nearbyOverview(lat: coord.lat, lng: coord.lng, lang: AppLanguage.dataLocale) }
                 async let sceneR = settled { try await service.surroundingsScene(lat: coord.lat, lng: coord.lng) }
                 async let placesR = settled { try await service.surroundings(lat: coord.lat, lng: coord.lng) }
                 let (overview, scene, places) = await (overviewR, sceneR, placesR)
