@@ -1752,10 +1752,16 @@ struct DirectionsTabView: View {
             model.setEndpoint(endpoint, for: .to)
             changed = true
         }
-        // 안내 주도 경유지 추가·변경(N4)도 같은 줄 — 폼의 경유지를 세션과 맞추고 무통지 재조회.
-        if let via = store.takeWaypoint(), via != model.via {
+        // 안내 주도 경유지 추가·변경(N4)과 삭제(E94h)도 같은 줄 — 폼의 경유지를 세션과 맞추고 무통지 재조회.
+        switch store.takeWaypoint() {
+        case .set(let via)? where via != model.via:
             model.setVia(via)
             changed = true
+        case .cleared? where model.via != nil:
+            model.clearVia()
+            changed = true
+        default:
+            break
         }
         guard changed else { return }
         model.runQuery(silently: true)

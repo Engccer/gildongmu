@@ -32,6 +32,9 @@ struct BeaconTrackingSheet: View {
     let onDestinationCommitted: (DirectionsEndpoint) -> Void
     /// 경유지 추가·변경 확정 통보(N4) — 목적지 전환과 같은 채널·같은 가드.
     let onWaypointCommitted: (DirectionsEndpoint) -> Void
+    /// 경유지 삭제 확정 통보(E94h 위원장 판정 2026-12-03) — 같은 채널로 폼의 경유지도 지운다. 종전 Q-m11(폼은 건드리지 않는다)을 바꿨다:
+    /// 안 지우면 지운 경유지를 지나는 길로 다시 조회된다. 경유지 **도착**은 종전대로 보내지 않는다.
+    let onWaypointRemoved: () -> Void
     /// 자동차 도착 종료 화면의 도보 인계(K2 §6.4, 위원장 판정 ④). nil이면 버튼이 없다.
     let onCarWalkHandoff: (() -> Void)?
     /// 여정(E70 §6.3) 단계 버튼 — 택시 단계 「자동차에서 내렸어요」, 출구 도보 「자동차에 탔어요」. 그 단계 동안 늘 있다.
@@ -155,7 +158,15 @@ struct BeaconTrackingSheet: View {
                 // 직선거리 주석은 간략 안내에서만 참이다 — 상세는 경로 기반 거리를 쓴다.
                 // 시트가 인라인 섹션을 덮으므로 걷는 중 닿을 수 있는 곳은 여기뿐.
                 // 출구 대기(E84) 동안은 숨긴다: 아직 거리를 안내하지 않는다.
-                if model.mode == .brief, !model.exitHoldActive {
+                // 경로 조회 대기(시작·경유지 넣기·지우기·목적지 바꾸기, `awaitingRoute`) 동안은 톤·거리 안내가 멈춰 있어 직선거리
+                // 주석이 거짓이다. 그 자리엔 기존 문장 「경로를 조회하고 있습니다.」를 둔다(E94h 위원장 판정 2026-12-03). 화면 줄이라
+                // 통지로 다시 싣지 않는다(누르는 순간의 통지가 이미 있다). 착지 대상이 아니다 — 경로가 오면 사라지고 착지는 첫 정보 행.
+                if model.mode == .brief, !model.exitHoldActive, model.awaitingRoute {
+                    Text(appLocalized("ios.guide.destChangedFetching"))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+                if model.mode == .brief, !model.exitHoldActive, !model.awaitingRoute {
                     Text(appLocalized("beacon.straightLineNote"))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
@@ -462,7 +473,7 @@ struct BeaconTrackingSheet: View {
                    action: { waypointPresented = true })
                 : nil,
             onRemoveWaypoint: waypointAvailable && model.waypoint != nil
-                ? { if model.removeWaypoint() { requestInfoLanding(note: "waypointRemoved") } }
+                ? { if model.removeWaypoint() { onWaypointRemoved(); requestInfoLanding(note: "waypointRemoved") } }
                 : nil,
             onChangeDestination: GuideSession.shared.journey == nil ? { changeDestPresented = true } : nil,
             onShowDetail: { showPlaceDetail = true },

@@ -69,6 +69,7 @@ import space.dodoplanet.gildongmu.kit.models.TransitRoute
 import space.dodoplanet.gildongmu.kit.models.WalkRouteLine
 import space.dodoplanet.gildongmu.location.LocationException
 import space.dodoplanet.gildongmu.guide.GuideFormSync
+import space.dodoplanet.gildongmu.guide.GuideWaypointSync
 
 /** 조회 국면(iOS `DirectionsModel.Phase` 미러). 커버리지 밖은 실패가 아니다. */
 sealed class DirectionsPhase {
@@ -208,9 +209,9 @@ class DirectionsViewModel(
     /** 옛 위치 전이(`LocationStore.staleChanges`) — 다른 화면의 측위 성공·실패를 칸이 따라가게 한다(구현 리뷰 M-2). */
     staleChanges: StateFlow<StaleFix?> = MutableStateFlow(null),
     /** 안내 주도 목적지·경유지 변경(M4b §3, iOS `GuideFormSyncStore`). 값이 오면 `applyGuideFormSync`가 읽고 비운다(`take`). */
-    guideFormPending: Flow<DirectionsEndpoint.Place?> = merge(GuideFormSync.pending, GuideFormSync.pendingWaypoint),
+    guideFormPending: Flow<Any?> = merge(GuideFormSync.pending, GuideFormSync.pendingWaypoint),
     private val takeGuideDestination: () -> DirectionsEndpoint.Place? = GuideFormSync::take,
-    private val takeGuideWaypoint: () -> DirectionsEndpoint.Place? = GuideFormSync::takeWaypoint,
+    private val takeGuideWaypoint: () -> GuideWaypointSync? = GuideFormSync::takeWaypoint,
 ) : ViewModel() {
     private val staleWords = staleWords { key, args -> strings.get(key, *args) }
 
@@ -468,8 +469,8 @@ class DirectionsViewModel(
 
     /**
      * 안내 주도 목적지·경유지 변경의 폼 반영(M4b §3, iOS `consumeGuideFormSync`) — 이 VM의 유일한 진입점. 목적지: 출발지 = 현재 위치(안내 세션이
-     * 실제로 그렇다 — 재조회 결과의 출발점 의미 일치) + 도착지 확정(`setEndpoint` — 최근 기록 경로 그대로). 경유지: `setVia`. 같은 값 재선택은 전부
-     * 생략하고, 바뀐 것이 있으면 무통지 조회.
+     * 실제로 그렇다 — 재조회 결과의 출발점 의미 일치) + 도착지 확정(`setEndpoint` — 최근 기록 경로 그대로). 경유지: `setVia`, 안내 중 삭제는 `clearVia`
+     * (E94h 위원장 판정 2026-12-03). 같은 값 재선택·없는 경유지 비우기는 전부 생략하고, 바뀐 것이 있으면 무통지 조회.
      */
     fun applyGuideFormSync() {
         var changed = false
@@ -480,11 +481,16 @@ class DirectionsViewModel(
                 changed = true
             }
         }
-        takeGuideWaypoint()?.let { via ->
-            if (via != _state.value.via) {
-                setVia(via)
+        when (val via = takeGuideWaypoint()) {
+            is GuideWaypointSync.Set -> if (via.place != _state.value.via) {
+                setVia(via.place)
                 changed = true
             }
+            GuideWaypointSync.Cleared -> if (_state.value.via != null) {
+                clearVia()
+                changed = true
+            }
+            null -> {}
         }
         if (changed) runQuery(silently = true)
     }

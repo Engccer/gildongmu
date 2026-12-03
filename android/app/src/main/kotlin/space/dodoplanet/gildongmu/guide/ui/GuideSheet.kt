@@ -360,7 +360,7 @@ private fun TrackingContent(ui: WalkGuideUiState, strings: Strings, nav: GuideNa
                 if (waypoint != null) {
                     // 누르면 자신이 사라진다 — 새 경로의 첫 정보 행으로(E57, 재조회와 삭제 통지가 끝난 뒤).
                     Button(
-                        onClick = { if (GuideSession.walk.removeWaypoint()) landing.request("waypointRemoved", expectsSystemPlacement = false) },
+                        onClick = { if (GuideSession.walk.removeWaypoint()) { GuideFormSync.postWaypointCleared(); landing.request("waypointRemoved", expectsSystemPlacement = false) } },
                         modifier = Modifier.fillMaxWidth().tapTarget().testTag("guide-waypoint-remove"),
                     ) { Text(strings.get("android.guide.waypointRemove")) }
                 }
@@ -382,8 +382,10 @@ private fun TrackingContent(ui: WalkGuideUiState, strings: Strings, nav: GuideNa
                     modifier = Modifier.fillMaxWidth().tapTarget().testTag(SheetRow.reroute.tag),
                 ) { Text(strings.get(if (ui.isRerouting) "guide.rerouteBusy" else "guide.rerouteButton")) }
             }
-            // 직선거리 주석은 출구 대기(E84) 중 숨긴다: 아직 거리를 안내하지 않는다(iOS 동형).
-            if (ui.mode == GuideMode.brief && ui.exitHoldExit == null) BodyLine(strings.get("beacon.straightLineNote"), "guide-brief-note")
+            // 직선거리 주석은 출구 대기(E84)와 경로 조회 대기(시작·경유지·목적지 바꾸기) 중 숨긴다: 아직 거리를 안내하지 않는다(iOS 동형).
+            // 조회 대기 중엔 그 자리에 기존 문장 「경로를 조회하고 있습니다.」(E94h 위원장 판정 2026-12-03). 화면 줄이라 통지로 다시 싣지 않는다.
+            if (ui.mode == GuideMode.brief && ui.exitHoldExit == null && ui.awaitingRoute) BodyLine(strings.get("android.guide.destChangedFetching"), "guide-route-fetching")
+            if (ui.mode == GuideMode.brief && ui.exitHoldExit == null && !ui.awaitingRoute) BodyLine(strings.get("beacon.straightLineNote"), "guide-brief-note")
             // 정보 행 셋(첫 정보 행 후보, 이 순서가 곧 착지 우선순위) — 렌더 조건은 `sheetRowExists` 한 곳.
             // 정보 띠(E81): 남은 거리 1 : 지금 할 행동(윗줄 또는 상태 문장) 2 : 다음 예고 1. 줄을 더하지 않고 키우기만 한다.
             val detail = ui.mode == GuideMode.detail
