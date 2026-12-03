@@ -121,12 +121,15 @@ struct SearchView: View {
                     ContentUnavailableView {
                         Label(appLocalized("ios.search.failedTitle"), systemImage: "wifi.exclamationmark")
                     } actions: {
-                        Button(appLocalized(model.isSearching ? "ios.search.searching" : "ios.transitGuide.recoveryRetry")) {
+                        Button {
                             retrySearch()
+                        } label: {
+                            // 이 자리의 버튼은 글자 높이만큼만 눌린다 — 터치 타깃 44pt를 채운다. 크기는 라벨 **안**에 건다
+                            // (버튼 바깥의 frame은 칸만 키우고 눌리는 영역은 그대로다).
+                            Text(appLocalized(model.isSearching ? "ios.search.searching" : "ios.transitGuide.recoveryRetry"))
+                                .frame(minWidth: 44, minHeight: 44)
+                                .contentShape(Rectangle())
                         }
-                        // 이 자리의 버튼은 글자 높이만큼만 눌린다 — 터치 타깃 44pt를 채운다.
-                        .frame(minWidth: 44, minHeight: 44)
-                        .contentShape(Rectangle())
                     }
                 } else if model.isSearching {
                     ProgressView(appLocalized("ios.search.searching"))
@@ -182,7 +185,14 @@ struct SearchView: View {
             .onChange(of: model.isSearching) { _, searching in
                 guard !searching, retrying else { return }
                 retrying = false
-                if !model.failed, firstRow == nil { micRowFocused = true }
+                if !model.failed, firstRow == nil {
+                    // 커서가 옮겨 가므로 모델의 기본 우선순위 「결과 없음」 통지는 착지 라벨 낭독에 묻힌다 — 같은 문장을 `.high`로
+                    // 다시 낸다(`clearRecent`와 같은 판별선: 포커스가 움직이고 착지 라벨이 통지를 대신하지 못한다).
+                    var empty = AttributedString(appLocalized("ios.search.announceEmpty"))
+                    empty.accessibilitySpeechAnnouncementPriority = .high
+                    AccessibilityNotification.Announcement(empty).post()
+                    micRowFocused = true
+                }
             }
             // 마이크는 항상 폐기(화면을 떠난 뒤 유령 청취 방지 — 탭 전환·새로고침 재생성 포함).
             // ChatConversationView 동형 teardown: 없으면 오디오 세션·인식 Task가 고아로 남는다.
@@ -245,7 +255,10 @@ struct SearchView: View {
     /// 리셋은 결과 도착 전에 끝나므로 포커스 이동 시점엔 항상 무필터 상태다.
     private func runSearch() {
         recentQueries = recentStore.recordQuery(model.query)  // 제출 = 기록 시점(음성 경로 포함)
-        lastRunQuery = model.query
+        // 공백뿐인 제출은 `submit`이 검색하지 않는다 — 그때는 다시 시도할 말을 덮어쓰지 않는다.
+        if !model.query.trimmingCharacters(in: .whitespaces).isEmpty { lastRunQuery = model.query }
+        // 새 검색은 다시 시도가 아니다(다시 시도 중 키보드로 새로 검색하면 그 검색이 화면을 소유한다). `retrySearch`가 이 뒤에 세운다.
+        retrying = false
         bucket = nil
         region = nil
         model.submit()
@@ -256,9 +269,10 @@ struct SearchView: View {
     /// `submit`이 같은 턴에 세운다).
     private func retrySearch() {
         guard !model.isSearching, !lastRunQuery.isEmpty else { return }
-        retrying = true
         model.query = lastRunQuery
         runSearch()
+        // 표식은 검색이 실제로 걸렸을 때만 선다 — 먼저 세우면 검색이 걸리지 않은 경로에서 표식만 남아 화면이 갇힌다.
+        retrying = model.isSearching
     }
 
     /// 항목 삭제(스펙 §5 포커스 계약): 다음 항목 → 이전 항목 → 목록 소멸 시 마이크 행.
