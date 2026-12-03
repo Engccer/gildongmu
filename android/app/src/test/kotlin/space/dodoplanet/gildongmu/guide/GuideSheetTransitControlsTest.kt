@@ -42,7 +42,9 @@ class GuideSheetTransitControlsTest {
         assertTrue(src.contains("GuideSession.walk.declarePrewalkArrival()"))
         assertTrue(src.contains("ui.prewalkTarget?.let { station ->"))
         assertTrue(src.contains("it.awaitingRoute && it.exitHoldExit == null"))
-        assertTrue(src.contains("ui.mode == GuideMode.brief && ui.exitHoldExit == null"), "출구 대기 중 직선거리 주석 숨김")
+        assertTrue(src.contains("ui.mode == GuideMode.brief && ui.exitHoldExit == null && !ui.awaitingRoute) BodyLine(strings.get(\"beacon.straightLineNote\")"), "출구 대기·경로 조회 대기 중 직선거리 주석 숨김")
+        // 경로 조회 대기 중엔 그 자리에 기존 문장 「경로를 조회하고 있습니다.」(E94h 위원장 판정 2026-12-03).
+        assertTrue(src.contains("ui.mode == GuideMode.brief && ui.exitHoldExit == null && ui.awaitingRoute) BodyLine(strings.get(\"android.guide.destChangedFetching\")"), "경로 조회 대기 줄")
         // 하단 고정 버튼은 안내 종료 버튼 앞에 선다.
         assertTrue(src.indexOf("guide-prewalk-arrived") < src.indexOf("guide-stop"))
         assertFalse(src.contains("enabled = false"))

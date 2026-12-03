@@ -2714,7 +2714,7 @@ class WalkGuideModel(
         return true
     }
 
-    /** 경유지 삭제(iOS `removeWaypoint`, K2 §6.5) — 경유지만 비우고 출발→도착으로 다시 조회. 폼의 경유지는 사용자 질의라 건드리지 않는다. */
+    /** 경유지 삭제(iOS `removeWaypoint`, K2 §6.5) — 경유지만 비우고 출발→도착으로 다시 조회. 폼에서 지우는 것은 시트가 true를 받은 뒤 `GuideFormSync.postWaypointCleared`로 한다(E94h). */
     fun removeWaypoint(): Boolean {
         if (!isTracking) return false
         val removed = waypoint ?: return false

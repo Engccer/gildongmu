@@ -44,6 +44,10 @@ class GuideSessionEditsGuardTest {
         assertTrue(commit.contains("if (GuideSession.walk.setWaypoint(dest, place.label, place.labelRoman)) GuideFormSync.postWaypoint(place)"), commit)
     }
 
+    @Test fun `경유지 삭제도 세션에 반영됐을 때만 폼에서 지운다(E94h 위원장 판정 2026-12-03)`() {
+        assertTrue(sheet.contains("if (GuideSession.walk.removeWaypoint()) { GuideFormSync.postWaypointCleared(); landing.request(\"waypointRemoved\", expectsSystemPlacement = false) }"))
+    }
+
     @Test fun `대안 프리뷰 페이지는 어떤 경로로 사라지든 조회를 폐기한다`() {
         val page = sheet.substringAfter("private fun AltPreviewPage(").substringBefore("\n}\n")
         assertTrue(Regex("""DisposableEffect\(Unit\) \{\s*GuideSession\.walk\.openAlternativePreview\(\)\s*onDispose \{ GuideSession\.walk\.closeAlternativePreview\(\) \}""").containsMatchIn(page), page)

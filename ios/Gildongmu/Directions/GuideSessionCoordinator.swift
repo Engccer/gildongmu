@@ -912,10 +912,10 @@ final class GuideSession {
 final class GuideFormSyncStore {
     static let shared = GuideFormSyncStore()
     private(set) var pending: DirectionsEndpoint?
-    /// 안내 주도 경유지 추가·변경(N4) — 도착지 채널과 분리(둘이 한 값이면 "도착지 없이
-    /// 경유지만 바뀜"을 표현할 수 없다). 경유지 **도착**은 폼에 보내지 않는다(폼은 사용자
-    /// 질의이지 세션 상태가 아니다, spec §4.3).
-    private(set) var pendingWaypoint: DirectionsEndpoint?
+    /// 안내 주도 경유지 추가·변경(N4)과 삭제(E94h 위원장 판정 2026-12-03) — 도착지 채널과 분리(둘이 한 값이면 "도착지 없이
+    /// 경유지만 바뀜"을 표현할 수 없다). 세우기·비우기 한 칸이라 넣은 직후 지우면 마지막 게시가 이긴다. 경유지 **도착**은 폼에
+    /// 보내지 않는다(폼은 사용자 질의이지 세션 상태가 아니다, spec §4.3).
+    private(set) var pendingWaypoint: GuideWaypointSync?
     private init() {}
 
     func post(_ endpoint: DirectionsEndpoint) { pending = endpoint }
@@ -925,12 +925,20 @@ final class GuideFormSyncStore {
         return pending
     }
 
-    func postWaypoint(_ endpoint: DirectionsEndpoint) { pendingWaypoint = endpoint }
+    func postWaypoint(_ endpoint: DirectionsEndpoint) { pendingWaypoint = .set(endpoint) }
 
-    func takeWaypoint() -> DirectionsEndpoint? {
+    func postWaypointCleared() { pendingWaypoint = .cleared }
+
+    func takeWaypoint() -> GuideWaypointSync? {
         defer { pendingWaypoint = nil }
         return pendingWaypoint
     }
+}
+
+/// 경유지 폼 동기화 채널의 한 칸: 세우기 또는 비우기(안드로이드 `GuideWaypointSync`).
+enum GuideWaypointSync: Equatable {
+    case set(DirectionsEndpoint)
+    case cleared
 }
 
 /// 여정 안내의 계획(길찾기 탭 여정 결과에서 고른 변형·출구 + 도착지). 모양은 여기서 유도한다.

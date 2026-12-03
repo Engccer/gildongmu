@@ -160,6 +160,7 @@ struct GildongmuApp: App {
                         onMinimize: { guideSession.isMinimized = true },
                         onDestinationCommitted: { GuideFormSyncStore.shared.post($0) },
                         onWaypointCommitted: { GuideFormSyncStore.shared.postWaypoint($0) },
+                        onWaypointRemoved: { GuideFormSyncStore.shared.postWaypointCleared() },
                         onCarWalkHandoff: { guideSession.acceptCarWalkHandoff() },
                         journeyButton: journeyStageButton
                     )

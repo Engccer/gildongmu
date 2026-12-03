@@ -1994,8 +1994,8 @@ final class BeaconModel {
         guard isTracking, let removed = waypoint else { return false }
         waypoint = nil
         syncStartRequestWithSession()
-        // 자동 재조회·프리뷰 소거는 reacquireRoute()가 한다(setWaypoint 동형). 폼의 `via`는 사용자 질의라
-        // 도착과 같은 이유로 건드리지 않는다 — 다음 조회 전에 폼에서 지우는 것은 사용자 몫(spec §6.5).
+        // 자동 재조회·프리뷰 소거는 reacquireRoute()가 한다(setWaypoint 동형). 폼의 `via`는 시트가 true를 받은 뒤
+        // `onWaypointRemoved`로 지운다(E94h 위원장 판정 2026-12-03, 종전 spec §6.5·Q-m11을 바꿨다).
         reacquireRoute()
         announceNow(appLocalized("ios.guide.waypointRemoved", removed.spokenName),
                     highPriority: true, bypassSuppression: true)
