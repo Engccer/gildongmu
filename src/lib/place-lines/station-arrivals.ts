@@ -38,13 +38,15 @@ export type SubwayArrivalVerb = "approaching" | "arrived" | "departed";
 export type SubwayArrivalPlan =
   | { kind: "stationEvent"; verb: SubwayArrivalVerb; station: string }
   | { kind: "prevStationEvent"; verb: SubwayArrivalVerb; station: string }
-  | { kind: "departedStopsBack"; count: number }
+  | { kind: "departedStopsBack"; count: number; nowAt?: string }
   | { kind: "stopsAway"; count: number; station: string }
   | { kind: "eta"; minutes?: number; seconds?: number; stops?: number; nowAt?: string };
 
 const VERB: Record<string, SubwayArrivalVerb> = { 진입: "approaching", 도착: "arrived", 출발: "departed" };
 const PREV_EVENT_RE = /^전역 (진입|도착|출발)$/;
 const PREV_DEPARTED_WITH_STATION_RE = /^(.+?)\s*전역출발$/;
+// 보조 읽기(`subwayArrivalLooseProse`)가 받는 두 모양: `{X} 전역출발`, `{X} 전역출발 ({Y})`(공백 한 칸, 실호출 2026-12-03).
+const LOOSE_PREV_DEPARTED_RE = /^(.+?) 전역출발(?: \(.+\))?$/;
 const STATION_EVENT_RE = /^(.+?) (진입|도착|출발)$/;
 // ⚠ 괄호는 **필수**다. 코퍼스 254행이 전부 괄호를 다는데, 괄호가 없는 변형이 오면 그 역이 열차
 // 위치라는 보장이 없다(`{X} 전역출발`의 X가 조회 역 자신인 것과 같은 계열일 수 있다) — I2가 막으려는
@@ -142,6 +144,26 @@ export function subwayArrivalProse(
   return null;
 }
 
+/**
+ * 보조 읽기(E94 위원장 판정 2026-12-03) — 엄격 읽기(`subwayArrivalProse`)가 원문 경로로 보내는 `{X} 전역출발`
+ * 가운데 **현재역과 어긋나는 꼴**과 **괄호 꼴**(`강동 전역출발 (둔촌동)`)을 "1정거장 전 출발 + 현재역 꼬리"로 읽는다.
+ * 원문 경로는 서버 영문 문장(`Departed previous station`)을 그대로 쓰므로 스페인어·프랑스어·이탈리아어·일본어
+ * 화면에 영어 문장이 섞였다. **한국어·영어 화면은 이 함수를 쓰지 않는다**(두 화면은 한 글자도 바뀌지 않는다 —
+ * 호출부가 화면 언어로 가른다). 판정은 한국어 원문의 모양이고, 문장 속 X는 싣지 않는다(I2 — 조회 역 자신).
+ * 현재역은 `arvlMsg3`를 꼬리(`nowAt`)로만 싣는다(관계를 단정하지 않는 `현재 {역}.`). Kit·`:kit` 미러,
+ * 공유 fixture `subway-arrival-loose-cases.json`.
+ */
+export function subwayArrivalLooseProse(
+  message: string | undefined | null,
+  currentLocation: string | undefined | null,
+): SubwayArrivalPlan | null {
+  const m = LOOSE_PREV_DEPARTED_RE.exec((message ?? "").trim());
+  // X가 `전`뿐이면 `전전역출발`(두 역 앞)이다.
+  if (!m || /^전+$/.test(m[1].trim())) return null;
+  const msg3 = (currentLocation ?? "").trim();
+  return { kind: "departedStopsBack", count: 1, ...(msg3 ? { nowAt: msg3 } : {}) };
+}
+
 /** 계획이 요구하는 역(문장의 역 또는 꼬리) — 없으면 그 줄은 역명 없이 선다. */
 export function planStation(plan: SubwayArrivalPlan): string | undefined {
   switch (plan.kind) {
@@ -150,7 +172,7 @@ export function planStation(plan: SubwayArrivalPlan): string | undefined {
     case "stopsAway":
       return plan.station;
     case "departedStopsBack":
-      return undefined;
+      return plan.nowAt;
     case "eta":
       return plan.nowAt;
   }
@@ -183,8 +205,11 @@ export function arrivalProseSegments(
       return { joined: [{ key: plan.verb, args: [at] }] };
     case "prevStationEvent":
       return { joined: [{ key: PREV_KEY[plan.verb], args: [at] }] };
-    case "departedStopsBack":
-      return { joined: [{ key: "departedStopsBack", args: [plan.count] }] };
+    case "departedStopsBack": {
+      // 꼬리는 보조 읽기(`subwayArrivalLooseProse`)의 계획에만 있다 — 엄격 읽기의 계획은 종전대로 꼬리가 없다.
+      const tail = plan.nowAt != null ? { key: "nowAt", args: [station ?? plan.nowAt] } : undefined;
+      return { joined: [{ key: "departedStopsBack", args: [plan.count] }], ...(tail ? { tail } : {}) };
+    }
     case "stopsAway":
       return { joined: [{ key: "stopsAway", args: [plan.count, at] }] };
     case "eta": {
@@ -281,7 +306,11 @@ export function arrivalItems(
       ([lineEn, dir, train]) => joinText(`${lineEn ? `${lineEn} ` : ""}${dir}`, train, express),
     );
 
-    const plan = subwayArrivalProse(a.message, a.currentLocation);
+    // 영어도 한국어도 아닌 화면(es·fr·it·ja)만 보조 읽기를 쓴다 — 두 화면의 줄은 바뀌지 않는다(판정 2026-12-03).
+    const looseLocale = prefersEnglish(locale) && !locale.toLowerCase().startsWith("en");
+    const plan =
+      subwayArrivalProse(a.message, a.currentLocation) ??
+      (looseLocale ? subwayArrivalLooseProse(a.message, a.currentLocation) : null);
     // 문장형(E37)은 UI 언어로 조립하고 역명만 데이터 언어를 따른다. 영문 화면에서 역명이 필요한데
     // `currentLocationEn`이 없으면 **문장형을 포기하고 원문 경로로 떨어진다** — 영어 문장에 한국어
     // 역명을 끼우면 한 줄 안에서 언어가 섞이고(E27), 문장 틀이 UI 번역기 하나라 그 줄만 한국어로

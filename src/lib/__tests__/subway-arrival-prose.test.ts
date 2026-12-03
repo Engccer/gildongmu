@@ -3,17 +3,22 @@ import { describe, expect, it } from "vitest";
 import ko from "../../../messages/ko.json";
 import en from "../../../messages/en.json";
 import ja from "../../../messages/ja.json";
+import es from "../../../messages/es.json";
+import fr from "../../../messages/fr.json";
+import it_ from "../../../messages/it.json";
 import {
   arrivalItems,
   arrivalProseSegments,
   planStation,
   renderArrivalProse,
+  subwayArrivalLooseProse,
   subwayArrivalProse,
 } from "../place-lines/station-arrivals";
 import type { TranslateFn } from "../place-lines/translate";
 import { enrichArrivalEn } from "../subway-arrival-en";
 import type { SubwayArrival, SubwayStation } from "../types";
 import cases from "./fixtures/subway-arrival-prose-cases.json";
+import looseCases from "./fixtures/subway-arrival-loose-cases.json";
 
 /**
  * E37 — 서울시 완성 문장을 읽어 우리 문장으로 다시 쓴다. 계획 함수는 Kit `subwayArrivalProse`와 같은
@@ -208,5 +213,54 @@ describe("en 계열 로케일 — 문장형 줄의 언어(E27 원자성 + A38)",
     const fallback = arrivalItems([koOnly], tEn, "en");
     expect(fallback[0].message).toBe("곧 도착, Now at 강일");
     expect(fallback[0].messageLang).toBe("ko");
+  });
+});
+
+describe("보조 읽기 — 네 언어 화면의 「{X} 전역출발」(E94 위원장 판정 2026-12-03)", () => {
+  it("공유 fixture: 계획과 키가 Kit·:kit과 같다", () => {
+    for (const c of looseCases.cases) {
+      const plan = subwayArrivalLooseProse(c.message, c.currentLocation);
+      expect(plan, c.name).toEqual(c.expect);
+      if (!plan) continue;
+      const segs = arrivalProseSegments(plan, planStation(plan));
+      const keys = (c as { keys?: { joined: string[]; tail?: string } }).keys!;
+      expect(segs.joined.map((x) => x.key), c.name).toEqual(keys.joined);
+      expect(segs.tail?.key, c.name).toBe(keys.tail);
+    }
+  });
+
+  // 서버가 이 꼴에 싣는 영문(`subway-arrival-en.ts`)까지 갖춘 실호출 모양의 한 건.
+  const B: SubwayArrival = {
+    ...BASE,
+    trainLineNm: "방화행 - 강동방면",
+    message: "광나루(장신대) 전역출발",
+    currentLocation: "천호(풍납토성)",
+    lineEn: "Line 5",
+    directionEn: "Upbound",
+    trainLineNmEn: "To Banghwa via Gangdong",
+    messageEn: "Departed previous station",
+    currentLocationEn: "Cheonho (Pungnaptoseong)",
+  };
+  const P: SubwayArrival = { ...B, message: "강동 전역출발 (둔촌동)", currentLocation: "둔촌동", currentLocationEn: "Dunchon-dong" };
+  const line = (a: SubwayArrival, loc: string, msgs: Record<string, unknown>) => arrivalItems([a], tFor(loc, msgs), loc)[0];
+
+  it("한국어·영어 화면은 종전 원문 경로 그대로다", () => {
+    expect(line(B, "ko", ko).message).toBe("광나루(장신대) 전역출발, 현재 천호(풍납토성)");
+    expect(line(B, "en", en).message).toBe("Departed previous station, Now at Cheonho (Pungnaptoseong)");
+    expect(line(P, "en", en).message).toBe("Departed previous station, Now at Dunchon-dong");
+  });
+
+  it("네 언어 화면은 그 언어의 기존 문장 + 현재역 꼬리다(영어 문장이 섞이지 않는다)", () => {
+    expect(line(B, "es", es).message).toBe("Salió de la estación 1 parada atrás. Ahora en Cheonho (Pungnaptoseong).");
+    expect(line(B, "fr", fr).message).toBe("Départ de la station 1 arrêt en arrière. Actuellement à Cheonho (Pungnaptoseong).");
+    expect(line(B, "it", it_).message).toBe("Partito dalla stazione 1 fermata indietro. Ora a Cheonho (Pungnaptoseong).");
+    expect(line(B, "ja", ja).message).toBe("1駅前を出発。 現在Cheonho (Pungnaptoseong)。");
+    expect(line(P, "ja", ja).message).toBe("1駅前を出発。 現在Dunchon-dong。");
+  });
+
+  it("현재역 영문이 없으면 종전처럼 원문 경로의 한국어 줄이다", () => {
+    const item = line({ ...B, currentLocationEn: undefined }, "es", es);
+    expect(item.messageLang).toBe("ko");
+    expect(item.message.startsWith("광나루(장신대) 전역출발")).toBe(true);
   });
 });
