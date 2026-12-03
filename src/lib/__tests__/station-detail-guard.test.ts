@@ -330,7 +330,7 @@ describe("역 조회 구역의 3-state와 새로고침 (UX 감사 2026-12-03 3.3
     }
     expect(SECTIONS).toContain("typealias TimetableState = StationFetch<StationTimetable>");
     // 조회 다섯이 전부 같은 창구(settle)와 같은 반영(merged)을 지난다.
-    expect(model.match(/async let \w+ = Self\.settle \{/g)).toHaveLength(5);
+    expect(model.match(/Self\.settle \{ try await service\.\w+\(/g)).toHaveLength(5);
     expect(model.match(/ = merged\(\w+, new\w+\)/g)).toHaveLength(5);
   });
 
@@ -341,14 +341,39 @@ describe("역 조회 구역의 3-state와 새로고침 (UX 감사 2026-12-03 3.3
     expect(firstCommit).toBeGreaterThan(gate);
   });
 
-  it("재진입은 모델이 막고(in-flight), 실패한 구역의 직전 내용은 새로고침에서만 남는다", () => {
-    expect(model).toContain("if isLoadingInFlight { return nil }");
-    expect(model).toContain("defer { isLoadingInFlight = false }");
-    expect(model).toContain("if keepsDoneOnFailure, case .done = current { return current }");
-    expect(model).toMatch(/func load\(stationName: String\) async \{\s+_ = await fetchAll\(stationName: stationName, keepsDoneOnFailure: false\)/);
-    expect(model).toMatch(
-      /func refresh\(stationName: String\) async -> RefreshOutcome\? \{\s+await fetchAll\(stationName: stationName, keepsDoneOnFailure: true\)/,
+  it("재진입은 모델이 막는다(in-flight) — 자동 조회 중 누른 새로고침만 그 결과를 넘겨받는다", () => {
+    const fetchAll = model.slice(model.indexOf("private func fetchAll("));
+    expect(fetchAll).toContain("if isLoadingInFlight { return nil }");
+    expect(fetchAll).toContain("inFlightIsSilent = !isRefresh");
+    // 해제와 넘겨주기는 defer 한 자리 — 취소 경로에서 빠지면 기다리던 Task가 영영 멈춘다.
+    expect(fetchAll).toMatch(
+      /defer \{\s+isLoadingInFlight = false\s+(?:\/\/[^\n]*\n\s+)*refreshWaiter\?\.resume\(returning: outcome\)\s+refreshWaiter = nil\s+\}/,
     );
+    const refresh = model.slice(model.indexOf("func refresh(stationName: String)"), model.indexOf("private func fetchAll("));
+    // 새로고침끼리와 두 번째 대기는 무시한다(통지가 두 번 나가지 않게).
+    expect(refresh).toContain("guard inFlightIsSilent, refreshWaiter == nil else { return nil }");
+    expect(refresh).toContain("return await withCheckedContinuation { refreshWaiter = $0 }");
+    expect(refresh).toContain("return await fetchAll(stationName: stationName, isRefresh: true)");
+    expect(model).toMatch(/func load\(stationName: String\) async \{\s+_ = await fetchAll\(stationName: stationName, isRefresh: false\)/);
+  });
+
+  it("새로고침 실패는 지금 상태 그대로다 — 없다고 답했던 구역이 실패 구역으로 바뀌지 않는다", () => {
+    // 기준은 "한 번 반영된 뒤의 새로고침"이다. 반영 전의 `.hidden`은 조회 전이라 실패를 숨기면 안 된다.
+    expect(model).toContain("let refreshesLoaded = isRefresh && hasLoaded");
+    expect(model).toContain("return refreshesLoaded ? current : .error");
+    // `.done`일 때만 남기면 `.hidden`(서버가 없다고 답함)이 실패 한 번에 실패 구역이 된다(리뷰 지적 1).
+    expect(model).not.toMatch(/case \.done = current \{ return current \}/);
+    const commit = model.indexOf("timetable = merged(timetable, newTimetable)");
+    expect(model.indexOf("hasLoaded = true")).toBeGreaterThan(commit);
+  });
+
+  it("정적 자료(역 정보, 첫차·막차)는 새로고침에서 실패했던 것만 다시 받는다", () => {
+    expect(model).toContain("let refetchesMeta = !refreshesLoaded || meta.isError");
+    expect(model).toContain("let refetchesTimetable = !refreshesLoaded || timetable.isError");
+    expect(model).toMatch(/async let metaTask: Settled<StationMeta>\? = refetchesMeta\s+\? await Self\.settle/);
+    expect(model).toMatch(/async let timetableTask: Settled<StationTimetable>\? = refetchesTimetable\s+\? await Self\.settle/);
+    // 다시 받지 않은 것은 상태도 실패 집계도 건드리지 않는다.
+    expect(model).toMatch(/guard let settled else \{ return current \}[^\n]*\n\s+total \+= 1/);
   });
 
   it("실패한 구역은 완료 구역 바로 앞, 같은 제목에 실패 문장 한 줄이다", () => {
@@ -400,8 +425,13 @@ describe("역 조회 구역의 3-state와 새로고침 (UX 감사 2026-12-03 3.3
     expect(body).toContain("guard let outcome = await stationSections.refresh(stationName: place.name) else { return }");
     expect(body).toMatch(/case \.refreshed:\s+ResultHaptic\.fire\(\.success\)\s+AccessibilityNotification\.Announcement\(appLocalized\("ios\.station\.refreshed"\)\)\.post\(\)/);
     expect(body).toMatch(/case \.partlyFailed:\s+ResultHaptic\.fire\(\.failure\)\s+AccessibilityNotification\.Announcement\(appLocalized\("ios\.station\.refreshPartlyFailed"\)\)\.post\(\)/);
-    expect(body).toMatch(/case \.failed:\s+ResultHaptic\.fire\(\.failure\)\s+announceRefreshFailed\(\)/);
-    expect(body.match(/\.post\(\)|announceRefreshFailed\(\)/g)).toHaveLength(3);
+    // 전부 실패: 남은 내용이 있을 때만 "기존 정보를 유지합니다", 없으면 실패만 말한다.
+    expect(body).toMatch(
+      /case \.failed\(let keptContent\):\s+ResultHaptic\.fire\(\.failure\)\s+if keptContent \{\s+announceRefreshFailed\(\)\s+\} else \{\s+(?:\/\/[^\n]*\n\s+)*AccessibilityNotification\.Announcement\(appLocalized\("ios\.common\.failedTitle"\)\)\.post\(\)/,
+    );
+    // 갈래마다 통지는 하나다.
+    expect(body.match(/\.post\(\)|announceRefreshFailed\(\)/g)).toHaveLength(4);
+    expect(body.match(/ResultHaptic\.fire\(/g)).toHaveLength(3);
     expect(body).not.toMatch(/Focus|focus/);
   });
 });
