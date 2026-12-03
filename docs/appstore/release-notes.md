@@ -12,6 +12,51 @@
 
 ---
 
+## 3.1 (빌드 41)
+
+기준은 3.0 아카이브 커밋 `7523eb0b`(빌드 40)이며 이후 `ios/` 커밋 41건(아카이브 커밋 제외)을 판정했다. 영어 지원 진단(E94)의 앱 쪽 변경과 iOS 중수준 UX 감사의 수정이 담긴다. 봉인 플래그는 `experimentalChatModelEnabled` 하나뿐이고 아래 변경과 무관하다.
+
+포함 판정:
+
+| 기능 | 커밋 | 노트 |
+|---|---|---|
+| 도보 안내 중 경유지 모든 언어(`waypointAvailable`), 지우면 길찾기 화면에서도 지움 | `836cc55d`·`dd1cccea`·`74659906` | ko·en 새로운 기능(위원장이 2026-12-03 직접 넣어 보고 3.1에 두기로 함) |
+| 영어 화면의 닫힌 집합 영문(역 시설 이름·층·위치·방향, 버스 종류, 문화행사 분류·자치구, 경유지 이름 로마자) | `0981dfea`·`a7a08158`·`dc8543b5`·`1d57785d`·`49b0c8f9`·`32522bf5`·`6e3a8b46`·`da18aeb4` | ko·en 한 줄 |
+| 역 정보 화면 ‘새로고침’과 조회 실패 구역 표시(UX 감사 3.3·4.2) | `af5efa43`·`23ba0fba` | ko·en 한 줄 |
+| 그 밖의 외국어 표기(자동차 구간 줄, 진료 마감 시각, 용어표, 버스 도착 문장, 위쪽 막대 나들이 버튼, 장소 줄 영문 주소, 네 언어 「전역출발」 등) | `482aef77`·`bdd4908c`·`187ef362`·`da039b40`·`63880ddc`·`570f2a76`·`372762e5` 등 | ko·en 「기타」 한 줄 |
+
+제외 근거: 첫 실행 공지 V3(`7606dadc` 등)의 줄은 위원장이 지웠다. 하늘 상태 「구름많음」 수정도 위원장이 뺐다. 걷는 시간 15분 이하 도보 맨 앞(`56839b7b`)과 검색 실패 ‘다시 시도’(`3899dcb3`)는 위원장이 고르지 않았다. 안내 종료 문장, 조회 중단 시 진행 표시, 주소 복사 결과 표시, 내 주변 권한 안내 버튼 터치, 위치 권한 문구의 「길 안내」(`1cd2b616`)는 동작 정리·고장 수정이다. 서울시 표기사전 출처 문장(`bb381409`)은 서버 스위치가 꺼져 화면에 나오지 않는다. 지하철 도착 줄 영어·지명 검색·경유지 자동차 영어 경로는 서버 변경이라 3.0에 이미 닿았다.
+
+새 서버 의존: `/api/station/metro-facilities?lang=en`의 `locationEn`·`detailEn`, `/api/bus/nearby?lang=en`의 `arrivalMessageEn`, `/api/places?lang=en`의 `englishAddress`를 2026-12-03 프로덕션에서 실호출해 확인했다. 한국어 요청에는 새 필드가 없다(ko 노트와 무관).
+
+심사 노트 판정: **승계한다.** 새 권한·데이터 유형·제3자가 없다. 위치 권한 목적 문장은 「거리 추적」을 「길 안내」로 바꾼 것이고 데이터 유형은 같다.
+
+한국어 노트는 `tone-polish` 기준으로 다듬은 시안을 위원장이 TextEdit에서 고쳐 확정했다(2026-12-02, 2026-12-03).
+
+### ko
+
+```
+새로운 기능
+- 앱 언어가 한국어가 아니어도 도보 안내 중에 경유지를 추가, 변경, 삭제할 수 있습니다.
+
+개선
+- 앱 언어가 영어일 때 한국어로 남아 있던 역 시설, 버스 종류, 문화행사의 분류와 자치구, 경유지 이름을 영어로 보여 줍니다.
+- 역 정보 화면에서 ‘새로고침’ 버튼을 누르면 실시간 도착과 시설 상태를 다시 받아 옵니다.
+- 기타 외국어 표기를 다듬고 수정했습니다.
+```
+
+### en
+
+```
+New
+- You can now add, change, or remove a waypoint during walking guidance in any app language.
+
+Improvements
+- Station facilities, bus types, the category and district of cultural events, and waypoint names, which used to appear in Korean, are now shown in English.
+- On a station's page, tap Refresh to reload real-time arrivals and facility status.
+- Other English wording has been refined and corrected.
+```
+
 ## 3.0 (빌드 40)
 
 기준은 2.8 아카이브 커밋 `459370b2`(빌드 39)이며 이후 `ios/` 커밋 75건(아카이브 커밋 포함)을 판정했다. 메이저 판이다. 채팅 답변 기본 모델이 GPT-6.1 Terra로 바뀌고(설정에서 Gemini 3.6 Flash로 되돌림), 나들이가 베타로 정식판에 들어온다(E92).
