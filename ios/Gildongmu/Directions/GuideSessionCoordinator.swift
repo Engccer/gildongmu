@@ -927,7 +927,7 @@ final class GuideFormSyncStore {
 
     func postWaypoint(_ endpoint: DirectionsEndpoint) { pendingWaypoint = .set(endpoint) }
 
-    func postWaypointCleared() { pendingWaypoint = .cleared }
+    func postWaypointCleared(at dest: BeaconDest) { pendingWaypoint = .cleared(dest) }
 
     func takeWaypoint() -> GuideWaypointSync? {
         defer { pendingWaypoint = nil }
@@ -935,10 +935,12 @@ final class GuideFormSyncStore {
     }
 }
 
-/// 경유지 폼 동기화 채널의 한 칸: 세우기 또는 비우기(안드로이드 `GuideWaypointSync`).
+/// 경유지 폼 동기화 채널의 한 칸: 세우기 또는 비우기(안드로이드 `GuideWaypointSync`). 비우기는 지운 경유지의 좌표를 싣고
+/// 폼은 그 좌표일 때만 지운다: 채팅 카드처럼 폼을 거치지 않고 시작한 안내의 삭제가 무관한 폼 경유지나, 탭이 아직 없어 칸에 남았다가
+/// 나중의 프리필 경유지를 지우지 않게(E94h 리뷰).
 enum GuideWaypointSync: Equatable {
     case set(DirectionsEndpoint)
-    case cleared
+    case cleared(BeaconDest)
 }
 
 /// 여정 안내의 계획(길찾기 탭 여정 결과에서 고른 변형·출구 + 도착지). 모양은 여기서 유도한다.

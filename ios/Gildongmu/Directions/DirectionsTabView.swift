@@ -1757,9 +1757,11 @@ struct DirectionsTabView: View {
         case .set(let via)? where via != model.via:
             model.setVia(via)
             changed = true
-        case .cleared? where model.via != nil:
-            model.clearVia()
-            changed = true
+        case .cleared(let removed)?:
+            if case .place(_, let lat, let lng, _)? = model.via, lat == removed.lat, lng == removed.lng {
+                model.clearVia()
+                changed = true
+            }
         default:
             break
         }

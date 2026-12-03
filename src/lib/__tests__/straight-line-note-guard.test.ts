@@ -53,21 +53,24 @@ describe("경로 조회 대기 중 안내 시트의 간략 주석 자리", () =>
 describe("안내 중 경유지 삭제는 길찾기 폼에서도 지운다(iOS)", () => {
   it("시트의 삭제는 세션에 반영됐을 때만 폼에 보낸다", () => {
     expect(IOS_SHEET).toContain(
-      '{ if model.removeWaypoint() { onWaypointRemoved(); requestInfoLanding(note: "waypointRemoved") } }',
+      '{ let removed = model.waypoint; if model.removeWaypoint(), let removed { onWaypointRemoved(removed.dest); requestInfoLanding(note: "waypointRemoved") } }',
     );
-    expect(IOS_APP).toContain("onWaypointRemoved: { GuideFormSyncStore.shared.postWaypointCleared() },");
+    expect(IOS_APP).toContain("onWaypointRemoved: { GuideFormSyncStore.shared.postWaypointCleared(at: $0) },");
   });
 
   it("경유지 채널은 세우기·비우기 한 칸이고 마지막 게시가 이긴다", () => {
     expect(IOS_COORD).toContain("private(set) var pendingWaypoint: GuideWaypointSync?");
     expect(IOS_COORD).toContain("func postWaypoint(_ endpoint: DirectionsEndpoint) { pendingWaypoint = .set(endpoint) }");
-    expect(IOS_COORD).toContain("func postWaypointCleared() { pendingWaypoint = .cleared }");
+    expect(IOS_COORD).toContain("func postWaypointCleared(at dest: BeaconDest) { pendingWaypoint = .cleared(dest) }");
   });
 
-  it("탭은 비우기를 받으면 폼 경유지를 지우고 무통지 재조회한다", () => {
+  // 비우기는 지운 경유지의 좌표를 싣고, 폼 경유지가 그 좌표일 때만 지운다(리뷰 반영): 채팅 카드처럼 폼을 거치지 않고 시작한 안내의
+  // 삭제가 무관한 폼 경유지나 나중의 프리필 경유지를 지우지 않게.
+  it("탭은 같은 좌표의 비우기를 받으면 폼 경유지를 지우고 무통지 재조회한다", () => {
     const at = IOS_TAB.indexOf("private func consumeGuideFormSync() {");
     const body = IOS_TAB.slice(at, IOS_TAB.indexOf("\n    }\n", at));
-    expect(body).toContain("case .cleared? where model.via != nil:");
+    expect(body).toContain("case .cleared(let removed)?:");
+    expect(body).toContain("if case .place(_, let lat, let lng, _)? = model.via, lat == removed.lat, lng == removed.lng {");
     expect(body).toContain("model.clearVia()");
     expect(body).toContain("model.runQuery(silently: true)");
   });
