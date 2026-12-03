@@ -26,7 +26,7 @@ export interface ChatInstructionTools {
  * `docs/appstore/release-notes.md`에 새 버전이 오르면 가드 테스트가 깨진다: 그 버전의 정식판 변경을
  * 단락과 대조해 고친 뒤 이 값을 올린다. 웹만 바뀌는 기능 변경과 안드로이드 출시는 이 가드가 잡지 못한다. 단락엔 정식판 기능만 둔다(실험판 전용은 적지 않는다, 위원장 판정 2026-11-17).
  */
-export const APP_FEATURES_CHECKED_VERSION = "3.0";
+export const APP_FEATURES_CHECKED_VERSION = "3.1";
 
 // 웹·iOS 정식판 공통 기능을 중심으로, 한 플랫폼에만 있는 것은 한정어를 붙인다. 목록 밖 기능은 모른다고 답하게 하는 긍정 최소판이다.
 const APP_FEATURES_INSTRUCTION =
