@@ -514,7 +514,8 @@ struct PlaceRow: View {
         // 분류는 비-ko에서 서버 영문(categoryEn, A28)을 우선하고 없으면 원문(웹 PlaceCard 미러).
         var parts = [
             pickCategory(lang: AppLanguage.current, category: place.category, categoryEn: place.categoryEn),
-            place.roadAddress.isEmpty ? place.address : place.roadAddress,
+            // 주소도 비-ko는 서버 영문 주소 우선(없으면 한국어, 웹 PlaceCard 미러).
+            pickAddress(lang: AppLanguage.current, place: place),
         ]
         if let distance = place.distanceMeters {
             // ko.json place.distance "약 {distance}" 정본 미러.
