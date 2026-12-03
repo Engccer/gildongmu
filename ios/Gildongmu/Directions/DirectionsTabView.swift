@@ -668,6 +668,10 @@ final class DirectionsModel {
         queryTask?.cancel()
         cancelCurrentAddress()
         isInFlight = false
+        // 진행 표시도 조회 전으로 되돌린다 — 취소된 태스크는 `guard !Task.isCancelled`에서 돌아가 `phase`를 정리하지 못해,
+        // 돌아왔을 때 버튼이 「조회 중」, 상태 줄이 「현재 위치를 확인하는 중입니다.」로 남았다(결과는 조회 시작이 이미 비웠다).
+        // 다시 조회하지는 않는다: 프리필 자동 조회는 1회분이 이미 소비됐고, 대중교통 조회는 건마다 요금이 든다.
+        if isBusy { phase = .idle }
         // 방면 조회 중에 떠나면 늦은 실패 통지가 다른 탭의 낭독을 끊는다 — 끊고 미완료(`.idle`)로 두면 돌아올 때 `resumeAboardDirections`가
         // 다시 조회한다(실패로 두면 일어나지 않은 실패를 말한다).
         if aboardDirectionsState == .loading {
