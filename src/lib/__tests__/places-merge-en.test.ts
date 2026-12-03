@@ -177,11 +177,33 @@ describe("searchPlacesMergedEn 한글 재질의(E94 e94h-place 판정 B)", () =>
       p.query === "명동" ? result("kakao-local", [street, shop]) : result("kakao-local", [cableCar, shop]),
     );
     const res = await searchPlacesMergedEn({ query: "Myeongdong", lang: "en" });
-    // 건수는 영어 결과 건수(2)를 지킨다.
-    expect(res.places.map((p) => p.name)).toEqual(["명동거리", "남산케이블카"]);
+    expect(res.places.map((p) => p.name)).toEqual(["명동거리", "남산케이블카", "명동교자 본점"]);
     expect(kakaoMock).toHaveBeenCalledTimes(2);
     expect(kakaoMock.mock.calls[1][0].query).toBe("명동");
-    expect(kakaoMock.mock.calls[1][1]).toBeInstanceOf(AbortSignal);
+  });
+
+  it("재질의는 같은 위치로, 1.5초 상한 신호를 달아 보낸다", async () => {
+    const timeout = vi.spyOn(AbortSignal, "timeout");
+    kakaoMock.mockImplementation(async (p) =>
+      p.query === "명동" ? result("kakao-local", [street]) : result("kakao-local", [cableCar, shop]),
+    );
+    await searchPlacesMergedEn({ query: "Myeongdong", lang: "en", lat: 37.5663, lng: 126.9779, limit: 15 });
+    expect(timeout).toHaveBeenCalledWith(1_500);
+    const [again, signal] = kakaoMock.mock.calls[1];
+    expect(again).toMatchObject({ lat: 37.5663, lng: 126.9779, limit: 15 });
+    expect(signal).toBe(timeout.mock.results[0].value);
+    timeout.mockRestore();
+  });
+
+  it("지명 항목을 올렸으면 TourAPI 제목 승격을 하지 않는다(「Bukchon」 → 북촌한옥마을, 박물관 아님)", async () => {
+    const village = named("k5", "북촌한옥마을", "여행 > 관광,명소 > 한옥마을", 37.582, 126.983);
+    const cafe = named("k6", "북촌카페", "음식점 > 카페", 37.58, 126.98);
+    kakaoMock.mockImplementation(async (p) =>
+      p.query === "북촌" ? result("kakao-local", [village]) : result("kakao-local", [cafe, village]),
+    );
+    tourMock.mockResolvedValue(result("tour-api", [named("tour-1", "Bukchon Museum (북촌생활사박물관)", "Culture", 37.585, 126.986)]));
+    const res = await searchPlacesMergedEn({ query: "Bukchon", lang: "en" });
+    expect(res.places[0].name).toBe("북촌한옥마을");
   });
 
   it("별칭 표의 영어 이름은 표의 한글로 다시 묻는다(「Seoul Tower」 → N서울타워)", async () => {

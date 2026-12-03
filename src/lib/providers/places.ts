@@ -263,22 +263,23 @@ export async function searchPlacesMergedEn(
   // 이 재질의가 실패하거나 상한을 넘기면 영어 결과를 그대로 낸다: 검색 전체를 502로 만들지 않고, 빈 결과로 바꾸지도 않는다.
   const ko = koreanAliasOf(params.query) ?? koreanFormOfRomanized(params.query, kakaoEn.map((p) => p.name));
   let kakao = kakaoEn;
+  let named = false;
   if (ko) {
     try {
       const again = (await searchPlacesKakaoLocal({ ...params, query: ko }, AbortSignal.timeout(KO_REQUERY_TIMEOUT_MS))).places;
-      kakao = promoteNamedPlaces(kakaoEn, again, ko) ?? kakaoEn;
+      const promoted = promoteNamedPlaces(kakaoEn, again, ko);
+      if (promoted) ({ places: kakao, namedPlace: named } = promoted);
     } catch (e) {
       console.error("[places] en 병합 — 한글 재질의 실패(영어 결과로 낸다):", e);
     }
   }
-  const named = kakao !== kakaoEn;
   // 커버리지 공백 승격(`promoteCoverageGapMatches`)은 en에 걸지 않는다(E94 2026-12-03 실측). 그 규칙은 카카오 이름이
   // 질의 글자를 품는지로 "카카오에 없음"을 가르는데, 영어 질의는 한글 카카오 이름에 들어갈 수 없어 늘 발동한다. 그래서
   // 「Seoul City Hall」에 카카오가 서울특별시청을 1위로 줘도, 제목에 그 글자를 품은 TourAPI 가게(다이소 시청광장점)가 맨 위로 올라갔다.
   //
   // 카카오 장소에는 영어 이름이 없다. 같은 곳의 TourAPI 영문 제목이 있으면 그 영어 부분을 카카오 장소에 싣고 중복 TourAPI
   // 항목을 뺀다(E94 e94g-names, `pairTourEnglishNames`). 짝 후보는 병합에서 이미 빠진 항목까지 TourAPI 응답 전체다.
-  // 지명 항목을 올렸으면 TourAPI 제목 승격은 하지 않는다(「Bukchon」에서 북촌생활사박물관이 북촌한옥마을을 밀어내지 않게).
+  // 지명 항목(역 아님)을 올렸으면 TourAPI 제목 승격은 하지 않는다(「Bukchon」에서 북촌생활사박물관이 북촌한옥마을을 밀어내지 않게).
   const base = mergePlaces(kakao, orderSupplementTail(tour, params));
   const merged = pairTourEnglishNames(named ? base : promoteEnglishTitleMatches(base, params.query), tour);
   return {
