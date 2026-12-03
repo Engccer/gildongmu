@@ -568,7 +568,7 @@
     <string name="beacon_guideStartWalkShortest">Démarrer le guidage sur l\'itinéraire le plus court</string>
     <string name="beacon_heading">Guidage en temps réel</string>
     <string name="beacon_nearby">Près de la destination (environ ±%1$s m)</string>
-    <string name="beacon_reduced">Impossible de suivre la distance car la position précise est désactivée</string>
+    <string name="beacon_reduced">Impossible d\'afficher la distance restante car la position précise est désactivée</string>
     <string name="beacon_screenHint">Gardez l\'écran allumé et le téléphone en main. Le guidage s\'arrête quand l\'écran s\'éteint.</string>
     <string name="beacon_screenHintDismiss">Ne plus afficher</string>
     <string name="beacon_start">Démarrer le guidage</string>

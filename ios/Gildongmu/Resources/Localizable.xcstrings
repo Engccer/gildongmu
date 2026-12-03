@@ -4766,37 +4766,37 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "정확한 위치가 꺼져 있어 거리를 추적할 수 없습니다"
+            "value": "정확한 위치가 꺼져 있어 남은 거리를 알려 드릴 수 없습니다"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Can’t track distance because Precise Location is off"
+            "value": "Can’t show the remaining distance because Precise Location is off"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se puede seguir la distancia porque la ubicación precisa está desactivada"
+            "value": "No se puede mostrar la distancia restante porque la ubicación precisa está desactivada"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Impossible de suivre la distance car la position précise est désactivée"
+            "value": "Impossible d'afficher la distance restante car la position précise est désactivée"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Impossibile tracciare la distanza perché la posizione precisa è disattivata"
+            "value": "Impossibile mostrare la distanza rimanente perché la posizione precisa è disattivata"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "正確な位置情報がオフのため距離を追跡できません"
+            "value": "正確な位置情報がオフのため残りの距離をお知らせできません"
           }
         }
       }

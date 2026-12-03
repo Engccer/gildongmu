@@ -736,7 +736,7 @@
     "screenHint": "画面をつけたまま手に持って使ってください。画面が消えると案内が止まります。",
     "screenHintDismiss": "今後表示しない",
     "straightLineNote": "直線距離基準です。",
-    "reduced": "正確な位置情報がオフのため距離を追跡できません",
+    "reduced": "正確な位置情報がオフのため残りの距離をお知らせできません",
     "walkHeading": "徒歩案内",
     "carHeading": "自動車案内",
     "stopped": "リアルタイム案内を停止しました",

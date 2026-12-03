@@ -736,7 +736,7 @@
     "screenHint": "Keep the screen on and the phone in hand. Guidance stops when the screen turns off.",
     "screenHintDismiss": "Don't show again",
     "straightLineNote": "Straight-line distance.",
-    "reduced": "Can’t track distance because Precise Location is off",
+    "reduced": "Can’t show the remaining distance because Precise Location is off",
     "walkHeading": "Walking guidance",
     "carHeading": "Car guidance",
     "stopped": "Live guidance ended",

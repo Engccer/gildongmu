@@ -181,7 +181,7 @@ class GuideSheetA11yTest {
         setUi(WalkGuideUiState(status = GuideStatus.denied, statusText = "위치 권한이 필요합니다", failResolution = FailResolution.settings, lastStartLine = WalkLineKind.shortest))
         rule.onNodeWithTag("guide-fail").assertIsDisplayed()
         rule.onNodeWithTag("guide-fail-settings").assertIsDisplayed().assertHeightIsAtLeast(48.dp)
-        setUi(WalkGuideUiState(status = GuideStatus.unavailable, statusText = "정확한 위치가 꺼져 있어 거리를 추적할 수 없습니다", failResolution = FailResolution.precise, lastStartLine = WalkLineKind.shortest))
+        setUi(WalkGuideUiState(status = GuideStatus.unavailable, statusText = "정확한 위치가 꺼져 있어 남은 거리를 알려 드릴 수 없습니다", failResolution = FailResolution.precise, lastStartLine = WalkLineKind.shortest))
         rule.onNodeWithTag("guide-fail-precise").assertIsDisplayed()
         checkAllRoots()
     }
