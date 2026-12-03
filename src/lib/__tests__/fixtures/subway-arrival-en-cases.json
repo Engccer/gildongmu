@@ -190,6 +190,16 @@
       "name": "월곡",
       "nameEn": "Wolgok(Dongduk)",
       "lineName": "경원선"
+    },
+    {
+      "name": "창동",
+      "nameEn": "Changdong",
+      "lineName": "4호선"
+    },
+    {
+      "name": "창동역",
+      "nameEn": "Chang-dong",
+      "lineName": "경원선"
     }
   ],
   "cases": [
@@ -840,6 +850,23 @@
       },
       "expect": {
         "trainLineNmEn": "absent"
+      }
+    },
+    {
+      "name": "창동은 seed 두 표기(Changdong·Chang-dong)를 Changdong 하나로 낸다(E94 판정 2026-12-03, 이 역만)",
+      "arrival": {
+        "direction": "상행",
+        "destination": "용산",
+        "arrivalCode": "99",
+        "line": "1호선",
+        "trainLineNm": "용산행 - 창동방면",
+        "message": "5분 후",
+        "currentLocation": "창동"
+      },
+      "expect": {
+        "trainLineNmEn": "To Yongsan via Changdong",
+        "messageEn": "In 5 min",
+        "currentLocationEn": "Changdong"
       }
     }
   ]
