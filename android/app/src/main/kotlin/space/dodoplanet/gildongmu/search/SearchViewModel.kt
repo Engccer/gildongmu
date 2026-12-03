@@ -123,7 +123,7 @@ class SearchViewModel(
             // 권한이 이미 허용된 세션이면 좌표를 먼저 얻어 싣는다(캐시 우선, 팝업 없음, 2초 상한 — 직렬, iOS 동형).
             // 좌표 없는 검색은 전국 정확도순이라 근처 결과가 매몰된다. 재정렬은 하지 않는다(서버 근접 블렌딩).
             val coord = coordinate()
-            val result = withContext(io) { service.search(trimmed, lat = coord?.lat, lng = coord?.lng, lang = lang, sort = requestedSort) }
+            val result = withContext(io) { service.search(trimmed, lat = coord?.lat, lng = coord?.lng, lang = lang, seoulNames = true, sort = requestedSort) }
             ensureActive()
             if (result.placesProvider == "merged" || result.placesProvider == "naver-local") naverBackedSeen = true
             if (!landFocus) consumedRevision = _state.value.resultsRevision + 1 // 착지 없음(update 람다는 재실행될 수 있어 밖에서)
