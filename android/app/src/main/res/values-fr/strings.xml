@@ -430,6 +430,7 @@
     <string name="android_station_countUnknown">%1$s : aucune donnée</string>
     <string name="android_station_kindCount">%1$s : %2$s</string>
     <string name="android_station_kindCountStopped">%1$s : %2$s, %3$s hors service</string>
+    <string name="android_station_metaError">Impossible de charger les infos sur les lignes.</string>
     <string name="android_station_nameSuffixed">Station %1$s</string>
     <string name="android_station_noArrivals">Aucun train prévu</string>
     <string name="android_station_operatingNormal">En service</string>
@@ -438,6 +439,8 @@
     <string name="android_station_phoneMissing">Aucun numéro de la gare.</string>
     <string name="android_station_phonePending">Recherche du numéro de la gare.</string>
     <string name="android_station_railFacilities">Équipements d\'accessibilité (rail)</string>
+    <string name="android_station_refreshPartlyFailed">Certaines informations n\'ont pas pu être actualisées</string>
+    <string name="android_station_refreshed">Actualisé</string>
     <string name="android_station_seoulFacilities">Équipements d\'accessibilité (métro de Séoul)</string>
     <string name="android_tab_chat">Chat</string>
     <string name="android_tab_directions">Itinéraire</string>

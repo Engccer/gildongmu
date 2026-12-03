@@ -2,59 +2,136 @@ import SwiftUI
 import Observation
 import GildongmuKit
 
-/// 첫차·막차 시간표 상태. 웹과 달리 조회 실패를 null(미커버)로 뭉개지 않는다
-/// (스펙 §2-D: 시간표는 의사결정 정보라 "원래 없음"과 "고장"을 구분해야 한다).
-enum TimetableState {
-    case hidden // 미커버(null): 섹션 미노출
+/// 역 조회 구역 하나의 상태(3-state). 조회 실패를 null(미커버)로 뭉개지 않는다 — "그 역에 원래 없음"은
+/// 구역을 보이지 않고 "고장"은 제목과 실패 문장으로 남긴다(UX 감사 2026-12-03 4.2: 구역이 말없이 사라지면
+/// 엘리베이터를 보러 온 사람에게 "이 역에는 없다"로 읽힌다).
+enum StationFetch<Value> {
+    case hidden // 조회 전이거나 미커버(null): 섹션 미노출
     case error // 조회 실패: 숨기지 않고 문장 노출(3-state)
-    case done(StationTimetable)
+    case done(Value)
+
+    var value: Value? {
+        if case .done(let value) = self { value } else { nil }
+    }
+
+    var isError: Bool {
+        if case .error = self { true } else { false }
+    }
 }
 
-/// 장소 상세의 역 자동 섹션 5종 모델. 5개 API를 async let으로 병렬 독립 로드,
-/// 각각 실패·null이면 해당 섹션만 미노출(자동 등장 보조 정보의 graceful degrade, 웹 미러).
-/// 단 시간표는 3-state 유지(위 TimetableState 주석 참고).
+/// 첫차·막차 시간표 상태(스펙 §2-D: 시간표는 의사결정 정보라 "원래 없음"과 "고장"을 구분해야 한다).
+typealias TimetableState = StationFetch<StationTimetable>
+
+/// 장소 상세의 역 자동 섹션 5종 모델. 5개 API를 async let으로 병렬 독립 로드하고,
+/// 구역마다 없음(null)·실패·완료를 가른다(`StationFetch`). 서버 라우트가 미커버 역은 200 + null,
+/// 장애는 502로 갈라 주므로 받는 자리만 뭉개지 않으면 된다.
 /// station 파라미터는 place.name 그대로(매칭은 서버 몫).
 @Observable @MainActor
 final class StationSectionsModel {
-    private(set) var meta: StationMeta?
-    private(set) var korailFacilities: StationFacilities?
-    private(set) var metroFacilities: SeoulMetroFacilities?
-    private(set) var arrivals: StationArrivals?
+    private(set) var meta: StationFetch<StationMeta> = .hidden
+    private(set) var korailFacilities: StationFetch<StationFacilities> = .hidden
+    private(set) var metroFacilities: StationFetch<SeoulMetroFacilities> = .hidden
+    private(set) var arrivals: StationFetch<StationArrivals> = .hidden
     private(set) var timetable: TimetableState = .hidden
     private let service = StationService(client: APIClient(baseURL: AppConfig.apiBaseURL))
+    /// 재진입 가드: 진행 중 재호출은 무시한다. 새로고침 버튼을 비활성화하지 않는 대신 여기서 막는다
+    /// (disabled는 포커스를 떨어뜨린다 — 접근성 헌장, 내 주변 `NearbyLoadCore`와 같은 규칙).
+    private var isLoadingInFlight = false
 
-    func load(stationName: String) async {
-        // 한 조각의 실패가 다른 조각을 안 죽인다. 기존 4종은 실패=null과 동일 처리(섹션 미노출),
-        // 시간표만 실패를 error로 구분해 보존한다(무운행 위장 금지).
-        async let metaTask: StationMeta? = (try? service.meta(station: stationName, lang: AppLanguage.dataLocale)) ?? nil
-        async let korailTask: StationFacilities? = (try? service.korailFacilities(station: stationName)) ?? nil
-        async let metroTask: SeoulMetroFacilities? = (try? service.metroFacilities(station: stationName, lang: AppLanguage.dataLocale)) ?? nil
-        async let arrivalsTask: StationArrivals? = (try? service.arrivals(station: stationName, lang: AppLanguage.dataLocale)) ?? nil
-        async let timetableTask: TimetableState = loadTimetable(stationName: stationName)
-        meta = await metaTask
-        korailFacilities = await korailTask
-        metroFacilities = await metroTask
-        arrivals = await arrivalsTask
-        timetable = await timetableTask
+    /// 새로고침 한 번의 결과. 모델은 발화하지 않고 화면이 이 값으로 통지 문장을 고른다.
+    enum RefreshOutcome {
+        case refreshed
+        /// 일부 구역만 실패.
+        case partlyFailed
+        /// 전부 실패(네트워크 두절 등).
+        case failed
     }
 
-    private func loadTimetable(stationName: String) async -> TimetableState {
+    /// 조회 하나가 끝난 모양 — null(미커버)과 실패를 갈라 든다.
+    private enum Settled<Value: Sendable>: Sendable {
+        case value(Value?)
+        case failed
+    }
+
+    /// 화면 등장의 조회. 자동 등장 보조 정보라 통지가 없고, 실패한 구역은 실패 문장으로 남는다.
+    func load(stationName: String) async {
+        _ = await fetchAll(stationName: stationName, keepsDoneOnFailure: false)
+    }
+
+    /// 사용자가 누른 새로고침(UX 감사 2026-12-03 3.3). 실패한 구역에 직전에 받은 내용이 있으면 그대로 둔다
+    /// (내 주변 새로고침의 "재조회이지 포기 아님"과 같은 규칙 — 화면이 그 사실을 통지한다).
+    /// 이미 조회 중이거나 화면을 떠나 취소됐으면 nil(통지할 결과가 없다).
+    func refresh(stationName: String) async -> RefreshOutcome? {
+        await fetchAll(stationName: stationName, keepsDoneOnFailure: true)
+    }
+
+    private func fetchAll(stationName: String, keepsDoneOnFailure: Bool) async -> RefreshOutcome? {
+        if isLoadingInFlight { return nil }
+        isLoadingInFlight = true
+        defer { isLoadingInFlight = false }
+
+        let service = service
+        let lang = AppLanguage.dataLocale
+        // 한 조각의 실패가 다른 조각을 안 죽인다(병렬 독립).
+        async let metaTask = Self.settle { try await service.meta(station: stationName, lang: lang) }
+        async let korailTask = Self.settle { try await service.korailFacilities(station: stationName) }
+        async let metroTask = Self.settle { try await service.metroFacilities(station: stationName, lang: lang) }
+        async let arrivalsTask = Self.settle { try await service.arrivals(station: stationName, lang: lang) }
+        async let timetableTask = Self.settle { try await service.timetable(station: stationName, lang: lang) }
+        let (newMeta, newKorail, newMetro, newArrivals, newTimetable) = await (
+            metaTask, korailTask, metroTask, arrivalsTask, timetableTask)
+        // 커밋 게이트: 떠난 화면의 취소된 조회는 아무것도 쓰지 않는다 — 취소가 실패 문장으로 남으면
+        // 돌아왔을 때 멀쩡한 구역이 "불러오지 못했습니다"가 된다.
+        guard !Task.isCancelled else { return nil }
+
+        var failed = 0
+        var total = 0
+        func merged<Value>(_ current: StationFetch<Value>, _ settled: Settled<Value>) -> StationFetch<Value> {
+            total += 1
+            switch settled {
+            case .value(let value):
+                return value.map(StationFetch.done) ?? .hidden
+            case .failed:
+                failed += 1
+                if keepsDoneOnFailure, case .done = current { return current }
+                return .error
+            }
+        }
+        // 다섯 구역을 한 번에 커밋한다(구역이 하나씩 바뀌며 VoiceOver 커서 밑이 여러 번 흔들리지 않게).
+        meta = merged(meta, newMeta)
+        korailFacilities = merged(korailFacilities, newKorail)
+        metroFacilities = merged(metroFacilities, newMetro)
+        arrivals = merged(arrivals, newArrivals)
+        timetable = merged(timetable, newTimetable)
+        if failed == 0 { return .refreshed }
+        return failed == total ? .failed : .partlyFailed
+    }
+
+    private nonisolated static func settle<Value: Sendable>(
+        _ operation: @Sendable () async throws -> Value?
+    ) async -> Settled<Value> {
         do {
-            let result = try await service.timetable(station: stationName, lang: AppLanguage.dataLocale)
-            return result.map(TimetableState.done) ?? .hidden
+            return .value(try await operation())
         } catch {
-            return .error
+            return .failed
         }
     }
 }
 
 /// 역 정보 섹션(개편 전 모양, 제목 + 메타 한 줄) — `stationLayoutKind == nil`인 장소 상세 전용(E44 spec §3.1).
-/// 자동 등장 보조 정보라 로딩 표시·통지 없음, 제목이 유일한 발견 경로(헌장 §3).
+/// 자동 등장 보조 정보라 로딩 표시·통지 없음, 제목이 유일한 발견 경로(헌장 §3). 조회 실패는 제목과 실패 문장으로 남는다.
 struct StationMetaSection: View {
     let model: StationSectionsModel
 
     var body: some View {
-        if let meta = model.meta {
+        if model.meta.isError {
+            Section {
+                Text(appLocalized("ios.station.metaError"))
+            } header: {
+                Text(appLocalized("stationMeta.heading")).accessibilityAddTraits(.isHeader)
+            }
+        }
+        if let meta = model.meta.value {
             Section {
                 StationMetaText(meta: meta)
             } header: {
@@ -64,12 +141,15 @@ struct StationMetaSection: View {
     }
 }
 
-/// 역 분기의 역 정보 섹션 안 메타 한 줄(E44 spec §3.2 1-②). 조회 전·null이면 행 없음.
+/// 역 분기의 역 정보 섹션 안 메타 한 줄(E44 spec §3.2 1-②). 조회 전·null이면 행 없음, 조회 실패는 실패 문장 한 줄.
 struct StationMetaLine: View {
     let model: StationSectionsModel
 
     var body: some View {
-        if let meta = model.meta {
+        if model.meta.isError {
+            Text(appLocalized("ios.station.metaError"))
+        }
+        if let meta = model.meta.value {
             StationMetaText(meta: meta)
         }
     }
@@ -99,6 +179,7 @@ struct StationMetaText: View {
 
 /// 역 자동 섹션 — 실시간 도착·첫차막차·교통약자 시설 2종. 자동 등장 보조 정보라 로딩 표시·통지 없음(조용히 나타남),
 /// 각 섹션 헤더의 heading이 유일한 발견 경로(접근성 헌장 §3, .isHeader 필수). 로드 트리거는 PlaceDetailView의 .task.
+/// 구역마다 3-state다: 미커버는 미노출, 조회 실패는 같은 자리에 제목과 실패 문장(`failedSection`), 완료는 내용.
 /// 교통약자 시설(서울 지하철)은 종류마다 접는다(E44 spec §4) — 천호역 72행이 접힘 행 7개가 된다.
 struct StationDetailSections: View {
     let model: StationSectionsModel
@@ -106,7 +187,13 @@ struct StationDetailSections: View {
     @State private var expandedKinds: Set<String> = []
 
     var body: some View {
-        if let arrivals = model.arrivals {
+        if model.arrivals.isError {
+            // 실패 문장은 내 주변 지하철 도착 화면과 같은 문장이다(같은 정보의 같은 고장).
+            failedSection(
+                heading: appLocalized("ios.station.arrivalHeading"),
+                message: appLocalized("ios.nearby.arrivalUnavailable"))
+        }
+        if let arrivals = model.arrivals.value {
             Section {
                 if arrivals.arrivals.isEmpty {
                     // fetch 성공의 0건은 문장으로 노출("조회 실패"와 뭉개지 않는 3-state)
@@ -161,7 +248,10 @@ struct StationDetailSections: View {
             }
         }
 
-        if let facilities = model.korailFacilities {
+        if model.korailFacilities.isError {
+            failedSection(heading: appLocalized("ios.station.railFacilities"), message: appLocalized("station.error"))
+        }
+        if let facilities = model.korailFacilities.value {
             Section {
                 Text(facilities.accessibleToilet ? appLocalized("ios.station.accessibleToiletYes") : appLocalized("ios.station.accessibleToiletNo"))
                 // 정수 3-state: nil="정보 없음" ≠ 0="없음" ≠ n="n대"
@@ -173,7 +263,10 @@ struct StationDetailSections: View {
             }
         }
 
-        if let facilities = model.metroFacilities {
+        if model.metroFacilities.isError {
+            failedSection(heading: appLocalized("ios.station.seoulFacilities"), message: appLocalized("subway.error"))
+        }
+        if let facilities = model.metroFacilities.value {
             Section {
                 // 보강 소스(OA-21212) 실패는 은폐하지 않고 문장으로 — 어느 종류를 펼칠지 고르기 전에 알아야 한다(spec §4).
                 if facilities.supplementFailed == true {
@@ -202,6 +295,16 @@ struct StationDetailSections: View {
             } header: {
                 Text(appLocalized("ios.station.seoulFacilities")).accessibilityAddTraits(.isHeader)
             }
+        }
+    }
+
+    /// 조회에 실패한 구역 — 완료 구역과 같은 자리·같은 제목에 실패 문장 한 줄(첫차·막차의 `.error`와 같은 꼴).
+    /// 제목을 남기는 이유는 발견 경로다: 제목이 없으면 "이 역에는 그 정보가 없다"와 구별되지 않는다.
+    private func failedSection(heading: String, message: String) -> some View {
+        Section {
+            Text(message)
+        } header: {
+            Text(heading).accessibilityAddTraits(.isHeader)
         }
     }
 

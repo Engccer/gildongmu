@@ -145,7 +145,10 @@
       "kindCountStopped": "{label} {count}곳, 운행 중지 {stopped}곳",
       "phoneError": "역 전화번호를 불러오지 못했습니다.",
       "phoneMissing": "역 전화번호가 없습니다.",
-      "phonePending": "역 전화번호를 찾고 있습니다."
+      "phonePending": "역 전화번호를 찾고 있습니다.",
+      "metaError": "노선 정보를 불러오지 못했습니다.",
+      "refreshed": "새로고침했습니다",
+      "refreshPartlyFailed": "일부 정보를 새로고침하지 못했습니다"
     },
     "nearby": {
       "subway": "지하철 도착",
