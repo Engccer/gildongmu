@@ -36,6 +36,31 @@ describe("metroLocationEn — 꼴이 정해진 위치만 통째로 옮긴다 (E9
     expect(metroLocationEn("대합실", lookup)).toBe("Concourse");
   });
 
+  it("환승통로(판정 ⓑ): 노선·노선과 방향 역·문 위치", () => {
+    expect(metroLocationEn("환승통로(2호선 방면)", lookup)).toBe("Transfer passage to Line 2");
+    expect(metroLocationEn("환승통로(3,9호선 방면)", lookup)).toBe("Transfer passage to Lines 3 and 9");
+    expect(metroLocationEn("환승통로(2호선 시청방면)", lookup)).toBe("Transfer passage to Line 2 toward City Hall");
+    expect(metroLocationEn("환승통로(시청 방면1-1)", lookup)).toBe("Transfer passage at door 1-1 toward City Hall");
+    expect(metroLocationEn("환승통로(시청 방면8-4 남영 방면1-1)", lookup)).toBe(
+      "Transfer passage at door 8-4 toward City Hall and door 1-1 toward Namyeong",
+    );
+    expect(metroLocationEn("환승통로(경부선 방면)", lookup)).toBeNull();
+    expect(metroLocationEn("환승통로(상/하선 방면1-1)", lookup)).toBeNull();
+  });
+
+  it("대합실과 출입구(판정 ⓑ): 쉼표가 아니라 near·between으로 잇는다", () => {
+    expect(metroLocationEn("대합실(3번 출입구)", lookup)).toBe("Concourse near Exit 3");
+    expect(metroLocationEn("대합실(9,10번 출입구)", lookup)).toBe("Concourse near Exits 9 and 10");
+    expect(metroLocationEn("대합실(1,2번 출입구 사이)", lookup)).toBe("Concourse between Exits 1 and 2");
+    expect(metroLocationEn("대합실(B3)", lookup)).toBeNull();
+    expect(metroLocationEn("대합실(1~4번 출입구 방면)", lookup)).toBeNull();
+  });
+
+  it("아이센터(판정 ⓑ)", () => {
+    expect(metroLocationEn("아이센터", lookup)).toBe("Information center");
+    expect(metroLocationEn("아이센터 측(지하1층)", lookup)).toBeNull();
+  });
+
   it("역 이름을 하나라도 못 옮기면 값 전체가 한국어로 남는다(반만 옮기지 않는다)", () => {
     expect(metroLocationEn("구로디지털 방면3-1", lookup)).toBeNull();
     expect(metroLocationEn("시청 방면5-1,구로디지털 방면3-1", lookup)).toBeNull();
@@ -45,9 +70,6 @@ describe("metroLocationEn — 꼴이 정해진 위치만 통째로 옮긴다 (E9
     for (const v of [
       "1,2번 출입구 사이(중간계단)",
       "1,4번호 출입구 사이",
-      "환승통로(5호선 방면)",
-      "아이센터",
-      "대합실(2,3번 출입구)",
       "지하1층 2번 출입구 부근",
       "14번 출입구 옆, 11번 출입구 물품보관함 건너편",
       "고객안전실 측(지하2층)",
