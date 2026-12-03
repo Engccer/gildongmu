@@ -114,7 +114,7 @@ struct StationDetailSections: View {
                 } else {
                     ForEach(Array(arrivals.arrivals.enumerated()), id: \.offset) { _, arrival in
                         // ko는 완성 문장 정본 message 그대로(급행은 텍스트로 흡수, M2와 동일), en은 서버 영문(E27).
-                        Text(subwayArrivalLine(arrival, isEn: AppLanguage.dataLocale == "en"))
+                        Text(subwayArrivalLine(arrival, isEn: AppLanguage.dataLocale == "en", looseProse: AppLanguage.usesLooseSubwayProse))
                     }
                 }
             } header: {

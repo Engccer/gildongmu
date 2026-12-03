@@ -78,7 +78,7 @@ private func subwayArrivalProseText(_ plan: SubwayArrivalPlan, station: String?)
 /// (spec 리뷰 검출: 부분 영문이 한 객체 안에 두 언어를 세웠다).
 ///
 /// 메시지 자리는 완성 문장을 읽어 쓴 **우리 문장**(E37)이고, 알아보지 못한 문장만 원문 + A32 꼬리로 간다.
-func subwayArrivalLine(_ arrival: SubwayArrival, isEn: Bool) -> String {
+func subwayArrivalLine(_ arrival: SubwayArrival, isEn: Bool, looseProse: Bool) -> String {
     let express = arrival.express ? appLocalized("subwayArrival.express") : nil
     // 웹과 같은 편성 순서: 노선 상·하행, 급행, 행선. 노선·방향이 비어도 joinText 정책을 유지한다.
     let lineAndDirection = arrival.line.map { joinText($0, arrival.direction) } ?? arrival.direction
@@ -91,7 +91,10 @@ func subwayArrivalLine(_ arrival: SubwayArrival, isEn: Bool) -> String {
 
     // ── 문장형(E37). 편성 조각과 역명이 그 줄의 언어로 다 갖춰졌을 때만 — 하나라도 모자라면 원문 경로로
     // 떨어진다. 문장 틀은 앱 선택 언어 하나뿐이라 "이 줄만 한국어"를 만들 수단이 없기 때문이다(E27 원자성).
-    if let plan = subwayArrivalProse(message: arrival.message, currentLocation: arrival.currentLocation) {
+    // 보조 읽기(E94)는 es·fr·it·ja 화면만 — 한국어·영어 화면은 부르지 않아 출력이 그대로다.
+    let plan = subwayArrivalProse(message: arrival.message, currentLocation: arrival.currentLocation)
+        ?? (looseProse ? subwayArrivalLooseProse(message: arrival.message, currentLocation: arrival.currentLocation) : nil)
+    if let plan {
         let koStation = subwayArrivalPlanStation(plan)
         let station = isEn ? arrival.currentLocationEn : koStation
         let headReady = !isEn || headEnParts.allSatisfy { $0 != nil }
@@ -216,7 +219,7 @@ struct SubwayNearbyView: View {
                             } else {
                                 ForEach(Array(station.arrivals.enumerated()), id: \.offset) { _, arrival in
                                     // ko는 완성 문장 정본 message 그대로(급행은 텍스트로 흡수), en은 서버 영문(E27).
-                                    Text(subwayArrivalLine(arrival, isEn: AppLanguage.dataLocale == "en"))
+                                    Text(subwayArrivalLine(arrival, isEn: AppLanguage.dataLocale == "en", looseProse: AppLanguage.usesLooseSubwayProse))
                                 }
                             }
                         }

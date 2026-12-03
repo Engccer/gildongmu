@@ -18,6 +18,7 @@ import space.dodoplanet.gildongmu.kit.formatDistance
 import space.dodoplanet.gildongmu.kit.joinText
 import space.dodoplanet.gildongmu.kit.pickCategory
 import space.dodoplanet.gildongmu.kit.subwayArrivalPlanStation
+import space.dodoplanet.gildongmu.kit.subwayArrivalLooseProse
 import space.dodoplanet.gildongmu.kit.subwayArrivalProse
 import space.dodoplanet.gildongmu.kit.subwayArrivalProseSegments
 import space.dodoplanet.gildongmu.kit.subwayShowsCurrentLocationTail
@@ -106,6 +107,7 @@ private fun subwayArrivalProseText(plan: SubwayArrivalPlan, station: String?, se
 fun subwayArrivalLine(
     arrival: SubwayArrival,
     isEn: Boolean,
+    looseProse: Boolean,
     segmentText: (SubwayArrivalSegment) -> String,
     expressLabel: String,
     currentLocationTail: (String) -> String,
@@ -114,7 +116,9 @@ fun subwayArrivalLine(
     // 노선 미매핑(`line` null)은 ko도 그 조각이 없으므로 영문 요구 대상이 아니다("" 자리 표시).
     val headEnParts: List<String?> = listOf(if (arrival.line == null) "" else arrival.lineEn, arrival.directionEn, arrival.trainLineNmEn)
 
+    // 보조 읽기(E94)는 es·fr·it·ja 화면만 — 한국어·영어 화면은 부르지 않아 출력이 그대로다.
     val plan = subwayArrivalProse(arrival.message, arrival.currentLocation)
+        ?: if (looseProse) subwayArrivalLooseProse(arrival.message, arrival.currentLocation) else null
     if (plan != null) {
         val koStation = subwayArrivalPlanStation(plan)
         val station = if (isEn) arrival.currentLocationEn else koStation
