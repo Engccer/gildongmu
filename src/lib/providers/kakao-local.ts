@@ -122,6 +122,7 @@ export async function searchEntranceCandidatesKakao(
 
 export async function searchPlacesKakaoLocal(
   params: PlaceSearchParams,
+  signal?: AbortSignal,
 ): Promise<PlaceSearchResult> {
   const url = buildKakaoSearchUrl(params);
 
@@ -129,6 +130,7 @@ export async function searchPlacesKakaoLocal(
     headers: {
       Authorization: `KakaoAK ${env.KAKAO_REST_API_KEY}`,
     },
+    signal,
     next: { revalidate: 300 },
   });
 
