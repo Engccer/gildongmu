@@ -65,8 +65,8 @@
     <string name="android_beacon_prewalkUnavailableWith">%1$s. 도보 안내를 시작할 수 없어 승차 대기로 바로 넘어갑니다.</string>
     <string name="android_beacon_soundBackgroundUnavailable">화면이 꺼지거나 다른 앱을 쓰는 동안에는 안내 소리가 나지 않습니다.</string>
     <string name="android_beacon_soundUnavailable">소리 안내를 재생할 수 없습니다.</string>
-    <string name="android_beacon_stopped">거리 추적을 종료했습니다.</string>
-    <string name="android_beacon_stoppedJoin">거리 추적을 종료했습니다</string>
+    <string name="android_beacon_stopped">안내를 종료했습니다.</string>
+    <string name="android_beacon_stoppedJoin">안내를 종료했습니다</string>
     <string name="android_beacon_transferWalkCancelledWith">%1$s. 대중교통 안내도 종료했습니다.</string>
     <string name="android_beacon_transferWalkLostWith">%1$s. 도보 안내를 멈추고 승차 대기로 넘어갑니다.</string>
     <string name="android_chat_addressesHeading">주소 %1$s건</string>

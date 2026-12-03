@@ -65,8 +65,8 @@
     <string name="android_beacon_prewalkUnavailableWith">%1$s. No se pudo iniciar la guía a pie; se pasa directamente a la espera de embarque.</string>
     <string name="android_beacon_soundBackgroundUnavailable">Los sonidos de la guía no sonarán con la pantalla apagada o al usar otra aplicación.</string>
     <string name="android_beacon_soundUnavailable">No se puede reproducir la guía sonora.</string>
-    <string name="android_beacon_stopped">Seguimiento de distancia detenido.</string>
-    <string name="android_beacon_stoppedJoin">Seguimiento de distancia detenido</string>
+    <string name="android_beacon_stopped">Guía detenida.</string>
+    <string name="android_beacon_stoppedJoin">Guía detenida</string>
     <string name="android_beacon_transferWalkCancelledWith">%1$s. La guía de transporte público también ha terminado.</string>
     <string name="android_beacon_transferWalkLostWith">%1$s. Se detuvo la guía a pie; se pasa a la espera de embarque.</string>
     <string name="android_chat_addressesHeading">{1, plural, one {%1$s dirección} other {%1$s direcciones}}</string>

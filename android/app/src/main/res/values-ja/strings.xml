@@ -65,8 +65,8 @@
     <string name="android_beacon_prewalkUnavailableWith">%1$s。徒歩案内を開始できないため、そのまま乗車待ちに進みます。</string>
     <string name="android_beacon_soundBackgroundUnavailable">画面が消えている間や他のアプリの使用中は案内音が鳴りません。</string>
     <string name="android_beacon_soundUnavailable">音による案内を再生できません。</string>
-    <string name="android_beacon_stopped">距離の追跡を停止しました。</string>
-    <string name="android_beacon_stoppedJoin">距離の追跡を停止しました</string>
+    <string name="android_beacon_stopped">案内を停止しました。</string>
+    <string name="android_beacon_stoppedJoin">案内を停止しました</string>
     <string name="android_beacon_transferWalkCancelledWith">%1$s。公共交通案内も終了しました。</string>
     <string name="android_beacon_transferWalkLostWith">%1$s。徒歩案内を止めて乗車待ちに進みます。</string>
     <string name="android_chat_addressesHeading">住所%1$s件</string>
