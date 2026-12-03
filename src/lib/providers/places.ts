@@ -261,13 +261,14 @@ export async function searchPlacesMergedEn(
   // 로마자 지명(「Myeongdong」)과 별칭 표의 영어 이름(「Seoul Tower」)은 한글 형태로 카카오에 한 번 더 묻고, 이름이 그 지명
   // 자체인 항목을 맨 위로 올린다(E94 e94h-place, 2026-12-03 위원장 판정 B). 카카오는 영어 지명을 「그 지역 안의 볼거리」로 푼다.
   // 이 재질의가 실패하거나 상한을 넘기면 영어 결과를 그대로 낸다: 검색 전체를 502로 만들지 않고, 빈 결과로 바꾸지도 않는다.
-  const ko = koreanAliasOf(params.query) ?? koreanFormOfRomanized(params.query, kakaoEn.map((p) => p.name));
+  const alias = koreanAliasOf(params.query);
+  const ko = alias ?? koreanFormOfRomanized(params.query, kakaoEn.map((p) => p.name));
   let kakao = kakaoEn;
   let named = false;
   if (ko) {
     try {
       const again = (await searchPlacesKakaoLocal({ ...params, query: ko }, AbortSignal.timeout(KO_REQUERY_TIMEOUT_MS))).places;
-      const promoted = promoteNamedPlaces(kakaoEn, again, ko);
+      const promoted = promoteNamedPlaces(kakaoEn, again, ko, alias !== null);
       if (promoted) ({ places: kakao, namedPlace: named } = promoted);
     } catch (e) {
       console.error("[places] en 병합 — 한글 재질의 실패(영어 결과로 낸다):", e);
