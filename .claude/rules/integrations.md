@@ -54,7 +54,7 @@ Claude Code는 위 `paths`에 맞는 파일을 읽을 때 이 파일을 자동�
 |---|---|---|
 | 장소 검색 | kakao-local(+naver-local ko 병합) / `/api/places` | **정확도순+좌표 블렌딩**(`sort` 미지정), ko 병합은 재정렬 금지, 리뷰순(`sort=review`)은 네이버 단독·3금지. → INTEGRATIONS |
 | 목적지 출입구 승격 | kakao-local `searchEntranceCandidatesKakao` + `entrance.ts`(순수) / `/api/places/entrance` | 넓은 부지는 정문으로 승격(질의 `"{목적지명} 출입구"`, 잔여 토큰이 비면 후보 아님=멱등). 승격 고지 문장 재도입 금지. → INTEGRATIONS |
-| en 장소 | `searchPlacesMergedEn` | 카카오+TourAPI 병렬 병합, 중복=좌표 4자리. 영문주소 juso→NCP 폴백. ⚠ 커버리지 공백 승격은 ko 전용(en은 늘 발동해 가게가 1위가 된다), en은 `promoteEnglishTitleMatches`만(E94). 카카오 장소의 영어 이름은 같은 곳 TourAPI 영문 제목(한글 괄호 일치+3km, 식당은 식당끼리, 역 POI 제외, `pairTourEnglishNames`). → INTEGRATIONS §장소 검색, §카카오 장소의 영어 이름은 같은 곳의 TourAPI 영문 제목이고, 짝은 한글 괄호 일치와 3km다 |
+| en 장소 | `searchPlacesMergedEn` | 카카오+TourAPI 병렬 병합, 중복=좌표 4자리. 영문주소 juso→NCP 폴백. ⚠ 커버리지 공백 승격은 ko 전용(en은 늘 발동해 가게가 1위가 된다), en은 `promoteEnglishTitleMatches`만(E94). 카카오 장소의 영어 이름은 같은 곳 TourAPI 영문 제목(한글 괄호 일치+3km, 식당은 식당끼리, 역 POI 제외, `pairTourEnglishNames`). 서울시 표기사전 이름은 스위치 `SEOUL_PLACE_NAMES_EN=1`+요청 `seoulNames=1`+en일 때만(출처 문장을 그리는 검색 탭만 싣는다, 클라 인자 기본값 금지). → INTEGRATIONS §장소 검색, §카카오 장소의 영어 이름은 같은 곳의 TourAPI 영문 제목이고, 짝은 한글 괄호 일치와 3km다, §서울시 외국어 표기사전 이름은 출처 문장을 그리는 클라이언트가 표시를 실을 때만, 서버 스위치가 켜져 있을 때만 싣는다 |
 | 주소·우편번호 | juso `searchJusoAddresses` / `/api/address/search` | 좌표는 카카오 `/api/geocode` 재사용. `engAddr`는 국가명 미포함 |
 | 역지오코딩(현위치 주소) | kakao-address `coordToAddress`+ncp-geocode `reverseRoadAddress` / `/api/geocode/reverse` | **도로명 보장 3단 체인**(카카오 road → NCP 최근접 도로명 → 지번). 지번 우선 회귀 금지. → INTEGRATIONS |
 | 코레일 역시설 | korail-facilities / `/api/station/facilities` | 406역 전체 받아 `normalizeStationName` 클라 매칭, `stn_cd` 조인 |
@@ -113,7 +113,7 @@ Claude Code는 위 `paths`에 맞는 파일을 읽을 때 이 파일을 자동�
 | `NAVER_LOCAL_CLIENT_ID/SECRET` | `hasNaverLocalKeys` | 네이버 지역검색(ko 장소 병합 보강). ⚠ 2027-06-30 NAVER API Hub(NCP 키) 이관 데드라인. → INTEGRATIONS |
 | `TMAP_APP_KEY` | `hasTmapKey`(도보 노출 게이트는 `hasWalkRouteKeyFor(lang)`: ko=`hasWalkRouteKey`, 비-ko=`hasTmapKey` / 자동차 노출 게이트는 `hasCarRouteKey`) | 보행자 ko 폴백·비-ko 단독 + 자동차 ko 기본. 일 1,000건 무료를 둘이 공유(길동무 단독), IPS "Any IP allowed" 유지(IP 제한 금지). → INTEGRATIONS |
 
-키가 아닌 env: `PLACES_PROVIDER`(장소 provider 강제 지정, 실험용 — `mock`도 받는다), `NEXT_PUBLIC_APP_IDENTIFIER`(딥링크 appname, 공개 값).
+키가 아닌 env: `PLACES_PROVIDER`(장소 provider 강제 지정, 실험용 — `mock`도 받는다), `NEXT_PUBLIC_APP_IDENTIFIER`(딥링크 appname, 공개 값), `SEOUL_PLACE_NAMES_EN`(`1`이면 서울시 표기사전 영어 이름을 켠다, 2026-12-03 꺼진 채 출하, 3.1 출시 뒤 켠다).
 
 상세 키 발급 경로·실호출 검증 이력은 `PROGRESS.md`, API 생태계 조사는 `docs/research/RESEARCH-2026-06-*.md`.
 

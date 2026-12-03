@@ -5,6 +5,10 @@
  *
  * 결과는 `nameRoman` 자리에 싣는다(역 영문명 `stationPlaceNameEn`과 같은 자리). 클라이언트 `bilingualName`이 라틴 후보로
  * 받아 「English (한글)」로 보이므로 서버만 바꿔도 배포된 앱에 닿는다. LLM 번역은 쓰지 않는다(공개된 영어 이름만).
+ *
+ * 두 번째 원천은 서울시 외국어 표기사전(서울 열린데이터광장 OA-2475) 시드다(E94 질문 2, 2026-12-03 판정). 약관이 화면에
+ * 출처 문장을 요구하므로, 출처 문장을 그리는 클라이언트가 요청에 `seoulNames=1`을 실을 때만, 그리고 서버 스위치
+ * `SEOUL_PLACE_NAMES_EN=1`일 때만 쓴다. 쓴 장소에는 `nameRomanSource: "seoul-dictionary"`를 달아 클라이언트가 출처 줄을 그린다.
  */
 import { haversineMeters } from "./geo";
 import { stationPlaceNameEn } from "./station-name-en";
@@ -18,6 +22,31 @@ export function placeNameKey(name: string): string {
 /** 카카오 분류가 「음식점 > …」(카페 포함)인가. 같은 이름 식당이 흔해서 TourAPI 식당하고만 짝짓는다. */
 function isFoodPlace(p: Pick<Place, "category">): boolean {
   return /^음식점/.test(p.category ?? "");
+}
+
+/** 서버 스위치. 3.1(출처 문장을 그리는 앱) 출시 뒤 위원장 확인을 거쳐 켠다. 꺼져 있으면 사전 시드를 읽지도 않는다. */
+export function seoulPlaceNamesEnabled(): boolean {
+  return process.env.SEOUL_PLACE_NAMES_EN === "1";
+}
+
+let seoulNames: Promise<Record<string, string>> | undefined;
+/** 서울시 외국어 표기사전 시드(이름 키 → 영어, `scripts/build-seoul-place-names-en.mjs`가 만든다). 처음 쓸 때 한 번 읽는다. */
+export function loadSeoulPlaceNames(): Promise<Record<string, string>> {
+  seoulNames ??= import("./data/seoul-place-names-en.json").then((m) => m.default as Record<string, string>);
+  return seoulNames;
+}
+
+/**
+ * 서울시 외국어 표기사전의 영어 이름. 서울 주소이고 식당·카페가 아닌 카카오·네이버 장소만, 한글 이름 키가 사전과 같을 때만
+ * (같은 이름의 지방 식당·옷가게에 궁 이름이 붙는 것을 막는다). 키 정규화는 시드 생성 스크립트와 같아야 한다.
+ */
+export function seoulPlaceNameEn(
+  p: Pick<Place, "id" | "name" | "category" | "address" | "roadAddress">,
+  names: Record<string, string>,
+): string | undefined {
+  if (p.id.startsWith("tour-") || isFoodPlace(p)) return undefined;
+  if (!/^서울/.test(p.roadAddress || p.address || "")) return undefined;
+  return names[placeNameKey(p.name)];
 }
 
 /** TourAPI 짝 반경. 실측(2026-12-03)에서 같은 곳의 최대 거리는 청계천 2,331m, 다른 곳은 120km 이상이었다. */

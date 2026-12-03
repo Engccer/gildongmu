@@ -19,7 +19,7 @@ import { jusoAddressToPlace } from "@/lib/address-to-place";
 import { resolveAddressCoord } from "@/lib/resolve-address-coord";
 import { requestOpenPlace, subscribeOpenPlace } from "@/lib/place-open-request";
 import { parseDir, placeEndpoint, type DirEndpoint } from "@/lib/directions-state";
-import { dataLocale, prefersEnglish } from "@/lib/data-locale";
+import { dataLocale, prefersEnglish, showsSeoulNamesSource } from "@/lib/data-locale";
 import { joinText, normalizeVoiceQuery } from "@/lib/format";
 import { awaitGeolocation, requestLocation } from "@/lib/geolocation";
 import { isInKorea } from "@/lib/coverage";
@@ -689,8 +689,10 @@ export function PlaceSearch({
             : "";
         // 리뷰순에서 좌표는 순위에 쓰이지 않고 거리 표기에만 쓰인다(서버 계약 그대로).
         const sortQuery = sortRef.current === "review" ? "&sort=review" : "";
+        // 서울시 표기사전 영어 이름 옵트인(E94) — 이 화면은 출처 문장을 그리므로 en 요청에 싣는다.
+        const seoulNamesQuery = dataLocale(locale) === "en" ? "&seoulNames=1" : "";
         const res = await fetch(
-          `/api/places?query=${encodeURIComponent(q)}&lang=${dataLocale(locale)}${coordQuery}${sortQuery}`,
+          `/api/places?query=${encodeURIComponent(q)}&lang=${dataLocale(locale)}${coordQuery}${sortQuery}${seoulNamesQuery}`,
         );
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const result = (await res.json()) as PlaceSearchResult;
@@ -1417,6 +1419,10 @@ export function PlaceSearch({
         <p className="mt-3">{t("search.noFilterResults")}</p>
       ) : (
         <ResultList places={filtered} onOpen={openDetail} />
+      )}
+      {/* 장소 결과 끝의 한 줄(E94 2026-12-03 판정): 보이는 결과에 서울시 표기사전 이름이 있을 때만. */}
+      {showsSeoulNamesSource(locale, filtered) && (
+        <p className="mt-3 text-xs opacity-70">{t("place.seoulNamesSource")}</p>
       )}
     </>
   );

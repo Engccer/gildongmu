@@ -88,7 +88,8 @@
     "addressCopied": "住所をコピーしました",
     "copyRoadAddress": "道路名住所をコピー",
     "copyJibunAddress": "地番住所をコピー",
-    "copyEnglishAddress": "英語住所をコピー"
+    "copyEnglishAddress": "英語住所をコピー",
+    "seoulNamesSource": "一部の英語名の出典: ソウル特別市公共データ(ソウルオープンデータ広場)外国語表記辞典。"
   },
   "placeHours": {
     "line": "本日の営業時間 {ranges} (Google Maps)",

@@ -88,7 +88,8 @@
     "addressCopied": "Indirizzo copiato",
     "copyRoadAddress": "Copia indirizzo stradale",
     "copyJibunAddress": "Copia indirizzo catastale",
-    "copyEnglishAddress": "Copia indirizzo in inglese"
+    "copyEnglishAddress": "Copia indirizzo in inglese",
+    "seoulNamesSource": "Fonte di alcuni nomi in inglese: Dati pubblici di Seoul (Portale dati aperti di Seoul), dizionario dei nomi in lingue straniere."
   },
   "placeHours": {
     "line": "Orari di oggi {ranges} (Google Maps)",

@@ -1132,6 +1132,7 @@
     <string name="place_phone">전화</string>
     <string name="place_representativePhone">대표번호 %1$s</string>
     <string name="place_roadAddress">도로명</string>
+    <string name="place_seoulNamesSource">일부 영어 이름 출처: 서울특별시 공공데이터(서울 열린데이터광장) 외국어 표기사전.</string>
     <string name="placeChat_close">채팅 닫기</string>
     <string name="placeChat_empty">무엇이 궁금하세요?</string>
     <string name="placeChat_launch">이 장소에 관해 물어보기</string>
