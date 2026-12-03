@@ -20,7 +20,7 @@ import {
   withArrivalsEn,
 } from "./providers/seoul-subway-arrival";
 import { busArrivalMessageEnFrom } from "./bus-arrival-en";
-import { stationNameEn } from "./subway-arrival-en";
+import { destinationNameEn } from "./subway-arrival-en";
 import { fetchSubwayLinePositions, type SubwayTrainPosition } from "./providers/seoul-subway-position";
 import { normalizeStationName } from "./station-match";
 import { findStationsByName } from "./subway-stations";
@@ -655,7 +655,7 @@ export async function trackSubway(params: {
               ...englishFieldOnly("directionEn", a.directionEn),
               ...englishFieldOnly(
                 "destinationNameEn",
-                a.destination ? (stationNameEn(SUBWAY_EN_CTX, a.destination, a.line) ?? undefined) : undefined,
+                a.destination ? (destinationNameEn(SUBWAY_EN_CTX, a.destination, a.line) ?? undefined) : undefined,
               ),
               ...englishFieldOnly("currentLocationEn", a.currentLocationEn),
             }
