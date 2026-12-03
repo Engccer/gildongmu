@@ -19,7 +19,7 @@
 | 채널 | 상태 |
 |---|---|
 | 웹 | https://gildongmu.dodoplanet.space (push = 자동 배포). Cache Components·Partial Prefetching 사용, 첫 낭독 판정은 BACKLOG §2 D35 |
-| iOS | 스토어 최신은 **3.0 `READY_FOR_SALE`**(빌드 40, 아카이브 커밋 `7523eb0b`, 2026-11-28 제출, 2026-12-02 조회): 채팅 답변 모델 Terra 전환과 나들이 베타(E92). **3.1은 아직 제출 전**이다(E94 영어 지원, iOS·안드로이드 화면 변경은 3.1부터). 3.0 뒤 정식판 미도달 변경은 BACKLOG §3. |
+| iOS | **3.1 `WAITING_FOR_REVIEW`**(빌드 41, 아카이브 커밋 `0f49db29`, 2026-12-03 23:12 KST 제출): E94 영어 지원의 앱 쪽과 iOS 중수준 UX 감사 수정, App Store 설명 갱신. 스토어 최신은 **3.0 `READY_FOR_SALE`**(빌드 40, 아카이브 커밋 `7523eb0b`). |
 | iOS 최소 지원 | **18.0**(2026-08-19 하향, 1.10부터 적용 — 스토어 반영 완료) |
 | npm | `gildongmu` · `gildongmu-mcp` **v0.13.0**(2026-11-28, `cli-v0.13.0` 태그 → Trusted Publishing 워크플로). CLI `chat`이 GPT-6.1 Terra로 묻는다. 미발행 변경 있음(`--lang en` 텍스트 출력의 영문 자료, `nearby overview --lang`, 영어 자동차 구간 줄, `packages/cli/CHANGELOG.md` Unreleased) |
 | 저장소 | GitHub **public**(2026-08-17 전환) — https://github.com/Engccer/gildongmu. 코드 MIT, 번들 데이터는 `NOTICE.md`. **모든 커밋이 즉시 공개된다** — 실주소·계측 로그·키를 넣지 않는 규칙은 `CLAUDE.md` 개발 규칙. 2026-10-04 이전 클론은 히스토리 재작성 탓에 재클론한다(BACKLOG A56·§8) |

@@ -29,7 +29,7 @@
 
 새 서버 의존: `/api/station/metro-facilities?lang=en`의 `locationEn`·`detailEn`, `/api/bus/nearby?lang=en`의 `arrivalMessageEn`, `/api/places?lang=en`의 `englishAddress`를 2026-12-03 프로덕션에서 실호출해 확인했다. 한국어 요청에는 새 필드가 없다(ko 노트와 무관).
 
-심사 노트 판정: **승계한다.** 새 권한·데이터 유형·제3자가 없다. 위치 권한 목적 문장은 「거리 추적」을 「길 안내」로 바꾼 것이고 데이터 유형은 같다.
+심사 노트 판정: **갱신한다(`--review-notes`, 문장 하나 삭제).** AI chat 절의 3.0 재동의 문장(「Because the default recipient changed in this version, …」)이 승계되면 거짓이라 그 문장만 뗐다(§9 「3.1 갱신분」). 새 권한·데이터 유형·제3자가 없다. 위치 권한 목적 문장은 「거리 추적」을 「길 안내」로 바꾼 것이고 데이터 유형은 같다. App Store 설명은 [`3.1-store-description.md`](3.1-store-description.md) 확정본을 반영했다. 2026-12-03 23:12 KST 제출, `WAITING_FOR_REVIEW`.
 
 한국어 노트는 `tone-polish` 기준으로 다듬은 시안을 위원장이 TextEdit에서 고쳐 확정했다(2026-12-02, 2026-12-03).
 
