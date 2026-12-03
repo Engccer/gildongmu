@@ -12,6 +12,7 @@ import { searchPlacesMock } from "./mock";
 import { searchPlacesNaverLocal } from "./naver-local";
 import { romanNameOf } from "../romanize";
 import { stationPlaceNameEn } from "../station-name-en";
+import { pairTourEnglishNames } from "../place-name-en";
 import { geocodeEnglishAddress } from "./ncp-geocode";
 import { geocodeEnglishAddressJuso } from "./juso-address";
 import { searchPlacesTourApi } from "./tour-api";
@@ -249,9 +250,12 @@ export async function searchPlacesMergedEn(
   // 커버리지 공백 승격(`promoteCoverageGapMatches`)은 en에 걸지 않는다(E94 2026-12-03 실측). 그 규칙은 카카오 이름이
   // 질의 글자를 품는지로 "카카오에 없음"을 가르는데, 영어 질의는 한글 카카오 이름에 들어갈 수 없어 늘 발동한다. 그래서
   // 「Seoul City Hall」에 카카오가 서울특별시청을 1위로 줘도, 제목에 그 글자를 품은 TourAPI 가게(다이소 시청광장점)가 맨 위로 올라갔다.
-  const merged = promoteEnglishTitleMatches(
-    mergePlaces(kakao, orderSupplementTail(tour, params)),
-    params.query,
+  //
+  // 카카오 장소에는 영어 이름이 없다. 같은 곳의 TourAPI 영문 제목이 있으면 그 영어 부분을 카카오 장소에 싣고 중복 TourAPI
+  // 항목을 뺀다(E94 e94g-names, `pairTourEnglishNames`). 짝 후보는 병합에서 이미 빠진 항목까지 TourAPI 응답 전체다.
+  const merged = pairTourEnglishNames(
+    promoteEnglishTitleMatches(mergePlaces(kakao, orderSupplementTail(tour, params)), params.query),
+    tour,
   );
   return {
     places:

@@ -760,6 +760,18 @@ spec 같은 문서 §4.2. 위원장 판정(2026-09-10)의 전제 "도보와 같�
 
 A52·A53·A55에서 정한 것: CLI 포매터의 도보 줄은 한국어 고정 문구이고 마지막 도보를 늘 "목적지까지"로 써서 대상이 아니다(A52). 줄 전체 한국어 안은 기각(외국인이 못 알아듣고 탑승 줄과 방식이 갈린다). 출입구 승격본은 로마자가 없다(A53). iOS 도보 목적지 전환 통지는 호출부(`PlaceDetailView`·`BeaconTrackingSheet`·`DirectionsTabView`·`GuideSessionCoordinator`)가 라틴 표기(`labelRoman`, 기본값 없음)를 운반하고, 라틴 표기가 없으면 이름 없는 문구(`ios.guide.destChangedNoName`)다. 소스 가드 `beacon-dest-name-guard.test.ts`(A55).
 
+### 카카오 장소의 영어 이름은 같은 곳의 TourAPI 영문 제목이고, 짝은 한글 괄호 일치와 3km다
+
+**카카오 응답에는 영어 필드가 없어, en 검색에 함께 오는 TourAPI 영문 제목에서 같은 곳의 영어 이름을 가져온다**(E94 `e94g-names`, 2026-12-03 위원장 판정, `src/lib/place-name-en.ts` `pairTourEnglishNames`, `searchPlacesMergedEn`에서 승격 뒤에 한 번). 결과는 `nameRoman` 자리에 실려(역 영문명과 같은 자리) `annotateRoman`의 로마자보다 앞서고, 클라이언트 `bilingualName`이 「Bukchon Hanok Village (북촌한옥마을)」로 보이므로 서버만 바꿔도 배포된 앱에 닿는다. LLM 번역은 쓰지 않는다.
+
+- **짝 판정**: TourAPI 제목 끝 한글 괄호(겹괄호 안쪽·`[…]` 꼬리표는 뗌)의 이름 키(소문자, 공백·`-·.,()` 제거)가 카카오 이름 키와 같거나, 앞에 그 장소 주소 앞 두 단위의 지역 이름이 붙은 꼴(「부산 자갈치시장」, 「경주 불국사」)이고, 거리가 `TOUR_PAIR_RADIUS_M`(3km) 안이어야 한다. 반경 안 후보가 여럿이면 가장 가까운 것, TourAPI 항목 하나는 카카오 장소 하나에만 쓴다. ⚠ **카카오 분류가 「음식점」(카페 포함)이면 TourAPI 식당(`Restaurant`)하고만 짝짓는다**: 같은 이름 식당이 흔하다. 장치가 없을 때 실측 오답은 서울 「덕수궁」에 제주·괴산의 같은 이름 식당, 「숭례문」에 강릉 옷가게(170km)였다. 같은 곳의 최대 거리는 청계천 2,331m(하천이 길어서), 다른 곳은 120km 이상이었다.
+- **짝 후보는 TourAPI 응답 전체다**: 좌표 4자리가 같아 `mergePlaces`에서 이미 빠진 항목(「BEXCO (벡스코)」)도 이름 원천이다. 짝이 목록에 남아 있으면 뺀다(같은 곳 두 줄을 한 줄로). 둘 중 앞자리에 이름 붙은 카카오 장소가 서서, `promoteEnglishTitleMatches`로 맨 위에 선 TourAPI 항목의 자리를 잇는다(순서 불변).
+- **건드리지 않는 것**: 이미 `nameRoman`이 있는 장소, TourAPI·네이버 장소, ko 검색(이 함수는 en 병합에만 있다).
+- **실측**(2026-12-03, 질의 58개 재생, 배포 동등 84/84): 첫 결과 영어 이름 11 → 34(유명한 곳 23개 기준 4 → 13), 붙은 이름 40개 전부 육안 판정해 엉뚱한 곳 0, 빠진 중복 55건 전부 같은 곳, 순서가 바뀐 질의 0, 한국어 결과 변화 0, 추가 호출 0. 원자료는 공개하지 않는 작업 기록에 있다.
+- **영어 이름이 따라가는 곳과 아닌 곳**: 검색 결과 줄, 장소 상세 제목, 길찾기 출발·도착 후보(`labelRoman`), 채팅 목적지, CLI `--json`·MCP는 따라간다. 저장된 최근 장소(저장 당시 값), 안내 음성 대부분(한글 `destLabel`), Gemini 입력(`placesToData`), 내 주변 provider(스스로 `romanNameOf`)는 따라가지 않는다.
+- **약관은 확인하지 못함**: 짝 이름의 절반 남짓이 TourAPI `cpyrhtDivCd` Type3(공공누리 제3유형, 변경금지)이고, 제목에서 영어 부분만 떼어 싣는 것이 「형식의 변경」인지는 확인하지 못했다. 카카오 운영정책 제5조의 「변경, 번역」 금지가 카카오 장소 옆에 다른 원천의 영어 이름을 싣는 것에 걸리는지도 확인하지 못했다(지금의 로마자 음차도 같은 물음이다). 위원장은 이 상태를 알고 적용을 판정했다.
+- **원천 셋 어디에도 없는 곳은 로마자로 남는다**: YTN서울타워, 인천국제공항, 김포국제공항 국내선, 제주국제공항, 국립민속박물관 본관 등. 같은 날 조사한 다른 두 방법(서울시 외국어 표기사전, 첫 결과 한글 이름 TourAPI 재질의)의 판정은 `docs/BACKLOG.md` E94.
+
 ### 카카오 분류 경로의 영문은 세그먼트 사전 + 서버 `categoryEn`이고 "전부-아니면-원문"이다
 
 **카카오 분류 경로의 영문은 세그먼트 사전 + 서버 `categoryEn`이고 "전부-아니면-원문"이다**(A28, 2026-08-31, spec `2026-08-31-kakao-category-en-design.md`): 카카오는 en 분류를 주지 않고 로마자는 정보가 0이라, `src/lib/data/kakao-category-en.json`(ko 세그먼트 → en, 세션이 직접 쓴 번역 — 브랜드는 공식 영문 표기만, 모르면 넣지 않는다)을 `kakaoCategoryEn`이 읽어 **세그먼트 전부 등재일 때만** 영문 경로를 additive로 싣는다(`kakao-local`·`kids-places`·`surroundings`·`surroundings-scene` 투영, wire는 키 부재 — `null`을 싣지 않는다). 하나라도 미등재·빈 세그먼트·제어 문자면 부재이고 소비자는 한국어 원문 + `lang="ko"`로 떨어진다 — **부분 번역을 섞지 말 것**(어느 언어 엔진으로도 못 읽는다). 표시는 웹 `pickCategory`(`kakao-category.ts`) ↔ Kit `pickCategory`(공유 fixture) **한 자리**뿐이고, **판정 축(`isStation`·`categoryOf`·키즈 화이트리스트·채팅 컨텍스트·`router.ts`)은 원문 `category`만 읽는다** — `kakao-category-projection.test.ts`의 소스 가드가 그 파일들에 `categoryEn`·`pickCategory` 등장을 막는다. ⚠ **사전은 스냅샷이다**(`scripts/build-kakao-category-en.mjs` 실호출 스윕 4,000회, 코퍼스는 장소 데이터라 저장소에 넣지 않는다 — `--from-corpus`로 호출 0 재계산): 평탄 세그먼트 사전이 성립하는 근거는 "같은 세그먼트가 두 부모 아래 등장하지 않는다"는 실측(1,176경로 중 0건)이고 스윕이 그 수를 매번 출력한다 — 0이 아니면 그 세그먼트를 사전에서 뺀다. 커버리지 게이트 `scripts/verify-kakao-category-en.mjs`(4투영 경로·7지역, 카드 90% 합격선)는 "번역이 있다"만 재고 "맞다"는 `kakao-category.test.ts`의 실경로 기대값 표만 든다. 분류 줄에 한글 병기는 하지 않는다(분류는 번역이지 고유명사가 아니다).
