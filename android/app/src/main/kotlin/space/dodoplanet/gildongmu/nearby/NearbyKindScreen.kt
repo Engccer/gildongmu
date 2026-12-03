@@ -539,7 +539,7 @@ internal fun subwayArrivalText(res: Resources, isEn: Boolean, arrival: SubwayArr
             seg.key // 릴리스는 키를 노출해 침묵을 피한다(빈 문자열 금지)
         } else appLocalized(res, id, *seg.args.toTypedArray())
     }
-    return subwayArrivalLine(arrival, isEn, segmentText, res.getString(R.string.subwayArrival_express)) { appLocalized(res, R.string.subwayArrival_currentLocation, it) }
+    return subwayArrivalLine(arrival, isEn, AppLocale.usesLooseSubwayProse(res), segmentText, res.getString(R.string.subwayArrival_express)) { appLocalized(res, R.string.subwayArrival_currentLocation, it) }
 }
 
 /** 소문자 8방위 → 리소스(`surroundingsNearby.direction.*` 재사용). 미지 값 null → 호출부가 방위 조각을 생략한다. */

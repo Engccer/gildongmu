@@ -15,13 +15,15 @@ public enum SubwayArrivalVerb: String, Equatable, Sendable {
 public enum SubwayArrivalPlan: Equatable, Sendable {
     case stationEvent(verb: SubwayArrivalVerb, station: String)
     case prevStationEvent(verb: SubwayArrivalVerb, station: String)
-    case departedStopsBack(count: Int)
+    case departedStopsBack(count: Int, nowAt: String?)
     case stopsAway(count: Int, station: String)
     case eta(minutes: Int?, seconds: Int?, stops: Int?, nowAt: String?)
 }
 
 private let prevEventPattern = #"^전역 (진입|도착|출발)$"#
 private let prevDepartedWithStationPattern = #"^(.+?)\s*전역출발$"#
+/// 보조 읽기가 받는 두 모양: `{X} 전역출발`, `{X} 전역출발 ({Y})`(공백 한 칸). 웹 `LOOSE_PREV_DEPARTED_RE` 미러.
+private let loosePrevDepartedPattern = #"^(.+?) 전역출발(?: \(.+\))?$"#
 private let stationEventPattern = #"^(.+?) (진입|도착|출발)$"#
 /// ⚠ 괄호는 **필수**다. 코퍼스 254행이 전부 괄호를 다는데, 괄호 없는 변형이 오면 그 역이 열차 위치라는
 /// 보장이 없다(`{X} 전역출발`의 X가 조회 역 자신인 것과 같은 계열일 수 있다) — 원문에 맡긴다.
@@ -76,11 +78,11 @@ public func subwayArrivalProse(message: String?, currentLocation: String?) -> Su
     }
     // ⚠ 이 두 문법은 **위치를 말하지 않는다**(I2) — 그 역이 열차 위치라는 증거가 없는데 실으면
     // unknown을 "있음"으로 바꾸는 것이다(위원장 확정 2026-09-13).
-    if msg == "전전역 출발" { return .departedStopsBack(count: 2) }
+    if msg == "전전역 출발" { return .departedStopsBack(count: 2, nowAt: nil) }
     if let m = match(prevDepartedWithStationPattern, msg) {
         // 모순(문장의 역 ≠ `arvlMsg3`)은 우리가 모르는 모양이라 원문에 맡긴다 — 값은 쓰지 않지만 판정에는 쓴다.
         guard resolveStation(m[1], msg3).ok else { return nil }
-        return .departedStopsBack(count: 1)
+        return .departedStopsBack(count: 1, nowAt: nil)
     }
     if let m = match(stopsAwayPattern, msg), let count = m[1].flatMap(Int.init) {
         guard count >= 1 else { return nil }
@@ -113,13 +115,25 @@ public func subwayArrivalProse(message: String?, currentLocation: String?) -> Su
     return nil
 }
 
+/// 보조 읽기(E94) — 엄격 읽기가 원문 경로로 보내는 `{X} 전역출발`(현재역과 어긋남·괄호 꼴)을
+/// "1정거장 전 출발 + 현재역 꼬리"로 읽는다. 웹 `subwayArrivalLooseProse` 미러, 공유 fixture
+/// `subway-arrival-loose-cases.json`. 한국어·영어 화면은 부르지 않는다(호출부가 화면 언어로 가른다).
+public func subwayArrivalLooseProse(message: String?, currentLocation: String?) -> SubwayArrivalPlan? {
+    let msg = (message ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+    guard let m = match(loosePrevDepartedPattern, msg), let x = m[1] else { return nil }
+    // X가 `전`뿐이면 `전전역출발`(두 역 앞)이다.
+    if x.trimmingCharacters(in: .whitespacesAndNewlines).allSatisfy({ $0 == "전" }) { return nil }
+    let msg3 = (currentLocation ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+    return .departedStopsBack(count: 1, nowAt: msg3.isEmpty ? nil : msg3)
+}
+
 /// 계획이 요구하는 역(문장의 역 또는 꼬리) — 없으면 그 줄은 역명 없이 선다.
 public func subwayArrivalPlanStation(_ plan: SubwayArrivalPlan) -> String? {
     switch plan {
     case let .stationEvent(_, station), let .prevStationEvent(_, station), let .stopsAway(_, station):
         return station
-    case .departedStopsBack:
-        return nil
+    case let .departedStopsBack(_, nowAt):
+        return nowAt
     case let .eta(_, _, _, nowAt):
         return nowAt
     }
@@ -149,9 +163,11 @@ public func subwayArrivalProseSegments(_ plan: SubwayArrivalPlan, station: Strin
         let key = ["approaching": "prevApproaching", "arrived": "prevArrived", "departed": "prevDeparted"]
         return SubwayArrivalSegments(
             joined: [SubwayArrivalSegment(key: key[verb.rawValue]!, args: [at])], tail: nil)
-    case let .departedStopsBack(count):
+    case let .departedStopsBack(count, nowAt):
+        // 꼬리는 보조 읽기의 계획에만 있다 — 엄격 읽기의 계획은 종전대로 꼬리가 없다.
+        let tail = nowAt.map { SubwayArrivalSegment(key: "nowAt", args: [station ?? $0]) }
         return SubwayArrivalSegments(
-            joined: [SubwayArrivalSegment(key: "departedStopsBack", args: [String(count)])], tail: nil)
+            joined: [SubwayArrivalSegment(key: "departedStopsBack", args: [String(count)])], tail: tail)
     case let .stopsAway(count, _):
         return SubwayArrivalSegments(
             joined: [SubwayArrivalSegment(key: "stopsAway", args: [String(count), at])], tail: nil)

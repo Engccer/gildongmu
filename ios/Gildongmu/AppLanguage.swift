@@ -38,6 +38,10 @@ enum AppLanguage {
     /// `dataLocale`(String)은 그 투영이다 — 삼항을 두 번 쓰면 두 형태가 갈린다.
     static var dataLocaleValue: DataLocale { current == "ko" ? .ko : .en }
 
+    /// 지하철 도착 줄의 보조 읽기(E94)를 쓰는 화면 — 데이터는 영어인데 앱 화면은 영어가 아닌 es·fr·it·ja.
+    /// 한국어·영어 화면은 종전 출력 그대로다.
+    static var usesLooseSubwayProse: Bool { current != "ko" && current != "en" }
+
     /// 문자열 계약 소비자(검색·역 정보·대중교통·자동차 `lang: String`)용 투영.
     static var dataLocale: String { dataLocaleValue.rawValue }
 

@@ -73,7 +73,7 @@ class SubwayArrivalLineTest {
             val v = e.verb?.let(SubwayArrivalVerb::fromRawValue)
             if (v != null && e.station != null) SubwayArrivalPlan.PrevStationEvent(v, e.station) else null
         }
-        "departedStopsBack" -> e.count?.let { SubwayArrivalPlan.DepartedStopsBack(it) }
+        "departedStopsBack" -> e.count?.let { SubwayArrivalPlan.DepartedStopsBack(it, e.nowAt) }
         "stopsAway" -> if (e.count != null && e.station != null) SubwayArrivalPlan.StopsAway(e.count, e.station) else null
         "eta" -> SubwayArrivalPlan.Eta(e.minutes, e.seconds, e.stops, e.nowAt)
         else -> null
@@ -90,6 +90,26 @@ class SubwayArrivalLineTest {
             assertTrue(c.expect == null || want != null, "${c.name}: fixture expect 해독 실패")
             assertEquals(want, got, c.name)
             // 키 선택도 웹과 한 표다 — 같은 계획에서 서로 다른 문장을 고르면 플랫폼이 갈린다.
+            val keys = c.keys
+            if (got == null || keys == null) {
+                assertTrue(keys == null || got != null, "${c.name}: 원문 경로인데 keys가 있다")
+                continue
+            }
+            val segs = subwayArrivalProseSegments(got, subwayArrivalPlanStation(got))
+            assertEquals(keys.joined, segs.joined.map { it.key }, "${c.name}: joined 키")
+            assertEquals(keys.tail, segs.tail?.key, "${c.name}: tail 키")
+        }
+    }
+
+    /** 보조 읽기(E94) — 웹·Kit과 공유하는 표. es·fr·it·ja 화면만 쓴다. */
+    @Test fun arrivalLooseProseMatchesSharedFixture() {
+        val cases = Fixtures.sharedJson("subway-arrival-loose-cases.json", ProseFile.serializer()).cases
+        assertTrue(cases.size >= 7)
+        for (c in cases) {
+            val got = subwayArrivalLooseProse(c.message, c.currentLocation)
+            val want = c.expect?.let(::expected)
+            assertTrue(c.expect == null || want != null, "${c.name}: fixture expect 해독 실패")
+            assertEquals(want, got, c.name)
             val keys = c.keys
             if (got == null || keys == null) {
                 assertTrue(keys == null || got != null, "${c.name}: 원문 경로인데 keys가 있다")
