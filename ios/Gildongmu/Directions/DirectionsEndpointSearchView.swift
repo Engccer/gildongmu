@@ -527,7 +527,7 @@ struct DirectionsEndpointSearchView: View {
             // 한 줄 = 한 객체: 이름+주소 단일 텍스트(웹 joinText 동형). 비-ko는 이름이 로마자
             // 병기(E28) — 시각 `Roman (한글), 주소`, 낭독은 괄호 없이. 확정 라벨은 원명 그대로.
             let name = bilingual(place.name, roman: place.nameRoman)
-            let address = place.roadAddress.isEmpty ? place.address : place.roadAddress
+            let address = pickAddress(lang: AppLanguage.current, place: place)
             bilingualLine(
                 visible: joinText(name.display, address),
                 accessible: joinText(name.primary, address))

@@ -23,6 +23,14 @@ public struct Place: Codable, Sendable, Identifiable, Hashable {
     public var nameRomanSource: String? = nil
 }
 
+/// 목록 줄에 보일 주소(웹 `PlaceCard` 미러). 비-ko(데이터 로케일 en)는 서버 영문 주소(`englishAddress`,
+/// 행안부 juso 공식 표기)를 우선하고, 부재·빈 문자열이면 한국어 주소(도로명, 없으면 지번). ko는 항상 한국어.
+/// 표시 전용이다 — 「주소 복사」는 도로명을 그대로 복사한다.
+public func pickAddress(lang: String, place: Place) -> String {
+    if lang != "ko", let en = place.englishAddress, !en.isEmpty { return en }
+    return place.roadAddress.isEmpty ? place.address : place.roadAddress
+}
+
 /// 서울시 표기사전 이름이 이 화면에 보이는가(웹 `showsSeoulNamesSource` 미러, 서울 열린데이터광장 약관의 출처 문장 조건).
 /// 한국어 화면은 영어 이름을 병기하지 않으므로 거짓. `lang`은 `AppLanguage.dataLocale`(ko 외 전부 영문 데이터).
 public func showsSeoulNamesSource(lang: String, places: [Place]) -> Bool {
