@@ -76,8 +76,9 @@ public struct SearchService: Sendable {
     /// includeWeb=false는 길찾기 필드 후보 검색용(웹 EndpointField 미러): 후보엔
     /// 좌표가 필요해 웹 결과가 무의미하고, 유료 Perplexity 폴백 호출도 회피한다.
     /// sort=.review는 장소 트랙만 네이버 리뷰순으로 바꾼다(주소·웹은 정렬 축이 없다).
+    /// seoulNames는 **기본값 없는 필수 인자**: 검색 탭만 true(출처 줄을 그린다), 나머지는 false.
     /// 미지정(.accuracy)이면 sort 파라미터를 붙이지 않는다(기존 요청과 바이트 동일).
-    public func search(query: String, lat: Double?, lng: Double?, lang: String, includeWeb: Bool = true, sort: PlaceSort = .accuracy) async -> SearchOutcome {
+    public func search(query: String, lat: Double?, lng: Double?, lang: String, seoulNames: Bool, includeWeb: Bool = true, sort: PlaceSort = .accuracy) async -> SearchOutcome {
         var coordQuery: [URLQueryItem] = [URLQueryItem(name: "query", value: query)]
         if let lat, let lng {
             coordQuery.append(URLQueryItem(name: "lat", value: String(lat)))
@@ -86,6 +87,11 @@ public struct SearchService: Sendable {
         var placesQuery = coordQuery + [URLQueryItem(name: "lang", value: lang)]
         if sort == .review {
             placesQuery.append(URLQueryItem(name: "sort", value: "review"))
+        }
+        // 서울시 표기사전 이름은 출처 문장을 그리는 화면(검색 탭)만 요청한다. 기본값을 두지 않는다 —
+        // 생략이 컴파일을 통과하면 출처 문장 없는 화면에 사전 이름이 새어 나간다(E94). 영어일 때만 싣는다.
+        if seoulNames && lang == "en" {
+            placesQuery.append(URLQueryItem(name: "seoulNames", value: "1"))
         }
         async let placesTask: PlaceSearchResult? = try? client.get("/api/places", query: placesQuery)
         async let addressTask: AddressSearchResponse? = try? client.get("/api/address/search", query: [URLQueryItem(name: "query", value: query)])

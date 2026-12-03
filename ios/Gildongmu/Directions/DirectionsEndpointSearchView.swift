@@ -65,7 +65,7 @@ final class EndpointSearchModel {
             async let stopOutcome = searchStops(trimmed, reference: coordinate)
             let outcome = await service.search(
                 query: trimmed, lat: coordinate?.lat, lng: coordinate?.lng,
-                lang: AppLanguage.dataLocale, includeWeb: false)
+                lang: AppLanguage.dataLocale, seoulNames: false, includeWeb: false)
             let stopResult = await stopOutcome
             guard !Task.isCancelled else { return }
             // 미니 검색은 필드 확정용이라 상위 5건씩만(전체 탐색은 검색 탭이 담당).
