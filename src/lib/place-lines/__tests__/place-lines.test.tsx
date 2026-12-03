@@ -437,6 +437,32 @@ describe("place-lines == 화면 문장", () => {
     );
   });
 
+  it("서울 지하철 시설 줄은 비-ko에서 서버 locationEn·detailEn을 쓰고 ko는 원문 그대로 (E94 e94h)", () => {
+    const f = {
+      stationName: "서울역",
+      groups: [
+        {
+          kind: "escalator",
+          facilities: [
+            {
+              name: "에스컬레이터", location: "4번 출입구", locationEn: "Exit 4", floors: undefined,
+              operatingStatus: undefined, detail: "하행", detailEn: "Going down",
+            },
+            { name: "에스컬레이터", location: "환승통로(5호선 방면)", floors: undefined, operatingStatus: undefined, detail: "상행" },
+          ],
+        },
+      ],
+    } as Metro;
+    expect(metroFacilityGroups(f, tFor("subway"), "en")[0].lines).toEqual([
+      "Escalator, Exit 4, Going down",
+      "Escalator, 환승통로(5호선 방면), 상행",
+    ]);
+    expect(metroFacilityGroups(f, tFor("subway"), "ko")[0].lines).toEqual([
+      "에스컬레이터, 4번 출입구, 하행",
+      "에스컬레이터, 환승통로(5호선 방면), 상행",
+    ]);
+  });
+
   it("서울 지하철 시설 줄의 lang은 조립 결과에 한글이 있을 때만 ko(a11y 감사 2026-08-31)", async () => {
     const f: Metro = {
       stationName: "강동",

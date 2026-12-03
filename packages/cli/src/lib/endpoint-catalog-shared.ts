@@ -85,7 +85,7 @@ export const ENDPOINT_CATALOG: EndpointSpec[] = [
     params: [{ key: "station", type: "string", required: true, description: "역명" }], envelope: "facilities", locationParam: false, mcp: true },
   { name: "station-metro-facilities", description: "서울 지하철역 교통약자 시설", path: "/api/station/metro-facilities", method: "GET",
     params: [{ key: "station", type: "string", required: true, description: "역명" },
-             { key: "lang", type: "string", required: false, description: "en이면 음성유도기 노선의 영문 노선명(parts.lineEn)·시설 이름(nameEn)·화장실 종류(parts.restroomTypeEn) 병기 — 한국어 필드는 그대로" }], envelope: "facilities", locationParam: false, mcp: true },
+             { key: "lang", type: "string", required: false, description: "en이면 음성유도기 노선의 영문 노선명(parts.lineEn)·시설 이름(nameEn)·화장실 종류(parts.restroomTypeEn)·층(floorsEn)·위치(locationEn)·에스컬레이터 방향(detailEn) 병기 — 한국어 필드는 그대로" }], envelope: "facilities", locationParam: false, mcp: true },
   { name: "station-timetable", description: "역 첫차·막차 시간표(TAGO, 서비스데이 기준 라벨 포함)", path: "/api/station/timetable", method: "GET",
     params: [{ key: "station", type: "string", required: true, description: "역명" },
              { key: "lang", type: "string", required: false, description: "en이면 노선명·역명·도착 문장의 영문 필드(*En) 병기 — 한국어 필드는 그대로(조인 키)" }], envelope: "timetable", locationParam: false, mcp: true },

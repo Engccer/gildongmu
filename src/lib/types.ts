@@ -248,6 +248,12 @@ export interface SeoulMetroFacility {
   nameEn?: string;
   /** 상세 위치 — dtlPstn 또는 시설별 위치 필드. 없으면 undefined. */
   location: string | undefined;
+  /**
+   * `location`의 영문(E94 e94h, `lang=en`에만, 서울교통공사 9종 그룹만, `metroLocationEn`): 꼴이 정해진 값(출입구 번호
+   * `"Exit 3"`, 승강장 문 위치 `"at door 5-1 toward City Hall"`, 고객안전실, 대합실)만. 값을 통째로 옮기지 못하면 부재이고
+   * 소비자는 `location`을 쓴다. 역 이름 조회가 서버 seed라 웹도 이 필드를 받는다.
+   */
+  locationEn?: string;
   /** 층 정보 — "지하B1~지상1" 등. 해당 없으면 undefined. */
   floors: string | undefined;
   /** `floors`의 영문(E94, `lang=en`에만, 표 `metroFloorsEn` — "Basement 1 to Floor 1"). 모르는 꼴이면 부재이고 소비자는 `floors`를 쓴다. 웹은 표를 직접 탄다. */
@@ -256,6 +262,8 @@ export interface SeoulMetroFacility {
   operatingStatus: "normal" | "stopped" | undefined;
   /** 시설별 보조 설명(화장실 종류·휠체어 접근 등). 없으면 undefined. */
   detail: string | undefined;
+  /** `detail`의 영문(E94 e94h, `lang=en`에만): 지금은 에스컬레이터 상행·하행(`"Going up"`·`"Going down"`)만. 부재면 `detail`. */
+  detailEn?: string;
   /**
    * 서버가 합성한 한국어(`name`·`detail`)의 **구조화 원재료**(A26, 2026-08-31). 비-ko 클라이언트가
    * 자기 언어로 조립한다(웹 `metroFacilityGroups` ↔ iOS `StationSections`). 문자열 필드는 불변

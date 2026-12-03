@@ -56,7 +56,7 @@ function detailOf(x: SeoulMetroFacility, t: TranslateFn, isEn: boolean): string 
     const type = (isEn && restroomTypeEn(p.restroomType)) || p.restroomType;
     return joinText(type, p.wheelchairAccessible && t("wheelchairAccessible"));
   }
-  return x.detail;
+  return (isEn && x.detailEn) || x.detail;
 }
 
 /**
@@ -93,7 +93,7 @@ export function metroFacilityGroups(
         .map((x) =>
           joinText(
             nameOf(x, g.kind, t, isEn),
-            x.location,
+            (isEn && x.locationEn) || x.location,
             (isEn && metroFloorsEn(x.floors)) || x.floors,
             detailOf(x, t, isEn),
             x.operatingStatus &&

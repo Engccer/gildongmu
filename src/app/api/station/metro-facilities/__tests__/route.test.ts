@@ -116,8 +116,49 @@ describe("GET /api/station/metro-facilities — 시설 이름·화장실 종류 
     expect(known.floorsEn).toBe("Basement 1");
     expect(known.floors).toBe("B1");
     expect(known.detail).toBe(RESTROOM.groups[0].facilities[0].detail);
-    expect(unknown).toEqual(RESTROOM.groups[0].facilities[1]);
+    // 위치 「대합실」은 꼴이 정해진 값이라 옮기고(e94h), 표에 없는 화장실 종류·층은 부재로 남는다.
+    expect(unknown).toEqual({ ...RESTROOM.groups[0].facilities[1], locationEn: "Concourse" });
     expect(en.facilities.groups[1].facilities[0]).toEqual({ ...RESTROOM.groups[1].facilities[0], nameEn: "Wheelchair lift, 신당(6) 내부1" });
+  });
+
+  it("en은 꼴이 정해진 위치(locationEn)와 에스컬레이터 방향(detailEn)을 더하고 자유 문장은 부재 (E94 e94h)", async () => {
+    vi.mocked(fetchSeoulMetroFacilities).mockResolvedValue({
+      stationName: "서울역",
+      line: "1호선",
+      groups: [
+        {
+          kind: "elevator",
+          facilities: [
+            { ...base, name: "승강기)엘리베이터-서울역 내부1", location: "시청 방면5-1,남영 방면6-4" },
+            { ...base, name: "승강기)엘리베이터-서울역 외부1", location: "3번 출입구" },
+          ],
+        },
+        {
+          kind: "escalator",
+          facilities: [{ ...base, name: "승강기)에스컬레이터-서울역 하행1", location: "4번 출입구", detail: "하행" }],
+        },
+        { kind: "signLangPhone", facilities: [{ ...base, name: "수어영상전화기", location: "고객안전실" }] },
+        {
+          kind: "restroom",
+          facilities: [{ ...base, name: "건축)대합실화장실-서울역(1)", location: "지하1층 2번 출입구 부근" }],
+        },
+        // 음성유도기 위치는 자유 문장이라 옮기지 않는다(9종 그룹만).
+        { kind: "voiceGuide", facilities: [{ ...base, name: "3번 출입구", parts: { location: "3번 출입구" } }] },
+      ],
+    });
+    const en = (await (await GET(req({ station: "서울역", lang: "en" }))).json()) as {
+      facilities: SeoulMetroFacilities;
+    };
+    const [elevator, escalator, phone, restroom, voice] = en.facilities.groups.map((g) => g.facilities);
+    expect(elevator.map((x) => x.locationEn)).toEqual([
+      "at door 5-1 toward City Hall and door 6-4 toward Namyeong",
+      "Exit 3",
+    ]);
+    expect(escalator[0]).toMatchObject({ locationEn: "Exit 4", detail: "하행", detailEn: "Going down" });
+    expect(phone[0].locationEn).toBe("Customer safety office");
+    expect(restroom[0].locationEn).toBeUndefined();
+    expect(restroom[0].location).toBe("지하1층 2번 출입구 부근");
+    expect(voice[0].locationEn).toBeUndefined();
   });
 
   it("ko는 종전과 같다", async () => {
