@@ -34,17 +34,24 @@ final class StationSectionsModel {
     private(set) var arrivals: StationFetch<StationArrivals> = .hidden
     private(set) var timetable: TimetableState = .hidden
     private let service = StationService(client: APIClient(baseURL: AppConfig.apiBaseURL))
-    /// 재진입 가드: 진행 중 재호출은 무시한다. 새로고침 버튼을 비활성화하지 않는 대신 여기서 막는다
+    /// 재진입 가드: 진행 중 재호출은 다시 조회하지 않는다. 새로고침 버튼을 비활성화하지 않는 대신 여기서 막는다
     /// (disabled는 포커스를 떨어뜨린다 — 접근성 헌장, 내 주변 `NearbyLoadCore`와 같은 규칙).
     private var isLoadingInFlight = false
+    /// 진행 중인 조회가 통지 없는 자동 조회(화면 등장)인가. 그동안 누른 새로고침은 그 결과를 넘겨받는다.
+    private var inFlightIsSilent = false
+    /// 자동 조회가 끝나기를 기다리는 새로고침 하나(연타는 하나만 받는다).
+    private var refreshWaiter: CheckedContinuation<RefreshOutcome?, Never>?
+    /// 조회 결과를 한 번이라도 반영했는가. 참이면 `.hidden`은 "조회 전"이 아니라 "서버가 없다고 답함"이다.
+    private var hasLoaded = false
 
     /// 새로고침 한 번의 결과. 모델은 발화하지 않고 화면이 이 값으로 통지 문장을 고른다.
     enum RefreshOutcome {
         case refreshed
         /// 일부 구역만 실패.
         case partlyFailed
-        /// 전부 실패(네트워크 두절 등).
-        case failed
+        /// 다시 받으려던 것이 전부 실패(네트워크 두절 등). `keptContent`는 화면에 받은 내용이 남아 있는가 —
+        /// 남은 것이 없는데 "기존 정보를 유지합니다"라고 말하지 않게 화면이 문장을 가른다.
+        case failed(keptContent: Bool)
     }
 
     /// 조회 하나가 끝난 모양 — null(미커버)과 실패를 갈라 든다.
@@ -55,29 +62,52 @@ final class StationSectionsModel {
 
     /// 화면 등장의 조회. 자동 등장 보조 정보라 통지가 없고, 실패한 구역은 실패 문장으로 남는다.
     func load(stationName: String) async {
-        _ = await fetchAll(stationName: stationName, keepsDoneOnFailure: false)
+        _ = await fetchAll(stationName: stationName, isRefresh: false)
     }
 
-    /// 사용자가 누른 새로고침(UX 감사 2026-12-03 3.3). 실패한 구역에 직전에 받은 내용이 있으면 그대로 둔다
-    /// (내 주변 새로고침의 "재조회이지 포기 아님"과 같은 규칙 — 화면이 그 사실을 통지한다).
-    /// 이미 조회 중이거나 화면을 떠나 취소됐으면 nil(통지할 결과가 없다).
+    /// 사용자가 누른 새로고침(UX 감사 2026-12-03 3.3). 실패한 구역은 지금 상태를 그대로 둔다(아래 `fetchAll`).
+    /// nil은 통지할 결과가 없다는 뜻이다: 앞선 새로고침이 아직 돌고 있거나(그쪽이 통지한다), 넘겨받으려던 자동 조회가
+    /// 화면을 떠나 취소됐다. ⚠ 새로고침 자신은 화면을 떠나도 취소되지 않는다 — 버튼의 Task는 화면 수명에 묶이지 않아
+    /// 끝까지 돌고 통지한다(내 주변과 같다). 커밋 게이트가 막는 것은 `.task`가 돌리는 자동 조회다.
     func refresh(stationName: String) async -> RefreshOutcome? {
-        await fetchAll(stationName: stationName, keepsDoneOnFailure: true)
+        if isLoadingInFlight {
+            // 통지 없는 자동 조회 중이면 그 결과를 넘겨받아 통지한다. 방금 시작한 조회라 다시 받을 것이 없고,
+            // 그냥 무시하면 누른 사람이 아무 응답도 듣지 못한다(내 주변은 진행 중인 조회가 스스로 통지한다).
+            guard inFlightIsSilent, refreshWaiter == nil else { return nil }
+            return await withCheckedContinuation { refreshWaiter = $0 }
+        }
+        return await fetchAll(stationName: stationName, isRefresh: true)
     }
 
-    private func fetchAll(stationName: String, keepsDoneOnFailure: Bool) async -> RefreshOutcome? {
+    private func fetchAll(stationName: String, isRefresh: Bool) async -> RefreshOutcome? {
         if isLoadingInFlight { return nil }
         isLoadingInFlight = true
-        defer { isLoadingInFlight = false }
+        inFlightIsSilent = !isRefresh
+        var outcome: RefreshOutcome?
+        defer {
+            isLoadingInFlight = false
+            // 기다리던 새로고침에 결과를 넘긴다(취소 포함 전 경로 — 넘기지 않으면 그 Task가 영영 멈춘다).
+            refreshWaiter?.resume(returning: outcome)
+            refreshWaiter = nil
+        }
+
+        // 한 번 반영된 뒤의 새로고침만 "지금 상태"를 기준으로 삼는다.
+        let refreshesLoaded = isRefresh && hasLoaded
+        // 정적 자료(역 정보 seed, 하루 단위 시간표)는 받은 뒤 바뀌지 않아 새로고침은 실패했던 것만 다시 받는다.
+        // 시간표 라우트는 IP당 60초 10회 제한이라, 매번 다시 받으면 도착을 자주 새로 받는 사람이 429로 "일부 실패"를 듣는다.
+        let refetchesMeta = !refreshesLoaded || meta.isError
+        let refetchesTimetable = !refreshesLoaded || timetable.isError
 
         let service = service
         let lang = AppLanguage.dataLocale
         // 한 조각의 실패가 다른 조각을 안 죽인다(병렬 독립).
-        async let metaTask = Self.settle { try await service.meta(station: stationName, lang: lang) }
+        async let metaTask: Settled<StationMeta>? = refetchesMeta
+            ? await Self.settle { try await service.meta(station: stationName, lang: lang) } : nil
         async let korailTask = Self.settle { try await service.korailFacilities(station: stationName) }
         async let metroTask = Self.settle { try await service.metroFacilities(station: stationName, lang: lang) }
         async let arrivalsTask = Self.settle { try await service.arrivals(station: stationName, lang: lang) }
-        async let timetableTask = Self.settle { try await service.timetable(station: stationName, lang: lang) }
+        async let timetableTask: Settled<StationTimetable>? = refetchesTimetable
+            ? await Self.settle { try await service.timetable(station: stationName, lang: lang) } : nil
         let (newMeta, newKorail, newMetro, newArrivals, newTimetable) = await (
             metaTask, korailTask, metroTask, arrivalsTask, timetableTask)
         // 커밋 게이트: 떠난 화면의 취소된 조회는 아무것도 쓰지 않는다 — 취소가 실패 문장으로 남으면
@@ -86,15 +116,17 @@ final class StationSectionsModel {
 
         var failed = 0
         var total = 0
-        func merged<Value>(_ current: StationFetch<Value>, _ settled: Settled<Value>) -> StationFetch<Value> {
+        func merged<Value>(_ current: StationFetch<Value>, _ settled: Settled<Value>?) -> StationFetch<Value> {
+            guard let settled else { return current } // 다시 받지 않은 정적 자료
             total += 1
             switch settled {
             case .value(let value):
                 return value.map(StationFetch.done) ?? .hidden
             case .failed:
                 failed += 1
-                if keepsDoneOnFailure, case .done = current { return current }
-                return .error
+                // 새로고침 실패는 지금 상태 그대로다(내 주변의 "재조회이지 포기 아님"): 받은 내용은 남고, 실패였던
+                // 구역은 실패로 남고, 서버가 없다고 답했던 구역은 계속 없다 — 실패 한 번이 "없음"을 "고장"으로 바꾸지 않는다.
+                return refreshesLoaded ? current : .error
             }
         }
         // 다섯 구역을 한 번에 커밋한다(구역이 하나씩 바뀌며 VoiceOver 커서 밑이 여러 번 흔들리지 않게).
@@ -103,8 +135,17 @@ final class StationSectionsModel {
         metroFacilities = merged(metroFacilities, newMetro)
         arrivals = merged(arrivals, newArrivals)
         timetable = merged(timetable, newTimetable)
-        if failed == 0 { return .refreshed }
-        return failed == total ? .failed : .partlyFailed
+        hasLoaded = true
+        if failed == 0 {
+            outcome = .refreshed
+        } else if failed < total {
+            outcome = .partlyFailed
+        } else {
+            let keptContent = meta.value != nil || korailFacilities.value != nil || metroFacilities.value != nil
+                || arrivals.value != nil || timetable.value != nil
+            outcome = .failed(keptContent: keptContent)
+        }
+        return outcome
     }
 
     private nonisolated static func settle<Value: Sendable>(

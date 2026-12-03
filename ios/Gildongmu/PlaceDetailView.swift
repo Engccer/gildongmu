@@ -115,7 +115,7 @@ struct PlaceDetailView<DomainSection: View>: View {
 
     /// 역 조회 구역(도착·시간표·역 정보·교통약자 시설)을 다시 받는다(UX 감사 2026-12-03 3.3).
     /// 내 주변 지하철 도착의 새로고침과 같은 방식이다: 포커스는 버튼에 남고(옮기지 않는다), 결과는 통지 한 번,
-    /// 실패한 구역은 직전에 받은 내용을 유지한다. 다시 받은 내용은 화면에 있으니 통지는 결과만 말한다.
+    /// 실패한 구역은 지금 상태를 유지한다. 다시 받은 내용은 화면에 있으니 통지는 결과만 말한다.
     /// 우선순위는 기본 — 포커스가 움직이지 않아 잠식될 착지 낭독이 없다(`announceRefreshFailed`와 같은 판별선).
     private func refreshStationSections() async {
         guard let outcome = await stationSections.refresh(stationName: place.name) else { return }
@@ -126,9 +126,14 @@ struct PlaceDetailView<DomainSection: View>: View {
         case .partlyFailed:
             ResultHaptic.fire(.failure)
             AccessibilityNotification.Announcement(appLocalized("ios.station.refreshPartlyFailed")).post()
-        case .failed:
+        case .failed(let keptContent):
             ResultHaptic.fire(.failure)
-            announceRefreshFailed()
+            if keptContent {
+                announceRefreshFailed()
+            } else {
+                // 남아 있는 내용이 없으면 "기존 정보를 유지합니다"는 거짓이다(첫 조회부터 실패한 화면).
+                AccessibilityNotification.Announcement(appLocalized("ios.common.failedTitle")).post()
+            }
         }
     }
 
