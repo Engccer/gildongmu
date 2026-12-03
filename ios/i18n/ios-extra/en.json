@@ -145,7 +145,10 @@
       "kindCountStopped": "{label}: {count}, {stopped} out of service",
       "phoneError": "Couldn't load the station phone number.",
       "phoneMissing": "No station phone number available.",
-      "phonePending": "Looking up the station phone number."
+      "phonePending": "Looking up the station phone number.",
+      "metaError": "Couldn't load line info.",
+      "refreshed": "Refreshed",
+      "refreshPartlyFailed": "Some information couldn't be refreshed"
     },
     "nearby": {
       "subway": "Subway arrivals",

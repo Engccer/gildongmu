@@ -145,7 +145,10 @@
       "kindCountStopped": "{label}{count}か所、稼働停止{stopped}か所",
       "phoneError": "駅の電話番号を読み込めませんでした。",
       "phoneMissing": "駅の電話番号がありません。",
-      "phonePending": "駅の電話番号を検索しています。"
+      "phonePending": "駅の電話番号を検索しています。",
+      "metaError": "路線情報を取得できませんでした。",
+      "refreshed": "更新しました",
+      "refreshPartlyFailed": "一部の情報を更新できませんでした"
     },
     "nearby": {
       "subway": "地下鉄到着",

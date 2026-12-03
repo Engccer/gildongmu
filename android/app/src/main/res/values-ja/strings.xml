@@ -430,6 +430,7 @@
     <string name="android_station_countUnknown">%1$sの情報なし</string>
     <string name="android_station_kindCount">%1$s%2$sか所</string>
     <string name="android_station_kindCountStopped">%1$s%2$sか所、稼働停止%3$sか所</string>
+    <string name="android_station_metaError">路線情報を取得できませんでした。</string>
     <string name="android_station_nameSuffixed">%1$s駅</string>
     <string name="android_station_noArrivals">到着予定の列車はありません</string>
     <string name="android_station_operatingNormal">通常稼働</string>
@@ -438,6 +439,8 @@
     <string name="android_station_phoneMissing">駅の電話番号がありません。</string>
     <string name="android_station_phonePending">駅の電話番号を検索しています。</string>
     <string name="android_station_railFacilities">バリアフリー設備(鉄道)</string>
+    <string name="android_station_refreshPartlyFailed">一部の情報を更新できませんでした</string>
+    <string name="android_station_refreshed">更新しました</string>
     <string name="android_station_seoulFacilities">バリアフリー設備(ソウル地下鉄)</string>
     <string name="android_tab_chat">チャット</string>
     <string name="android_tab_directions">経路</string>

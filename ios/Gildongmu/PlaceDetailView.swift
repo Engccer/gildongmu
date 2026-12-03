@@ -1,4 +1,5 @@
 import SwiftUI
+import Accessibility
 import GildongmuKit
 
 /// 장소 상세. 정보 정본은 텍스트 리스트(지도 없음). 실주행은 딥링크 위임(spec §4).
@@ -87,6 +88,12 @@ struct PlaceDetailView<DomainSection: View>: View {
         }
         .navigationTitle(bilingualTitle.primary)
         .navigationBarTitleDisplayMode(.large)
+        .toolbar {
+            // 역 조회 구역을 받는 화면에만(로드 조건과 같은 `isStation`). 내 주변과 같은 자리·같은 이름(감사 3.3).
+            if isStation(place) {
+                RefreshToolbarItem { await refreshStationSections() }
+            }
+        }
         .task {
             if isStation(place) {
                 await stationSections.load(stationName: place.name)
@@ -103,6 +110,25 @@ struct PlaceDetailView<DomainSection: View>: View {
         }
         .sheet(isPresented: $isChatPresented) {
             ChatView(place: place)
+        }
+    }
+
+    /// 역 조회 구역(도착·시간표·역 정보·교통약자 시설)을 다시 받는다(UX 감사 2026-12-03 3.3).
+    /// 내 주변 지하철 도착의 새로고침과 같은 방식이다: 포커스는 버튼에 남고(옮기지 않는다), 결과는 통지 한 번,
+    /// 실패한 구역은 직전에 받은 내용을 유지한다. 다시 받은 내용은 화면에 있으니 통지는 결과만 말한다.
+    /// 우선순위는 기본 — 포커스가 움직이지 않아 잠식될 착지 낭독이 없다(`announceRefreshFailed`와 같은 판별선).
+    private func refreshStationSections() async {
+        guard let outcome = await stationSections.refresh(stationName: place.name) else { return }
+        switch outcome {
+        case .refreshed:
+            ResultHaptic.fire(.success)
+            AccessibilityNotification.Announcement(appLocalized("ios.station.refreshed")).post()
+        case .partlyFailed:
+            ResultHaptic.fire(.failure)
+            AccessibilityNotification.Announcement(appLocalized("ios.station.refreshPartlyFailed")).post()
+        case .failed:
+            ResultHaptic.fire(.failure)
+            announceRefreshFailed()
         }
     }
 
@@ -199,15 +225,15 @@ struct PlaceDetailView<DomainSection: View>: View {
     @ViewBuilder private var addressRows: some View {
         if !place.roadAddress.isEmpty {
             Text(appLocalized("ios.place.roadAddressLine", place.roadAddress))
-            Button(appLocalized("place.copyRoadAddress")) { copyAddressToPasteboard(place.roadAddress) }
+            AddressCopyButton(title: appLocalized("place.copyRoadAddress"), address: place.roadAddress)
         }
         if !place.address.isEmpty {
             Text(appLocalized("ios.place.jibunAddressLine", place.address))
-            Button(appLocalized("place.copyJibunAddress")) { copyAddressToPasteboard(place.address) }
+            AddressCopyButton(title: appLocalized("place.copyJibunAddress"), address: place.address)
         }
         if let english = place.englishAddress, !english.isEmpty {
             Text(appLocalized("ios.place.englishAddressLine", english))
-            Button(appLocalized("place.copyEnglishAddress")) { copyAddressToPasteboard(english) }
+            AddressCopyButton(title: appLocalized("place.copyEnglishAddress"), address: english)
         }
     }
 

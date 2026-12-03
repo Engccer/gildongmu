@@ -306,3 +306,102 @@ describe("안내 시트 경유역 로터 (spec §5.2·§6)", () => {
     expect(SHEET).toContain("PlaceDetailSheet(place: place, showsDirectionsEntry: false, stationLineHint: detailLineHint)");
   });
 });
+
+describe("역 조회 구역의 3-state와 새로고침 (UX 감사 2026-12-03 3.3·4.2)", () => {
+  const DETAIL_SRC = read("ios/Gildongmu/PlaceDetailView.swift");
+  const REFRESH_SRC = read("ios/Gildongmu/Nearby/NearbyRefresh.swift");
+  const model = SECTIONS.slice(
+    SECTIONS.indexOf("final class StationSectionsModel"),
+    SECTIONS.indexOf("struct StationMetaSection"),
+  );
+  const sections = structBody(SECTIONS, "StationDetailSections");
+
+  it("조회 실패를 null과 뭉개지 않는다 — try?가 없고 다섯 구역이 같은 3-state 타입이다", () => {
+    expect(model.length).toBeGreaterThan(0);
+    // `try?`는 throw(고장)를 nil(그 역엔 없음)로 접는다 — 구역이 말없이 사라지는 원인이었다.
+    expect(model).not.toMatch(/try\?/);
+    for (const [name, type] of [
+      ["meta", "StationMeta"],
+      ["korailFacilities", "StationFacilities"],
+      ["metroFacilities", "SeoulMetroFacilities"],
+      ["arrivals", "StationArrivals"],
+    ]) {
+      expect(model).toContain(`private(set) var ${name}: StationFetch<${type}> = .hidden`);
+    }
+    expect(SECTIONS).toContain("typealias TimetableState = StationFetch<StationTimetable>");
+    // 조회 다섯이 전부 같은 창구(settle)와 같은 반영(merged)을 지난다.
+    expect(model.match(/async let \w+ = Self\.settle \{/g)).toHaveLength(5);
+    expect(model.match(/ = merged\(\w+, new\w+\)/g)).toHaveLength(5);
+  });
+
+  it("취소된 조회는 아무것도 쓰지 않는다 — 커밋 게이트가 반영보다 앞이다", () => {
+    const gate = model.indexOf("guard !Task.isCancelled else { return nil }");
+    const firstCommit = model.indexOf("meta = merged(");
+    expect(gate).toBeGreaterThan(-1);
+    expect(firstCommit).toBeGreaterThan(gate);
+  });
+
+  it("재진입은 모델이 막고(in-flight), 실패한 구역의 직전 내용은 새로고침에서만 남는다", () => {
+    expect(model).toContain("if isLoadingInFlight { return nil }");
+    expect(model).toContain("defer { isLoadingInFlight = false }");
+    expect(model).toContain("if keepsDoneOnFailure, case .done = current { return current }");
+    expect(model).toMatch(/func load\(stationName: String\) async \{\s+_ = await fetchAll\(stationName: stationName, keepsDoneOnFailure: false\)/);
+    expect(model).toMatch(
+      /func refresh\(stationName: String\) async -> RefreshOutcome\? \{\s+await fetchAll\(stationName: stationName, keepsDoneOnFailure: true\)/,
+    );
+  });
+
+  it("실패한 구역은 완료 구역 바로 앞, 같은 제목에 실패 문장 한 줄이다", () => {
+    for (const [state, heading, message] of [
+      ["arrivals", "ios.station.arrivalHeading", "ios.nearby.arrivalUnavailable"],
+      ["korailFacilities", "ios.station.railFacilities", "station.error"],
+      ["metroFacilities", "ios.station.seoulFacilities", "subway.error"],
+    ]) {
+      const failed = sections.indexOf(`if model.${state}.isError {`);
+      const done = sections.indexOf(`model.${state}.value {`);
+      expect(failed, state).toBeGreaterThan(-1);
+      expect(done, state).toBeGreaterThan(failed);
+      const between = sections.slice(failed, done);
+      expect(between, state).toContain(`appLocalized("${heading}")`);
+      expect(between, state).toContain(`appLocalized("${message}")`);
+      expect(between, state).toContain("failedSection(");
+    }
+    // 제목은 헤딩이어야 발견 경로가 된다(헌장 §3).
+    const helper = sections.slice(sections.indexOf("private func failedSection("));
+    expect(helper.slice(0, helper.indexOf("\n    }\n"))).toContain("Text(heading).accessibilityAddTraits(.isHeader)");
+  });
+
+  it("역 정보의 실패 문장은 두 레이아웃 모두에 있다", () => {
+    for (const name of ["StationMetaSection", "StationMetaLine"]) {
+      const body = structBody(SECTIONS, name);
+      expect(body, name).toContain("if model.meta.isError {");
+      expect(body, name).toContain('Text(appLocalized("ios.station.metaError"))');
+      expect(body, name).toContain("if let meta = model.meta.value {");
+    }
+  });
+
+  it("새로고침 버튼은 내 주변과 한 벌이고, 역 구역을 받는 화면에만 선다", () => {
+    // 한 벌: 내 주변 수식어와 역 상세가 같은 ToolbarContent를 쓴다(자리·이름이 갈리지 않게).
+    const item = REFRESH_SRC.slice(REFRESH_SRC.indexOf("struct RefreshToolbarItem: ToolbarContent"));
+    const itemBody = item.slice(0, item.indexOf("\n}\n"));
+    expect(itemBody).toContain("ToolbarItem(placement: .primaryAction)");
+    expect(itemBody).toContain('Label(appLocalized("ios.common.refresh"), systemImage: "arrow.clockwise")');
+    expect(REFRESH_SRC).toContain("toolbar { RefreshToolbarItem(action: action) }");
+    expect(DETAIL_SRC).toMatch(
+      /\.toolbar \{\s+(?:\/\/[^\n]*\n\s+)*if isStation\(place\) \{\s+RefreshToolbarItem \{ await refreshStationSections\(\) \}/,
+    );
+    // 버튼을 끄면 포커스가 떨어진다 — 재진입은 모델 가드가 막는다.
+    expect(itemBody).not.toContain(".disabled(");
+  });
+
+  it("새로고침 결과는 통지 한 번이고 포커스를 옮기지 않는다", () => {
+    const fn = DETAIL_SRC.slice(DETAIL_SRC.indexOf("private func refreshStationSections() async {"));
+    const body = fn.slice(0, fn.indexOf("\n    }\n"));
+    expect(body).toContain("guard let outcome = await stationSections.refresh(stationName: place.name) else { return }");
+    expect(body).toMatch(/case \.refreshed:\s+ResultHaptic\.fire\(\.success\)\s+AccessibilityNotification\.Announcement\(appLocalized\("ios\.station\.refreshed"\)\)\.post\(\)/);
+    expect(body).toMatch(/case \.partlyFailed:\s+ResultHaptic\.fire\(\.failure\)\s+AccessibilityNotification\.Announcement\(appLocalized\("ios\.station\.refreshPartlyFailed"\)\)\.post\(\)/);
+    expect(body).toMatch(/case \.failed:\s+ResultHaptic\.fire\(\.failure\)\s+announceRefreshFailed\(\)/);
+    expect(body.match(/\.post\(\)|announceRefreshFailed\(\)/g)).toHaveLength(3);
+    expect(body).not.toMatch(/Focus|focus/);
+  });
+});

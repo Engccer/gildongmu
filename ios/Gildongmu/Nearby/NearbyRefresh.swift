@@ -4,19 +4,27 @@ import SwiftUI
 /// VoiceOver에서 pull-to-refresh는 발견 경로가 사실상 없어 명시 버튼이 정본이고,
 /// 제스처는 시각 사용자 보조 경로다. 재진입은 각 모델의 in-flight 가드가 차단하므로
 /// 버튼을 비활성화하지 않는다(disabled는 포커스를 떨어뜨림 — 접근성 헌장).
-extension View {
-    func nearbyRefreshable(_ action: @escaping () async -> Void) -> some View {
-        toolbar {
-            // 시맨틱 placement(iOS 내비 바 트레일링) — ChatView .cancellationAction과 같은 관례
-            ToolbarItem(placement: .primaryAction) {
-                Button {
-                    Task { await action() }
-                } label: {
-                    Label(appLocalized("ios.common.refresh"), systemImage: "arrow.clockwise")
-                }
+/// 내비 바 오른쪽 위의 「새로고침」 버튼 한 벌. 내 주변 화면들과 역 상세가 같은 자리·같은 이름을 쓴다
+/// (UX 감사 2026-12-03 3.3). 버튼은 비활성화하지 않는다 — 재진입은 각 모델의 in-flight 가드가 막는다.
+struct RefreshToolbarItem: ToolbarContent {
+    let action: () async -> Void
+
+    var body: some ToolbarContent {
+        // 시맨틱 placement(iOS 내비 바 트레일링) — ChatView .cancellationAction과 같은 관례
+        ToolbarItem(placement: .primaryAction) {
+            Button {
+                Task { await action() }
+            } label: {
+                Label(appLocalized("ios.common.refresh"), systemImage: "arrow.clockwise")
             }
         }
-        .refreshable { await action() }
+    }
+}
+
+extension View {
+    func nearbyRefreshable(_ action: @escaping () async -> Void) -> some View {
+        toolbar { RefreshToolbarItem(action: action) }
+            .refreshable { await action() }
     }
 
     /// 상태 오버레이(실패·0건·권한 거부) 전용 래퍼. 오버레이가 터치를 삼키면 정확히
