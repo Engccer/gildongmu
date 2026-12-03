@@ -33,8 +33,8 @@ struct BeaconTrackingSheet: View {
     /// 경유지 추가·변경 확정 통보(N4) — 목적지 전환과 같은 채널·같은 가드.
     let onWaypointCommitted: (DirectionsEndpoint) -> Void
     /// 경유지 삭제 확정 통보(E94h 위원장 판정 2026-12-03) — 같은 채널로 폼의 경유지도 지운다. 종전 Q-m11(폼은 건드리지 않는다)을 바꿨다:
-    /// 안 지우면 지운 경유지를 지나는 길로 다시 조회된다. 경유지 **도착**은 종전대로 보내지 않는다.
-    let onWaypointRemoved: () -> Void
+    /// 안 지우면 지운 경유지를 지나는 길로 다시 조회된다. 경유지 **도착**은 종전대로 보내지 않는다. 인자는 지운 경유지의 좌표다.
+    let onWaypointRemoved: (BeaconDest) -> Void
     /// 자동차 도착 종료 화면의 도보 인계(K2 §6.4, 위원장 판정 ④). nil이면 버튼이 없다.
     let onCarWalkHandoff: (() -> Void)?
     /// 여정(E70 §6.3) 단계 버튼 — 택시 단계 「자동차에서 내렸어요」, 출구 도보 「자동차에 탔어요」. 그 단계 동안 늘 있다.
@@ -473,7 +473,7 @@ struct BeaconTrackingSheet: View {
                    action: { waypointPresented = true })
                 : nil,
             onRemoveWaypoint: waypointAvailable && model.waypoint != nil
-                ? { if model.removeWaypoint() { onWaypointRemoved(); requestInfoLanding(note: "waypointRemoved") } }
+                ? { let removed = model.waypoint; if model.removeWaypoint(), let removed { onWaypointRemoved(removed.dest); requestInfoLanding(note: "waypointRemoved") } }
                 : nil,
             onChangeDestination: GuideSession.shared.journey == nil ? { changeDestPresented = true } : nil,
             onShowDetail: { showPlaceDetail = true },
