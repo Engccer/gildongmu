@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import fixture from "./fixtures/subway-arrival-en-cases.json";
-import { enrichArrivalEn, type ArrivalEnContext } from "../subway-arrival-en";
+import { destinationNameEn, enrichArrivalEn, type ArrivalEnContext } from "../subway-arrival-en";
 import { matchStationsByName } from "../subway-stations";
 import type { SubwayArrival, SubwayStation } from "../types";
 import en from "../../../messages/en.json";
@@ -82,5 +82,13 @@ describe("도착 줄의 상행·하행 낱말은 시간표 줄과 같다(E94 문
     ["하행", en.timetable.direction.down],
   ])("%s → %s", (direction, word) => {
     expect(enrichArrivalEn({ ...base, direction }, { findStations: () => [] }).directionEn).toBe(word);
+  });
+});
+
+describe("종착 자리 영문(`destinationNameEn`) — 행선 줄과 대중교통 안내가 같은 규칙(E94 응암 순환 판정 2026-12-03)", () => {
+  it("6호선 응암순환(상선) 종착은 Eungam Loop, 다른 노선·다른 역은 역명 규칙 그대로", () => {
+    expect(destinationNameEn(ctx, "응암순환(상선)", "6호선")).toBe("Eungam Loop");
+    expect(destinationNameEn(ctx, "응암순환(상선)", "3호선")).toBeNull();
+    expect(destinationNameEn(ctx, "신내", "6호선")).toBe("Sinnae");
   });
 });

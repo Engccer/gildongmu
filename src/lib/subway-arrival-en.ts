@@ -187,6 +187,15 @@ function warnAndEmpty(code: string, msg: string): MessageEn {
   return {};
 }
 
+/**
+ * 종착(행선) 자리의 영문 — 행선 줄(`trainLineNmEn`)과 대중교통 안내(`transit-track` `destinationNameEn`)가 함께 쓴다.
+ * 6호선 응암 순환만 역이 아니라 `Eungam Loop`이고(판정 2026-12-03), 그 밖은 역명 그대로다.
+ */
+export function destinationNameEn(ctx: ArrivalEnContext, name: string, lineKo: string | undefined): string | null {
+  if (name.trim() === EUNGAM_LOOP && lineKo === "6호선") return "Eungam Loop";
+  return stationNameEn(ctx, name, lineKo);
+}
+
 /** `{종착}행 - {방면}방면` → `To {Dest} via {Via}`. 둘 다 seed 영문이 있을 때만. */
 export function trainLineNmEn(
   ctx: ArrivalEnContext,
@@ -195,7 +204,7 @@ export function trainLineNmEn(
 ): string | undefined {
   const m = TRAIN_LINE_RE.exec(trainLineNm.trim());
   if (!m) return undefined;
-  const dest = m[1] === EUNGAM_LOOP && lineKo === "6호선" ? "Eungam Loop" : stationNameEn(ctx, m[1], lineKo);
+  const dest = destinationNameEn(ctx, m[1], lineKo);
   const via = stationNameEn(ctx, m[2], lineKo);
   if (!dest || !via) return undefined;
   return `To ${dest} via ${via}${m[3] === "ITX" ? " (ITX)" : ""}`;

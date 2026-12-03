@@ -97,6 +97,17 @@ describe("실시간 추적 영문 조각 (E27 잔여 ①, spec 2026-09-01 §3.2)
     expect(item.currentLocation).toBe("군자");
   });
 
+  it("지하철 en: 6호선 응암순환(상선) 종착은 역 도착 줄과 같은 Eungam Loop(E94 판정 2026-12-03)", async () => {
+    vi.mocked(fetchSubwayArrivals).mockResolvedValue({
+      stationName: "합정",
+      arrivals: [{ ...SUBWAY_ARRIVAL, line: "6호선", trainLineNm: "응암순환(상선)행 - 망원방면", destination: "응암순환(상선)", message: "3분 후 (상수)", currentLocation: "상수" } as never],
+    });
+    const en = await trackSubway({ station: "합정", lineName: "수도권 6호선", lang: "en" });
+    if (en.status !== "ok") throw new Error("ok 기대");
+    expect(en.items[0].destinationNameEn).toBe("Eungam Loop");
+    expect(en.items[0].destinationName).toBe("응암순환(상선)");
+  });
+
   it("지하철 ko: 영문 조각이 하나도 없다", async () => {
     vi.mocked(fetchSubwayArrivals).mockResolvedValue({
       stationName: "천호",
