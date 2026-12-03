@@ -116,3 +116,38 @@ describe("searchPlacesMergedEn 순서(E94 2026-12-03 — 영어 질의의 맨 �
     expect(names[0]).toBe("YTN서울타워");
   });
 });
+
+describe("searchPlacesMergedEn 영어 이름 짝짓기(E94 e94g-names 2026-12-03 판정)", () => {
+  beforeEach(() => {
+    kakaoMock.mockReset();
+    tourMock.mockReset();
+  });
+  function at(id: string, name: string, lat: number, lng: number, category = ""): Place {
+    return { id, name, category, address: "서울 종로구", roadAddress: "", lat, lng };
+  }
+
+  it("같은 곳의 TourAPI 영문 제목을 카카오 장소에 싣고 두 줄을 한 줄로 줄인다(「Bukchon Hanok Village」)", async () => {
+    kakaoMock.mockResolvedValue(result("kakao-local", [at("kakao-1", "북촌한옥마을", 37.5826, 126.9837)]));
+    tourMock.mockResolvedValue(
+      result("tour-api", [at("tour-1", "Bukchon Hanok Village (북촌한옥마을)", 37.5850, 126.9860, "Tourist Attraction")]),
+    );
+    const res = await searchPlacesMergedEn({ query: "Bukchon Hanok Village", lang: "en" });
+    expect(res.places.map((p) => [p.id, p.nameRoman])).toEqual([["kakao-1", "Bukchon Hanok Village"]]);
+  });
+
+  it("승격으로 맨 위에 선 TourAPI 항목의 자리를 짝 카카오 장소가 잇는다(「Jongmyo」, 꼬리표 붙은 제목)", async () => {
+    kakaoMock.mockResolvedValue(
+      result("kakao-local", [at("kakao-1", "종묘앞 주차장", 37.5700, 126.9930), at("kakao-2", "종묘", 37.5745, 126.9941)]),
+    );
+    tourMock.mockResolvedValue(
+      result("tour-api", [
+        at("tour-1", "Jongmyo Shrine [UNESCO World Heritage] (종묘 [유네스코 세계유산])", 37.5741, 126.9935, "Tourist Attraction"),
+      ]),
+    );
+    const before = await searchPlacesMergedEn({ query: "Jongmyo", lang: "en" });
+    expect(before.places.map((p) => [p.id, p.nameRoman])).toEqual([
+      ["kakao-2", "Jongmyo Shrine"],
+      ["kakao-1", undefined],
+    ]);
+  });
+});
