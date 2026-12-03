@@ -82,6 +82,9 @@ class StationLinesTest {
         assertEquals("서버문장", name(SeoulMetroFacility("서버문장")))
         assertEquals("남녀 공용, 휠체어 접근 가능", facilityDetail(false, SeoulMetroFacility("x", detail = "d", parts = SeoulMetroFacilityParts(restroomType = "남녀 공용", wheelchairAccessible = true)), "휠체어 접근 가능"))
         assertEquals("d", facilityDetail(false, SeoulMetroFacility("x", detail = "d", parts = SeoulMetroFacilityParts(location = "l")), "휠체어 접근 가능"))
+        // E94 e94h-facility: 에스컬레이터 방향 영문은 영어 화면에서만(한국어 화면은 응답에 영문이 실려 있어도 원문).
+        assertEquals("하행", facilityDetail(false, SeoulMetroFacility("x", detail = "하행", detailEn = "Going down"), "휠체어"))
+        assertEquals("Going down", facilityDetail(true, SeoulMetroFacility("x", detail = "하행", detailEn = "Going down"), "휠체어"))
     }
 
     @Test fun `빈 항목만 든 묶음은 평문 한 줄이고 빈 줄은 떨어뜨린다(웹 metroFacilityGroups 동형)`() {
