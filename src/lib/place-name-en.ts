@@ -7,6 +7,7 @@
  * 받아 「English (한글)」로 보이므로 서버만 바꿔도 배포된 앱에 닿는다. LLM 번역은 쓰지 않는다(공개된 영어 이름만).
  */
 import { haversineMeters } from "./geo";
+import { stationPlaceNameEn } from "./station-name-en";
 import type { Place } from "./types";
 
 /** 이름 비교 키: 소문자, 공백과 `-·.,()` 제거(「인사동 문화의 거리」와 「인사동 문화의거리」를 같게 본다). */
@@ -42,7 +43,8 @@ export function tourEnglishTitle(title: string): string | null {
 /** 주소 앞 두 단위의 짧은 이름(「경북 경주시 …」 → 경북·경주). 한글 괄호 앞에 붙는 지역 이름과 맞춰 본다. */
 function regionWords(p: Pick<Place, "address" | "roadAddress">): string[] {
   const parts = (p.address || p.roadAddress || "").split(/\s+/).slice(0, 2);
-  return parts.flatMap((w) => [w, w.replace(/(특별자치시|특별자치도|특별시|광역시|시|군|구|도)$/, "")]).filter(Boolean);
+  // 접미를 떼고 한 글자만 남는 꼴(대구 → 대, 중구 → 중)은 버린다: 「대공원」이 「공원」과 짝이 되는 길이다.
+  return parts.flatMap((w) => [w, w.replace(/(특별자치시|특별자치도|특별시|광역시|시|군|구|도)$/, "")]).filter((w) => w.length >= 2);
 }
 
 function tailMatches(tail: string, p: Pick<Place, "name" | "address" | "roadAddress">): boolean {
@@ -52,16 +54,16 @@ function tailMatches(tail: string, p: Pick<Place, "name" | "address" | "roadAddr
   return regionWords(p).some((w) => t === placeNameKey(w) + name);
 }
 
-/** 카카오 장소 하나에 맞는 TourAPI 항목(가장 가까운 것). 식당·카페엔 TourAPI 식당만 짝짓는다. */
+/** 카카오 장소 하나에 맞는 TourAPI 항목(가장 가까운 것). 식당·카페는 TourAPI 식당하고만, 그 밖은 식당 아닌 것하고만 짝짓는다. */
 export function findTourPair(p: Place, tour: Place[]): Place | undefined {
   let best: { t: Place; d: number } | undefined;
   for (const t of tour) {
     if (!t.id.startsWith("tour-")) continue;
-    if (isFoodPlace(p) && t.category !== "Restaurant") continue;
+    if (isFoodPlace(p) !== (t.category === "Restaurant")) continue;
     const tail = tourKoreanTail(t.name);
     if (!tail || !tailMatches(tail, p) || !tourEnglishTitle(t.name)) continue;
     const d = haversineMeters(p.lat, p.lng, t.lat, t.lng);
-    if (d > TOUR_PAIR_RADIUS_M) continue;
+    if (!(d <= TOUR_PAIR_RADIUS_M)) continue; // 좌표가 없어 NaN이면 짝이 아니다
     if (!best || d < best.d) best = { t, d };
   }
   return best?.t;
@@ -78,7 +80,8 @@ export function pairTourEnglishNames(merged: Place[], tour: Place[]): Place[] {
   const slot = new Map<number, Place>();
   const drop = new Set<number>();
   merged.forEach((p, i) => {
-    if (!p.id.startsWith("kakao-") || p.nameRoman) return;
+    // 역 POI는 `annotateRoman`의 역 영문명이 이기므로 TourAPI 항목을 소비하지 않는다(소비하면 그 줄만 지워진다).
+    if (!p.id.startsWith("kakao-") || p.nameRoman || stationPlaceNameEn(p)) return;
     const t = findTourPair(p, tour.filter((x) => !used.has(x.id)));
     if (!t) return;
     used.add(t.id);
