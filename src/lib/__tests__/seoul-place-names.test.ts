@@ -121,9 +121,19 @@ describe("서울시 표기사전 시드", () => {
     const keys = Object.keys(names);
     expect(keys.length).toBeGreaterThan(10_000);
     expect(keys.filter((k) => placeNameKey(k) !== k)).toEqual([]);
-    expect(Object.values(names).filter((v) => !v || /[가-힣]/.test(v))).toEqual([]);
+    // 영어 이름 칸에 라틴 밖 문자(한글·한자·가나·가운뎃점·전각)와 사설 영역·폭 없는 문자가 없다(낭독이 깨진다).
+    const nonLatin = /[\p{Script=Hangul}\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\u30FB\uE000-\uF8FF\u200B-\u200D\u2060\uFEFF\uFF01-\uFF5E]/u;
+    expect(Object.values(names).filter((v) => !v || nonLatin.test(v) || v !== v.trim())).toEqual([]);
     expect(names[placeNameKey("서울특별시청")]).toBe("Seoul City Hall");
     expect(names[placeNameKey("코엑스")]).toBe("COEX");
+  });
+});
+
+describe("seoulPlaceNameEn 자기 키만", () => {
+  it("「constructor」·「__proto__」 같은 이름이 객체 프로토타입을 타지 않는다", () => {
+    const names = { [placeNameKey("덕수궁")]: "Deoksugung Palace" };
+    expect(seoulPlaceNameEn(at("kakao-7", "Constructor"), names)).toBeUndefined();
+    expect(seoulPlaceNameEn(at("kakao-8", "__proto__"), names)).toBeUndefined();
   });
 });
 

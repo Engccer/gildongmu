@@ -46,7 +46,9 @@ export function seoulPlaceNameEn(
 ): string | undefined {
   if (p.id.startsWith("tour-") || isFoodPlace(p)) return undefined;
   if (!/^서울/.test(p.roadAddress || p.address || "")) return undefined;
-  return names[placeNameKey(p.name)];
+  const key = placeNameKey(p.name);
+  // 「constructor」·「__proto__」 같은 이름이 객체 프로토타입을 타지 않게 자기 키만 본다.
+  return Object.hasOwn(names, key) ? names[key] : undefined;
 }
 
 /** TourAPI 짝 반경. 실측(2026-12-03)에서 같은 곳의 최대 거리는 청계천 2,331m, 다른 곳은 120km 이상이었다. */
