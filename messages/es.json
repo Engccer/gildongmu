@@ -736,7 +736,7 @@
     "screenHint": "Mantén la pantalla encendida y el teléfono en la mano. La guía se detiene cuando la pantalla se apaga.",
     "screenHintDismiss": "No mostrar de nuevo",
     "straightLineNote": "Distancia en línea recta.",
-    "reduced": "No se puede seguir la distancia porque la ubicación precisa está desactivada",
+    "reduced": "No se puede mostrar la distancia restante porque la ubicación precisa está desactivada",
     "walkHeading": "Guía a pie",
     "carHeading": "Guía en coche",
     "stopped": "Guía en tiempo real detenida",

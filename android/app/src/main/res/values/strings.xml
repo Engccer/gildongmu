@@ -653,7 +653,7 @@
     <string name="beacon_guideStartWalkShortest">최단 경로로 안내 시작</string>
     <string name="beacon_heading">실시간 길 안내</string>
     <string name="beacon_nearby">목적지 근처 (약 ±%1$sm)</string>
-    <string name="beacon_reduced">정확한 위치가 꺼져 있어 거리를 추적할 수 없습니다</string>
+    <string name="beacon_reduced">정확한 위치가 꺼져 있어 남은 거리를 알려 드릴 수 없습니다</string>
     <string name="beacon_screenHint">화면을 켜고 손에 든 채 사용하세요. 화면이 꺼지면 안내가 멈춥니다.</string>
     <string name="beacon_screenHintDismiss">다시 보지 않음</string>
     <string name="beacon_start">안내 시작</string>

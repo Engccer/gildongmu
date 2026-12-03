@@ -736,7 +736,7 @@
     "screenHint": "화면을 켜고 손에 든 채 사용하세요. 화면이 꺼지면 안내가 멈춥니다.",
     "screenHintDismiss": "다시 보지 않음",
     "straightLineNote": "직선거리 기준입니다.",
-    "reduced": "정확한 위치가 꺼져 있어 거리를 추적할 수 없습니다",
+    "reduced": "정확한 위치가 꺼져 있어 남은 거리를 알려 드릴 수 없습니다",
     "walkHeading": "도보 안내",
     "carHeading": "자동차 안내",
     "stopped": "실시간 안내를 종료했습니다",

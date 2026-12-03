@@ -568,7 +568,7 @@
     <string name="beacon_guideStartWalkShortest">Start shortest route guidance</string>
     <string name="beacon_heading">Live guidance</string>
     <string name="beacon_nearby">Near destination (about ±%1$sm)</string>
-    <string name="beacon_reduced">Can’t track distance because Precise Location is off</string>
+    <string name="beacon_reduced">Can’t show the remaining distance because Precise Location is off</string>
     <string name="beacon_screenHint">Keep the screen on and the phone in hand. Guidance stops when the screen turns off.</string>
     <string name="beacon_screenHintDismiss">Don\'t show again</string>
     <string name="beacon_start">Start guidance</string>
