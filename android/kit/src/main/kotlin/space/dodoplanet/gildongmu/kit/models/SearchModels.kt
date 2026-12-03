@@ -9,6 +9,11 @@ data class Place(
     val name: String,
     /** 이름 로마자(서버 `romanize.ts`, E28). 한글 이름에만 실린다 — 비-ko는 `bilingualName`으로 병기. */
     val nameRoman: String? = null,
+    /**
+     * `nameRoman`이 서울시 외국어 표기사전에서 왔을 때만 `"seoul-dictionary"`(E94, additive). 모르는 값도 디코딩은 실패하지 않는다
+     * (문자열로 받고 비교는 `showsSeoulNamesSource`가 한다). 출처 문장을 그리는 화면이 이 값으로 문장을 띄운다.
+     */
+    val nameRomanSource: String? = null,
     val category: String,
     /**
      * 분류 경로의 영문(서버 `kakao-category.ts`, A28). 세그먼트 전부 등재일 때만 실린다 — 비-ko 표시는

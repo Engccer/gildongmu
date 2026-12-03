@@ -75,6 +75,8 @@ import space.dodoplanet.gildongmu.kit.SearchOutcome
 import space.dodoplanet.gildongmu.kit.SearchSection
 import space.dodoplanet.gildongmu.kit.bucketLabel
 import space.dodoplanet.gildongmu.kit.bucketsPresent
+import space.dodoplanet.gildongmu.a11y.SourceLine
+import space.dodoplanet.gildongmu.kit.showsSeoulNamesSource
 import space.dodoplanet.gildongmu.kit.filterPlacesByBucket
 import space.dodoplanet.gildongmu.kit.filterPlacesByRegion
 import space.dodoplanet.gildongmu.kit.models.Place
@@ -388,5 +390,7 @@ private fun PlacesSection(
     } else {
         // 장소 행은 버튼 → 상세(M1 §9-3 해제)
         for (place in filtered) PlaceRow(place, lang, actions = placeRowActions(place, onAskPlace?.let { ask -> { ask(place) } }), onClick = { onOpenPlace(place) }, modifier = rowModifier("place-${place.id}"))
+        // 보이는 장소 행 바로 다음 한 줄(E94): 필터를 거친 행에 서울시 표기사전 이름이 있을 때만.
+        if (showsSeoulNamesSource(lang, filtered)) SourceLine(stringResource(R.string.place_seoulNamesSource), "seoul-names-source")
     }
 }

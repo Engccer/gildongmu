@@ -17,6 +17,20 @@ fun BodyLine(text: String, key: String, spoken: String? = null) {
     Text(text, Modifier.fillMaxWidth().mergedRow(key, spoken).padding(vertical = 8.dp))
 }
 
+/**
+ * 서울시 표기사전 출처 한 줄(E94) — `BodyLine`과 같은 한 객체(`mergedRow`, 자기 글자 하나뿐이라 다른 요소와 합쳐지지 않는다)이되
+ * 작고 흐린 글꼴. 버튼·헤딩·통지는 달지 않는다(정적 출처 문장).
+ */
+@Composable
+fun SourceLine(text: String, key: String) {
+    Text(
+        text,
+        Modifier.fillMaxWidth().mergedRow(key).padding(vertical = 8.dp),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
 /** 섹션 헤딩 — 자동 등장 섹션의 유일한 발견 경로. 착지 대상이면 `focus`(mergedRow 안, focusable 앞). */
 @Composable
 fun HeadingLine(text: String, key: String, focus: FocusRequester? = null, spoken: String? = null) {
