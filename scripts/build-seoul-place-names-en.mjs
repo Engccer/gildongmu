@@ -10,7 +10,7 @@
 // - 한글 이름 키는 `place-name-en.ts`의 `placeNameKey`와 같은 정규화(소문자, 공백·`-·.,()` 제거)다.
 // - 한 이름에 영문이 여럿이면 분류 등급(장소 분류 > 기타 > 버스정류장·지하철역)이 높은 쪽, 그 안에서
 //   가장 많이 쓰인 표기, 같으면 일련번호(IDX)가 앞선 표기를 고른다.
-// - 영문 칸이 비었거나 한글이 섞인 행은 뺀다.
+// - 영문 칸은 `cleanEnglish`로 정리하고(사설 영역·폭 없는 문자, 전각 `＆`, 한자 병기 괄호), 비었거나 라틴 밖 문자가 남은 행은 뺀다.
 import fs from "node:fs";
 import path from "node:path";
 
@@ -47,11 +47,25 @@ const rows = fromIdx > 0
   ? JSON.parse(fs.readFileSync(process.argv[fromIdx + 1], "utf8"))
   : await fetchAll(process.env.SEOUL_OPEN_DATA_KEY ?? (() => { throw new Error("SEOUL_OPEN_DATA_KEY가 없습니다"); })());
 
+// 영문 칸 정리: 사설 영역 문자·폭 없는 문자를 지우고, 전각 `＆`는 `&`로, 가운뎃점 `・`는 쉼표로(낭독 구분자 규칙),
+// 한자 병기 괄호(「(木洞棒球场)」)는 뗀다.
+// 그래도 라틴 밖 문자(한글·한자·가나)가 남으면 그 행은 쓰지 않는다(시드 테스트가 같은 술어로 지킨다).
+export function cleanEnglish(raw) {
+  return String(raw ?? "")
+    .replace(/[\uE000-\uF8FF\u200B-\u200D\u2060\uFEFF]/g, "")
+    .replace(/＆/g, "&")
+    .replace(/\s*・\s*/g, ", ")
+    .replace(/\s*\([^()]*\p{Script=Han}[^()]*\)/gu, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+const NON_LATIN = /[\p{Script=Hangul}\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\uE000-\uF8FF\u200B-\u200D\u2060\uFEFF\uFF01-\uFF5E\u30FB]/u;
+
 const byKey = new Map();
 for (const r of rows) {
   const ko = String(r.KOREAN ?? "").trim();
-  const en = String(r.ENGLISH ?? "").replace(/\s+/g, " ").trim();
-  if (!ko || !en || EXCLUDED.has(r.CATEGORY_NM) || /[가-힣]/.test(en)) continue;
+  const en = cleanEnglish(r.ENGLISH);
+  if (!ko || !en || EXCLUDED.has(r.CATEGORY_NM) || NON_LATIN.test(en)) continue;
   const k = placeNameKey(ko);
   if (!k) continue;
   if (!byKey.has(k)) byKey.set(k, []);
