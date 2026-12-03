@@ -133,7 +133,7 @@ fun facilityDetail(en: Boolean, f: SeoulMetroFacility, wheelchairAccessible: Str
     if (p != null && (p.restroomType != null || p.wheelchairAccessible == true)) {
         return joinText(if (en) p.restroomTypeEn ?: p.restroomType else p.restroomType, if (p.wheelchairAccessible == true) wheelchairAccessible else null)
     }
-    return f.detailEn ?: f.detail
+    return if (en) f.detailEn ?: f.detail else f.detail
 }
 
 /**

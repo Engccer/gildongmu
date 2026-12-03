@@ -161,7 +161,7 @@ fun StationDetailSections(s: StationSections) {
             val isEn = AppLocale.dataLocale(res) == "en"
             val lines = metroFacilityLines(g) { fac ->
                 val name = facilityName(isEn, fac, { compassResId(it)?.let { id -> res.getString(id) } }, { d, dist -> appLocalized(res, R.string.subway_elevatorAt, d, dist) }) { appLocalized(res, R.string.subway_lineNumber, it) }
-                joinText(name, fac.locationEn ?: fac.location, fac.floorsEn ?: fac.floors, operatingResId(fac.operatingStatus)?.let { res.getString(it) }, facilityDetail(isEn, fac, wheelchairAccessible))
+                joinText(name, if (isEn) fac.locationEn ?: fac.location else fac.location, fac.floorsEn ?: fac.floors, operatingResId(fac.operatingStatus)?.let { res.getString(it) }, facilityDetail(isEn, fac, wheelchairAccessible))
             }
             // 줄 없는 묶음(교통약자 도우미 — 빈 항목 N개로 온다)은 평문 한 줄 — 펼쳐도 빈 컨트롤이 되지 않게(웹 동조).
             if (metroGroupIsPlain(g, lines)) {
