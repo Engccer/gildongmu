@@ -2,9 +2,9 @@
  * 서울교통공사 시설 위치(`dtlPstn`·`bgngFlrDtlPstn`)와 에스컬레이터 방향(`upbdnbSe`)의 영문(E94 e94h-facility).
  *
  * 위원장 판정(2026-12-03): 꼴이 정해진 것만 옮긴다 — 출입구 번호, 승강장 문 위치, 고객안전실, 대합실,
- * 에스컬레이터 상행·하행. 역마다 다른 자유 문장은 한국어로 둔다. **값은 통째로 옮기거나 통째로 둔다**:
+ * 에스컬레이터 상행·하행, 그리고 그 낱말로만 된 「8,9번 출입구 사이」. 역마다 다른 자유 문장은 한국어로 둔다. **값은 통째로 옮기거나 통째로 둔다**:
  * 아래 꼴에 값 전체가 맞을 때만 옮기고, 한 조각이라도 모르면 `null`(소비자는 한국어 원문을 그대로 보인다).
- * 꼴은 원천 전량(2026-12-03, 3,578행)에서 센 것이고 근거 표는 `__tests__/fixtures/metro-location-shapes.json`.
+ * 꼴은 원천 전량(2026-12-03, 3,578행)에서 센 것이다.
  *
  * 역 이름 영문은 호출부가 넘기는 조회(`StationNameEnLookup`)로 얻는다 — 역 seed는 서버 전용이라 이 파일은
  * seed를 import하지 않는다(웹은 라우트의 `locationEn`을 받는다). 조회가 `null`이면 그 값은 한국어로 둔다.
@@ -16,6 +16,7 @@ export type StationNameEnLookup = (name: string, lineHint?: string) => string | 
 const NUM = String.raw`\d{1,2}(?:-\d{1,2})?`;
 const EXIT_RE = new RegExp(String.raw`^(${NUM})번 ?출입구$`);
 const EXITS2_RE = new RegExp(String.raw`^(${NUM}) ?, ?(${NUM})번 ?출입구$`);
+const BETWEEN_EXITS_RE = new RegExp(String.raw`^(${NUM}) ?, ?(${NUM})번 ?출입구 ?사이$`);
 // 「시청 방면5-1」: 역 이름(한글·숫자, 「동대문(1)」처럼 노선 번호 괄호가 붙을 수 있다) + 방면 + 칸-문.
 const DOOR = String.raw`([가-힣][가-힣0-9]*)(?:\((\d)\))? ?방면 ?(\d{1,2}-\d)`;
 const DOOR_RE = new RegExp(String.raw`^${DOOR}$`);
@@ -42,6 +43,8 @@ export function metroLocationEn(v: string | null | undefined, lookup: StationNam
   if (m) return `Exit ${m[1]}`;
   m = EXITS2_RE.exec(s);
   if (m) return `Exits ${m[1]} and ${m[2]}`;
+  m = BETWEEN_EXITS_RE.exec(s);
+  if (m) return `between Exits ${m[1]} and ${m[2]}`;
   m = DOOR_RE.exec(s);
   if (m) {
     const d = doorEn(m[1], m[2], m[3], lookup);

@@ -10,6 +10,7 @@ describe("metroLocationEn — 꼴이 정해진 위치만 통째로 옮긴다 (E9
     expect(metroLocationEn("3번 출입구", lookup)).toBe("Exit 3");
     expect(metroLocationEn("1-1번 출입구", lookup)).toBe("Exit 1-1");
     expect(metroLocationEn("3,4번 출입구", lookup)).toBe("Exits 3 and 4");
+    expect(metroLocationEn("8,9번 출입구 사이", lookup)).toBe("between Exits 8 and 9");
   });
 
   it("승강장 문 위치 하나와 둘(쉼표 뒤 공백 유무)", () => {
@@ -42,7 +43,8 @@ describe("metroLocationEn — 꼴이 정해진 위치만 통째로 옮긴다 (E9
 
   it("꼴 밖(자유 문장·범위 밖 낱말)은 null", () => {
     for (const v of [
-      "8,9번 출입구 사이",
+      "1,2번 출입구 사이(중간계단)",
+      "1,4번호 출입구 사이",
       "환승통로(5호선 방면)",
       "아이센터",
       "대합실(2,3번 출입구)",
