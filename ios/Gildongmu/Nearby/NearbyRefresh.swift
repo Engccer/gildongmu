@@ -20,9 +20,14 @@ extension View {
     }
 
     /// 상태 오버레이(실패·0건·권한 거부) 전용 래퍼. 오버레이가 터치를 삼키면 정확히
-    /// "첫 시도 실패" 상황에서 당겨서 새로고침이 죽는다 — hit testing만 끄고
-    /// VoiceOver 노출은 유지한다(allowsHitTesting은 접근성 트리에 영향 없음).
-    func nearbyStateOverlay<Overlay: View>(@ViewBuilder _ overlay: () -> Overlay) -> some View {
-        self.overlay { overlay().allowsHitTesting(false) }
+    /// "첫 시도 실패" 상황에서 당겨서 새로고침이 죽는다(2026-07-12). 그래서 오버레이의 글자는
+    /// 터치를 받지 않는데, 그 차단은 여기가 아니라 `NearbyStateOverlayView` 안에서 조각마다 건다:
+    /// 여기서 통째로 끄면 권한 안내의 버튼(「설정 열기」·「정확한 위치 허용」)까지 손가락으로
+    /// 눌리지 않는다(`allowsHitTesting(false)`는 자식에서 되살릴 수 없다, UX 감사 2026-12-03 3.2).
+    /// 인자를 `NearbyStateOverlayView`로 좁힌 것은 그 차단을 건너뛴 오버레이가 들어오지 못하게 하려는 것이다.
+    func nearbyStateOverlay<Payload: Sendable>(
+        @ViewBuilder _ overlay: () -> NearbyStateOverlayView<Payload>
+    ) -> some View {
+        self.overlay { overlay() }
     }
 }
