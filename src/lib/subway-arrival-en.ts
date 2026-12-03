@@ -35,7 +35,8 @@ export function stationNameEn(
   name: string,
   lineKo: string | undefined,
 ): string | null {
-  const trimmed = name.trim();
+  const raw = name.trim();
+  const trimmed = raw === EUNGAM_LOOP && lineKo === "6호선" ? "응암" : raw;
   if (!trimmed) return null;
   // 괄호 노선 힌트(`신촌(경의중앙선)`)는 후행 토큰이 아니라 `parseStationQuery`가 못 본다 — 직접 뽑는다.
   const paren = /\(([^)]+)\)/.exec(trimmed)?.[1];
@@ -59,11 +60,30 @@ export function stationNameEn(
     const en = s.nameEn.trim();
     if (en) byKey.set(en.toLowerCase(), byKey.get(en.toLowerCase()) ?? en);
   }
-  if (byKey.size !== 1) return null;
-  return [...byKey.values()][0];
+  if (byKey.size === 1) return [...byKey.values()][0];
+  return baseNameEn([...byKey.values()]);
 }
 
-const TRAIN_LINE_RE = /^(.+?)행 - (.+?)방면(?: \(급행\))?$/;
+/**
+ * 괄호 속 부역명만 다른 같은 역은 기본 이름이다(E94 위원장 판정 2026-12-03 — `Ichon`·`Ichon (National Museum
+ * of Korea)` → `Ichon`). 후보마다 괄호(줄바꿈 포함)를 떼어 하나로 모일 때만, 그 이름이 **괄호 없이 seed에 있는**
+ * 경우에만 쓴다(지어내지 않는다). 한국어 쪽도 같은 기본 이름이다 — 후보는 괄호를 뗀 한국어 이름으로 모였다.
+ * 다른 도시의 같은 이름 역(대구 `용산(서부법원․검찰청입구)`)도 후보에 남는다: 기본 이름이 같으면 같은 낱말이고,
+ * 다르면 여기서 null이다(실측 2026-12-03 전체 역 2,888줄에서 다른 도시 행이 결과를 가른 경우 0).
+ */
+function baseNameEn(names: string[]): string | null {
+  const strip = (n: string) => n.replace(/\s*\([^)]*\)/g, "").replace(/\s+/g, " ").trim();
+  const bases = new Set(names.map((n) => strip(n).toLowerCase()));
+  if (bases.size !== 1) return null;
+  return names.find((n) => !n.includes("(") && n === strip(n)) ?? null;
+}
+
+// 꼬리: `(급행)`은 편성 줄의 급행 표지(`express`)가 따로 말하므로 영문에서 뺀다. `(ITX)`는 그런 표지가
+// 없어(`btrainSttus` = `ITX`) 고유 이름 그대로 영문에도 싣는다(E94 판정 2026-12-03, 경춘선 실측).
+const TRAIN_LINE_RE = /^(.+?)행 - (.+?)방면(?: \((급행|ITX)\))?$/;
+// 6호선 응암 순환(서울교통공사 표기 확인 못 함 — 판정 2026-12-03): 행선 자리는 `Eungam Loop`, 그 밖의 자리는
+// 역 `응암`이다. 문자열 전체 일치로만 받는다.
+const EUNGAM_LOOP = "응암순환(상선)";
 const STATION_EVENT_RE = /^(.+?) (진입|도착|출발)$/;
 const MINUTES_RE = /^(\d+)분(?: (\d+)초)? 후(?: \((.+)\))?$/;
 const STOPS_AWAY_RE = /^\[(\d+)\]번째 전역(?: \((.+)\))?$/;
@@ -175,10 +195,10 @@ export function trainLineNmEn(
 ): string | undefined {
   const m = TRAIN_LINE_RE.exec(trainLineNm.trim());
   if (!m) return undefined;
-  const dest = stationNameEn(ctx, m[1], lineKo);
+  const dest = m[1] === EUNGAM_LOOP && lineKo === "6호선" ? "Eungam Loop" : stationNameEn(ctx, m[1], lineKo);
   const via = stationNameEn(ctx, m[2], lineKo);
   if (!dest || !via) return undefined;
-  return `To ${dest} via ${via}`;
+  return `To ${dest} via ${via}${m[3] === "ITX" ? " (ITX)" : ""}`;
 }
 
 /**
