@@ -74,8 +74,8 @@ describe("groupRouteStartRenders", () => {
 });
 
 describe("routeStartOpenVia — [길찾기에서 열기]가 싣는 경유지", () => {
-  const viaA = { lat: 37.51, lng: 127.0, label: "편의점" };
-  const viaB = { lat: 37.52, lng: 127.01, label: "주유소" };
+  const viaA = { lat: 37.51, lng: 127.0, label: "편의점", labelRoman: null };
+  const viaB = { lat: 37.52, lng: 127.01, label: "주유소", labelRoman: null };
 
   it("도보, 자동차 순으로 처음 만나는 경유지다", () => {
     const [both] = groupRouteStartRenders([start("car", { via: viaB }), start("walk", { via: viaA })]);

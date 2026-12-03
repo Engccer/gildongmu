@@ -70,7 +70,7 @@ private func describe(_ plan: SubwayArrivalPlan?) -> String {
     switch plan {
     case let .stationEvent(verb, station): return "stationEvent(\(verb.rawValue),\(station))"
     case let .prevStationEvent(verb, station): return "prevStationEvent(\(verb.rawValue),\(station))"
-    case let .departedStopsBack(count): return "departedStopsBack(\(count))"
+    case let .departedStopsBack(count, nowAt): return "departedStopsBack(\(count),\(nowAt ?? "nil"))"
     case let .stopsAway(count, station): return "stopsAway(\(count),\(station))"
     case let .eta(m, s, stops, nowAt):
         return "eta(\(m as Int?),\(s as Int?),\(stops as Int?),\(nowAt ?? "nil"))"
@@ -87,7 +87,7 @@ private func expected(_ e: ProseCase.ExpectedPlan) -> SubwayArrivalPlan? {
         return .prevStationEvent(verb: v, station: s)
     case "departedStopsBack":
         guard let c = e.count else { return nil }
-        return .departedStopsBack(count: c)
+        return .departedStopsBack(count: c, nowAt: e.nowAt)
     case "stopsAway":
         guard let c = e.count, let s = e.station else { return nil }
         return .stopsAway(count: c, station: s)
@@ -110,6 +110,26 @@ private func expected(_ e: ProseCase.ExpectedPlan) -> SubwayArrivalPlan? {
         #expect(c.expect == nil || want != nil, "\(c.name): fixture expect 해독 실패")
         #expect(got == want, "\(c.name): \(describe(got)) ≠ \(describe(want))")
         // 키 선택도 웹과 한 표다 — 같은 계획에서 서로 다른 문장을 고르면 두 플랫폼이 갈린다.
+        guard let got, let keys = c.keys else {
+            #expect(c.keys == nil || got != nil, "\(c.name): 원문 경로인데 keys가 있다")
+            continue
+        }
+        let segs = subwayArrivalProseSegments(got, station: subwayArrivalPlanStation(got))
+        #expect(segs.joined.map(\.key) == keys.joined, "\(c.name): joined 키")
+        #expect(segs.tail?.key == keys.tail, "\(c.name): tail 키")
+    }
+}
+
+/// 보조 읽기(E94) — 웹·`:kit`과 공유하는 표. es·fr·it·ja 화면만 쓴다.
+@Test func arrivalLooseProseMatchesSharedFixture() throws {
+    struct File: Decodable { let cases: [ProseCase] }
+    let file = try JSONDecoder().decode(File.self, from: Data(contentsOf: fixtureURL("subway-arrival-loose-cases.json")))
+    #expect(file.cases.count >= 7)
+    for c in file.cases {
+        let got = subwayArrivalLooseProse(message: c.message, currentLocation: c.currentLocation)
+        let want = c.expect.flatMap(expected)
+        #expect(c.expect == nil || want != nil, "\(c.name): fixture expect 해독 실패")
+        #expect(got == want, "\(c.name): \(describe(got)) ≠ \(describe(want))")
         guard let got, let keys = c.keys else {
             #expect(c.keys == nil || got != nil, "\(c.name): 원문 경로인데 keys가 있다")
             continue

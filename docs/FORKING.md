@@ -12,7 +12,7 @@ cp .env.example .env.local
 npm run dev
 ```
 
-**키가 없는 기능은 오류가 아니라 노출되지 않는다**(게이트 패턴). 그래서 키를 하나씩 늘려 가며 기능이 열리는 것을 확인하는 식으로 시작할 수 있다. 어느 키가 어느 기능을 여는지는 [`.env.example`](../.env.example)의 주석과 `CLAUDE.md` "API 키 현황" 표가 정본이다. 전부 서버 전용 환경변수이고 클라이언트 번들에 나가지 않는다.
+**키가 없는 기능은 오류가 아니라 노출되지 않는다**(게이트 패턴). 그래서 키를 하나씩 늘려 가며 기능이 열리는 것을 확인하는 식으로 시작할 수 있다. 어느 키가 어느 기능을 여는지는 [`.env.example`](../.env.example)의 주석과 `.claude/rules/integrations.md` "API 키 현황" 표가 정본이다. 전부 서버 전용 환경변수이고 클라이언트 번들에 나가지 않는다.
 
 ## 2. 반드시 바꿔야 하는 식별자
 
@@ -25,7 +25,7 @@ npm run dev
 | CLI·MCP 기본 API 주소 | `packages/cli/src/lib/config.ts`의 `DEFAULT_API_URL`, `packages/mcp/src/index.ts`의 `API_URL`. 배포하려면 두 `package.json`의 `name`도 바꾼다(`gildongmu`·`gildongmu-mcp`는 이 프로젝트가 쓴다) |
 | iOS 번들 ID·팀 | `ios/Gildongmu.xcodeproj/project.pbxproj`의 `PRODUCT_BUNDLE_IDENTIFIER`(정식 `space.dodoplanet.gildongmu`, 실험판 `.dev`)와 `DEVELOPMENT_TEAM`, `ios/ExportOptions.plist`의 `teamID`, `ios/scripts/asc-submit.mjs`·`check-release-artifact.mjs`의 번들 ID 상수 |
 | 딥링크 앱 식별자 | `.env.example`의 `NEXT_PUBLIC_APP_IDENTIFIER`(네이버 지도 `nmap://` appname), `ios/Gildongmu/AppConfig.swift`의 `appIdentifier` |
-| 앱 이름·아이콘 | iOS 표시 이름은 `ios/Gildongmu/Resources/InfoPlist.xcstrings`, 아이콘은 `ios/Gildongmu/Assets.xcassets/AppIcon*`, 웹은 `src/app/manifest.ts`·`public/icons/`·`messages/*.json`의 앱 이름 키 |
+| 앱 이름·아이콘 | iOS 표시 이름은 `ios/Gildongmu/Resources/InfoPlist.xcstrings`, 아이콘은 `ios/Gildongmu/Assets.xcassets/AppIcon*`, 웹은 `src/app/manifest-base.ts`(아이콘·색)·`src/app/manifest.ts`(옛 설치본 이름)·`public/icons/`·`messages/*.json`의 앱 이름 키(`app.title`, 언어별 설치 정보 `src/app/[locale]/manifest.webmanifest/route.ts`가 읽는다) |
 | 연락처 | `messages/*.json`·`ios/Gildongmu/Resources/Localizable.xcstrings`의 메일 주소(문제 신고·OSM 사본 요청), `SECURITY.md`, `CITATION.cff` |
 | 개인정보 처리방침 | `src/app/[locale]/privacy/page.tsx`(웹 카피) + `ios/Gildongmu/PrivacyInfo.xcprivacy` + App Store Connect 영양 라벨. 셋은 **동시에** 같아야 한다(`CLAUDE.md` "개인정보 3자 일치") |
 
@@ -36,7 +36,7 @@ npm run dev
 - **커버리지 판정**: `src/lib/coverage.ts`(`isInKorea`, iOS 미러 `Coverage.swift`)와 보행 인프라 seed의 국경 폴리곤. 다른 나라면 이 판정을 그 나라 경계로 바꾸거나 제거한다.
 - **provider 추가 방식**: `src/lib/providers/`에 도메인별 단일 진입점(예: `searchPlaces()`)이 키 유무로 provider를 고른다. **provider 파일 → 진입점 선택 로직 → 게이트 함수(`hasXKey()`)** 세 단계가 한 통합이다. mock으로 조용히 폴백하지 않는다.
 - **정적 seed**: 서울·전국 공공데이터 seed(`src/lib/data/`)는 `scripts/build-*.{mjs,py}`로 재생성한다. 다른 지역 데이터로 바꿀 때 [`NOTICE.md`](../NOTICE.md)의 라이선스 표도 함께 고친다. OSM 보행 노드는 `scripts/build-osm-walk-nodes.mjs`의 `area["ISO3166-1"="KR"]`를 바꾸면 된다(스크립트의 함정 셋은 파일 머리 주석).
-- **언어**: `messages/*.json`(웹) → `ios/i18n`(변환 파이프라인, `CLAUDE.md` 데이터 언어 분리 절). 외부 API가 주는 언어(ko/en)와 UI 언어를 `data-locale.ts`가 분리한다.
+- **언어**: `messages/*.json`(웹) → `ios/i18n`(변환 파이프라인, `docs/PATTERNS.md` 데이터 언어 분리 절). 외부 API가 주는 언어(ko/en)와 UI 언어를 `data-locale.ts`가 분리한다.
 
 ## 4. 그대로 가져가도 되는 것 (이 프로젝트의 핵심 자산)
 
@@ -47,7 +47,7 @@ npm run dev
 ## 5. 배포
 
 - 웹: Vercel(`vercel.json`) 또는 Node가 도는 어디든. env 변경 후 재배포.
-- iOS: `ios/deploy-device.sh`(실기기), `ios/scripts/asc-submit.mjs`(App Store 제출). 구성 셋(Debug·Release·Experimental)의 의미는 `CLAUDE.md` "iOS 실험 기능은 빌드 구성이 가른다".
+- iOS: `ios/deploy-device.sh`(실기기), `ios/scripts/asc-submit.mjs`(App Store 제출). 구성 셋(Debug·Release·Experimental)의 의미는 `.claude/rules/ios-build.md` "iOS 실험 기능은 빌드 구성이 가른다".
 - CLI/MCP: `cli-v*` 태그 push → GitHub Actions npm Trusted Publishing. 자기 npm 계정·패키지명으로 바꾼다.
 
 ## 6. 공공데이터를 파일로 넣을 때

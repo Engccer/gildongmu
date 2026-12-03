@@ -99,4 +99,4 @@ Claude Code는 위 `paths`에 맞는 파일을 읽을 때 이 파일을 자동�
 - **경로 브리핑의 출구 번호는 한 경로에 정확히 한 줄에만 실린다**(E25 배타 술어 `boardExitAfterWalk`·`boardExitOnBoardLine`): 소비자 셋(웹 브리핑·WebMCP·iOS 길찾기 행)을 함께 고치고, 하차 줄 역명은 `transitBoardLegNames` ↔ `transitLegUsesEnglish`(`toName` 직접 읽기 금지). → PATTERNS
 - **서울버스 "곧 도착"(잔여 0)은 정차가 아니고 직전 정류소 정차 중에도 켜진다**(A41·A69): 잔여 0은 임박 이벤트로만, 승차 승격은 "잔여 0 뒤 소실"(`boarded(departed)`), 하차 확정은 `declareArrived`뿐이고 리듀서는 기기 위치를 모른다. → INTEGRATIONS
 - **여정 「지금 탄 열차」(E71) 출발은 옵트인 `boardKind=aboard`·`boardDir`이고 맞지 않으면 대체 경로를 내지 않는다**: 방향 대응은 `directionMatchesWayCode`, Tmap 0회라 IP는 `chargeJourneyIp`로 따로 세며, 안내 쪽 열차 목록은 고른 방면에 잠긴다(`journeyAboardTrainItems`·`boardAboard` 재확인). → INTEGRATIONS
-- **경유지(`via`)는 응답 `waypoint{stepIndex,coord}` 하나로만 드러나고 스텝 문장은 불변이다**: 표지를 못 찾으면 throw, 대중교통은 `unsupported:"waypoint"`, iOS 안내의 `via`·`waypoint`는 기본값 없는 필수 인자. → INTEGRATIONS
+- **경유지(`via`)는 응답 `waypoint{stepIndex,coord}` 하나로만 드러나고 스텝 문장은 불변이다**: 표지를 못 찾으면 throw, 대중교통은 `unsupported:"waypoint"`, iOS 안내의 `via`·`waypoint`는 기본값 없는 필수 인자, 경유지 이름은 `labelRoman`(기본값 없음)을 싣고 화면·통지는 `spokenName`만 읽는다(E94, 채팅 카드 렌더 `via.labelRoman`·결과 줄 `viaBriefingName`도 같은 판정). → INTEGRATIONS

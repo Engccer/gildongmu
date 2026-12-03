@@ -364,7 +364,7 @@ struct OutingSheet: View {
     }
 
     private func waypoint(_ payload: RouteStartChatPayload) -> BeaconModel.Waypoint? {
-        payload.via.map { BeaconModel.Waypoint(dest: BeaconDest(lat: $0.lat, lng: $0.lng), label: $0.label) }
+        payload.via.map { BeaconModel.Waypoint(dest: BeaconDest(lat: $0.lat, lng: $0.lng), label: $0.label, labelRoman: $0.labelRoman) }
     }
 
     // 키는 리터럴로만(check-xcstrings-keys 린터 계약).

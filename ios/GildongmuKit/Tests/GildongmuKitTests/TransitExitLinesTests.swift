@@ -70,8 +70,8 @@ struct TransitExitLinesTests {
         let quick = QuickExit(transfer: QuickExitDoor(kind: "door", doors: ["6-3"]))
         let line = alightLineText(
             quick, station: "Noryangjin", exitAlight: "7", lang: "en",
-            exitBound: { "Toward Exit \($0)" })
-        #expect(line == "Get off at Noryangjin, quick transfer at door 6-3, Toward Exit 7")
+            exitBound: { "toward Exit \($0)" })
+        #expect(line == "Get off at Noryangjin, quick transfer at door 6-3, toward Exit 7")
     }
 
     // MARK: 승차 출구가 실리는 줄

@@ -113,7 +113,8 @@ private fun overviewBulletText(bullet: OverviewBullet, lang: String, radius: Str
         val parts = ArrayList<String>()
         val station = bullet.station
         if (station != null) {
-            val line = station.line?.let { kitLocalized("whereAmI.overview.transitLine", lang, it) } ?: ""
+            // 노선 이름은 서버 영문(`lineEn`, E94 W8)을 우선하고 부재면 원문(웹 `stationLine` 미러).
+            val line = (station.lineEn ?: station.line)?.let { kitLocalized("whereAmI.overview.transitLine", lang, it) } ?: ""
             // ⚠ 인자 순서는 ko 플레이스홀더 등장 순서(direction, distance, line, name).
             parts.add(
                 kitLocalized(

@@ -294,6 +294,13 @@ final class BeaconModel {
     struct Waypoint: Equatable {
         let dest: BeaconDest
         let label: String
+        /// 라틴 표기(E28 서버 로마자). 기본값 없음 — 빠뜨리면 영어 안내가 한글 이름을 낭독한다(E94).
+        let labelRoman: String?
+        /// 화면·통지에 쓰는 이름. 목적지(A55 `spokenDestinationName`)와 같은 판정이고, en인데 라틴 표기가 없으면
+        /// 한글 라벨로 물러난다(이름 없는 문구 변형은 두지 않았다 — 한글 이름에는 서버가 로마자를 늘 싣는다).
+        var spokenName: String {
+            TransitWalkLegText.destinationName(label: label, roman: labelRoman, english: transitGuideIsEn) ?? label
+        }
     }
     /// **미도착** 경유지. 모든 경로 fetch가 이 값을 `via`로 싣고, 도착 통지 뒤 nil이 된다
     /// (이후 재조회는 출발→도착만 간다). 시트 버튼 라벨("경유지 추가"↔"C, 경유지 변경")의
@@ -1327,7 +1334,7 @@ final class BeaconModel {
                 return
             }
             guideRoute = fetched.route
-            routeWaypointLabel = waypointAtFetch?.label
+            routeWaypointLabel = waypointAtFetch?.spokenName
             guideRouteDurationSeconds = fetched.durationSeconds
             roadSpans = fetched.spans
             knownCarJams = fetched.jams?.map { KnownCarJam(start: $0.start, end: $0.end) }
@@ -1576,8 +1583,8 @@ final class BeaconModel {
             syncStartRequestWithSession()
             droppedWaypoint = true
             text = key == "guide.detailUnavailable"
-                ? appLocalized("ios.guide.waypointDropped", dropped.label, destinationLabel)
-                : text + " " + appLocalized("ios.guide.waypointSkipped", dropped.label)
+                ? appLocalized("ios.guide.waypointDropped", dropped.spokenName, spokenDestinationName ?? destinationLabel)
+                : text + " " + appLocalized("ios.guide.waypointSkipped", dropped.spokenName)
         }
         statusText = text
         announce(withExitLead(text), highPriority: droppedWaypoint, speechClass: .actionable)
@@ -1624,7 +1631,7 @@ final class BeaconModel {
             shownWaypointMeters = nil
             // 경유지를 지난 세션은 재조회 경로(경유지 없음)에서도 목적지 목표다(설계 리뷰 #7).
             distancePart = appLocalized(
-                "directions.viaDestRemaining", destinationLabel, formatDistance(shownMeters))
+                "directions.viaDestRemaining", spokenDestinationName ?? destinationLabel, formatDistance(shownMeters))
             minutes = etaMinutesNow(route: route, state: state)
         } else {
             shownWaypointMeters = nil
@@ -1958,22 +1965,23 @@ final class BeaconModel {
     /// 같은 좌표 재선택은 라벨만 갱신하고 "그대로" 통지 — 일어나지 않는 재조회를 예고하지
     /// 않는다(설계 리뷰 #12). 그 외엔 목적지 전환과 같은 경로 재획득.
     @discardableResult
-    func setWaypoint(dest newDest: BeaconDest, label: String) -> Bool {
+    func setWaypoint(dest newDest: BeaconDest, label: String, labelRoman: String?) -> Bool {
         guard isTracking else { return false }
+        let next = Waypoint(dest: newDest, label: label, labelRoman: labelRoman)
         if waypoint?.dest == newDest {
-            waypoint = Waypoint(dest: newDest, label: label)
+            waypoint = next
             syncStartRequestWithSession()
-            announceNow(appLocalized("ios.guide.waypointKept", label),
+            announceNow(appLocalized("ios.guide.waypointKept", next.spokenName),
                         highPriority: true, bypassSuppression: true)
             return true
         }
-        waypoint = Waypoint(dest: newDest, label: label)
+        waypoint = next
         syncStartRequestWithSession()
         // ⚠ 재조회는 전 로케일이다(E16 축3으로 ko 게이트 삭제 — 남기면 목적지·경유지를
         // 바꿔도 경로가 갱신되지 않은 채 새 목적지를 안내한다). 항상 참인 상수를 남기지
         // 않는 것이 이 repo의 플래그 졸업 방식이라 조건 자체를 지웠다.
         reacquireRoute()
-        announceNow(appLocalized("ios.guide.waypointSet", label), highPriority: true, bypassSuppression: true)
+        announceNow(appLocalized("ios.guide.waypointSet", next.spokenName), highPriority: true, bypassSuppression: true)
         awaitingRoute = true
         startFixWaitWatch(token: routeFetchToken)
         return true
@@ -1986,10 +1994,10 @@ final class BeaconModel {
         guard isTracking, let removed = waypoint else { return false }
         waypoint = nil
         syncStartRequestWithSession()
-        // 자동 재조회·프리뷰 소거는 reacquireRoute()가 한다(setWaypoint 동형). 폼의 `via`는 사용자 질의라
-        // 도착과 같은 이유로 건드리지 않는다 — 다음 조회 전에 폼에서 지우는 것은 사용자 몫(spec §6.5).
+        // 자동 재조회·프리뷰 소거는 reacquireRoute()가 한다(setWaypoint 동형). 폼의 `via`는 시트가 true를 받은 뒤
+        // `onWaypointRemoved`로 지운다(E94h 위원장 판정 2026-12-03, 종전 spec §6.5·Q-m11을 바꿨다).
         reacquireRoute()
-        announceNow(appLocalized("ios.guide.waypointRemoved", removed.label),
+        announceNow(appLocalized("ios.guide.waypointRemoved", removed.spokenName),
                     highPriority: true, bypassSuppression: true)
         awaitingRoute = true
         startFixWaitWatch(token: routeFetchToken)
@@ -3211,8 +3219,8 @@ final class BeaconModel {
             // 도착 문장은 다음 목표(목적지)까지 말한다(N4 spec 2026-09-24 §3). ko는 목적지에 방향
             // 조사를 붙이고, 받침을 모르는 이름은 `로`로 물러난다 — 조사를 빼면 문장이 깨진다.
             let text = appLocalized(
-                "directions.viaArrivedContinue", reached.label,
-                destinationWithDirectionParticle(destinationLabel))
+                "directions.viaArrivedContinue", reached.spokenName,
+                destinationWithDirectionParticle(spokenDestinationName ?? destinationLabel))
             statusText = text
             // 지나간 사실이라 억제 해제 뒤에 갚아도 참이다(실행 안내와 같은 취급).
             if outputSuppressed {
@@ -3512,7 +3520,7 @@ final class BeaconModel {
         guideRoute = fetched.route
         // 경로에 결박된 경유지 라벨: 이 경로가 경유지를 담았으면 그 라벨(fetch 스냅샷과
         // 커밋 가드가 같은 값임을 보장한다), 아니면 nil.
-        routeWaypointLabel = fetched.route.waypointStepIndex == nil ? nil : waypoint?.label
+        routeWaypointLabel = fetched.route.waypointStepIndex == nil ? nil : waypoint?.spokenName
         guideRouteDurationSeconds = fetched.durationSeconds
         roadSpans = fetched.spans
         // 새 경로가 본 정체도 아는 정체다(E80 §5) — 재경로 문장이 이미 나간 자리라 따로 말하지 않는다.

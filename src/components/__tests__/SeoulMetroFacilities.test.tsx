@@ -3,9 +3,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { SeoulMetroFacilities as Metro } from "@/lib/types";
 
+const locale = vi.hoisted(() => ({ value: "ko" }));
 vi.mock("next-intl", () => ({
   useTranslations: () => (key: string) => key,
-  useLocale: () => "ko",
+  useLocale: () => locale.value,
 }));
 vi.mock("@/hooks/useAxisBridge", () => ({ useAxisSource: () => {} }));
 
@@ -14,6 +15,24 @@ import { SeoulMetroFacilities } from "../SeoulMetroFacilities";
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  locale.value = "ko";
+});
+
+describe("요청 주소 (E94 e94h)", () => {
+  // 영문 위치(`locationEn`)는 역 이름 조회가 서버 seed라 라우트만 만든다 — 비-ko는 lang=en으로 받는다.
+  it.each([
+    ["ko", "/api/station/metro-facilities?station=%EC%B2%9C%ED%98%B8"],
+    ["en", "/api/station/metro-facilities?station=%EC%B2%9C%ED%98%B8&lang=en"],
+    ["ja", "/api/station/metro-facilities?station=%EC%B2%9C%ED%98%B8&lang=en"],
+  ])("%s", async (l, url) => {
+    locale.value = l;
+    const fetchMock = vi.fn(async () => ({ ok: true, json: async () => ({ facilities: null }) }));
+    vi.stubGlobal("fetch", fetchMock);
+    render(<SeoulMetroFacilities stationName="천호" />);
+    fireEvent.click(screen.getByRole("button", { name: "button" }));
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    expect((fetchMock.mock.calls[0] as unknown[])[0]).toBe(url);
+  });
 });
 
 const facility = (name: string) => ({

@@ -18,7 +18,7 @@ import { getCarRouteBriefingEn } from "@/lib/providers/ncp-directions";
  * 어떤 provider도 못 쓰면 503으로 정직하게 알린다 (가짜 실데이터 금지 원칙).
  *
  * provider 디스패치(lang+키 유무):
- * - lang=en + NCP 키 → NCP Directions(영문 턴바이턴, 외국인 정본)
+ * - lang=en + NCP 키 → NCP Directions(영문 턴바이턴, 외국인 정본, 경유지 포함)
  * - 그 외(ko, 또는 en이지만 NCP 키 없음) → car-route.ts 서비스
  *   (기본 Tmap, Tmap 실패 시 카카오모빌리티 폴백 — 2026-07-30 전환)
  * 두 provider 모두 동일한 CarRouteBriefing shape를 반환해 컴포넌트는 불변이다.
@@ -72,16 +72,15 @@ export async function GET(request: NextRequest) {
   }
 
   // en + NCP 키가 있으면 영문 턴바이턴, 아니면 car-route 서비스(ko)로 폴백.
-  // 경유지(N4)는 NCP 경로 미검증이라 ko 서비스로 보낸다 — 조용히 버리는 것보다
-  // 한국어 문장이 낫다. 기하 요청(`includeGeometry`, 실시간 자동차 안내)도 같다 — NCP 응답엔
+  // 경유지(N4)는 NCP `waypoints`로 보낸다(E94 실호출 2026-12-02 — 종전엔 미검증이라 ko로 보냈다).
+  // 기하 요청(`includeGeometry`, 실시간 자동차 안내)은 ko 서비스로 보낸다 — NCP 응답엔
   // 기하·`provider`·`terminalCoord`가 없어 클라이언트가 상세 안내를 세우지 못하고 간략(직선)으로
   // 강등된다(리뷰 검출 2026-08-31: iOS en 사용자의 자동차 안내가 문장 없는 직선이 됐다).
-  // 폴백 사유 셋(키 부재·경유지·기하)은 전부 `guidanceLang: "ko"`로 응답에 드러난다.
+  // 폴백 사유 둘(키 부재·기하)은 `guidanceLang: "ko"`로 응답에 드러난다.
   // 여기서 가르므로 아래 키 게이트도 ko 서비스 기준으로 돈다.
   const useNcp =
     parsed.data.lang === "en" &&
     hasNcpMapsKeys() &&
-    !via &&
     !parsed.data.includeGeometry;
   if (!useNcp && !hasCarRouteKey()) {
     return NextResponse.json(
@@ -98,11 +97,11 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    // en(NCP) 경로는 기하·경유지 미지원 — 그 둘은 위에서 ko 서비스로 갈렸다.
+    // en(NCP) 경로는 기하 미지원 — 위에서 ko 서비스로 갈렸다.
     // 정체(E80): NCP는 교통 정보가 없어 옵트인이면 `congestion: null`(정보 없음 — 소비자는 침묵).
     const briefing = useNcp
       ? {
-          ...(await getCarRouteBriefingEn({ origin, dest })),
+          ...(await getCarRouteBriefingEn({ origin, dest, via })),
           ...(parsed.data.traffic ? { congestion: null } : {}),
         }
       : await getCarRoute({

@@ -20,6 +20,12 @@ export const placesQuerySchema = z.object({
   lng: lngParam().optional().catch(undefined),
   // review = 네이버 리뷰 개수순 단독(최대 5건 — limit은 무시된다). 무효값은 400(조용한 무시 금지).
   sort: z.enum(["accuracy", "review"]).default("accuracy"),
+  // 서울시 표기사전 영어 이름 옵트인(E94 질문 2) — 출처 문장을 그리는 클라이언트(3.1 웹·iOS·안드로이드 검색 칸)만 싣는다.
+  // 미지정은 종전 응답과 같고 `1` 밖의 값은 400(walk/nearby `coords`·`nodes`와 같은 꼴). 서버 스위치가 꺼져 있으면 무시된다.
+  seoulNames: z
+    .enum(["1"])
+    .optional()
+    .transform((v) => v === "1"),
 });
 
 export type PlacesQuery = z.infer<typeof placesQuerySchema>;
@@ -34,6 +40,7 @@ export function parsePlacesQuery(
     lat: sp.get("lat") ?? undefined,
     lng: sp.get("lng") ?? undefined,
     sort: sp.get("sort") ?? undefined,
+    seoulNames: sp.get("seoulNames") ?? undefined,
   });
   if (!parsed.success) {
     return { ok: false, message: parsed.error.issues[0]?.message ?? "잘못된 요청" };

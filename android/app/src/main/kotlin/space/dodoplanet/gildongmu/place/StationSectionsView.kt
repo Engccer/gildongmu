@@ -158,9 +158,10 @@ fun StationDetailSections(s: StationSections) {
             // 접힘 행이 곧 개수 줄이다. 운행 중지가 있으면 그 수를 같은 줄에(리뷰 M8 — 접으면 줄마다 보이던 "운행 중지"가 가려진다).
             val label = if (stopped > 0) appLocalized(res, R.string.android_station_kindCountStopped, kindLabel, g.facilities.size, stopped)
             else appLocalized(res, R.string.android_station_kindCount, kindLabel, g.facilities.size)
+            val isEn = AppLocale.dataLocale(res) == "en"
             val lines = metroFacilityLines(g) { fac ->
-                val name = facilityName(fac, { compassResId(it)?.let { id -> res.getString(id) } }, { d, dist -> appLocalized(res, R.string.subway_elevatorAt, d, dist) }) { appLocalized(res, R.string.subway_lineNumber, it) }
-                joinText(name, fac.location, fac.floors, operatingResId(fac.operatingStatus)?.let { res.getString(it) }, facilityDetail(fac, wheelchairAccessible))
+                val name = facilityName(isEn, fac, { compassResId(it)?.let { id -> res.getString(id) } }, { d, dist -> appLocalized(res, R.string.subway_elevatorAt, d, dist) }) { appLocalized(res, R.string.subway_lineNumber, it) }
+                joinText(name, if (isEn) fac.locationEn ?: fac.location else fac.location, fac.floorsEn ?: fac.floors, operatingResId(fac.operatingStatus)?.let { res.getString(it) }, facilityDetail(isEn, fac, wheelchairAccessible))
             }
             // 줄 없는 묶음(교통약자 도우미 — 빈 항목 N개로 온다)은 평문 한 줄 — 펼쳐도 빈 컨트롤이 되지 않게(웹 동조).
             if (metroGroupIsPlain(g, lines)) {

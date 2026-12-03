@@ -63,11 +63,14 @@ final class GuideSession {
             if isMinimized, !oldValue { outing.finishAskOnSheetMinimized() }
         }
     }
-    /// 경유지 지원 조건(N4): 비콘(도보·자동차) 세션 추적 중 ∧ ko 데이터 로케일(상세 경로
-    /// 조회 자체가 ko 전용이라 그 밖에선 경유지가 의미 없다). 대중교통 세션은 제외(ODsay
-    /// 미지원). 장소 상세 버튼과 안내 시트 버튼이 같은 게이트를 본다.
-    /// 여정(E70) 단계 세션은 제외 — 경유지가 여정 계획(택시 목적지 = 승차역)과 갈라진다.
-    var waypointAvailable: Bool { beacon.isTracking && AppLanguage.dataLocale == "ko" && journey == nil }
+    /// 경유지 지원 조건(N4): 비콘(도보·자동차) 세션 추적 중 ∧ (도보 ∨ ko 데이터 로케일). 도보는 모든 언어다
+    /// (E94 2026-12-02 — 도보 상세 경로는 2026-08-24부터 모든 언어라 경유 조회도 en으로 온다, 실호출 확인).
+    /// 자동차 실시간 안내는 ko 전용 그대로다. 대중교통 세션은 제외(ODsay 미지원). 장소 상세 버튼과 안내 시트 버튼이
+    /// 같은 게이트를 본다. 여정(E70) 단계 세션은 제외 — 경유지가 여정 계획(택시 목적지 = 승차역)과 갈라진다.
+    /// 영어 실보행에서 문제가 나오면 `beacon.sessionKind == .walk ||` 한 항을 지워 닫는다.
+    var waypointAvailable: Bool {
+        beacon.isTracking && (beacon.sessionKind == .walk || AppLanguage.dataLocale == "ko") && journey == nil
+    }
 
     private var walkHandoffTask: Task<Void, Never>?
 
@@ -189,6 +192,8 @@ final class GuideSession {
     static let outingNoticeAcceptedKey = "outingBetaNoticeAccepted"
     /// 나들이 첫 진입 안내 대화상자를 띄울 차례 — `GildongmuApp`의 `.alert`가 보고 내린다.
     var outingNoticePending = false
+    /// 시작 거절 문장을 화면에 보일 차례(VoiceOver가 꺼져 있을 때만 선다) — `GildongmuApp`의 `.alert`가 보고 내린다.
+    var startRefusalNotice: String?
 
     /// 안내 대화상자의 「확인하고 시작」 — 확인을 저장하고 같은 시작 경로를 다시 지난다(거부 게이트도 다시 본다).
     func acceptOutingNotice() {
@@ -584,7 +589,11 @@ final class GuideSession {
 
     private func refuseIfActive() -> Bool {
         guard isOccupied else { return false }
-        beacon.announceNow(appLocalized("guide.alreadyActive"), highPriority: true, bypassSuppression: true)
+        let text = appLocalized("guide.alreadyActive")
+        beacon.announceNow(text, highPriority: true, bypassSuppression: true)
+        // 눈으로 쓰는 사람에게는 화면에 아무 일도 일어나지 않는다(감사 2026-12-03 §3.4) — 같은 문장을 알림 창으로 보인다.
+        // VoiceOver 사용자는 통지로 이미 들었다(알림 창까지 내면 두 번 듣는다, 역 제목 전화 걸기 `visibleNotice`와 같은 판정).
+        if !UIAccessibility.isVoiceOverRunning { startRefusalNotice = text }
         return true
     }
 
@@ -909,10 +918,10 @@ final class GuideSession {
 final class GuideFormSyncStore {
     static let shared = GuideFormSyncStore()
     private(set) var pending: DirectionsEndpoint?
-    /// 안내 주도 경유지 추가·변경(N4) — 도착지 채널과 분리(둘이 한 값이면 "도착지 없이
-    /// 경유지만 바뀜"을 표현할 수 없다). 경유지 **도착**은 폼에 보내지 않는다(폼은 사용자
-    /// 질의이지 세션 상태가 아니다, spec §4.3).
-    private(set) var pendingWaypoint: DirectionsEndpoint?
+    /// 안내 주도 경유지 추가·변경(N4)과 삭제(E94h 위원장 판정 2026-12-03) — 도착지 채널과 분리(둘이 한 값이면 "도착지 없이
+    /// 경유지만 바뀜"을 표현할 수 없다). 세우기·비우기 한 칸이라 넣은 직후 지우면 마지막 게시가 이긴다. 경유지 **도착**은 폼에
+    /// 보내지 않는다(폼은 사용자 질의이지 세션 상태가 아니다, spec §4.3).
+    private(set) var pendingWaypoint: GuideWaypointSync?
     private init() {}
 
     func post(_ endpoint: DirectionsEndpoint) { pending = endpoint }
@@ -922,12 +931,22 @@ final class GuideFormSyncStore {
         return pending
     }
 
-    func postWaypoint(_ endpoint: DirectionsEndpoint) { pendingWaypoint = endpoint }
+    func postWaypoint(_ endpoint: DirectionsEndpoint) { pendingWaypoint = .set(endpoint) }
 
-    func takeWaypoint() -> DirectionsEndpoint? {
+    func postWaypointCleared(at dest: BeaconDest) { pendingWaypoint = .cleared(dest) }
+
+    func takeWaypoint() -> GuideWaypointSync? {
         defer { pendingWaypoint = nil }
         return pendingWaypoint
     }
+}
+
+/// 경유지 폼 동기화 채널의 한 칸: 세우기 또는 비우기(안드로이드 `GuideWaypointSync`). 비우기는 지운 경유지의 좌표를 싣고
+/// 폼은 그 좌표일 때만 지운다: 채팅 카드처럼 폼을 거치지 않고 시작한 안내의 삭제가 무관한 폼 경유지나, 탭이 아직 없어 칸에 남았다가
+/// 나중의 프리필 경유지를 지우지 않게(E94h 리뷰).
+enum GuideWaypointSync: Equatable {
+    case set(DirectionsEndpoint)
+    case cleared(BeaconDest)
 }
 
 /// 여정 안내의 계획(길찾기 탭 여정 결과에서 고른 변형·출구 + 도착지). 모양은 여기서 유도한다.

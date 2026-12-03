@@ -37,7 +37,7 @@ struct CarRouteRows: View {
             if !text.isEmpty {
                 // ⚠ 종전의 미터 직접 조립(보간+m)은 1km 넘는 구간(고속도로)이 "1234m"로
                 // 표기되던 결함이라 formatDistance 정본으로 교체.
-                distanceText(joinText(text, guide.distanceMeters > 0 ? formatDistance(guide.distanceMeters) : nil))
+                distanceText(carStepLine(text, distanceMeters: guide.distanceMeters, english: briefing.guidanceLang == "en"))
             }
         }
     }
@@ -455,7 +455,9 @@ func transitLegText(
     let lineText = lineName.map {
         leg.mode == "bus" ? appLocalized("route.transit.busNo", $0) : $0
     }
-    return joinText(
+    // 줄 머리의 첫 글자를 올린다(E94 넷째 웨이브 4: en 「bus 370, board at …」). 「bus {route}」·「board at {name}」은
+    // 문장 가운데에도 쓰는 공용 문구라 값을 바꾸지 않고 조립하는 쪽에서 올린다(안드로이드 `transitLegText` 동형).
+    return WalkInfraNearbyView.upperFirst(joinText(
         lineText,
         fromName.map { appLocalized("ios.route.board", $0) },
         toName.map { appLocalized("ios.route.alight", $0) },
@@ -463,7 +465,7 @@ func transitLegText(
         appLocalized("ios.route.legMinutes", String(leg.minutes)),
         // 승차 출구 폴백(E25) — 앞 도보 줄이 없을 때만 값이 온다. 운행 밖 경고보다 앞이다.
         boardExit.map { appLocalized("route.transit.legBoardExit", $0) },
-        serviceOutside)
+        serviceOutside))
 }
 
 /// 도보 상세를 접고 시작하는 문턱(분, 위원장 판정 2026-08-07). 잘못 접은 비용은

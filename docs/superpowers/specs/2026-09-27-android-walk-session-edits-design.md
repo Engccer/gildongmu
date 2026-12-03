@@ -42,7 +42,7 @@
 - 세 통지 모두 `announceNow(…, highPriority = true, bypassSuppression = true)` — 활성화의 직접 응답이라 억제(검색 페이지)·착지 낭독에 잠식되면 "버튼이 동작하지 않는다"가 된다(iOS `.high`).
 - 경유지 추가 진입점은 ko에서만 보인다(iOS `waypointAvailable = beacon.isTracking ∧ dataLocale == ko`). 삭제·변경은 경유지가 있을 때만.
 - 경유지 도착(`GuideEvent.WaypointReached`) 분기의 n4 주석 자리에 `resetAlternativePreview()`를 채운다.
-- 폼의 경유지는 경유지 **도착**으로 지우지 않는다(폼은 사용자 질의, iOS spec §4.3). 삭제도 폼에 보내지 않는다(iOS `removeWaypoint` 주석 — 폼 via를 지우는 것은 사용자 몫).
+- 폼의 경유지는 경유지 **도착**으로 지우지 않는다(폼은 사용자 질의, iOS spec §4.3). 삭제도 폼에 보내지 않는다(iOS `removeWaypoint` 주석 — 폼 via를 지우는 것은 사용자 몫). ⚠ 2026-12-03 E94h 위원장 판정으로 바뀜: 안내 중 경유지 **삭제**는 폼에서도 지운다(넣을 때와 같은 채널, 무통지 재조회). 도착은 종전대로 남는다. → `CHANGELOG.md` 2026-12-03
 
 ### §2.4 대안 프리뷰·채택
 

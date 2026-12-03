@@ -194,3 +194,23 @@ describe.skipIf(!hasOpenpyxl)("main — 직전 seed에서 좌표가 움직인 XL
     expect(JSON.parse(readFileSync(out, "utf8")).find((s) => s.name === "나상역").lat).toBe(37.501);
   });
 });
+
+// E94 — 역 이름의 괄호 안쪽 가장자리 공백(`Gubeundari (Gangdong Community Center )`)은 화면에 그대로 보인다.
+// 변환기가 정규화하고(`clean_name`), seed가 손으로 되돌아가거나 재생성에서 빠지면 이 스캔이 잡는다.
+describe.skipIf(!hasPython)("clean_name (E94)", () => {
+  it("괄호 안쪽 가장자리 공백만 지우고 나머지는 clean과 같다", () => {
+    const r = py(
+      'print(json.dumps([m.clean_name(v) for v in ["Gubeundari (Gangdong Community Center )", "( a ) b", " 강일 ", "-", None]], ensure_ascii=False))',
+    );
+    expect(r.stderr).toBe("");
+    expect(JSON.parse(r.stdout)).toEqual(["Gubeundari (Gangdong Community Center)", "(a) b", "강일", null, null]);
+  });
+});
+
+describe("subway-stations seed 역 이름 (E94)", () => {
+  it("name·nameEn에 괄호 안쪽 가장자리 공백이 없다", () => {
+    const seed = JSON.parse(readFileSync(resolve("src/lib/data/subway-stations.json"), "utf8"));
+    const bad = seed.flatMap((s) => [s.name, s.nameEn]).filter((v) => typeof v === "string" && /\(\s|\s\)/.test(v));
+    expect(bad).toEqual([]);
+  });
+});

@@ -1,0 +1,12 @@
+{
+  "comment": "E94 보조 읽기(subwayArrivalLooseProse, 2026-12-03 위원장 판정) — 웹·Kit·:kit 공유 표. es·fr·it·ja 화면만 쓴다. expect null은 보조 읽기도 원문 경로라는 뜻, keys는 subwayArrivalProseSegments 키.",
+  "cases": [
+    { "name": "{X} 전역출발 — 현재역과 어긋남(실호출 2026-12-03)", "message": "광나루(장신대) 전역출발", "currentLocation": "천호(풍납토성)", "expect": { "kind": "departedStopsBack", "count": 1, "nowAt": "천호(풍납토성)" }, "keys": { "joined": ["departedStopsBack"], "tail": "nowAt" } },
+    { "name": "{X} 전역출발 ({Y}) 괄호 꼴", "message": "강동 전역출발 (둔촌동)", "currentLocation": "둔촌동", "expect": { "kind": "departedStopsBack", "count": 1, "nowAt": "둔촌동" }, "keys": { "joined": ["departedStopsBack"], "tail": "nowAt" } },
+    { "name": "현재역이 없으면 꼬리 없이", "message": "강동 전역출발 (둔촌동)", "currentLocation": null, "expect": { "kind": "departedStopsBack", "count": 1 }, "keys": { "joined": ["departedStopsBack"] } },
+    { "name": "괄호 앞 공백 없는 꼴은 관측 밖 → 원문", "message": "강동 전역출발(둔촌동)", "currentLocation": "둔촌동", "expect": null },
+    { "name": "공백 없는 {X}전역출발은 관측 밖 → 원문", "message": "강동전역출발", "currentLocation": "둔촌동", "expect": null },
+    { "name": "전전역출발(두 역 앞)은 이 문장이 아니다", "message": "전 전역출발", "currentLocation": "둔촌동", "expect": null },
+    { "name": "다른 문장은 보조 읽기 대상이 아니다", "message": "강동 도착", "currentLocation": "천호", "expect": null }
+  ]
+}

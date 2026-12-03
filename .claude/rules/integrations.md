@@ -38,13 +38,14 @@ Claude Code는 위 `paths`에 맞는 파일을 읽을 때 이 파일을 자동�
 - **단위 함정**: NCP Directions `duration`=**밀리초**(카카오·`durationSeconds`=초, 미변환 시 28분→468시간). ODsay `totalTime`=분·`payment`=원·`totalWalk`=미터.
 - **도착 낭독 정본은 완성 문장 필드**(서울버스 `arrmsg1`·지하철 `arvlMsg2`, 지하철 도착 목록은 E37 예외): `traTime1`/`barvlDt` 슬롯형 환산 금지(운행종료에도 비0), 슬롯 페어(`arrmsg1`·`arrmsg2`)는 둘 다 투영(슬롯2는 메시지가 다를 때만). → INTEGRATIONS
 - **도착 한 줄의 현재역 꼬리는 값 포함으로 가르고 축은 그 줄의 언어다**(A32, `subwayShowsCurrentLocationTail` 웹 ↔ Kit, E37 뒤로는 원문 경로 한정): 완성 문장이 `arvlMsg3` 값을 담으면 꼬리를 뺀다. 글자 패턴·한국어 축 en 판정 금지. → INTEGRATIONS
-- **지하철 도착 목록의 줄은 완성 문장을 읽어 쓴 우리 문장이고, 못 알아본 문장만 원문이다**(E37, `subwayArrivalProse`+`arrivalProseSegments` 웹 ↔ Kit 공유 fixture): `barvlDt`·`arvlCd`는 판정·값에 쓰지 않는다. → INTEGRATIONS
+- **지하철 도착 목록의 줄은 완성 문장을 읽어 쓴 우리 문장이고, 못 알아본 문장만 원문이다**(E37, `subwayArrivalProse`+`arrivalProseSegments` 웹 ↔ Kit 공유 fixture): `barvlDt`·`arvlCd`는 판정·값에 쓰지 않는다. 보조 읽기 `subwayArrivalLooseProse`는 es·fr·it·ja 화면만 부른다(ko·en 줄 불변이 판정). → INTEGRATIONS
 - **역명 매칭은 확장 정규화가 정본**(`station-match.ts` `normalizeStationName`+`lineHintMatches` 재사용, 자체 정규화 금지). → INTEGRATIONS
 - **ODsay는 승차역을 지정받지 못한다 — 지정 역 경로는 선정 전 후보(`getTransitCandidates`)에서 이름 키 + 정류 좌표 500m + (있으면) 노선으로 찾는다**(E70, 반경 근거 fixture `journey-station-pairs.json`, `maasRP`도 지정 없음). → INTEGRATIONS §여정 조립과 출구 수집
 - **"내 주변" 거리순 정렬은 코드 책임**(Haversine, `totalCount` 신뢰 금지). ⚠ 검색 탭은 거리순이 아니라 정확도순+근접 블렌딩 — 거리 표기만 `annotateDistances`, 재정렬 금지. → INTEGRATIONS
 - **캐시**: 실시간=`no-store`(라우트는 Cache Components라 `use cache` 없이 요청 시 실행 — 라우트에 `use cache`를 두지 말 것, 버스 도착은 provider 기본 `no-store`), 준정적=`revalidate`(공기질 600·날씨 1800·juso 주소 3600, 카카오 응답은 300이 상한 — `kakao-cache-ttl.test.ts`).
 - **실시간 안내의 표시는 조인과 타입 수준에서 갈려 있다**(E27): 조인 필드(노선·역명)는 en에서도 한국어로 동결, 문장 계층은 조인 필드 없는 투영(`transit-display.ts` ↔ `TransitDisplayProjection.swift`)만, 문장 판정은 `transit-guide-text.ts` ↔ `TransitGuideText.swift`. → INTEGRATIONS
 - **대중교통·역 정보의 영문은 `lang=en` 응답의 additive `*En`이고 한국어 필드는 어느 응답에서도 그대로다**(E27, `langParam()` — 누락=ko·미지 값 400, 자체 `catch("ko")` 금지). 표 미지·미매칭은 필드 부재(폴백 금지), 한 줄 안에서 언어를 섞지 않는다(`pickLine`). → INTEGRATIONS
+- **닫힌 집합 자료(시설 이름의 종류 낱말·화장실 종류·층 표기·버스 종류·문화행사 분류·자치구)의 영문은 서버 표 `data-terms-en.ts` 한 벌이다**(E94): 웹은 표 직접, 앱은 `lang=en`의 `*En`, 표 미스는 한국어 원문. 원천 새 값은 `verify-data-terms-en.mjs`가 알린다. 역 시설 위치·에스컬레이터 방향(`locationEn`·`detailEn`)은 역 seed가 필요해 웹도 `lang=en` 서버 필드를 쓰고, 꼴 밖이나 역 이름 미스는 값 전체가 원문이다. → INTEGRATIONS §닫힌 집합 자료의 영문은 서버 표 한 벌이고 표 미스는 한국어 원문이다
 
 ## 통합 카탈로그 (provider · route · 핵심 함정)
 세부 구현·검증은 각 spec(`docs/superpowers/specs`) 참조. 새 통합 추가 시 위 횡단 함정과 `CLAUDE.md`의 게이트 패턴을 적용.
@@ -53,7 +54,7 @@ Claude Code는 위 `paths`에 맞는 파일을 읽을 때 이 파일을 자동�
 |---|---|---|
 | 장소 검색 | kakao-local(+naver-local ko 병합) / `/api/places` | **정확도순+좌표 블렌딩**(`sort` 미지정), ko 병합은 재정렬 금지, 리뷰순(`sort=review`)은 네이버 단독·3금지. → INTEGRATIONS |
 | 목적지 출입구 승격 | kakao-local `searchEntranceCandidatesKakao` + `entrance.ts`(순수) / `/api/places/entrance` | 넓은 부지는 정문으로 승격(질의 `"{목적지명} 출입구"`, 잔여 토큰이 비면 후보 아님=멱등). 승격 고지 문장 재도입 금지. → INTEGRATIONS |
-| en 장소 | `searchPlacesMergedEn` | 카카오+TourAPI 병렬 병합, 중복=좌표 4자리. 영문주소 juso→NCP 폴백 |
+| en 장소 | `searchPlacesMergedEn` | 카카오+TourAPI 병렬 병합, 중복=좌표 4자리. 영문주소 juso→NCP 폴백. ⚠ 커버리지 공백 승격은 ko 전용(en은 늘 발동해 가게가 1위가 된다), en은 `promoteEnglishTitleMatches`만(E94). 로마자 지명·손 별칭 표(`place-query-ko.ts`)는 한글로 카카오에 한 번 더(1.5초 상한, 실패는 영어 결과 그대로) 묻고 이름이 그 지명 자체인 항목만 올린다(한글 결과 통째 앞세우기 금지, e94h-place). 카카오 장소의 영어 이름은 같은 곳 TourAPI 영문 제목(한글 괄호 일치+3km, 식당은 식당끼리, 역 POI 제외, `pairTourEnglishNames`). 서울시 표기사전 이름은 스위치 `SEOUL_PLACE_NAMES_EN=1`+요청 `seoulNames=1`+en일 때만(출처 문장을 그리는 검색 탭만 싣는다, 클라 인자 기본값 금지). → INTEGRATIONS §장소 검색, §카카오 장소의 영어 이름은 같은 곳의 TourAPI 영문 제목이고, 짝은 한글 괄호 일치와 3km다, §서울시 외국어 표기사전 이름은 출처 문장을 그리는 클라이언트가 표시를 실을 때만, 서버 스위치가 켜져 있을 때만 싣는다 |
 | 주소·우편번호 | juso `searchJusoAddresses` / `/api/address/search` | 좌표는 카카오 `/api/geocode` 재사용. `engAddr`는 국가명 미포함 |
 | 역지오코딩(현위치 주소) | kakao-address `coordToAddress`+ncp-geocode `reverseRoadAddress` / `/api/geocode/reverse` | **도로명 보장 3단 체인**(카카오 road → NCP 최근접 도로명 → 지번). 지번 우선 회귀 금지. → INTEGRATIONS |
 | 코레일 역시설 | korail-facilities / `/api/station/facilities` | 406역 전체 받아 `normalizeStationName` 클라 매칭, `stn_cd` 조인 |
@@ -75,7 +76,7 @@ Claude Code는 위 `paths`에 맞는 파일을 읽을 때 이 파일을 자동�
 | 현재 위치 정위 | where-am-i / `/api/where-am-i` | 4조각 allSettled 조립, 산문은 결정론 템플릿(LLM 아님), `stripRegionPrefix` 중복제거 |
 | 부근 상황 재구성(M1) | road-address+geo/road-axis(순수)+road-axis-service → `surroundings-scene.ts` / `/api/surroundings/scene` | 좌우는 도로명 홀짝+juso 건물 축(POI로 세우지 말 것). `SurroundingsScene`은 live region 없음. → INTEGRATIONS |
 | 무장애 여행 정보 | tour-barrier-free / `/api/places/barrier-free[/detail\|/match]` | KorWithService2(B551011). **게이트·인증 모두 `DATA_GO_KR_API_KEY`**(split-brain 금지), 활용신청 별도. → INTEGRATIONS |
-| 자동차 경로 | **tmap-car(기본)+kakao-navi(폴백)** → `car-route.ts`(ko) / `ncp-directions`(en) / `/api/route/car` | ko 기본 Tmap(완성 문장), 낭독 문장은 `rewriteCarGuidance`(117/118은 회전이 아니라 갈래, 거리 꼬리는 `formatDistance` 원값 km). 수치 0은 미제공. 게이트 `hasCarRouteKey`. → INTEGRATIONS |
+| 자동차 경로 | **tmap-car(기본)+kakao-navi(폴백)** → `car-route.ts`(ko) / `ncp-directions`(en) / `/api/route/car` | ko 기본 Tmap(완성 문장), 낭독 문장은 `rewriteCarGuidance`(117/118은 회전이 아니라 갈래, 거리 꼬리는 `formatDistance` 원값 km). en(NCP) 문장은 `rewriteNcpInstruction`(코드로 동작, 원문에선 지점·방면만, 거리는 넣지 않는다, 모르는 꼴은 원문). 수치 0은 미제공. 게이트 `hasCarRouteKey`. → INTEGRATIONS |
 | 도보 경로 | **kakao-walk(기본)+tmap-pedestrian(폴백)** → `walk-route.ts` / `/api/route/walk` | `getWalkRoute`만 호출, 문장은 서버 `rewriteWalkGuidance`(소비자 재조합 금지), 옵트인 `wording=2`는 `rewriteWalkBriefingV2`(미지정 응답 불변), `action`은 `attachStepActions`. 비-ko는 Tmap 단독 en(`lang` 필수 인자), 조회 화면은 `lines=2` 줄 목록(`lines` 값은 판본 번호). 기하 응답은 카카오 첫 점 30m 밖이면 Tmap 재시도(A70). → INTEGRATIONS |
 | 횡단보도 차로 수·도로 폭 | crosswalks(정적 seed 15028201) → `walk-route.ts` `annotateCrosswalkInfo` / 별도 라우트 없음 | 단일 횡단보도 스텝 끝에 `, N차로, 도로 폭 Mm` — 있는 곳만, 3중 게이트 전부 통과일 때만, Tmap·병합 스텝·분해된 연속 횡단 조각은 침묵. → INTEGRATIONS |
 | 대중교통 | odsay + odsay-select + bus-service-hours + subway-service-hours + odsay-express-stops(급행 정차역, ODsay 추가 호출·7일 캐시) / `/api/route/transit` | **파이프라인 순서가 계약: 정규화 → 강등 → 선정 → 축 라벨.** 재조회 제안(`requeryAxes`)은 강등 뒤 전체 후보로 판정. iOS `routeKey` 필수 디코딩이라 **웹 배포가 앱보다 먼저**. → INTEGRATIONS |
@@ -86,7 +87,7 @@ Claude Code는 위 `paths`에 맞는 파일을 읽을 때 이 파일을 자동�
 | 대중교통 추적 | `transit-track.ts`(TOPIS·TAGO·서울 지하철) / `/api/transit/track` | 판별 union으로 봉투 차이 흡수, 3-state, `no-store`(라우트 `use cache` 없음), IP 60초 20회. ⚠ 지하철 `arvlCd`는 문장과 맞춘 뒤에만 싣는다(`reconcileArvlCd` — 8호선은 「[N]번째 전역」에 코드 1을 싣는다, A73) |
 | 한눈에 보기 | `nearby-overview.ts` / `/api/nearby/overview` | 주변 6종을 반경 1km로 집계, 키 게이트는 불릿 단위, 조각 실패는 불릿 `failed`로 200(3-state), 옵트인 `places=1`(E65) |
 | 채팅 웹검색 | perplexity-search / `search_web` 도구 + `/api/search/web`(검색창 웹섹션, 1시간 캐시) | `ToolResult{data,render,source}`, 결과 카드+출처 노출 |
-| 베르길리우스 말로 묻기(E82, iOS 실험판) | `vergilius/*` → OpenAI Responses API·Gemini·Anthropic Messages API / `/api/vergilius/ask`(NDJSON)·`/api/vergilius/providers` | 모델에게 주는 글에 좌표를 넣지 않는다(`materials.ts`). 제안은 요청에 있던 가게 id만 통과, 렌더는 `route-start`만, 도구는 채팅 실행부의 여섯 개를 왕복 2회·회차당 3건까지(도착지가 목록의 가게 이름이면 실행하지 않는다), 도구 결과의 좌표는 떼고 준다. 요청 전체 25초. 회사는 키 있는 쪽이 선택지로 선다(OpenAI 둘 `gpt-6.1-terra`·`gpt-6-luna`, Google `gemini-3.8-flash` 생각 낮음(「최소」는 400). E86 판정 2026-11-14로 Google도 연다, Claude는 모델 단위 셋 `claude-opus`·`claude-sonnet`·`claude-haiku`). Claude는 `stop_reason`이 `end_turn`·`tool_use`가 아니면 실패(거절을 다른 모델로 돌리는 서버 `fallbacks` 금지), 도구 부른 회차의 응답 내용은 생각 블록째 그대로 이력에. IP 60초 10회·인스턴스 일 300. 질문 글·재료는 로그 금지. → spec `2026-11-14-e82-vergilius-v1-design.md` §4 |
+| 베르길리우스 말로 묻기(E82, iOS 3.0 정식판 나들이 안, 정식판은 `openai` 고정) | `vergilius/*` → OpenAI Responses API·Gemini·Anthropic Messages API / `/api/vergilius/ask`(NDJSON)·`/api/vergilius/providers` | 모델에게 주는 글에 좌표를 넣지 않는다(`materials.ts`). 제안은 요청에 있던 가게 id만 통과, 렌더는 `route-start`만, 도구는 채팅 실행부의 여섯 개를 왕복 2회·회차당 3건까지(도착지가 목록의 가게 이름이면 실행하지 않는다), 도구 결과의 좌표는 떼고 준다. 요청 전체 25초. 회사는 키 있는 쪽이 선택지로 선다(OpenAI 둘 `gpt-6.1-terra`·`gpt-6-luna`, Google `gemini-3.8-flash` 생각 낮음(「최소」는 400). E86 판정 2026-11-14로 Google도 연다, Claude는 모델 단위 셋 `claude-opus`·`claude-sonnet`·`claude-haiku`). Claude는 `stop_reason`이 `end_turn`·`tool_use`가 아니면 실패(거절을 다른 모델로 돌리는 서버 `fallbacks` 금지), 도구 부른 회차의 응답 내용은 생각 블록째 그대로 이력에. IP 60초 10회·인스턴스 일 300. 질문 글·재료는 로그 금지. → spec `2026-11-14-e82-vergilius-v1-design.md` §4 |
 | 채팅 답변 모델(E89, iOS 3.0 정식판 E92) | `chat/chat-models.ts`·`openai-chat.ts`·`claude-chat.ts` → OpenAI Responses·Anthropic Messages / `/api/chat`(`chatModel`)·`/api/chat/models` | 다섯 값(`openai`·`openai-luna`·`claude-opus`·`claude-sonnet`·`claude-haiku`)만, 모르는 값은 Gemini 경로. 키 없음 502 `chat_model_unavailable`, 인스턴스 일 150건 503(Terra `openai`는 상한 밖, E92 A5), 실패는 `chat_failed`(폴백·서버 `fallbacks` 금지), 로그는 종류·상태만. 이력은 글자 합 24,000자(오래된 턴부터 덜고 역할은 user·assistant로 접는다). 요청 전체 100초·회차 45초. → spec `2026-11-23-e89-chat-model-choice-design.md` |
 
 ## API 키 현황
@@ -112,7 +113,7 @@ Claude Code는 위 `paths`에 맞는 파일을 읽을 때 이 파일을 자동�
 | `NAVER_LOCAL_CLIENT_ID/SECRET` | `hasNaverLocalKeys` | 네이버 지역검색(ko 장소 병합 보강). ⚠ 2027-06-30 NAVER API Hub(NCP 키) 이관 데드라인. → INTEGRATIONS |
 | `TMAP_APP_KEY` | `hasTmapKey`(도보 노출 게이트는 `hasWalkRouteKeyFor(lang)`: ko=`hasWalkRouteKey`, 비-ko=`hasTmapKey` / 자동차 노출 게이트는 `hasCarRouteKey`) | 보행자 ko 폴백·비-ko 단독 + 자동차 ko 기본. 일 1,000건 무료를 둘이 공유(길동무 단독), IPS "Any IP allowed" 유지(IP 제한 금지). → INTEGRATIONS |
 
-키가 아닌 env: `PLACES_PROVIDER`(장소 provider 강제 지정, 실험용 — `mock`도 받는다), `NEXT_PUBLIC_APP_IDENTIFIER`(딥링크 appname, 공개 값).
+키가 아닌 env: `PLACES_PROVIDER`(장소 provider 강제 지정, 실험용 — `mock`도 받는다), `NEXT_PUBLIC_APP_IDENTIFIER`(딥링크 appname, 공개 값), `SEOUL_PLACE_NAMES_EN`(`1`이면 서울시 표기사전 영어 이름을 켠다, 2026-12-03 꺼진 채 출하, 3.1 출시 뒤 켠다).
 
 상세 키 발급 경로·실호출 검증 이력은 `PROGRESS.md`, API 생태계 조사는 `docs/research/RESEARCH-2026-06-*.md`.
 

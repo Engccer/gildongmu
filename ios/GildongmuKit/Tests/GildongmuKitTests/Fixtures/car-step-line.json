@@ -1,0 +1,11 @@
+[
+  {"note": "영어(NCP): 거리는 이전 안내 지점부터 이 지점까지라 「In {거리},」로 앞에 둔다(위원장 판정 A)", "text": "Turn right at Gwanghwamun toward Jongnogu Office", "distanceMeters": 716, "english": true, "expected": "In 716m, turn right at Gwanghwamun toward Jongnogu Office"},
+  {"note": "영어 도착 줄", "text": "Arrive at your destination", "distanceMeters": 17, "english": true, "expected": "In 17m, arrive at your destination"},
+  {"note": "영어 km", "text": "Keep left", "distanceMeters": 1250, "english": true, "expected": "In 1.25km, keep left"},
+  {"note": "회전교차로 줄은 At으로 시작하고 첫 글자만 내린다", "text": "At the roundabout, take the exit at 9 o'clock toward Jong-ro 1-gil", "distanceMeters": 153, "english": true, "expected": "In 153m, at the roundabout, take the exit at 9 o'clock toward Jong-ro 1-gil"},
+  {"note": "우리 낱말로 시작하지 않는 원문 줄은 대소문자를 건드리지 않는다", "text": "Gwanghwamun Intersection", "distanceMeters": 300, "english": true, "expected": "In 300m, Gwanghwamun Intersection"},
+  {"note": "거리 0은 미제공이라 붙이지 않는다", "text": "Turn right", "distanceMeters": 0, "english": true, "expected": "Turn right"},
+  {"note": "한국어(카카오 폴백)는 종전 그대로 뒤에 쉼표로", "text": "광화문, 독립문 방면으로 좌회전", "distanceMeters": 905, "english": false, "expected": "광화문, 독립문 방면으로 좌회전, 905m"},
+  {"note": "한국어 거리 0", "text": "세종대로를 따라 988m 이동", "distanceMeters": 0, "english": false, "expected": "세종대로를 따라 988m 이동"},
+  {"note": "문장이 비면 거리만(종전과 같다)", "text": "", "distanceMeters": 55, "english": true, "expected": "55m"}
+]

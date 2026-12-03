@@ -105,18 +105,24 @@ struct NearbyStateOverlayView<Payload: Sendable>: View {
     var onPreciseGranted: (() -> Void)? = nil
     let descriptor: NearbyOverlayDescriptor<Payload>
 
+    /// **터치 정책**: 오버레이는 목록 위에 덮여 있어, 터치를 받는 조각이 있으면 그 자리에서 시작한
+    /// 당겨서 새로고침이 죽는다(2026-07-12). 그래서 글자 조각은 전부 터치를 받지 않고,
+    /// **버튼만** 받는다. 버튼이 있는 두 상태는 제목·설명에 조각마다 차단을 걸고, 나머지 상태는 통째로 건다.
+    /// ⚠ 버튼이 있는 상태를 통째로 차단하면 그 버튼은 VoiceOver 두 번 탭으로만 눌린다(감사 3.2).
+    /// `allowsHitTesting`은 접근성 트리에 영향이 없다 — 이름·순서는 그대로다.
     var body: some View {
         switch phase {
         case .loading:
-            ProgressView(descriptor.loadingText)
+            ProgressView(descriptor.loadingText).allowsHitTesting(false)
         // "설정 앱에서 …" 안내에는 그 화면을 여는 버튼을 함께 둔다(위원장 피드백
         // 2026-08-02): 스크린 리더로 설정 앱을 열고 길동무 항목을 찾아가는 비용이
         // 크다. 버튼 한 번이면 그 자리다("정확한 위치" 토글은 열린 화면의 "위치" 행).
         case .denied:
             ContentUnavailableView {
                 Label(appLocalized("ios.common.geoDeniedTitle"), systemImage: "location.slash")
+                    .allowsHitTesting(false)
             } description: {
-                Text(appLocalized("ios.common.geoDeniedDesc"))
+                Text(appLocalized("ios.common.geoDeniedDesc")).allowsHitTesting(false)
             } actions: {
                 // 기본 스타일은 텍스트 높이(실측 18pt)라 터치 타깃 44pt 미달(리뷰 M-1)
                 Button(appLocalized("ios.common.openSettings")) { openAppSettings() }
@@ -128,8 +134,9 @@ struct NearbyStateOverlayView<Payload: Sendable>: View {
         case .reducedAccuracy:
             ContentUnavailableView {
                 Label(appLocalized("ios.common.geoReducedTitle"), systemImage: "location.circle")
+                    .allowsHitTesting(false)
             } description: {
-                Text(appLocalized("ios.common.geoReducedDesc"))
+                Text(appLocalized("ios.common.geoReducedDesc")).allowsHitTesting(false)
             } actions: {
                 // "설정 열기"가 아니라 그 자리 시스템 팝업이다. openSettingsURLString이
                 // 여는 화면에는 정확한 위치 토글이 없다(위원장 실기기 확인 2026-08-02).
@@ -153,12 +160,14 @@ struct NearbyStateOverlayView<Payload: Sendable>: View {
             }
         case .outOfCoverage:
             ContentUnavailableView(appLocalized("ios.common.outOfCoverage"), systemImage: "map")
+                .allowsHitTesting(false)
         // 서비스 지역 미제공. 어느 서비스인지는 네비게이션 타이틀이 이미 말하므로
         // 도메인 이름을 문구에 넣지 않는다(자명한 것을 다시 설명하지 않는다). 다만
         // **사유는 서로 다른 사실**이라 갈라 말한다: 서울 전용 서비스인지, 이 지역
         // 데이터가 없는지에 따라 사용자가 할 수 있는 일이 다르다.
         case .unavailableHere(let reason):
             ContentUnavailableView(unavailableHereTitle(reason), systemImage: "mappin.slash")
+                .allowsHitTesting(false)
         case .failedLocation:
             copyView(descriptor.failedLocation)
         case .failedServer:
@@ -198,5 +207,6 @@ struct NearbyStateOverlayView<Payload: Sendable>: View {
                 Image(systemName: copy.systemImage)
             }
         }
+        .allowsHitTesting(false)
     }
 }

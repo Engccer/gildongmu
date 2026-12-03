@@ -5,6 +5,8 @@ import { coordToRegionNames } from "./providers/kakao-address";
 import { judgeTagoCityCoverage } from "./tago-coverage";
 import { hasKakaoKey } from "./env";
 import { romanNameOf } from "./romanize";
+import { busRouteTypeEn } from "./data-terms-en";
+import { busArrivalMessageEnFrom } from "./bus-arrival-en";
 
 /** 좌표 4자리(약 11m) 중복 판정 키 — en 장소병합과 동일 기준. */
 function coordKey(s: BusStop): string {
@@ -73,4 +75,24 @@ export async function isUncoveredBusRegion(lat: number, lng: number): Promise<bo
     console.error("[bus] 지역 판정 실패", e);
     return false;
   }
+}
+
+/**
+ * `lang=en` 투영(E94): 도착마다 `routeTypeEn`(표 `busRouteTypeEn`)과 `arrivalMessageEn`(도착 완성 문장의 영문,
+ * 대기 국면 `busArrivalMessageEnFrom` — 대중교통 안내와 같은 투영, E94 넷째 웨이브 2)을 더한다. 표 미스·모양 밖은
+ * 부재라 소비자가 한국어 원문을 그대로 보인다. ko 응답과 문자열 필드는 불변 — 라우트가 en일 때만 부른다.
+ */
+export function withBusArrivalsEn(stops: BusStop[]): BusStop[] {
+  return stops.map((s) => ({
+    ...s,
+    arrivals: s.arrivals.map((a) => {
+      const routeTypeEn = busRouteTypeEn(a.routeType);
+      const arrivalMessageEn = a.arrivalMessage ? busArrivalMessageEnFrom(a.arrivalMessage, "wait") : undefined;
+      return {
+        ...a,
+        ...(routeTypeEn ? { routeTypeEn } : {}),
+        ...(arrivalMessageEn ? { arrivalMessageEn } : {}),
+      };
+    }),
+  }));
 }

@@ -142,7 +142,7 @@ class WalkGuideJourneyChainTest {
     @Test fun `표식 있는 자동차 확정 도착 — 종료 화면·도보 인계 제안 없이 onSessionEnd(arrived)만`() = guideTest(dispatcher, { HttpResponse(200, carRouteJson()) }) { h ->
         val reasons = h.reasons()
         h.model.markChained(arrivalText = null, bridgesStartFailure = false)
-        h.model.requestStart(CarStartRequest(BeaconDest(north(1000.0).lat, lng0), "길동역", waypoint = null))
+        h.model.requestStart(CarStartRequest(BeaconDest(north(1000.0).lat, lng0), "길동역", labelRoman = null, waypoint = null))
         settle()
         h.model.handleFix(h.carFix(0.0, 8.0)); settle()
         var d = 8.0

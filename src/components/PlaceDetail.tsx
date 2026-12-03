@@ -8,6 +8,7 @@ import type { Place } from "@/lib/types";
 import { isStation } from "@/lib/station-match";
 import { isRepresentativeStationPhone, stationLayoutKind } from "@/lib/station-phone";
 import { hasHangul } from "@/lib/format";
+import { showsSeoulNamesSource } from "@/lib/data-locale";
 import { pickCategory } from "@/lib/kakao-category";
 import { PlaceBridgeContext } from "@/hooks/useAxisBridge";
 import { createAxisRegistry } from "@/lib/webmcp/place-axes";
@@ -66,7 +67,8 @@ export function PlaceDetail({
 }) {
   const t = useTranslations();
   // 분류 표시(A28): 비-ko는 서버 `categoryEn` 우선, 없으면 원문 + lang="ko". 채팅 컨텍스트·isStation은 원문.
-  const displayCategory = pickCategory(useLocale(), place);
+  const locale = useLocale();
+  const displayCategory = pickCategory(locale, place);
   const bilingualTitle = useBilingualName()(place.name, { roman: place.nameRoman });
   const headingRef = useRef<HTMLHeadingElement>(null);
   // 채팅 오버레이 열림 상태 + 트리거 버튼 ref(닫을 때 포커스 복귀 대상).
@@ -256,7 +258,9 @@ export function PlaceDetail({
     <>
       {addressLines.map(({ key, label, value, copyLabel, korean }) => (
         <div key={key} className="flex w-fit max-w-full items-start gap-2">
-          <p className="min-w-0" lang={korean ? "ko" : undefined}>
+          {/* 한국어 줄이라도 값에 한글이 없으면(영문 TourAPI 주소) lang을 달지 않는다 — 달면
+              영어 주소를 한국어 음성으로 읽는다(E94 웹 점검). */}
+          <p className="min-w-0" lang={korean && hasHangul(value) ? "ko" : undefined}>
             {`${label} ${value}`}
           </p>
           <button
@@ -436,6 +440,10 @@ export function PlaceDetail({
             {nearbySections}
             {barrierFree}
           </>
+        )}
+        {/* 화면 맨 끝(E94 2026-12-03 판정): 이 장소 이름이 서울시 표기사전에서 왔을 때만. */}
+        {showsSeoulNamesSource(locale, [place]) && (
+          <p className="mt-6 text-xs opacity-70">{t("place.seoulNamesSource")}</p>
         )}
         {chatOpen && (
           <ChatOverlay

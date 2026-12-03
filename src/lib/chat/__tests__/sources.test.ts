@@ -70,6 +70,6 @@ describe("TAGO 출처 이름(A60 위원장 판정 2026-10-05)", () => {
     const ko = (await import("../../../../messages/ko.json")).default;
     const en = (await import("../../../../messages/en.json")).default;
     expect(ko.chat.source.tago).toBe("국토부 TAGO");
-    expect(en.chat.source.tago).toBe("MOLIT TAGO");
+    expect(en.chat.source.tago).toBe("TAGO, Ministry of Land, Infrastructure and Transport");
   });
 });

@@ -122,8 +122,8 @@ import { PlaceSearch } from "../PlaceSearch";
 const DEST = { lat: 37.4979, lng: 127.0276 };
 const ORIGIN = { lat: 37.5663, lng: 126.9779 };
 const RESULT = { recommended: { routeKey: "p0", legs: [] }, alternatives: [] } as unknown as TransitRouteResult;
-const VIA_WALK = { lat: 37.51, lng: 127.0, label: "편의점" };
-const VIA_CAR = { lat: 37.52, lng: 127.01, label: "주유소" };
+const VIA_WALK = { lat: 37.51, lng: 127.0, label: "편의점", labelRoman: "Pyeonuijeom" };
+const VIA_CAR = { lat: 37.52, lng: 127.01, label: "주유소", labelRoman: null };
 
 function start(mode: RouteStartMode, over: Partial<RouteStartRenderPayload> = {}): RouteStartRenderPayload {
   return {

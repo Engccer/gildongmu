@@ -70,6 +70,7 @@ final class SearchModel {
                 lat: coordinate?.lat,
                 lng: coordinate?.lng,
                 lang: AppLanguage.dataLocale,
+                seoulNames: true,
                 sort: sort
             )
             guard !Task.isCancelled else { return }

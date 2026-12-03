@@ -55,7 +55,7 @@ class CarGuideModelTest {
     val main = MainDispatcherExtension(dispatcher)
 
     private val dest = BeaconDest(north(1000.0).lat, lng0)
-    private val request = CarStartRequest(dest, "길동역", waypoint = null)
+    private val request = CarStartRequest(dest, "길동역", labelRoman = null, waypoint = null)
 
     private fun GuideTestHarness.carFix(meters: Double, speed: Double = 8.0) =
         north(meters).let { GuideFixPayload(it.lat, it.lng, 5.0, speed, 0.5, -1.0, -1.0, (clock.now * 1000).toLong()) }
@@ -113,7 +113,7 @@ class CarGuideModelTest {
         assertEquals(GuideSessionKind.car, ui.arrivalSessionKind)
         assertNull(ui.arrivalHealth)
         val handoff = h.model.takeCarWalkHandoff()
-        assertEquals(WalkStartRequest(dest, "길동역", accessible = false, variant = null, line = null, alternate = null, waypoint = null, exitLead = null), handoff)
+        assertEquals(WalkStartRequest(dest, "길동역", labelRoman = null, accessible = false, variant = null, line = null, alternate = null, waypoint = null, exitLead = null), handoff)
         assertNull(h.model.ui.value.arrivalDest, "인계가 종료 화면을 지운다")
     }
 

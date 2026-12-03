@@ -171,10 +171,13 @@ func clinicStatusText(_ status: NightClinic.OpenStatus) -> String {
     }
 }
 
-/// HHMM 정수를 "HH시 MM분까지"로. 2400은 자정을 뜻해 "자정까지".
+/// HHMM 정수를 "HH시 MM분까지"(영어 "until HH:MM")로. 2400은 자정을 뜻해 "자정까지".
 private func clinicEndTimeText(_ hhmm: Int) -> String {
     if hhmm == 2400 { return appLocalized("ios.nearby.untilMidnight") }
-    return appLocalized("ios.nearby.untilTime", String(hhmm / 100), String(hhmm % 100))
+    return appLocalized(
+        "ios.nearby.untilTime",
+        String(hhmm / 100),
+        clinicClosingMinutes(hhmm % 100, language: AppLanguage.current))
 }
 
 /// 소아 진료 도메인 섹션 — 장소 상세 최상단(진료 여부가 이 화면에 온 이유).

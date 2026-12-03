@@ -93,6 +93,10 @@ data class BusArrival(
     val arrivalMessage: String? = null,
     /** 제공자("tago"/"seoul") */
     val source: String,
+    /** `routeType`의 영문(`lang=en`에만, E94). 없으면 null — 한국어 원문을 그대로 보인다. */
+    val routeTypeEn: String? = null,
+    /** `arrivalMessage`의 영문(`lang=en`에만, E94 넷째 웨이브 2 — 대중교통 안내와 같은 투영). 모양 밖이면 null — 한국어 원문을 그대로 보인다. */
+    val arrivalMessageEn: String? = null,
 )
 
 /** 내 주변 버스 정류소 + 도착 묶음. */
@@ -269,6 +273,9 @@ data class CultureEvent(
     val lat: Double,
     val lng: Double,
     val distanceMeters: Int,
+    /** `category`·`district`의 영문(`lang=en`에만, E94). 없으면 null. */
+    val categoryEn: String? = null,
+    val districtEn: String? = null,
 )
 
 @Serializable
@@ -322,6 +329,8 @@ data class OverviewStation(
     val name: String,
     val nameEn: String? = null,
     val line: String? = null,
+    /** `line`의 영문 노선명(E94, `lang=en` 요청에만, 서버 E27 표). 부재면 `line` 그대로. */
+    val lineEn: String? = null,
     val bearing: String,
     val distanceMeters: Int,
     /** seed 역 좌표(옵트인 `places=1`, E65) — 역 상세 진입 재료. */

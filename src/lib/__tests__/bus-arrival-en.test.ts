@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   busArrivalMessageEn,
   busArrivalMessageEnFrom,
+  busArrivalMessageEnText,
   parseBusArrmsg,
   type BusArrmsgKind,
 } from "../bus-arrival-en";
@@ -126,6 +127,30 @@ describe("busArrivalMessageEnFrom", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     expect(busArrivalMessageEnFrom("2분55초후[3번째 전]", "ride")).toBe("2 min 55 sec left");
     expect(busArrivalMessageEnFrom("2분55초후[3번째 전]", "wait")).toBe("In 2 min 55 sec, 3 stops away");
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+});
+
+describe("막차·차고지출발 머리(E94 넷째 웨이브 2, 운영 실호출 2026-12-02의 모양 밖 두 가지)", () => {
+  it("대기 국면만 옮기고, 머리 뒤가 모양 밖이면 부재다", () => {
+    expect(busArrivalMessageEnText("[막차] 46분후[25번째 전]", "wait")).toBe("Last bus, in 46 min, 25 stops away");
+    expect(busArrivalMessageEnText("[막차] 곧 도착", "wait")).toBe("Last bus, arriving soon");
+    expect(busArrivalMessageEnText("[차고지출발] ", "wait")).toBe("Leaving the depot");
+    expect(busArrivalMessageEnText("[막차] 알 수 없음", "wait")).toBeUndefined();
+    // 승차 국면은 종전대로 부재.
+    expect(busArrivalMessageEnText("[막차] 46분후[25번째 전]", "ride")).toBeUndefined();
+    expect(busArrivalMessageEnText("[차고지출발] ", "ride")).toBeUndefined();
+  });
+
+  it("한국어 쪽 모양 판정은 그대로다(한국어 상태 문장 불변)", () => {
+    expect(parseBusArrmsg("[막차] 46분후[25번째 전]").kind).toBe("unknown");
+    expect(parseBusArrmsg("[차고지출발] ").kind).toBe("unknown");
+  });
+
+  it("옮긴 머리는 계측하지 않는다", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    expect(busArrivalMessageEnFrom("[막차] 5분후[2번째 전]", "wait")).toBe("Last bus, in 5 min, 2 stops away");
     expect(warn).not.toHaveBeenCalled();
     warn.mockRestore();
   });

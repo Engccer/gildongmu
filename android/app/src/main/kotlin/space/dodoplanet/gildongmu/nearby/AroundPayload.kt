@@ -34,8 +34,8 @@ data class AroundPayload(
 }
 
 /** 둘러보기 fetch. **셋 다** 실패해야 throw(코어 `FailedServer`, iOS `AroundNearbyView` 동형); 하나라도 성공이면 loaded. */
-suspend fun fetchAround(service: NearbyService, coord: NearbyCoord, usedManual: Boolean): AroundPayload = coroutineScope {
-    val overview = async { settled { service.nearbyOverview(coord.lat, coord.lng) } }
+suspend fun fetchAround(service: NearbyService, coord: NearbyCoord, usedManual: Boolean, lang: String): AroundPayload = coroutineScope {
+    val overview = async { settled { service.nearbyOverview(coord.lat, coord.lng, lang) } }
     val scene = async { settled { service.surroundingsScene(coord.lat, coord.lng) } }
     val places = async { settled { service.surroundings(coord.lat, coord.lng) } }
     val o = overview.await()

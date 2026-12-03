@@ -23,8 +23,9 @@ describe("iOS 간략 폴백의 경유지 포기 문장(N4)", () => {
       "droppedWaypoint = true",
       // 두 인자(경유지·목적지) — ko 문형이 괄호로 이름을 싸서 조사가 고정된다. 인자 순서는 arg-order.json이 잠근다.
       'text = key == "guide.detailUnavailable"',
-      '? appLocalized("ios.guide.waypointDropped", dropped.label, destinationLabel)',
-      ': text + " " + appLocalized("ios.guide.waypointSkipped", dropped.label)',
+      // 이름은 통지 언어로(E94 — en이면 라틴 표기, 목적지는 A55 판정).
+      '? appLocalized("ios.guide.waypointDropped", dropped.spokenName, spokenDestinationName ?? destinationLabel)',
+      ': text + " " + appLocalized("ios.guide.waypointSkipped", dropped.spokenName)',
     ]) {
       expect(branch, line).toContain(line);
     }

@@ -265,7 +265,7 @@ class GuideTransitHandoffTest {
         after(9_000)
         t.model.stop(playStopTone = false)
         // 도보 공개 시작은 표식을 지운다 — 그 도보의 실패가 대중교통 버튼 아래로 가지 않게.
-        GuideSession.startWalk(WalkStartRequest(t.dest, "목적지", accessible = false, variant = null, line = null, alternate = null, waypoint = null, exitLead = null))
+        GuideSession.startWalk(WalkStartRequest(t.dest, "목적지", labelRoman = null, accessible = false, variant = null, line = null, alternate = null, waypoint = null, exitLead = null))
         settle()
         assertNull(GuideSession.transitStartRoute.value)
         assertFalse(transitStartFailureShown(w.model.ui.value, GuideSession.transitStartRoute.value, route))

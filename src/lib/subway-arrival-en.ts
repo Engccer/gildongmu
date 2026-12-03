@@ -16,9 +16,11 @@ export interface ArrivalEnContext {
   findStations: (query: string, lineHint?: string) => SubwayStation[];
 }
 
+// 상행·하행은 역 시간표 줄(`messages/*.json`)과 같은 낱말이다(E94 문구 확정 18번, 2026-12-02 — 한 화면에서
+// 「Line 6 Down」과 「Line 6 Downbound」로 갈렸다). 내선·외선은 시간표에 없다.
 const DIRECTION_EN: Record<string, string> = {
-  상행: "Up",
-  하행: "Down",
+  상행: "Upbound",
+  하행: "Downbound",
   내선: "Inner Circle",
   외선: "Outer Circle",
 };
@@ -33,7 +35,8 @@ export function stationNameEn(
   name: string,
   lineKo: string | undefined,
 ): string | null {
-  const trimmed = name.trim();
+  const raw = name.trim();
+  const trimmed = raw === EUNGAM_LOOP && lineKo === "6호선" ? "응암" : raw;
   if (!trimmed) return null;
   // 괄호 노선 힌트(`신촌(경의중앙선)`)는 후행 토큰이 아니라 `parseStationQuery`가 못 본다 — 직접 뽑는다.
   const paren = /\(([^)]+)\)/.exec(trimmed)?.[1];
@@ -54,17 +57,52 @@ export function stationNameEn(
   // 표기 차이(`Seoul Station`/`Seoul station`)는 같은 이름 — 대소문자 무시로 모은다.
   const byKey = new Map<string, string>();
   for (const s of pool) {
-    const en = s.nameEn.trim();
+    const en = NAME_EN_SPELLING[s.nameEn.trim()] ?? s.nameEn.trim();
     if (en) byKey.set(en.toLowerCase(), byKey.get(en.toLowerCase()) ?? en);
   }
-  if (byKey.size !== 1) return null;
-  return [...byKey.values()][0];
+  if (byKey.size === 1) return [...byKey.values()][0];
+  return baseNameEn([...byKey.values()]);
 }
 
-const TRAIN_LINE_RE = /^(.+?)행 - (.+?)방면(?: \(급행\))?$/;
+/**
+ * seed 안에서 같은 역의 영문이 붙임표 하나로 갈리는 자리를 한 표기로 모은다(E94 위원장 판정 2026-12-03, 창동만).
+ * 일반 규칙으로 넓히지 않는다: 넓히면 그 규칙이 바꾸는 역 전부를 판정에 올린다. 표기는 4호선 seed 행의 것이다.
+ */
+const NAME_EN_SPELLING: Record<string, string> = {
+  "Chang-dong": "Changdong",
+};
+
+/**
+ * 괄호 속 부역명만 다른 같은 역은 기본 이름이다(E94 위원장 판정 2026-12-03 — `Ichon`·`Ichon (National Museum
+ * of Korea)` → `Ichon`). 후보마다 괄호(줄바꿈 포함)를 떼어 하나로 모일 때만, 그 이름이 **괄호 없이 seed에 있는**
+ * 경우에만 쓴다(지어내지 않는다). 한국어 쪽도 같은 기본 이름이다 — 후보는 괄호를 뗀 한국어 이름으로 모였다.
+ * 다른 도시의 같은 이름 역(대구 `용산(서부법원․검찰청입구)`)도 후보에 남는다: 기본 이름이 같으면 같은 낱말이고,
+ * 다르면 여기서 null이다(실측 2026-12-03 전체 역 2,888줄에서 다른 도시 행이 결과를 가른 경우 0).
+ */
+function baseNameEn(names: string[]): string | null {
+  const strip = (n: string) => n.replace(/\s*\([^)]*\)/g, "").replace(/\s+/g, " ").trim();
+  const bases = new Set(names.map((n) => strip(n).toLowerCase()));
+  if (bases.size !== 1) return null;
+  return names.find((n) => !n.includes("(") && n === strip(n)) ?? null;
+}
+
+// 꼬리: `(급행)`은 편성 줄의 급행 표지(`express`)가 따로 말하므로 영문에서 뺀다. `(ITX)`는 그런 표지가
+// 없어(`btrainSttus` = `ITX`) 고유 이름 그대로 영문에도 싣는다(E94 판정 2026-12-03, 경춘선 실측).
+const TRAIN_LINE_RE = /^(.+?)행 - (.+?)방면(?: \((급행|ITX)\))?$/;
+// 6호선 응암 순환(서울교통공사 표기 확인 못 함 — 판정 2026-12-03): 행선 자리는 `Eungam Loop`, 그 밖의 자리는
+// 역 `응암`이다. 문자열 전체 일치로만 받는다.
+const EUNGAM_LOOP = "응암순환(상선)";
 const STATION_EVENT_RE = /^(.+?) (진입|도착|출발)$/;
 const MINUTES_RE = /^(\d+)분(?: (\d+)초)? 후(?: \((.+)\))?$/;
 const STOPS_AWAY_RE = /^\[(\d+)\]번째 전역(?: \((.+)\))?$/;
+// 실호출에서 본 두 모양만 받는다: `{X} 전역출발` · `{X} 전역출발 ({Y})`(공백 한 칸). 그 밖의 변형은 부재.
+// X가 `전`뿐이면 `전전역출발`(두 역 앞)이라 받지 않는다.
+const PREV_DEPARTED_WITH_STATION_RE = /^(.+?) 전역출발(?: \(.+\))?$/;
+
+function isPrevDepartedWithStation(msg: string): boolean {
+  const m = PREV_DEPARTED_WITH_STATION_RE.exec(msg);
+  return m != null && !/^전+$/.test(m[1].trim());
+}
 
 const warnedShapes = new Set<string>();
 function warnShape(code: string, shape: string) {
@@ -118,7 +156,10 @@ export function arrivalMessageEn(
       return { messageEn: en };
     }
     case "3":
-      if (msg !== "전역 출발") return warnAndEmpty(code, msg);
+      // `{X} 전역출발`(괄호 꼬리 변형 포함)도 같은 사실이라 같은 문구다. X는 조회 역 자신이고 괄호·`arvlMsg3`는
+      // 열차 위치일 수도 아닐 수도 있어(실호출 2026-12-03: 같은 값 다수, 바로 앞 역 몇 건) **역명은 싣지 않는다**
+      // — 문장에 역이 없으니 X와 `arvlMsg3`가 어긋나도 이 문장은 참이다(현재역은 `currentLocationEn` 단일 채널).
+      if (msg !== "전역 출발" && !isPrevDepartedWithStation(msg)) return warnAndEmpty(code, msg);
       return { messageEn: "Departed previous station" };
     case "4":
       if (msg !== "전역 진입") return warnAndEmpty(code, msg);
@@ -154,6 +195,15 @@ function warnAndEmpty(code: string, msg: string): MessageEn {
   return {};
 }
 
+/**
+ * 종착(행선) 자리의 영문 — 행선 줄(`trainLineNmEn`)과 대중교통 안내(`transit-track` `destinationNameEn`)가 함께 쓴다.
+ * 6호선 응암 순환만 역이 아니라 `Eungam Loop`이고(판정 2026-12-03), 그 밖은 역명 그대로다.
+ */
+export function destinationNameEn(ctx: ArrivalEnContext, name: string, lineKo: string | undefined): string | null {
+  if (name.trim() === EUNGAM_LOOP && lineKo === "6호선") return "Eungam Loop";
+  return stationNameEn(ctx, name, lineKo);
+}
+
 /** `{종착}행 - {방면}방면` → `To {Dest} via {Via}`. 둘 다 seed 영문이 있을 때만. */
 export function trainLineNmEn(
   ctx: ArrivalEnContext,
@@ -162,10 +212,10 @@ export function trainLineNmEn(
 ): string | undefined {
   const m = TRAIN_LINE_RE.exec(trainLineNm.trim());
   if (!m) return undefined;
-  const dest = stationNameEn(ctx, m[1], lineKo);
+  const dest = destinationNameEn(ctx, m[1], lineKo);
   const via = stationNameEn(ctx, m[2], lineKo);
   if (!dest || !via) return undefined;
-  return `To ${dest} via ${via}`;
+  return `To ${dest} via ${via}${m[3] === "ITX" ? " (ITX)" : ""}`;
 }
 
 /**

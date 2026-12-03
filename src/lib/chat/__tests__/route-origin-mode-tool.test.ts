@@ -202,12 +202,9 @@ describe("말한 출발지(A1)", () => {
     expect(mockCar).not.toHaveBeenCalled();
   });
 
-  it("경유지 미지원(대중교통, 자동차 en)은 출발지 해석보다 먼저 판정한다 — 출발지를 검색하지 않는다(리뷰 S4)", async () => {
+  it("경유지 미지원(대중교통)은 출발지 해석보다 먼저 판정한다 — 출발지를 검색하지 않는다(리뷰 S4, 자동차 en은 E94부터 경유지 지원)", async () => {
     const transit = await executeFunction("get_transit_route", { destination: "경복궁", origin: "없는곳", via: "천호역" }, legacyCtx);
     expect(transit.data.unsupported).toBe("waypoint");
-    const enCtx: ExecutionContext = { ...legacyCtx, locale: "en", dataLocale: "en" };
-    const car = await executeFunction("get_car_route", { destination: "경복궁", origin: "없는곳", via: "천호역" }, enCtx);
-    expect(car.data.unsupported).toBe("waypoint");
     expect(mockSearch.mock.calls.map(([q]) => q.query)).not.toContain("없는곳");
     expect(mockTransit).not.toHaveBeenCalled();
   });

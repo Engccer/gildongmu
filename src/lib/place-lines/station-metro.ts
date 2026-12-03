@@ -4,7 +4,8 @@
 import { prefersEnglish } from "../data-locale";
 import { formatDistance, joinText } from "../format";
 import { subwayLineNameEn } from "../subway-line-names";
-import type { SeoulMetroFacilities, SeoulMetroFacility } from "../types";
+import { metroFacilityNameEn, metroFloorsEn, restroomTypeEn } from "../data-terms-en";
+import type { SeoulMetroFacilities, SeoulMetroFacility, SeoulMetroFacilityGroupKind } from "../types";
 import type { TranslateFn } from "./translate";
 
 export interface MetroGroupItem {
@@ -31,7 +32,7 @@ function lineLabel(koName: string, fallback: string, isEn: boolean): string {
  * 서버 합성 한국어(`name`·`detail`) 대신 구조화 조각(`parts`, A26)이 있으면 그것으로 자기 언어
  * 문장을 만든다 — iOS `StationSections` 미러. 부재(구버전 응답·해당 없는 그룹)면 문자열 그대로.
  */
-function nameOf(x: SeoulMetroFacility, t: TranslateFn, isEn: boolean): string {
+function nameOf(x: SeoulMetroFacility, kind: SeoulMetroFacilityGroupKind, t: TranslateFn, isEn: boolean): string {
   const p = x.parts;
   if (p?.compass && p.meters !== undefined) {
     return joinText(
@@ -44,15 +45,18 @@ function nameOf(x: SeoulMetroFacility, t: TranslateFn, isEn: boolean): string {
     const line = p.line && lineLabel(`${p.line}호선`, t("lineNumber", { line: p.line }), isEn);
     return joinText(p.location, line);
   }
-  return x.name;
+  // E94: 9종 그룹만 종류 낱말을 표로 옮긴다(음성유도기·엘리베이터 위치 그룹은 위에서 끝났다). iOS는 서버 `nameEn`.
+  // 위치 필드가 없는 줄(리프트·무빙워크)은 이름 꼬리가 유일한 위치라 남긴다(서버와 같은 조건).
+  return (isEn && kind !== "voiceGuide" && kind !== "elevatorLocation" && metroFacilityNameEn(x.name, !x.location)) || x.name;
 }
 
-function detailOf(x: SeoulMetroFacility, t: TranslateFn): string | undefined {
+function detailOf(x: SeoulMetroFacility, t: TranslateFn, isEn: boolean): string | undefined {
   const p = x.parts;
   if (p && (p.restroomType || p.wheelchairAccessible)) {
-    return joinText(p.restroomType, p.wheelchairAccessible && t("wheelchairAccessible"));
+    const type = (isEn && restroomTypeEn(p.restroomType)) || p.restroomType;
+    return joinText(type, p.wheelchairAccessible && t("wheelchairAccessible"));
   }
-  return x.detail;
+  return (isEn && x.detailEn) || x.detail;
 }
 
 /**
@@ -88,10 +92,10 @@ export function metroFacilityGroups(
       lines: g.facilities
         .map((x) =>
           joinText(
-            nameOf(x, t, isEn),
-            x.location,
-            x.floors,
-            detailOf(x, t),
+            nameOf(x, g.kind, t, isEn),
+            (isEn && x.locationEn) || x.location,
+            (isEn && metroFloorsEn(x.floors)) || x.floors,
+            detailOf(x, t, isEn),
             x.operatingStatus &&
               (x.operatingStatus === "normal" ? t("operatingNormal") : t("operatingStopped")),
           ),

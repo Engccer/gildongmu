@@ -21,7 +21,7 @@ enum class SubwayArrivalVerb {
 sealed class SubwayArrivalPlan {
     data class StationEvent(val verb: SubwayArrivalVerb, val station: String) : SubwayArrivalPlan()
     data class PrevStationEvent(val verb: SubwayArrivalVerb, val station: String) : SubwayArrivalPlan()
-    data class DepartedStopsBack(val count: Int) : SubwayArrivalPlan()
+    data class DepartedStopsBack(val count: Int, val nowAt: String?) : SubwayArrivalPlan()
     data class StopsAway(val count: Int, val station: String) : SubwayArrivalPlan()
     data class Eta(val minutes: Int?, val seconds: Int?, val stops: Int?, val nowAt: String?) : SubwayArrivalPlan()
 }
@@ -36,6 +36,8 @@ private const val WS = "[$REGEX_SPACE_MEMBERS]"
 
 private val PREV_EVENT = Regex("""^전역 (진입|도착|출발)$""")
 private val PREV_DEPARTED_WITH_STATION = Regex("""^(.+?)$WS*전역출발$""")
+/** 보조 읽기가 받는 두 모양: `{X} 전역출발`, `{X} 전역출발 ({Y})`(공백 한 칸). 웹 `LOOSE_PREV_DEPARTED_RE` 미러. */
+private val LOOSE_PREV_DEPARTED = Regex("""^(.+?) 전역출발(?: \(.+\))?$""")
 private val STATION_EVENT = Regex("""^(.+?) (진입|도착|출발)$""")
 
 /**
@@ -98,11 +100,11 @@ fun subwayArrivalProse(message: String?, currentLocation: String?): SubwayArriva
     }
     // ⚠ 이 두 문법은 **위치를 말하지 않는다**(I2) — 그 역이 열차 위치라는 증거가 없는데 실으면 unknown을
     // "있음"으로 바꾸는 것이다.
-    if (msg == "전전역 출발") return SubwayArrivalPlan.DepartedStopsBack(2)
+    if (msg == "전전역 출발") return SubwayArrivalPlan.DepartedStopsBack(2, null)
     match(PREV_DEPARTED_WITH_STATION, msg)?.let { m ->
         // 모순(문장의 역 ≠ `arvlMsg3`)은 우리가 모르는 모양이라 원문에 맡긴다 — 값은 쓰지 않지만 판정에는 쓴다.
         if (!resolveStation(m[1], msg3).ok) return null
-        return SubwayArrivalPlan.DepartedStopsBack(1)
+        return SubwayArrivalPlan.DepartedStopsBack(1, null)
     }
     match(STOPS_AWAY, msg)?.let { m ->
         val count = m[1]?.toIntOrNull()
@@ -147,12 +149,25 @@ fun subwayArrivalProse(message: String?, currentLocation: String?): SubwayArriva
     return null
 }
 
+/**
+ * 보조 읽기(E94) — 엄격 읽기가 원문 경로로 보내는 `{X} 전역출발`(현재역과 어긋남·괄호 꼴)을 "1정거장 전 출발 +
+ * 현재역 꼬리"로 읽는다. 웹 `subwayArrivalLooseProse` 미러, 공유 fixture `subway-arrival-loose-cases.json`.
+ * 한국어·영어 화면은 부르지 않는다(호출부가 화면 언어로 가른다).
+ */
+fun subwayArrivalLooseProse(message: String?, currentLocation: String?): SubwayArrivalPlan? {
+    val m = match(LOOSE_PREV_DEPARTED, (message ?: "").trimSwiftWhitespacesAndNewlines()) ?: return null
+    // X가 `전`뿐이면 `전전역출발`(두 역 앞)이다.
+    if (m[1]!!.trimSwiftWhitespacesAndNewlines().all { it == '전' }) return null
+    val msg3 = (currentLocation ?: "").trimSwiftWhitespacesAndNewlines()
+    return SubwayArrivalPlan.DepartedStopsBack(1, msg3.ifEmpty { null })
+}
+
 /** 계획이 요구하는 역(문장의 역 또는 꼬리) — 없으면 그 줄은 역명 없이 선다. */
 fun subwayArrivalPlanStation(plan: SubwayArrivalPlan): String? = when (plan) {
     is SubwayArrivalPlan.StationEvent -> plan.station
     is SubwayArrivalPlan.PrevStationEvent -> plan.station
     is SubwayArrivalPlan.StopsAway -> plan.station
-    is SubwayArrivalPlan.DepartedStopsBack -> null
+    is SubwayArrivalPlan.DepartedStopsBack -> plan.nowAt
     is SubwayArrivalPlan.Eta -> plan.nowAt
 }
 
@@ -180,7 +195,11 @@ fun subwayArrivalProseSegments(plan: SubwayArrivalPlan, station: String?): Subwa
             SubwayArrivalSegments(listOf(SubwayArrivalSegment(key, listOf(at))), null)
         }
         is SubwayArrivalPlan.DepartedStopsBack ->
-            SubwayArrivalSegments(listOf(SubwayArrivalSegment("departedStopsBack", listOf(plan.count.toString()))), null)
+            // 꼬리는 보조 읽기의 계획에만 있다 — 엄격 읽기의 계획은 종전대로 꼬리가 없다.
+            SubwayArrivalSegments(
+                listOf(SubwayArrivalSegment("departedStopsBack", listOf(plan.count.toString()))),
+                plan.nowAt?.let { SubwayArrivalSegment("nowAt", listOf(station ?: it)) },
+            )
         is SubwayArrivalPlan.StopsAway ->
             SubwayArrivalSegments(listOf(SubwayArrivalSegment("stopsAway", listOf(plan.count.toString(), at))), null)
         is SubwayArrivalPlan.Eta -> {

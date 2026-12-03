@@ -19,3 +19,14 @@ export function dataLocale(locale: string): "ko" | "en" {
 export function prefersEnglish(locale: string): boolean {
   return locale !== "ko";
 }
+
+/**
+ * 서울시 외국어 표기사전 이름(E94, 서버 `nameRomanSource`)이 이 화면에 보이는가 — 출처 문장 `place.seoulNamesSource`를
+ * 그릴 조건(서울 열린데이터광장 이용약관 제10조③). 한국어 화면은 영어 이름을 병기하지 않으므로 그리지 않는다.
+ */
+export function showsSeoulNamesSource(
+  locale: string,
+  places: readonly { nameRomanSource?: "seoul-dictionary" }[],
+): boolean {
+  return prefersEnglish(locale) && places.some((p) => p.nameRomanSource === "seoul-dictionary");
+}

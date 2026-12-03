@@ -2,12 +2,14 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { hasSeoulOpenDataKey } from "@/lib/env";
 import { isInKorea } from "@/lib/coverage";
-import { findEventsNear, isEventServiceArea } from "@/lib/culture-events";
+import { findEventsNear, isEventServiceArea, withCultureEventTermsEn } from "@/lib/culture-events";
+import { langParam } from "@/lib/lang-param";
 import { latParam, lngParam } from "@/lib/coord-param";
 import { NEARBY_LIMIT_MAX } from "@/lib/nearby-limits";
 
 /**
- * GET /api/events/nearby?lat=..&lng=..[&limit=N]
+ * GET /api/events/nearby?lat=..&lng=..[&limit=N][&lang=en]
+ * `lang=en`(E94)은 분류·자치구 영문(`categoryEn`·`districtEn`)을 additive로 싣는다. 미지정·ko는 종전과 같고 미지 값은 400.
  * 내 주변 문화행사(서울 `culturalEventInfo`, OA-15486).
  *
  * 오늘(KST) 진행 중인 행사 중 반경 3km를 거리순으로. 진행 판정·거리 정렬은
@@ -34,6 +36,7 @@ const querySchema = z.object({
   lat: latParam(),
   lng: lngParam(),
   limit: z.coerce.number().int().min(1).max(NEARBY_LIMIT_MAX).optional(),
+  lang: langParam(),
 });
 
 export async function GET(request: NextRequest) {
@@ -41,6 +44,7 @@ export async function GET(request: NextRequest) {
     lat: request.nextUrl.searchParams.get("lat") ?? "",
     lng: request.nextUrl.searchParams.get("lng") ?? "",
     limit: request.nextUrl.searchParams.get("limit") ?? undefined,
+    lang: request.nextUrl.searchParams.get("lang"),
   });
   if (!parsed.success) {
     return NextResponse.json(
@@ -62,7 +66,11 @@ export async function GET(request: NextRequest) {
   try {
     const { events, total } = await findEventsNear(parsed.data.lat, parsed.data.lng);
     const limit = parsed.data.limit ?? DEFAULT_LIMIT;
-    return NextResponse.json({ events: events.slice(0, limit), total });
+    const page = events.slice(0, limit);
+    return NextResponse.json({
+      events: parsed.data.lang === "en" ? withCultureEventTermsEn(page) : page,
+      total,
+    });
   } catch (e) {
     console.error("[api/events/nearby]", e);
     return NextResponse.json({ error: "문화행사 정보 조회 실패" }, { status: 502 });

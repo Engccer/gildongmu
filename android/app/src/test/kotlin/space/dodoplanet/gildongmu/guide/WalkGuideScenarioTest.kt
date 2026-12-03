@@ -600,7 +600,7 @@ class WalkGuideScenarioTest {
         assertEquals(listOf("앞으로 약 14 미터 가다가 우회전B"), h.speaker.texts)
     }
     @Test fun `경유지 있는 세션의 간략 폴백 — 조용히 버리지 않고 강등 문장을 waypointDropped로 대체해 high로, 재시작 인자도 경유지 없이`() = guideTest(dispatcher, { HttpResponse(200, routeJson(longAhead)) }) { h ->
-        val via = GuideWaypoint(BeaconDest(north(100.0).lat, lng0), "장미공원")
+        val via = GuideWaypoint(BeaconDest(north(100.0).lat, lng0), "장미공원", null)
         h.model.requestStart(h.request.copy(waypoint = via))
         settle()
         h.walkTo(0.0)   // 응답에 waypoint 표지가 없다 → 상세 부적격 → 간략 폴백
@@ -621,7 +621,7 @@ class WalkGuideScenarioTest {
         if (url.contains("via=")) HttpResponse(200, walkBriefingJson(listOf(TestStep("직진A", listOf(north(0.0), north(150.0)), target = "장미공원"), TestStep("직진B", listOf(north(150.0), north(400.0)))), distanceMeters = 400, waypointStepIndex = 1))
         else HttpResponse(200, routeJson(listOf(Seg(400.0, "직진"))))
     }) { h ->
-        val via = GuideWaypoint(BeaconDest(north(150.0).lat, lng0), "장미공원")
+        val via = GuideWaypoint(BeaconDest(north(150.0).lat, lng0), "장미공원", null)
         val fixes = (0..30).map { Fix(it * 8.0, it * 8.0, 0.0, 8.0) }   // 240m까지 1m/s
         h.model.requestStart(h.request.copy(waypoint = via))
         settle()

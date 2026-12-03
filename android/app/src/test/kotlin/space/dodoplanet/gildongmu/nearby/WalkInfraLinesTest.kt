@@ -51,6 +51,9 @@ class WalkInfraLinesTest {
         assertEquals("북 120m(2기)", walkAudioSiteText(AudioSignalSite(120, "n", 2), { "북" }) { d, dist, n -> "$d $dist(${n}기)" })
         assertEquals("120m(2기)", walkAudioSiteText(AudioSignalSite(120, "zz", 2), { null }) { d, dist, n -> "$d $dist(${n}기)" })
         assertEquals("120m(2기)", walkAudioSiteText(AudioSignalSite(120, "zz", 2), { null }) { d, dist, n -> "$d, $dist(${n}기)" }) // en 꼴 구분자
+        // E94 W12: 영어 목록 항목은 방위 낱말로 시작해도 첫 글자가 대문자다("south, 12m" → "South, 12m").
+        assertEquals("South, 12m", walkItemLocationText(WalkFeature("1", true, "yes", false, null, 12, "s"), { "south" }) { d, dist -> "$d, $dist" })
+        assertEquals("Southwest, 13m (1 device)", walkAudioSiteText(AudioSignalSite(13, "sw", 1), { "southwest" }) { d, dist, n -> "$d, $dist ($n device)" })
     }
 
     @Test fun `walkInfra 조립기 — 커버리지 none·항상 본문·착지 walkinfra-top·통지는 요약`() = runTest {

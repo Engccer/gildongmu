@@ -101,15 +101,16 @@ fun trainText(train: TimetableTrain, en: Boolean, nextDay: String, toTerminus: (
  * 서버 합성 한국어(`name`) 대신 구조화 조각(`parts`, A26)이 있으면 앱 언어로 조립한다. 방위가 표에 없으면(`compass` → null) 서버 문장 폴백.
  * 노선명은 서버 표(`lineEn`, E27)가 정본이고 앱 언어 접미 조립은 표 미스·ko 폴백이다.
  */
-fun facilityName(f: SeoulMetroFacility, compass: (String) -> String?, elevatorAt: (direction: String, distance: String) -> String, lineNumber: (String) -> String): String {
-    val p = f.parts ?: return f.name
+fun facilityName(en: Boolean, f: SeoulMetroFacility, compass: (String) -> String?, elevatorAt: (direction: String, distance: String) -> String, lineNumber: (String) -> String): String {
+    val name = if (en) f.nameEn ?: f.name else f.name
+    val p = f.parts ?: return name
     val c = p.compass
     val m = p.meters
     if (c != null && m != null) {
         val direction = compass(c)
         if (direction != null) return joinText(elevatorAt(direction, formatDistance(m)), p.dong)
     }
-    val location = p.location ?: return f.name
+    val location = p.location ?: return name
     return joinText(location, p.lineEn ?: p.line?.let(lineNumber))
 }
 
@@ -126,13 +127,13 @@ fun metroFacilityLines(group: SeoulMetroFacilityGroup, line: (SeoulMetroFacility
  */
 fun metroGroupIsPlain(group: SeoulMetroFacilityGroup, lines: List<String>): Boolean = lines.isEmpty() && group.kind != "voiceGuide"
 
-/** 상세 조각도 parts 우선(화장실 종류·휠체어 접근), 없을 때만 서버 `detail`. */
-fun facilityDetail(f: SeoulMetroFacility, wheelchairAccessible: String): String? {
+/** 상세 조각도 parts 우선(화장실 종류·휠체어 접근), 없을 때만 서버 `detail`. 영문(E94)은 `en`(기본값 없음)일 때만. */
+fun facilityDetail(en: Boolean, f: SeoulMetroFacility, wheelchairAccessible: String): String? {
     val p = f.parts
     if (p != null && (p.restroomType != null || p.wheelchairAccessible == true)) {
-        return joinText(p.restroomType, if (p.wheelchairAccessible == true) wheelchairAccessible else null)
+        return joinText(if (en) p.restroomTypeEn ?: p.restroomType else p.restroomType, if (p.wheelchairAccessible == true) wheelchairAccessible else null)
     }
-    return f.detail
+    return if (en) f.detailEn ?: f.detail else f.detail
 }
 
 /**

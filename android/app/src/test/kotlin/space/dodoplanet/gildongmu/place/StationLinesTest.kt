@@ -73,20 +73,23 @@ class StationLinesTest {
     }
 
     @Test fun `시설 이름 — parts compass+meters 우선, 미지 방위는 서버 문장, location+lineEn 차선, 없으면 name`() {
-        val name = { f: SeoulMetroFacility -> facilityName(f, { if (it == "n") "북" else null }, { d, dist -> "$d $dist 지점" }) { "${it}호선" } }
+        val name = { f: SeoulMetroFacility -> facilityName(false, f, { if (it == "n") "북" else null }, { d, dist -> "$d $dist 지점" }) { "${it}호선" } }
         val parts = SeoulMetroFacilityParts(compass = "n", meters = 120, dong = "천호동")
         assertEquals("북 120m 지점, 천호동", name(SeoulMetroFacility("서버문장", parts = parts)))
         assertEquals("서버문장", name(SeoulMetroFacility("서버문장", parts = parts.copy(compass = "zz"))))
         assertEquals("1번 출구, Line 5", name(SeoulMetroFacility("서버문장", parts = SeoulMetroFacilityParts(location = "1번 출구", line = "5", lineEn = "Line 5"))))
         assertEquals("1번 출구, 5호선", name(SeoulMetroFacility("서버문장", parts = SeoulMetroFacilityParts(location = "1번 출구", line = "5"))))
         assertEquals("서버문장", name(SeoulMetroFacility("서버문장")))
-        assertEquals("남녀 공용, 휠체어 접근 가능", facilityDetail(SeoulMetroFacility("x", detail = "d", parts = SeoulMetroFacilityParts(restroomType = "남녀 공용", wheelchairAccessible = true)), "휠체어 접근 가능"))
-        assertEquals("d", facilityDetail(SeoulMetroFacility("x", detail = "d", parts = SeoulMetroFacilityParts(location = "l")), "휠체어 접근 가능"))
+        assertEquals("남녀 공용, 휠체어 접근 가능", facilityDetail(false, SeoulMetroFacility("x", detail = "d", parts = SeoulMetroFacilityParts(restroomType = "남녀 공용", wheelchairAccessible = true)), "휠체어 접근 가능"))
+        assertEquals("d", facilityDetail(false, SeoulMetroFacility("x", detail = "d", parts = SeoulMetroFacilityParts(location = "l")), "휠체어 접근 가능"))
+        // E94 e94h-facility: 에스컬레이터 방향 영문은 영어 화면에서만(한국어 화면은 응답에 영문이 실려 있어도 원문).
+        assertEquals("하행", facilityDetail(false, SeoulMetroFacility("x", detail = "하행", detailEn = "Going down"), "휠체어"))
+        assertEquals("Going down", facilityDetail(true, SeoulMetroFacility("x", detail = "하행", detailEn = "Going down"), "휠체어"))
     }
 
     @Test fun `빈 항목만 든 묶음은 평문 한 줄이고 빈 줄은 떨어뜨린다(웹 metroFacilityGroups 동형)`() {
         val line = { f: SeoulMetroFacility ->
-            joinText(facilityName(f, { null }, { d, dist -> "$d $dist" }) { it }, f.location, f.floors, f.operatingStatus, facilityDetail(f, "휠체어"))
+            joinText(facilityName(false, f, { null }, { d, dist -> "$d $dist" }) { it }, f.location, f.floors, f.operatingStatus, facilityDetail(false, f, "휠체어"))
         }
         // 서버는 도우미 묶음을 필드 전부 빈 항목 N개로 보낸다(항목 0개 묶음은 오지 않는다) — 항목 수가 아니라 조립된 줄로 판정해야 한다.
         val helpers = SeoulMetroFacilityGroup(kind = "helper", facilities = List(3) { SeoulMetroFacility("") })

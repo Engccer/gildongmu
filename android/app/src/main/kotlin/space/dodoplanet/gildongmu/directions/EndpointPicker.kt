@@ -169,7 +169,7 @@ class EndpointPicker(
             // 정류장 검색은 제출 때 장소 검색과 병렬로 돈다(타자마다 아님).
             val (outcome, stopResult) = coroutineScope {
                 val stops = async { if (stopsSearch && journeyHooks != null) searchStops(journeyHooks, trimmed, coord) else null }
-                val found = withContext(io) { search.search(trimmed, coord?.lat, coord?.lng, lang, includeWeb = false) }
+                val found = withContext(io) { search.search(trimmed, coord?.lat, coord?.lng, lang, seoulNames = false, includeWeb = false) }
                 found to stops.await()
             }
             currentCoroutineContext().ensureActive()

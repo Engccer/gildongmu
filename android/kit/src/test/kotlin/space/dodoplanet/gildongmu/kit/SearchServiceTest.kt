@@ -37,7 +37,7 @@ class SearchServiceTest {
 
     @Test fun webFallbackOnlyWhenBothEmpty() = runTest {
         val (svc, _) = service { path -> when (path) { "/api/places" -> emptyPlaces; "/api/address/search" -> emptyAddresses; "/api/search/web" -> oneWeb; else -> notFound } }
-        val outcome = svc.search("q", null, null, "ko")
+        val outcome = svc.search("q", null, null, "ko", seoulNames = false)
         assertEquals(1, outcome.orderedSections.size)
         assertEquals(1, assertIs<SearchSection.Web>(outcome.orderedSections[0]).count)
     }
@@ -49,7 +49,7 @@ class SearchServiceTest {
             "/api/search/web" -> emptyWeb
             else -> notFound
         } }
-        val outcome = svc.search("q", null, null, "ko", sort = PlaceSort.review)
+        val outcome = svc.search("q", null, null, "ko", seoulNames = false, sort = PlaceSort.review)
         val placesUrl = transport.seenUrls.first { pathOf(it) == "/api/places" }
         val addressUrl = transport.seenUrls.first { pathOf(it) == "/api/address/search" }
         assertTrue(queryOf(placesUrl).contains("sort=review"))
@@ -57,7 +57,7 @@ class SearchServiceTest {
         assertEquals("naver-local", outcome.placesProvider)
 
         transport.seenUrls.clear()
-        val plain = svc.search("q", null, null, "ko")
+        val plain = svc.search("q", null, null, "ko", seoulNames = false)
         assertFalse(queryOf(transport.seenUrls.first { pathOf(it) == "/api/places" }).contains("sort="))
         assertEquals("naver-local", plain.placesProvider)
     }
@@ -68,14 +68,14 @@ class SearchServiceTest {
             "/api/address/search" -> HttpResponse(200, """{"addresses":[{"roadAddr":"세종대로 110","roadAddrPart1":"세종대로 110","jibunAddr":"태평로1가","engAddr":"110 Sejong-daero","zipNo":"04524","bdNm":""}],"query":"q"}""")
             else -> notFound
         } }
-        val outcome = svc.search("q", null, null, "ko")
+        val outcome = svc.search("q", null, null, "ko", seoulNames = false)
         assertEquals(1, outcome.orderedSections.size)
         assertFalse(outcome.allFailed)
     }
 
     @Test fun partialFailureIsVisiblePerSection() = runTest {
         val (svc, _) = service { path -> when (path) { "/api/places" -> HttpResponse(502, """{"error":"실패"}"""); "/api/address/search" -> emptyAddresses; "/api/search/web" -> emptyWeb; else -> notFound } }
-        val outcome = svc.search("q", null, null, "ko")
+        val outcome = svc.search("q", null, null, "ko", seoulNames = false)
         assertTrue(outcome.places.isFailed)
         assertFalse(outcome.addresses.isFailed)
         assertFalse(outcome.allFailed)
@@ -83,21 +83,21 @@ class SearchServiceTest {
 
     @Test fun totalFailureIsSignaledNotSilenced() = runTest {
         val (svc, _) = service { HttpResponse(502, """{"error":"실패"}""") }
-        val outcome = svc.search("q", null, null, "ko")
+        val outcome = svc.search("q", null, null, "ko", seoulNames = false)
         assertTrue(outcome.allFailed)
         assertTrue(outcome.orderedSections.isEmpty())
     }
 
     @Test fun coordinatesArePassedToPlacesQuery() = runTest {
         val (svc, transport) = service { path -> when (path) { "/api/places" -> emptyPlaces; "/api/address/search" -> emptyAddresses; "/api/search/web" -> emptyWeb; else -> notFound } }
-        svc.search("q", 37.5547, 126.9707, "ko")
+        svc.search("q", 37.5547, 126.9707, "ko", seoulNames = false)
         val q = queryOf(transport.seenUrls.first { pathOf(it) == "/api/places" })
         assertTrue(q.contains("lat=37.5547") && q.contains("lng=126.9707") && q.contains("lang=ko"), q)
     }
 
     @Test fun includeWebFalseSkipsWebFallback() = runTest {
         val (svc, transport) = service { path -> when (path) { "/api/places" -> emptyPlaces; "/api/address/search" -> emptyAddresses; "/api/search/web" -> oneWeb; else -> notFound } }
-        val outcome = svc.search("q", null, null, "ko", includeWeb = false)
+        val outcome = svc.search("q", null, null, "ko", seoulNames = false, includeWeb = false)
         assertTrue(outcome.orderedSections.isEmpty())
         assertTrue(outcome.web.items.isEmpty())
         assertTrue(transport.seenUrls.none { pathOf(it) == "/api/search/web" })
@@ -154,5 +154,16 @@ class SearchServiceTest {
     @Test fun destinationEntranceFailureIsNull() = runTest {
         val (svc, _) = service { HttpResponse(502, """{"error":"실패"}""") }
         assertNull(svc.destinationEntrance("신명중학교", 37.5414909, 127.1495375, null, null))
+    }
+
+    @Test fun seoulNamesQueryOnlyWhenOptedInAndEnglish() = runTest {
+        val (svc, transport) = service { path -> when (path) { "/api/places" -> emptyPlaces; "/api/address/search" -> emptyAddresses; else -> emptyWeb } }
+        fun placesQuery() = queryOf(transport.seenUrls.first { pathOf(it) == "/api/places" }).also { transport.seenUrls.clear() }
+        svc.search("q", null, null, "en", seoulNames = true)
+        assertTrue(placesQuery().contains("seoulNames=1"))
+        svc.search("q", null, null, "en", seoulNames = false)
+        assertFalse(placesQuery().contains("seoulNames"))
+        svc.search("q", null, null, "ko", seoulNames = true)
+        assertFalse(placesQuery().contains("seoulNames"))
     }
 }

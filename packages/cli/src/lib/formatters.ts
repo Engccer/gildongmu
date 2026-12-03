@@ -70,6 +70,8 @@ interface SubwayStationArrivalsItem {
 interface BusArrivalItem {
   routeNo: string;
   routeType: string;
+  /** `lang=en`(E94)의 버스 종류 영문. 표 미스면 부재. */
+  routeTypeEn?: string;
   arrivalSeconds: number;
   prevStationCount: number;
   lowFloor: boolean;
@@ -230,10 +232,18 @@ type MetroFacilityGroupKind = MetroFacilityKind | "voiceGuide" | "elevatorLocati
 
 interface MetroFacilityItem {
   name: string;
+  /** `lang=en`(E94)의 시설 이름 영문(종류 낱말). 표 미스면 부재. */
+  nameEn?: string;
   location: string | undefined;
+  /** `lang=en`(E94)의 위치 영문(꼴이 정해진 값만, 예 "Exit 3"). 부재면 원문. */
+  locationEn?: string;
   floors: string | undefined;
+  floorsEn?: string;
   detail: string | undefined;
+  /** `lang=en`(E94)의 에스컬레이터 상행·하행 영문. 부재면 원문. */
+  detailEn?: string;
   operatingStatus: "normal" | "stopped" | undefined;
+  parts?: { restroomType?: string; restroomTypeEn?: string };
 }
 
 interface MetroFacilityGroupItem {
@@ -368,7 +378,7 @@ type OverviewBusStopsItem =
   | { state: "ok"; count: number; nearest: OverviewPlaceItem[] }
   | { state: "none" } | { state: "uncovered" } | { state: "failed" };
 type OverviewBulletItem =
-  | { kind: "transit"; state: "ok"; station: { name: string; line?: string; bearing: Bearing; distanceMeters: number } | null; busStops: OverviewBusStopsItem | null }
+  | { kind: "transit"; state: "ok"; station: { name: string; line?: string; lineEn?: string; bearing: Bearing; distanceMeters: number } | null; busStops: OverviewBusStopsItem | null }
   | { kind: "food" | "cafe" | "kids" | "events" | "barrierFree"; state: "ok"; count: number; countCapped: boolean; nearest: OverviewPlaceItem[] }
   | { kind: "food" | "cafe" | "kids" | "events" | "barrierFree"; state: "none" }
   | { kind: "events"; state: "unavailable"; reason: "seoulOnly" }
@@ -496,8 +506,11 @@ function formatKids(body: { kids: KidsPlaceItem[] }): string[] {
 interface CultureEventItem {
   title: string;
   category: string;
+  /** `lang=en`(E94)의 분류·자치구 영문. 표 미스면 부재. */
+  categoryEn?: string;
   place: string;
   district: string;
+  districtEn?: string;
   dateText: string;
   timeText: string;
   isFree: boolean;
@@ -506,13 +519,21 @@ interface CultureEventItem {
   distanceMeters: number;
 }
 
-function formatEvents(body: { events: CultureEventItem[] }): string[] {
+/**
+ * `--lang en`이면 번역표의 영문 필드(E94 `*En`)를 값 자리에 쓴다 — 웹·앱의 `En ?? 원문`과 같다. 라벨은 한국어 고정.
+ * 부재(표 미스·ko 요청)는 원문.
+ */
+function en<T>(ctx: FormatContext, value: T, valueEn: T | undefined): T {
+  return ctx.lang === "en" && valueEn ? valueEn : value;
+}
+
+function formatEvents(body: { events: CultureEventItem[] }, ctx: FormatContext): string[] {
   if (body.events.length === 0) return ["주변에 오늘 진행 중인 문화행사가 없습니다."];
   return body.events.map((e) =>
     joinText(
       e.title,
-      e.category,
-      joinText(e.place, e.district),
+      en(ctx, e.category, e.categoryEn),
+      joinText(e.place, en(ctx, e.district, e.districtEn)),
       e.dateText,
       e.timeText,
       e.isFree ? "무료" : joinText("유료", e.fee),
@@ -556,16 +577,16 @@ function formatNearbySubway(body: {
   return lines;
 }
 
-function busArrivalLine(a: BusArrivalItem): string {
+function busArrivalLine(a: BusArrivalItem, ctx: FormatContext): string {
   return joinText(
     a.routeNo,
-    a.routeType,
+    en(ctx, a.routeType, a.routeTypeEn),
     a.arrivalMessage ?? `${Math.round(a.arrivalSeconds / 60)}분 후, ${a.prevStationCount}정류장 전`,
     a.lowFloor && "저상",
   );
 }
 
-function formatNearbyBus(body: { stops: BusStopItem[] }): string[] {
+function formatNearbyBus(body: { stops: BusStopItem[] }, ctx: FormatContext): string[] {
   if (body.stops.length === 0) return ["주변에 버스 정류소가 없습니다."];
   const lines: string[] = [];
   for (const s of body.stops) {
@@ -575,7 +596,7 @@ function formatNearbyBus(body: { stops: BusStopItem[] }): string[] {
     } else if (s.arrivals.length === 0) {
       lines.push("  도착 예정 버스 없음.");
     } else {
-      for (const a of s.arrivals) lines.push(`  ${busArrivalLine(a)}`);
+      for (const a of s.arrivals) lines.push(`  ${busArrivalLine(a, ctx)}`);
     }
   }
   return lines;
@@ -727,7 +748,7 @@ function formatStationFacilities(body: { facilities: StationFacilitiesItem | nul
   return line.length > 0 ? [line] : ["시설 정보 없음."];
 }
 
-function formatMetroFacilities(body: { facilities: SeoulMetroFacilitiesItem | null }): string[] {
+function formatMetroFacilities(body: { facilities: SeoulMetroFacilitiesItem | null }, ctx: FormatContext): string[] {
   const f = body.facilities;
   // groups 전멸이어도 supplementFailed면 non-null로 온다(실패 은폐 금지) — 빈 배열+플래그 조합 보존.
   if (!f || (f.groups.length === 0 && !f.supplementFailed)) return ["교통약자 시설 정보가 없습니다."];
@@ -735,7 +756,10 @@ function formatMetroFacilities(body: { facilities: SeoulMetroFacilitiesItem | nu
   for (const g of f.groups) {
     lines.push(`${METRO_KIND_KO[g.kind]}: ${g.facilities.length}개`);
     for (const fac of g.facilities) {
-      const line = joinText(fac.name, fac.location, fac.floors, fac.detail, fac.operatingStatus === "stopped" && "가동 중지");
+      // 화장실 종류는 서버가 합성한 `detail`의 앞 조각이라 그 자리만 영문으로 바꾼다(뒤의 「휠체어 접근 가능」은 라벨).
+      const { restroomType, restroomTypeEn } = fac.parts ?? {};
+      const detail = ctx.lang === "en" && restroomType && restroomTypeEn ? fac.detail?.replace(restroomType, restroomTypeEn) : en(ctx, fac.detail, fac.detailEn);
+      const line = joinText(en(ctx, fac.name, fac.nameEn), en(ctx, fac.location, fac.locationEn), en(ctx, fac.floors, fac.floorsEn), detail, fac.operatingStatus === "stopped" && "가동 중지");
       if (line) lines.push(line);
     }
   }
@@ -808,9 +832,27 @@ function formatRouteCar(body: CarRouteBriefingItem, ctx: FormatContext): string[
   if (ctx.lang === "en" && body.guidanceLang === "ko") lines.push(GUIDANCE_LANG_FALLBACK_LINE);
   body.guides.forEach((g, i) => {
     if (body.waypoint?.stepIndex === i) lines.push(WAYPOINT_LINE);
-    lines.push(joinText(`${i + 1}. ${g.guidance}`, g.distanceMeters > 0 ? m(g.distanceMeters) : undefined));
+    lines.push(
+      body.guidanceLang === "en"
+        ? `${i + 1}. ${carStepLineEn(g.guidance, g.distanceMeters)}`
+        : joinText(`${i + 1}. ${g.guidance}`, g.distanceMeters > 0 ? m(g.distanceMeters) : undefined),
+    );
   });
   return lines;
+}
+
+/** 영어 구간 문장 재작성(`rewriteNcpInstruction`)이 줄을 시작하는 낱말(웹 `route-step-items.ts` `CAR_STEP_LEAD_WORDS` 미러). */
+const CAR_STEP_LEAD_WORDS = new Set(["Go", "Turn", "Keep", "Make", "Take", "Enter", "Board", "Leave", "Exit", "Merge", "Arrive", "Pay", "At"]);
+
+/**
+ * 영어(NCP) 자동차 구간 줄(E94, 웹 `carStepLine`의 영어 갈래 미러, 공유 fixture `car-step-line.json`). 거리는 「이전 안내
+ * 지점부터 이 지점까지」라 「In {거리}, {문장}」으로 앞에 두고, 첫 글자는 우리 재작성 낱말로 시작할 때만 내린다.
+ * 거리 0은 미제공이라 붙이지 않는다. 한국어 줄은 종전 꼴(문장 뒤 `m()`) 그대로다.
+ */
+export function carStepLineEn(text: string, distanceMeters: number): string {
+  if (!(distanceMeters > 0) || !text) return joinText(text, distanceMeters > 0 ? dist(distanceMeters) : undefined);
+  const lead = CAR_STEP_LEAD_WORDS.has(text.split(" ")[0]) ? text[0].toLowerCase() + text.slice(1) : text;
+  return `In ${dist(distanceMeters)}, ${lead}`;
 }
 
 /** 경유지 구획 한 줄(N4). CLI는 경유지 이름을 모르므로(좌표로 조회) 이름 없이. 번호 흐름은 깨지 않는다. */
@@ -1017,7 +1059,7 @@ function overviewNearest(items: OverviewPlaceItem[]): string {
  * 한눈에 보기 — 불릿당 문장 묶음, 상태별 문장이 전부 다르다(3-state 불변식: 0건 ≠ 정보 없음 ≠ 실패).
  * Kit `buildOverviewLines`와 같은 구조(ko 고정, 문장형은 위원장 판정 2026-08-22).
  */
-function formatNearbyOverview(body: { data: NearbyOverviewItem | null }): string[] {
+function formatNearbyOverview(body: { data: NearbyOverviewItem | null }, ctx: FormatContext): string[] {
   const d = body.data;
   if (!d) return ["주변 정보가 제공되지 않습니다."];
   const lines: string[] = [];
@@ -1027,9 +1069,10 @@ function formatNearbyOverview(body: { data: NearbyOverviewItem | null }): string
     if (b.kind === "transit") {
       const parts: string[] = [];
       const bus = b.busStops;
+      const line = b.station && en(ctx, b.station.line, b.station.lineEn);
       parts.push(
         b.station
-          ? `가장 가까운 지하철역은 ${COMPASS_KO[b.station.bearing]}쪽 ${dist(b.station.distanceMeters)} 지점에 있는 ${b.station.line ? `${b.station.line} ` : ""}${b.station.name}입니다.`
+          ? `가장 가까운 지하철역은 ${COMPASS_KO[b.station.bearing]}쪽 ${dist(b.station.distanceMeters)} 지점에 있는 ${line ? `${line} ` : ""}${b.station.name}입니다.`
           : `${dist(d.radiusMeters)} 안에 지하철역이 없습니다.`,
       );
       if (bus) {

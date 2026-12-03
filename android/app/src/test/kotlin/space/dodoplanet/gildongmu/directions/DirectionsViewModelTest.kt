@@ -9,6 +9,7 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.extension.RegisterExtension
 import space.dodoplanet.gildongmu.MainDispatcherExtension
+import space.dodoplanet.gildongmu.guide.GuideWaypointSync
 import space.dodoplanet.gildongmu.location.StaleFix
 import space.dodoplanet.gildongmu.kit.APIClient
 import space.dodoplanet.gildongmu.kit.PlacePhoneBook
@@ -143,7 +144,7 @@ class DirectionsViewModelTest {
         timeout: Long = 15_000,
         manual: () -> ManualLocation? = { null },
         guideDest: MutableStateFlow<DirectionsEndpoint.Place?> = MutableStateFlow(null),
-        guideVia: MutableStateFlow<DirectionsEndpoint.Place?> = MutableStateFlow(null),
+        guideVia: MutableStateFlow<GuideWaypointSync?> = MutableStateFlow(null),
     ): DirectionsViewModel {
         val client = APIClient("https://example.test", routes)
         return DirectionsViewModel(
@@ -197,14 +198,43 @@ class DirectionsViewModelTest {
 
     @Test fun `안내 경유지 변경 — 폼 경유지 교체와 via 조회`() = runTest(dispatcher) {
         val r = allOk()
-        val guideVia = MutableStateFlow<DirectionsEndpoint.Place?>(null)
+        val guideVia = MutableStateFlow<GuideWaypointSync?>(null)
         val m = vm(r, guideVia = guideVia)
         m.setEndpoint(gangnam, DirectionsFieldTarget.to)
         dispatcher.scheduler.advanceUntilIdle()
-        guideVia.value = cheonho
+        guideVia.value = GuideWaypointSync.Set(cheonho)
         dispatcher.scheduler.advanceUntilIdle()
         assertEquals(cheonho, m.state.value.via)
         assertNotNull(r.param(r.seen.last { pathOf(it) == "/api/route/walk" }, "via"))
+    }
+
+    // E94h 위원장 판정(2026-12-03): 안내 중에 지운 경유지는 폼에서도 지운다(넣을 때와 같이 무통지 재조회). 종전 Q-m11(폼은 건드리지 않는다)을 바꿨다.
+    @Test fun `안내 경유지 삭제 — 폼 경유지를 비우고 via 없이 무통지 조회`() = runTest(dispatcher) {
+        val r = allOk()
+        val guideVia = MutableStateFlow<GuideWaypointSync?>(null)
+        val m = vm(r, guideVia = guideVia)
+        m.setEndpoint(gangnam, DirectionsFieldTarget.to)
+        m.setVia(cheonho)
+        dispatcher.scheduler.advanceUntilIdle()
+        guideVia.value = GuideWaypointSync.Cleared
+        dispatcher.scheduler.advanceUntilIdle()
+        assertNull(m.state.value.via)
+        assertNull(guideVia.value, "읽고 비운다")
+        assertEquals(DirectionsPhase.Settled(3), m.state.value.phase)
+        assertNull(r.param(r.seen.last { pathOf(it) == "/api/route/walk" }, "via"))
+        assertEquals("", m.state.value.notice.text, "무통지")
+    }
+
+    @Test fun `폼에 경유지가 없으면 삭제 동기화는 아무것도 하지 않는다`() = runTest(dispatcher) {
+        val r = allOk()
+        val guideVia = MutableStateFlow<GuideWaypointSync?>(null)
+        val m = vm(r, guideVia = guideVia)
+        m.setEndpoint(gangnam, DirectionsFieldTarget.to)
+        dispatcher.scheduler.advanceUntilIdle()
+        guideVia.value = GuideWaypointSync.Cleared
+        dispatcher.scheduler.advanceUntilIdle()
+        assertTrue(r.paths().none { it.startsWith("/api/route") })
+        assertEquals(DirectionsPhase.Idle, m.state.value.phase)
     }
 
     @Test fun `수동 조회는 통지를 되살린다 — 무통지 표식은 조회마다 다시 정한다`() = runTest(dispatcher) {

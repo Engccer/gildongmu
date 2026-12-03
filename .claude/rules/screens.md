@@ -67,3 +67,4 @@ Claude Code는 위 `paths`에 맞는 파일을 읽을 때 이 파일을 자동�
 - **iOS 피커는 언어가 바뀌어도 현재 값·선택지를 다시 그리지 않는다**(A51, 인라인·메뉴 둘 다 — E59 실측): 열린 채 언어가 바뀌는 화면의 피커는 `.id("<피커>-\(AppLanguage.current)")`로 언어를 정체성에 넣는다(커서가 있는 언어 피커는 제외). → PATTERNS
 - **설정 화면의 헤딩은 주제 묶음 다섯에만 있고 설정 하나는 한 줄이다**(E59). 새 설정은 판정된 묶음에 넣고 `settings-topic-sections.test.ts`·`SettingsRowsTest` 묶음표에 더한다. → PATTERNS
 - **카카오 분류 경로의 영문은 세그먼트 사전(`kakao-category-en.json`) + 서버 `categoryEn`이고 "전부-아니면-원문"이다**(A28). 표시는 `pickCategory` 한 자리, 판정 축은 원문 `category`만(소스 가드). 사전은 실호출 스냅샷. → INTEGRATIONS
+- **없는 주소·오류 화면은 로케일 안(`[locale]/[...rest]`→`not-found`, `error`)과 밖(루트 `not-found`·`global-error` = 클라이언트 `ShellFallback`)의 두 겹이다**(E94 W9): `cacheComponents`라 루트 `not-found`에서 `cookies()`·`headers()`를 읽지 말 것(빌드 중단). → PATTERNS §없는 주소와 오류 화면은 두 겹이고, 로케일 밖 겹은 브라우저가 언어를 고른다

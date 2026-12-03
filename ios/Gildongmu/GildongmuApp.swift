@@ -144,6 +144,15 @@ struct GildongmuApp: App {
             } message: {
                 Text(appLocalized("ios.outing.noticeBody"))
             }
+            // 안내 중 다른 안내를 시작하려 할 때의 거절 문장 — VoiceOver가 꺼져 있을 때만 선다(통지와 같은 문장, 감사 §3.4).
+            .alert(
+                guideSession.startRefusalNotice ?? "",
+                isPresented: Binding(
+                    get: { guideSession.startRefusalNotice != nil },
+                    set: { if !$0 { guideSession.startRefusalNotice = nil } })
+            ) {
+                Button(appLocalized("actions.close"), role: .cancel) {}
+            }
             // 안내 시트(N1 §2.2). item 하나로 두 시트를 직렬화한다(설계 리뷰 M2). 내리는
             // 제스처는 전부 최소화다 — 콜백 시점의 모델 상태로 뜻을 정하지 않는다(C3·C4).
             .sheet(item: Binding(
@@ -160,6 +169,7 @@ struct GildongmuApp: App {
                         onMinimize: { guideSession.isMinimized = true },
                         onDestinationCommitted: { GuideFormSyncStore.shared.post($0) },
                         onWaypointCommitted: { GuideFormSyncStore.shared.postWaypoint($0) },
+                        onWaypointRemoved: { GuideFormSyncStore.shared.postWaypointCleared(at: $0) },
                         onCarWalkHandoff: { guideSession.acceptCarWalkHandoff() },
                         journeyButton: journeyStageButton
                     )

@@ -6,7 +6,7 @@
     <string name="about_faq1q">Gildongmu è gratuito?</string>
     <string name="about_faq2a">Sì, è questo il punto di partenza di Gildongmu. Tutte le informazioni sono in formato testo: ricerca, dettagli dei luoghi e indicazioni funzionano con screen reader come VoiceOver.</string>
     <string name="about_faq2q">Le persone cieche possono usarlo con uno screen reader?</string>
-    <string name="about_faq3a">Sì. L\'interfaccia è disponibile in sei lingue, incluso l\'italiano, e i dati sui luoghi sono in coreano e in inglese.</string>
+    <string name="about_faq3a">Sì. L\'interfaccia è disponibile in sei lingue, incluso l\'italiano, e i dati sui luoghi sono in coreano e in inglese. Tuttavia, la guida in tempo reale in auto dell\'app per iOS, i percorsi combinati con taxi e mezzi pubblici e l\'ordinamento dei risultati di ricerca dei luoghi per recensioni Naver sono disponibili solo quando la lingua dell\'interfaccia è il coreano.</string>
     <string name="about_faq3q">Posso usarlo senza conoscere il coreano?</string>
     <string name="about_faq4a">Le funzioni che cercano per nome, come la ricerca di luoghi, le informazioni sulle stazioni e le indicazioni verso una destinazione, funzionano in tutto il mondo. Le funzioni basate sulla posizione attuale funzionano solo in Corea del Sud.</string>
     <string name="about_faq4q">Funziona fuori dalla Corea del Sud?</string>
@@ -65,8 +65,8 @@
     <string name="android_beacon_prewalkUnavailableWith">%1$s. Impossibile avviare la guida a piedi; si passa direttamente all\'attesa di salita.</string>
     <string name="android_beacon_soundBackgroundUnavailable">I suoni della guida non verranno riprodotti a schermo spento o mentre usi un\'altra app.</string>
     <string name="android_beacon_soundUnavailable">La guida sonora non può essere riprodotta.</string>
-    <string name="android_beacon_stopped">Tracciamento della distanza interrotto.</string>
-    <string name="android_beacon_stoppedJoin">Tracciamento della distanza interrotto</string>
+    <string name="android_beacon_stopped">Guida fermata.</string>
+    <string name="android_beacon_stoppedJoin">Guida fermata</string>
     <string name="android_beacon_transferWalkCancelledWith">%1$s. Anche la guida dei trasporti è terminata.</string>
     <string name="android_beacon_transferWalkLostWith">%1$s. Guida a piedi interrotta; si passa all\'attesa di salita.</string>
     <string name="android_chat_addressesHeading">{1, plural, one {%1$s indirizzo} other {%1$s indirizzi}}</string>
@@ -211,7 +211,7 @@
     <string name="android_nearby_routeStopsLoading">Caricamento fermate</string>
     <string name="android_nearby_routeStopsTitle">Fermate del bus %1$s</string>
     <string name="android_nearby_skyLine">Cielo, %1$s</string>
-    <string name="android_nearby_skyPartly">Parzialmente nuvoloso</string>
+    <string name="android_nearby_skyPartly">Molto nuvoloso</string>
     <string name="android_nearby_stopsBefore">a {1, plural, one {%1$s fermata} other {%1$s fermate}}</string>
     <string name="android_nearby_subway">Arrivi della metro</string>
     <string name="android_nearby_subwayClosed">Fuori servizio ora. Primo treno %1$s</string>
@@ -222,7 +222,7 @@
     <string name="android_nearby_tempMin">Minima %1$s°</string>
     <string name="android_nearby_tempNow">Temperatura attuale %1$s°</string>
     <string name="android_nearby_untilMidnight">fino a mezzanotte</string>
-    <string name="android_nearby_untilTime">fino alle %1$s h %2$s min</string>
+    <string name="android_nearby_untilTime">fino alle %1$s:%2$s</string>
     <string name="android_nearby_weatherFailed">Impossibile caricare il meteo</string>
     <string name="android_nearby_weatherHeading">Meteo</string>
     <string name="android_nearby_whereAmIChat">Chiedi informazioni sulla mia posizione attuale</string>
@@ -307,7 +307,7 @@
     <string name="android_outing_returnToOrigin">Torna al punto di partenza</string>
     <string name="android_outing_roadEntered">Ora su %1$s</string>
     <string name="android_outing_sheetTitle">Passeggiata (beta)</string>
-    <string name="android_outing_start">Inizia passeggiata (beta)</string>
+    <string name="android_outing_start">Passeggiata (beta)</string>
     <string name="android_outing_started">Passeggiata iniziata</string>
     <string name="android_outing_stop">Termina la passeggiata</string>
     <string name="android_outing_surroundingsFailed">Nessuna informazione sui dintorni</string>
@@ -324,17 +324,19 @@
     <string name="android_place_jibunAddressLine">Indirizzo catastale, %1$s</string>
     <string name="android_place_nearbyHeading">Vicino a questo luogo</string>
     <string name="android_place_roadAddressLine">Indirizzo stradale, %1$s</string>
-    <string name="android_releaseNotice_body1">Ricevi la guida senza interruzioni per tutto il viaggio: la camminata da casa alla fermata, il tratto in autobus o metropolitana e la camminata da dove scendi fino a destinazione.</string>
-    <string name="android_releaseNotice_body2">Scegli un percorso con i mezzi pubblici nella scheda Indicazioni e premi il pulsante di avvio. Mentre aspetti la metropolitana o l\'autobus, l\'app ti dice quali mezzi stanno arrivando. Durante il viaggio mostra le fermate rimanenti e puoi persino chiamare la stazione della metropolitana a cui stai arrivando.</string>
-    <string name="android_releaseNotice_body3">Quando viaggi in auto, premi avvia sul percorso in auto. L\'app ti dice su quale strada si trova l\'auto e quanto manca alla destinazione. La guida in auto è disponibile solo in coreano.</string>
-    <string name="android_releaseNotice_body4">Ora puoi sentire la guida vocale anche con lo schermo bloccato. Attiva \"Guida vocale in background\" nelle Impostazioni e l\'app ti dice in quale direzione andare nei punti chiave del percorso. È attiva per impostazione predefinita.</string>
+    <string name="android_releaseNotice_body1">Nella scheda Chat puoi chiedere di luoghi, indicazioni o di ciò che hai intorno con parole tue. Nella scheda Cerca puoi trovare un luogo per nome o indirizzo e controllarne il numero di telefono e l\'indirizzo, oppure i servizi e gli orari di una stazione della metropolitana.</string>
+    <string name="android_releaseNotice_body2">Ora la chat usa per impostazione predefinita un modello di OpenAI. Trova con precisione le informazioni che ti servono e risponde in breve, solo con l\'essenziale. Quando durante la chat si definisce un percorso, sotto la risposta compare un pulsante per avviare la guida. Puoi ricevere la guida in tempo reale lì stesso, senza cambiare scheda.</string>
+    <string name="android_releaseNotice_body3">Passeggiata (beta) ti segnala negozi, edifici, incroci e attraversamenti pedonali vicini mentre cammini senza una meta. Premi \"Passeggiata (beta)\" in alto a sinistra dello schermo. Durante una passeggiata, premi il pulsante \"Chiedi a voce\" e di\' cosa vuoi sapere. La risposta si basa su ciò che hai intorno in quel momento.</string>
+    <string name="android_releaseNotice_body4">La guida in tempo reale in auto, i percorsi combinati con taxi e mezzi pubblici e l\'ordinamento dei risultati di ricerca dei luoghi per recensioni Naver sono disponibili solo quando la lingua dell\'app è il coreano.</string>
     <string name="android_releaseNotice_body5">La guida si basa su dati cartografici, GPS e informazioni sui trasporti in tempo reale, quindi può differire dalla situazione reale. In metropolitana, in particolare, la tua posizione attuale può essere imprecisa. Ascolta anche gli annunci a bordo.</string>
     <string name="android_releaseNotice_body6">Usa la guida di questa app solo come informazione di supporto e provala prima su un tragitto che conosci bene.</string>
+    <string name="android_releaseNotice_body7">Nella scheda Indicazioni puoi controllare i percorsi a piedi, con i mezzi pubblici e in auto, e premere il pulsante di avvio per ricevere una guida in tempo reale. Nella scheda Nei dintorni puoi controllare gli arrivi di metropolitana e autobus vicino a te, il meteo e la qualità dell\'aria, le attrazioni accessibili, l\'assistenza pediatrica notturna, i semafori acustici e molto altro.</string>
     <string name="android_releaseNotice_confirm">Chiudi</string>
-    <string name="android_releaseNotice_head1">Cosa c\'è di nuovo</string>
+    <string name="android_releaseNotice_head1">Cosa puoi fare</string>
     <string name="android_releaseNotice_head2">Da tenere presente</string>
-    <string name="android_releaseNotice_intro">Ora ricevi la guida in tempo reale anche quando usi i mezzi pubblici o viaggi in auto.</string>
-    <string name="android_releaseNotice_title">Gildongmu è stato aggiornato!</string>
+    <string name="android_releaseNotice_head3">Novità di Gildongmu 3</string>
+    <string name="android_releaseNotice_intro">Gildongmu è un\'app per trovare luoghi, controllare i percorsi e ricevere una guida in tempo reale.</string>
+    <string name="android_releaseNotice_title">Grazie per aver installato Gildongmu 3.1</string>
     <string name="android_reorder_down">Sposta giù</string>
     <string name="android_reorder_moved">Ora in posizione %1$s</string>
     <string name="android_reorder_toTop">Sposta in cima</string>
@@ -428,6 +430,7 @@
     <string name="android_station_countUnknown">%1$s: nessun dato</string>
     <string name="android_station_kindCount">%1$s: %2$s</string>
     <string name="android_station_kindCountStopped">%1$s: %2$s, %3$s fuori servizio</string>
+    <string name="android_station_metaError">Impossibile caricare le informazioni sulle linee.</string>
     <string name="android_station_nameSuffixed">Stazione %1$s</string>
     <string name="android_station_noArrivals">Nessun treno in arrivo</string>
     <string name="android_station_operatingNormal">In funzione</string>
@@ -436,6 +439,8 @@
     <string name="android_station_phoneMissing">Nessun numero della stazione.</string>
     <string name="android_station_phonePending">Ricerca del numero della stazione.</string>
     <string name="android_station_railFacilities">Strutture di accessibilità (ferrovia)</string>
+    <string name="android_station_refreshPartlyFailed">Impossibile aggiornare alcune informazioni</string>
+    <string name="android_station_refreshed">Aggiornato</string>
     <string name="android_station_seoulFacilities">Strutture di accessibilità (metro di Seoul)</string>
     <string name="android_tab_chat">Chat</string>
     <string name="android_tab_directions">Indicazioni</string>
@@ -563,7 +568,7 @@
     <string name="beacon_guideStartWalkShortest">Avvia la guida sul percorso più breve</string>
     <string name="beacon_heading">Guida in tempo reale</string>
     <string name="beacon_nearby">Vicino alla destinazione (circa ±%1$s m)</string>
-    <string name="beacon_reduced">Impossibile tracciare la distanza perché la posizione precisa è disattivata</string>
+    <string name="beacon_reduced">Impossibile mostrare la distanza rimanente perché la posizione precisa è disattivata</string>
     <string name="beacon_screenHint">Tieni lo schermo acceso e il telefono in mano. La guida si interrompe quando lo schermo si spegne.</string>
     <string name="beacon_screenHintDismiss">Non mostrare più</string>
     <string name="beacon_start">Avvia guida</string>
@@ -573,7 +578,7 @@
     <string name="beacon_transitHeading">Guida mezzi pubblici</string>
     <string name="beacon_walkHeading">Guida a piedi</string>
     <string name="beacon_weak">Segnale debole</string>
-    <string name="bike_asOf">alle %1$s</string>
+    <string name="bike_asOf">Alle %1$s</string>
     <string name="bike_availability">{1, plural, one {%1$s disponibile} other {%1$s disponibili}}, {2, plural, one {%2$s stallo} other {%2$s stalli}}</string>
     <string name="bike_currentButton">Bici Ttareungyi vicino a me</string>
     <string name="bike_empty">Nessuna stazione bici entro 1 km.</string>
@@ -590,7 +595,7 @@
     <string name="bus_arrival">Linea %1$s %2$s, a {3, plural, one {%3$s fermata} other {%3$s fermate}}, tra circa %4$s min</string>
     <string name="bus_arrivalMessage">Linea %1$s %2$s, %3$s</string>
     <string name="bus_arrivalUnavailable">Impossibile caricare le informazioni sugli arrivi per questa fermata.</string>
-    <string name="bus_asOf">alle %1$s</string>
+    <string name="bus_asOf">Alle %1$s</string>
     <string name="bus_currentButton">Arrivi degli autobus vicino a me</string>
     <string name="bus_empty">Nessuna fermata dell\'autobus nelle vicinanze.</string>
     <string name="bus_error">Impossibile caricare le informazioni sugli autobus.</string>
@@ -677,7 +682,7 @@
     <string name="chat_sources">Fonti</string>
     <string name="chat_stopListening">Interrompi la riproduzione</string>
     <string name="chat_webResults_heading">Risultati web</string>
-    <string name="clinicNearby_asOf">alle %1$s</string>
+    <string name="clinicNearby_asOf">Alle %1$s</string>
     <string name="clinicNearby_basisHoliday">In base agli orari festivi di oggi.</string>
     <string name="clinicNearby_button">Cliniche pediatriche notturne e festive vicino a me</string>
     <string name="clinicNearby_callAction">Chiama %1$s</string>
@@ -1045,6 +1050,7 @@
     <string name="place_phone">Telefono</string>
     <string name="place_representativePhone">numero centrale %1$s</string>
     <string name="place_roadAddress">Indirizzo stradale</string>
+    <string name="place_seoulNamesSource">Fonte di alcuni nomi in inglese: Dati pubblici di Seoul (Portale dati aperti di Seoul), dizionario dei nomi in lingue straniere.</string>
     <string name="placeChat_close">Chiudi chat</string>
     <string name="placeChat_empty">Cosa vuoi sapere?</string>
     <string name="placeChat_launch">Chiedi informazioni su questo luogo</string>
@@ -1209,6 +1215,12 @@
     <string name="search_sortByReview">Ordina per recensioni Naver</string>
     <string name="search_webCount">{1, plural, one {%1$s risultato web} other {%1$s risultati web}}</string>
     <string name="search_webSection">Web</string>
+    <string name="shell_errorBody">Riprova tra un momento.</string>
+    <string name="shell_errorTitle">Impossibile mostrare questa pagina</string>
+    <string name="shell_home">Vai alla pagina principale</string>
+    <string name="shell_notFoundBody">L\'indirizzo potrebbe essere cambiato o contenere un errore.</string>
+    <string name="shell_notFoundTitle">Pagina non trovata</string>
+    <string name="shell_retry">Aggiorna</string>
     <string name="station_accessibleSlope">Rampa accessibile</string>
     <string name="station_accessibleToilet">Bagno accessibile</string>
     <string name="station_button">Vedi le strutture per l\'accessibilità</string>
@@ -1289,7 +1301,7 @@
     <string name="subwayArrival_stopsAway">{1, plural, one {A %1$s fermata} other {A %1$s fermate}}, a %2$s.</string>
     <string name="subwayArrival_stopsJoin">{1, plural, one {A %1$s fermata} other {A %1$s fermate}}</string>
     <string name="subwayNearby_arrivalUnavailable">Impossibile caricare le informazioni sugli arrivi per questa stazione.</string>
-    <string name="subwayNearby_asOf">alle %1$s</string>
+    <string name="subwayNearby_asOf">Alle %1$s</string>
     <string name="subwayNearby_button">Arrivi della metro vicino a me</string>
     <string name="subwayNearby_closed">Fuori servizio ora. Primo treno %1$s.</string>
     <string name="subwayNearby_empty">Nessuna stazione della metro nelle vicinanze.</string>
@@ -1427,7 +1439,7 @@
     <string name="transitGuide_directionCheck">Controlla la direzione.</string>
     <string name="transitGuide_done">Sei arrivato.</string>
     <string name="transitGuide_doneWalk">Parte in mezzi completata. %1$s min a piedi fino a destinazione.</string>
-    <string name="transitGuide_exitBound">Verso l\'uscita %1$s</string>
+    <string name="transitGuide_exitBound">verso l\'uscita %1$s</string>
     <string name="transitGuide_exitBoundSentence">Verso l\'uscita %1$s.</string>
     <string name="transitGuide_expressCheck">Espresso, verifica la fermata a %1$s</string>
     <string name="transitGuide_expressNo">Treno regolare</string>
@@ -1530,7 +1542,7 @@
     <string name="voice_recognizing">Trascrizione in corso</string>
     <string name="voice_start">Cerca con la voce</string>
     <string name="voice_stop">Interrompi la dettatura</string>
-    <string name="walkInfra_asOf">alle %1$s</string>
+    <string name="walkInfra_asOf">Alle %1$s</string>
     <string name="walkInfra_audioError">Impossibile caricare le informazioni sui semafori acustici</string>
     <string name="walkInfra_audioNone">Nessun semaforo acustico registrato entro 300 m</string>
     <string name="walkInfra_audioSite">%1$s, %2$s ({3, plural, one {%3$s dispositivo} other {%3$s dispositivi}})</string>
@@ -1582,7 +1594,7 @@
     <string name="weather_precipitation_snow">Neve</string>
     <string name="weather_sky_clear">Sereno</string>
     <string name="weather_sky_cloudy">Nuvoloso</string>
-    <string name="weather_sky_partlyCloudy">Parzialmente nuvoloso</string>
+    <string name="weather_sky_partlyCloudy">Molto nuvoloso</string>
     <string name="weather_source">Fonte: previsioni a breve termine KMA.</string>
     <string name="weather_unknown">Nessun dato</string>
     <string name="whereAmI_direction_e">est</string>

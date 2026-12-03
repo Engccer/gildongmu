@@ -15,7 +15,7 @@ import { haversineMeters } from "../geo";
 type RawItem = Record<string, unknown>;
 
 /** 서울 routeType 숫자코드 → 한글 노선유형(TAGO routetp와 동일 표기). 미매핑은 ""(가짜 분류 금지). */
-const SEOUL_ROUTE_TYPE: Record<string, string> = {
+export const SEOUL_ROUTE_TYPE: Readonly<Record<string, string>> = {
   "1": "공항버스",
   "2": "마을버스",
   "3": "간선버스",

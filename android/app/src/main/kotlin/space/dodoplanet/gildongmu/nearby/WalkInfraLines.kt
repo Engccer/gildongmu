@@ -57,11 +57,17 @@ fun walkGroupHeader(
 fun walkAudioSiteText(site: AudioSignalSite, direction: (String) -> String?, format: (direction: String, distance: String, count: Int) -> String): String {
     val d = formatDistance(site.distanceMeters)
     val dir = direction(site.bearing) ?: return format("", d, site.deviceCount).trim(' ', ',')
-    return format(dir, d, site.deviceCount)
+    return upperFirst(format(dir, d, site.deviceCount))
 }
 
 /** 횡단보도·점자블록 위치 조각. 미지 방위는 거리만. */
 fun walkItemLocationText(feature: WalkFeature, direction: (String) -> String?, format: (direction: String, distance: String) -> String): String {
     val d = formatDistance(feature.distanceMeters)
-    return direction(feature.bearing)?.let { format(it, d) } ?: d
+    return direction(feature.bearing)?.let { upperFirst(format(it, d)) } ?: d
 }
+
+/**
+ * 목록 항목 첫머리의 방위 낱말("south, 12m")을 올린다(E94 W12, 웹 `upperFirst`·iOS 미러).
+ * 방위 문구는 문장 가운데에도 쓰이는 공용 키라 키를 나누지 않고 조립하는 쪽에서 올린다.
+ */
+fun upperFirst(text: String): String = text.replaceFirstChar { it.uppercaseChar() }

@@ -21,8 +21,14 @@ export interface Place {
    * 이름의 로마자(국어원 표기법, 서버 `romanize.ts`, E28). 한글이 있는 이름에만 실리고
    * 영문 원천 이름(TourAPI en 등)에는 없다. 비-ko 로케일이 `Roman (한글)` 병기에 쓴다.
    * 역 POI는 음차가 아니라 영문 역명 `Yeouido Station, Line 5`다(`station-name-en.ts`).
+   * en 검색의 카카오 장소는 같은 곳 TourAPI 영문 제목일 수 있다(`place-name-en.ts`).
    */
   nameRoman?: string;
+  /**
+   * `nameRoman`이 서울시 외국어 표기사전에서 왔을 때만 `"seoul-dictionary"`(E94, additive). 클라이언트는 이 값이 있는
+   * 장소가 보일 때 출처 문장(`place.seoulNamesSource`)을 그린다(서울 열린데이터광장 이용약관 제10조③).
+   */
+  nameRomanSource?: "seoul-dictionary";
   /** 카테고리 경로 (예: "음식점>한식") */
   category: string;
   /**
@@ -67,6 +73,8 @@ export interface PlaceSearchParams {
   lng?: number;
   /** 미지정=accuracy(기존 동작과 바이트 동일). review는 네이버 단독 — 병합·거리 재정렬 없음. */
   sort?: PlaceSort;
+  /** 서울시 표기사전 영어 이름 옵트인(E94). 출처 문장을 그리는 클라이언트만 싣는다(`/api/places` `seoulNames=1`). */
+  seoulNames?: boolean;
 }
 
 /** 장소 검색 결과 + 메타데이터 */
@@ -232,14 +240,30 @@ export type SeoulMetroFacilityGroupKind = SeoulMetroFacilityKind | "voiceGuide" 
 export interface SeoulMetroFacility {
   /** 시설명(fcltNm) 예: "승강기)엘리베이터-강동 내부 1호기" */
   name: string;
+  /**
+   * `name`의 영문(E94, `lang=en`에만, 서울교통공사 9종 그룹만): 종류 낱말 하나(`"Elevator"`, 표 `metroFacilityNameEn`).
+   * 꼬리(역·출구 설명)는 버린다(같은 줄의 `location`과 대부분 겹친다). 단 `location`이 없는 줄(휠체어리프트·무빙워크)은 꼬리가 유일한 위치라 남긴다(`Wheelchair lift, 신당(6) 내부1`). 표 미스면 부재이고 소비자는 `name`을 쓴다.
+   * 웹은 표를 직접 타므로 이 필드는 iOS·안드로이드 몫이다.
+   */
+  nameEn?: string;
   /** 상세 위치 — dtlPstn 또는 시설별 위치 필드. 없으면 undefined. */
   location: string | undefined;
-  /** 층 정보 — "지하3층~지하4층" 등. 해당 없으면 undefined. */
+  /**
+   * `location`의 영문(E94 e94h, `lang=en`에만, 서울교통공사 9종 그룹만, `metroLocationEn`): 꼴이 정해진 값(출입구 번호
+   * `"Exit 3"`, 승강장 문 위치 `"at door 5-1 toward City Hall"`, 고객안전실, 대합실)만. 값을 통째로 옮기지 못하면 부재이고
+   * 소비자는 `location`을 쓴다. 역 이름 조회가 서버 seed라 웹도 이 필드를 받는다.
+   */
+  locationEn?: string;
+  /** 층 정보 — "지하B1~지상1" 등. 해당 없으면 undefined. */
   floors: string | undefined;
+  /** `floors`의 영문(E94, `lang=en`에만, 표 `metroFloorsEn` — "Basement 1 to Floor 1"). 모르는 꼴이면 부재이고 소비자는 `floors`를 쓴다. 웹은 표를 직접 탄다. */
+  floorsEn?: string;
   /** 가동현황 — 엘리베이터·에스컬레이터만. M=normal, 그 외=stopped, 필드 없으면 undefined. */
   operatingStatus: "normal" | "stopped" | undefined;
   /** 시설별 보조 설명(화장실 종류·휠체어 접근 등). 없으면 undefined. */
   detail: string | undefined;
+  /** `detail`의 영문(E94 e94h, `lang=en`에만): 지금은 에스컬레이터 상행·하행(`"Going up"`·`"Going down"`)만. 부재면 `detail`. */
+  detailEn?: string;
   /**
    * 서버가 합성한 한국어(`name`·`detail`)의 **구조화 원재료**(A26, 2026-08-31). 비-ko 클라이언트가
    * 자기 언어로 조립한다(웹 `metroFacilityGroups` ↔ iOS `StationSections`). 문자열 필드는 불변
@@ -263,6 +287,8 @@ export interface SeoulMetroFacilityParts {
   lineEn?: string;
   /** restroom: 화장실 종류 원문(rstrmInfo). */
   restroomType?: string;
+  /** `restroomType`의 영문(E94, `lang=en`에만, 표 `restroomTypeEn`). 표 미스면 부재. */
+  restroomTypeEn?: string;
   /** restroom: 휠체어 접근 가능(whlchrAcsPsbltyYn === "Y")일 때만. */
   wheelchairAccessible?: true;
   /** elevatorLocation: 역 중심 기준 8방위. */
@@ -326,9 +352,9 @@ export interface CarRouteBriefing {
    */
   provider?: "tmap" | "kakao";
   /**
-   * 안내문(`guides[].guidance`)의 언어(A26, 2026-08-31). `lang=en` 요청도 NCP 키 부재·경유지
-   * (`via`)면 ko 서비스로 폴백하는데(N4의 의도된 결정 — 조용히 버리는 것보다 한국어 문장이
-   * 낫다), 그 사실을 응답이 말하지 않으면 en 화면이 한국어 문장을 영어 엔진으로 읽는다.
+   * 안내문(`guides[].guidance`)의 언어(A26, 2026-08-31). `lang=en` 요청도 NCP 키 부재·기하 요청
+   * (`includeGeometry`)이면 ko 서비스로 폴백하는데(경유지는 E94 2026-12-02부터 NCP로 간다),
+   * 그 사실을 응답이 말하지 않으면 en 화면이 한국어 문장을 영어 엔진으로 읽는다.
    * 소비자는 `"ko"`면 그 텍스트 블록에 `lang="ko"`를 단다. 구버전 서버 응답엔 없다.
    */
   guidanceLang?: "ko" | "en";
@@ -747,6 +773,8 @@ export interface BusArrival {
   routeNo: string;
   /** 노선유형(한글, 예 "간선버스") */
   routeType: string;
+  /** `routeType`의 영문(E94, `/api/bus/nearby?lang=en`에만, 표 `busRouteTypeEn`). 표 미스·빈 값이면 부재. */
+  routeTypeEn?: string;
   /** 도착 예정(초) */
   arrivalSeconds: number;
   /** 남은 정류장 수 */
@@ -761,6 +789,11 @@ export interface BusArrival {
    * TAGO는 undefined → 컴포넌트가 기존 슬롯(route·type·prev·min) 렌더 유지.
    */
   arrivalMessage?: string;
+  /**
+   * `arrivalMessage`의 영문(E94 넷째 웨이브 2, `/api/bus/nearby?lang=en`에만, 대기 국면 `busArrivalMessageEnFrom`).
+   * 모양 밖이면 부재 — 소비자는 한국어 원문 `arrivalMessage`로 떨어진다(거짓 문장보다 부재).
+   */
+  arrivalMessageEn?: string;
   /** 제공자 — 경유정류소 조회를 올바른 provider로 보내는 키. */
   source: BusSource;
 }
@@ -1393,8 +1426,12 @@ export interface CultureEvent {
   /** 제목·장소 로마자(E28, additive). 분류(`category`)는 로마자를 만들지 않는다. */
   titleRoman?: string;
   placeRoman?: string;
+  /** `category`의 영문(E94, `/api/events/nearby?lang=en`에만, 표 `cultureCategoryEn`). 표 미스면 부재. */
+  categoryEn?: string;
   /** GUNAME — 자치구 */
   district: string;
+  /** `district`의 영문 로마자(E94, `lang=en`에만, 표 `seoulDistrictEn`). 빈 값·표 미스면 부재. */
+  districtEn?: string;
   /** DATE 원문(`2026-08-01~2026-09-20`) — 이미 완성 표기라 재조합하지 않는다 */
   dateText: string;
   /** PRO_TIME(`19:30`, `10:00~18:00`) — 자유텍스트 */

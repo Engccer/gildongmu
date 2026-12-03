@@ -140,6 +140,11 @@ function instrument(real: GoogleGenAI, rounds: RoundStat[], toolOutputs: ToolOut
   } as unknown as GoogleGenAI;
 }
 
+/** 케이스의 앱 언어 — 지정이 없으면 한국어(종전 케이스 전부). */
+function localeOf(c: Case): string {
+  return c.locale ?? "ko";
+}
+
 /**
  * 세션에 여는 도구 선언 — 정식판 클라이언트가 보내는 묶음과 같게 둔다(E92, 2026-11-28).
  * 채팅 탭(iOS·웹)은 ko에서 능력 `journey`를 신고하고, 장소 상세에서 연 채팅은 라우트가 빈 집합으로 닫는다(`/api/chat` route.ts).
@@ -147,7 +152,8 @@ function instrument(real: GoogleGenAI, rounds: RoundStat[], toolOutputs: ToolOut
  * 캐시 스텁 때문에 한 번씩 더 나간다).
  */
 function declarationsOf(c: Case) {
-  return availableDeclarations(c.place ? new Set() : new Set<ChatCapability>(["journey"]));
+  // 라우트처럼 여정은 ko에서만 신고된다(`chatCapabilities`).
+  return availableDeclarations(c.place || localeOf(c) !== "ko" ? new Set() : new Set<ChatCapability>(["journey"]));
 }
 
 /** 여정 도구가 실제로 선언됐는가 — 라우트처럼 선언 목록을 정본으로 지침 단락과 실행 맥락을 연다. */
@@ -163,14 +169,14 @@ function ctxOf(c: Case): ExecutionContext {
     ...(journeyOpenOf(c)
       ? { journey: { clientIp: "ab-harness", manualOrigin: false, turn: { asked: false, queried: false } } }
       : {}),
-    locale: "ko",
-    dataLocale: dataLocale("ko"),
+    locale: localeOf(c),
+    dataLocale: dataLocale(localeOf(c)),
   };
 }
 
 /** 세션에 보내는 systemInstruction — 세 러너와 채점기·결과 파일이 같은 값을 쓰게 한 곳에서 만든다. */
 function instructionOf(c: Case): string {
-  return buildChatSystemInstruction("ko", c.place, { journey: journeyOpenOf(c) });
+  return buildChatSystemInstruction(localeOf(c), c.place, { journey: journeyOpenOf(c) });
 }
 
 function checksOf(c: Case, toolCalls: string[], toolArgs: RoundStat["toolArgs"], toolOutputs: ToolOutput[], text: string): Checks {
@@ -411,7 +417,7 @@ it("모델 A/B 실호출", async () => {
       measuredAt,
       interleaved: true,
       gitSha: gitSha(),
-      instructions: Object.fromEntries(cases.map((c) => [instructionKey(c.place), instructionOf(c)])),
+      instructions: Object.fromEntries(cases.map((c) => [instructionKey(c.place, c.locale), instructionOf(c)])),
     },
     cases: cases.map(({ place, withLocation, location, ...rest }) => ({ ...rest, context: { place, withLocation, location } })),
     results,

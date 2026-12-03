@@ -1,5 +1,8 @@
 import { describe, it, expect } from "vitest";
-import { FORMATTERS, GUIDANCE_LANG_FALLBACK_LINE } from "../lib/formatters.js";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { FORMATTERS, GUIDANCE_LANG_FALLBACK_LINE, carStepLineEn } from "../lib/formatters.js";
 
 /** lang을 받지 않는 호출의 포매터 컨텍스트(E29) — 요청 언어 미지정. */
 const NO_LANG = { lang: undefined };
@@ -840,5 +843,77 @@ describe("nearby-overview", () => {
       "문화 행사는 서울에서만 안내합니다.",
       "무장애 관광지 정보를 가져오지 못했습니다.",
     ]);
+  });
+});
+
+// E94: `--lang en`의 텍스트 출력도 번역표의 영문 필드(`*En`)를 값 자리에 쓴다(라벨은 한국어 고정). ko·미지정은 원문.
+describe("번역표 영문 필드(E94)", () => {
+  const EN = { lang: "en" };
+
+  it("nearby-bus: routeTypeEn", () => {
+    const body = { stops: [{ name: "서울역", distanceMeters: 80, arrivalStatus: "ok", arrivals: [
+      { routeNo: "402", routeType: "간선버스", routeTypeEn: "Trunk bus", arrivalSeconds: 180, prevStationCount: 2, lowFloor: false },
+    ] }] };
+    expect(FORMATTERS["nearby-bus"](body as never, EN)[1]).toBe("  402, Trunk bus, 3분 후, 2정류장 전");
+    expect(FORMATTERS["nearby-bus"](body as never, NO_LANG)[1]).toBe("  402, 간선버스, 3분 후, 2정류장 전");
+  });
+
+  it("nearby-events: categoryEn·districtEn", () => {
+    const body = { events: [{ title: "t", category: "전시/미술", categoryEn: "Exhibition and art", place: "p", district: "종로구",
+      districtEn: "Jongno-gu", dateText: "d", timeText: "", isFree: true, target: "", distanceMeters: 10 }] };
+    expect(FORMATTERS["nearby-events"](body as never, EN)[0]).toBe("t, Exhibition and art, p, Jongno-gu, d, 무료, 10m");
+    expect(FORMATTERS["nearby-events"](body as never, NO_LANG)[0]).toBe("t, 전시/미술, p, 종로구, d, 무료, 10m");
+  });
+
+  it("station-metro-facilities: nameEn과 화장실 종류(restroomTypeEn)", () => {
+    const body = { facilities: { groups: [
+      { kind: "elevator", facilities: [{ name: "승강기)엘리베이터-시청 내부1", nameEn: "Elevator", location: "1번 출구", floors: "지하B1~지상1", floorsEn: "Basement 1 to Floor 1", operatingStatus: "normal" }] },
+      { kind: "restroom", facilities: [{ name: "대합실화장실", nameEn: "Concourse restroom", detail: "일반(남,여) · 휠체어 접근 가능",
+        parts: { restroomType: "일반(남,여)", restroomTypeEn: "Men's and women's", wheelchairAccessible: true } }] },
+    ] } };
+    expect(FORMATTERS["station-metro-facilities"](body as never, EN)).toEqual([
+      "엘리베이터: 1개", "Elevator, 1번 출구, Basement 1 to Floor 1", "장애인 화장실: 1개", "Concourse restroom, Men's and women's · 휠체어 접근 가능",
+    ]);
+    expect(FORMATTERS["station-metro-facilities"](body as never, NO_LANG)[1]).toBe("승강기)엘리베이터-시청 내부1, 1번 출구, 지하B1~지상1");
+    expect(FORMATTERS["station-metro-facilities"](body as never, NO_LANG)[3]).toBe("대합실화장실, 일반(남,여) · 휠체어 접근 가능");
+  });
+
+  it("station-metro-facilities: 위치(locationEn)·에스컬레이터 방향(detailEn) (E94 e94h)", () => {
+    const body = { facilities: { groups: [
+      { kind: "escalator", facilities: [{ name: "에스컬레이터", nameEn: "Escalator", location: "4번 출입구", locationEn: "Exit 4", detail: "하행", detailEn: "Going down" }] },
+    ] } };
+    expect(FORMATTERS["station-metro-facilities"](body as never, EN)[1]).toBe("Escalator, Exit 4, Going down");
+    expect(FORMATTERS["station-metro-facilities"](body as never, NO_LANG)[1]).toBe("에스컬레이터, 4번 출입구, 하행");
+  });
+
+  it("nearby-overview: 역 노선 lineEn", () => {
+    const body = { data: { place: null, radiusMeters: 1000, bullets: [
+      { kind: "transit", state: "ok", station: { name: "시청", line: "1호선", lineEn: "Line 1", bearing: "s", distanceMeters: 15 }, busStops: null },
+    ] } };
+    expect(FORMATTERS["nearby-overview"](body as never, EN)[1]).toBe("가장 가까운 지하철역은 남쪽 15m 지점에 있는 Line 1 시청입니다.");
+    expect(FORMATTERS["nearby-overview"](body as never, NO_LANG)[1]).toBe("가장 가까운 지하철역은 남쪽 15m 지점에 있는 1호선 시청입니다.");
+  });
+});
+
+// E94: 영어(NCP) 자동차 구간 줄은 「In {거리}, {문장}」(웹·Kit·:kit `carStepLine`과 같은 공유 fixture의 영어 줄).
+describe("route-car 영어 구간 줄(E94)", () => {
+  const fixture = JSON.parse(
+    readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../../../../ios/GildongmuKit/Tests/GildongmuKitTests/Fixtures/car-step-line.json"), "utf8"),
+  ) as { note: string; text: string; distanceMeters: number; english: boolean; expected: string }[];
+  const english = fixture.filter((c) => c.english);
+
+  it("공유 fixture의 영어 줄 전부와 같다", () => {
+    expect(english.length).toBeGreaterThan(0);
+    for (const c of english) expect(carStepLineEn(c.text, c.distanceMeters), c.note).toBe(c.expected);
+  });
+
+  it("guidanceLang en이면 번호 뒤에 그 꼴, ko는 종전 꼴(문장 뒤 거리) 그대로", () => {
+    const guides = [{ name: "", guidance: "Turn right at Gwanghwamun toward Jongnogu Office", distanceMeters: 716, durationSeconds: 60 }];
+    const base = { distanceMeters: 1000, durationSeconds: 60, taxiFare: 3000, tollFare: 0, guides };
+    expect(FORMATTERS["route-car"]({ ...base, guidanceLang: "en" } as never, { lang: "en" })[1]).toBe(
+      "1. In 716m, turn right at Gwanghwamun toward Jongnogu Office",
+    );
+    const ko = { ...base, guidanceLang: "ko", guides: [{ ...guides[0], guidance: "광화문에서 우회전" }] };
+    expect(FORMATTERS["route-car"](ko as never, NO_LANG)[1]).toBe("1. 광화문에서 우회전, 716m");
   });
 });

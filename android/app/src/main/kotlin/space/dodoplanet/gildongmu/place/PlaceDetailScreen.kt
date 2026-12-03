@@ -45,6 +45,8 @@ import space.dodoplanet.gildongmu.a11y.HeadingLine
 import space.dodoplanet.gildongmu.a11y.headingText
 import space.dodoplanet.gildongmu.a11y.mergedRow
 import space.dodoplanet.gildongmu.a11y.requesterFor
+import space.dodoplanet.gildongmu.a11y.SourceLine
+import space.dodoplanet.gildongmu.kit.showsSeoulNamesSource
 import space.dodoplanet.gildongmu.a11y.tapTarget
 import space.dodoplanet.gildongmu.directions.DirectionsPrefill
 import space.dodoplanet.gildongmu.directions.DirectionsPrefillRole
@@ -225,6 +227,8 @@ fun PlaceDetailScreen(
                     }
                 }
             }
+            // 화면 맨 끝(E94): 이 장소 이름이 서울시 표기사전에서 왔을 때만.
+            if (showsSeoulNamesSource(lang, listOf(place))) SourceLine(stringResource(R.string.place_seoulNamesSource), "seoul-names-source")
         }
     }
 }

@@ -1,7 +1,9 @@
 "use client";
 
 import { KoTail, langFor, useBilingualName } from "@/components/BilingualName";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { prefersEnglish } from "@/lib/data-locale";
+import { cultureCategoryEn, seoulDistrictEn } from "@/lib/data-terms-en";
 import type { CultureEvent } from "@/lib/types";
 import { formatDistance, joinText } from "@/lib/format";
 import { useNearbyFetch } from "@/hooks/useNearbyFetch";
@@ -22,6 +24,7 @@ import { NEARBY_LIMIT_MAX } from "@/lib/nearby-limits";
  */
 export function CultureEventsNearby() {
   const t = useTranslations("eventsNearby");
+  const isEn = prefersEnglish(useLocale());
   const bilingual = useBilingualName();
   const tActions = useTranslations("actions");
   const tCommon = useTranslations("common");
@@ -63,11 +66,12 @@ export function CultureEventsNearby() {
               const title = bilingual(e.title, { roman: e.titleRoman });
               const titleLine = joinText(
                 title.primary,
-                e.category,
+                // 분류·자치구는 닫힌 집합이라 비-ko에서 표로 옮긴다(E94). 표에 없으면 한국어 원문 그대로.
+                (isEn && cultureCategoryEn(e.category)) || e.category,
                 t("distance", { distance: formatDistance(e.distanceMeters) }),
               );
               const place = bilingual(e.place, { roman: e.placeRoman });
-              const placeLine = joinText(place.primary, e.district);
+              const placeLine = joinText(place.primary, (isEn && seoulDistrictEn(e.district)) || e.district);
               return (
               <li key={e.id}>
                 {/* 제목·분류·거리를 단일 텍스트로(소아진료 선례). 비-ko는 제목이 로마자이고

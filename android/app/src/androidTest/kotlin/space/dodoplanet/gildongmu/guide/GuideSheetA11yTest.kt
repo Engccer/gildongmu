@@ -175,13 +175,13 @@ class GuideSheetA11yTest {
     /** ⑥ 시작 실패 상태 → 시작 버튼 아래 실패 문장 행 + 해결 버튼. */
     @Test
     fun startFailureRowAndResolutionButton() {
-        rule.setContent { MaterialTheme { WalkGuideStartButton(dest, "길동역", line = WalkLineKind.shortest, alternate = null, waypoint = null, onStart = {}) } }
+        rule.setContent { MaterialTheme { WalkGuideStartButton(dest, "길동역", labelRoman = null, line = WalkLineKind.shortest, alternate = null, waypoint = null, onStart = {}) } }
         rule.enableAccessibilityChecks()
         rule.onNodeWithTag("guide-start-walk-shortest").assertIsDisplayed().assertHeightIsAtLeast(48.dp)
         setUi(WalkGuideUiState(status = GuideStatus.denied, statusText = "위치 권한이 필요합니다", failResolution = FailResolution.settings, lastStartLine = WalkLineKind.shortest))
         rule.onNodeWithTag("guide-fail").assertIsDisplayed()
         rule.onNodeWithTag("guide-fail-settings").assertIsDisplayed().assertHeightIsAtLeast(48.dp)
-        setUi(WalkGuideUiState(status = GuideStatus.unavailable, statusText = "정확한 위치가 꺼져 있어 거리를 추적할 수 없습니다", failResolution = FailResolution.precise, lastStartLine = WalkLineKind.shortest))
+        setUi(WalkGuideUiState(status = GuideStatus.unavailable, statusText = "정확한 위치가 꺼져 있어 남은 거리를 알려 드릴 수 없습니다", failResolution = FailResolution.precise, lastStartLine = WalkLineKind.shortest))
         rule.onNodeWithTag("guide-fail-precise").assertIsDisplayed()
         checkAllRoots()
     }

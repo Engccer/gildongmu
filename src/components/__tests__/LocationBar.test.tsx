@@ -259,7 +259,7 @@ describe("LocationBar — GPS 주소 병기", () => {
     ).toBeNull();
   });
 
-  // E27 잔여(2026-09-01): 비-ko 표시줄이 "Set location, 강동구청"으로 남던 자리.
+  // E27 잔여(2026-09-01): 비-ko 표시줄이 "Location you set, 강동구청"으로 남던 자리.
   // 지정 시점에 이미 손에 있던 라틴 표기(`labelRoman`)를 1순위로 읽고 한글은 괄호로 민다.
   it("en: 수동 라벨은 라틴 표기가 낭독되고 한글은 시각 전용 괄호다", () => {
     setManualLocation({
@@ -269,10 +269,10 @@ describe("LocationBar — GPS 주소 병기", () => {
     });
     const { container } = renderBarEn();
     const button = screen.getByRole("button", {
-      name: "Set location, Gangdong-gu Office, Set your location",
+      name: "Location you set, Gangdong-gu Office, Set your location",
     });
     expect(button.textContent).toBe(
-      "Set location, Gangdong-gu Office (강동구청), Set your location",
+      "Location you set, Gangdong-gu Office (강동구청), Set your location",
     );
     // 괄호는 `aria-hidden` + `lang="ko"` 한 노드뿐 — 접근 이름에는 한글이 없다.
     const spans = container.querySelectorAll("span");
@@ -289,9 +289,25 @@ describe("LocationBar — GPS 주소 병기", () => {
     });
     const { container } = renderBarEn();
     expect(
-      screen.getByRole("button", { name: "Set location, 강동구청, Set your location" }),
+      screen.getByRole("button", { name: "Location you set, 강동구청, Set your location" }),
     ).toBeTruthy();
     expect(container.querySelectorAll("span")).toHaveLength(0);
+  });
+
+  // E94 웹 점검: 확인 불가형은 이름 뒤에 꼬리가 붙는다. 괄호를 문장 끝에 두면
+  // "(can't verify) (강동구청)"으로 꼬리에 붙어 보이므로 이름 바로 뒤에 둔다.
+  it("en 확인 불가형도 괄호 한글은 이름 바로 뒤다", () => {
+    setManualLocation({
+      label: "강동구청", labelRoman: "Gangdong-gu Office",
+      lat: 37.5301, lng: 127.1238, origin: null, setAt: 1,
+    });
+    renderBarEn();
+    const button = screen.getByRole("button", {
+      name: "Location you set, Gangdong-gu Office (can't verify), Set your location",
+    });
+    expect(button.textContent).toBe(
+      "Location you set, Gangdong-gu Office (강동구청) (can't verify), Set your location",
+    );
   });
 
   it("ko는 labelRoman이 있어도 병기하지 않는다(byte-identical)", () => {

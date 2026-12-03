@@ -1,7 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 
-vi.mock("@/lib/nearby-overview", () => ({ assembleNearbyOverview: vi.fn() }));
+vi.mock("@/lib/nearby-overview", async (orig) => ({
+  ...(await orig<typeof import("@/lib/nearby-overview")>()),
+  assembleNearbyOverview: vi.fn(),
+}));
 
 import { GET } from "../route";
 import { assembleNearbyOverview } from "@/lib/nearby-overview";
@@ -48,6 +51,43 @@ describe("GET /api/nearby/overview", () => {
   it("places의 미지 값은 400(조용히 무시하지 않는다)", async () => {
     expect((await GET(req("?lat=37.5385&lng=127.143&places=true"))).status).toBe(400);
     expect(mockAssemble).not.toHaveBeenCalled();
+  });
+
+  // E94: 영어 화면의 둘러보기 노선 이름(W8)과 한눈에 보기에서 연 문화행사의 분류·자치구.
+  const event = {
+    id: "e", title: "t", category: "전시/미술", place: "p", district: "종로구", dateText: "d", timeText: "",
+    isFree: true, target: "", lat: 37.57, lng: 126.97,
+  };
+  const withTerms = {
+    place: null, radiusMeters: 1000,
+    bullets: [
+      { kind: "transit", state: "ok", station: { name: "시청", nameEn: "City Hall", line: "1호선", bearing: "s", distanceMeters: 15 }, busStops: null },
+      { kind: "events", state: "ok", count: 1, countCapped: false, nearest: [{ name: "t", distanceMeters: 10, bearing: "n", event }] },
+    ],
+  };
+
+  it("lang=en(E94)은 노선 lineEn과 행사 categoryEn·districtEn을 더하고 한국어 필드는 그대로 둔다", async () => {
+    mockAssemble.mockResolvedValue({ overview: structuredClone(withTerms), places: [] } as never);
+    const { data } = await (await GET(req("?lat=37.5658&lng=126.9779&places=1&lang=en"))).json();
+    expect(data.bullets[0].station).toMatchObject({ line: "1호선", lineEn: "Line 1" });
+    expect(data.bullets[1].nearest[0].event).toMatchObject({
+      category: "전시/미술", categoryEn: "Exhibition and art", district: "종로구", districtEn: "Jongno-gu",
+    });
+  });
+
+  it("lang 미지정·ko는 종전 응답 그대로, 미지 값은 400", async () => {
+    mockAssemble.mockResolvedValue({ overview: structuredClone(withTerms), places: [] } as never);
+    expect(await (await GET(req("?lat=37.5658&lng=126.9779&places=1"))).json()).toEqual({ data: withTerms });
+    expect(await (await GET(req("?lat=37.5658&lng=126.9779&places=1&lang=ko"))).json()).toEqual({ data: withTerms });
+    expect((await GET(req("?lat=37.5658&lng=126.9779&lang=fr"))).status).toBe(400);
+  });
+
+  it("표에 없는 노선은 lineEn 부재(한국어 원문으로 남는다)", async () => {
+    const o = structuredClone(withTerms);
+    o.bullets[0].station!.line = "없는선";
+    mockAssemble.mockResolvedValue({ overview: o, places: [] } as never);
+    const { data } = await (await GET(req("?lat=37.5658&lng=126.9779&lang=en"))).json();
+    expect(data.bullets[0].station.lineEn).toBeUndefined();
   });
 
   it("조립 예외는 502", async () => {

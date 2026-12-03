@@ -4,6 +4,7 @@ import { NextIntlClientProvider, hasLocale } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { routing } from "@/i18n/routing";
 import { SITE_ORIGIN } from "@/lib/site";
+import { openGraphFor } from "../open-graph";
 import { Analytics } from "@vercel/analytics/next";
 import { Header } from "@/components/Header";
 import { SWRegister } from "@/components/SWRegister";
@@ -23,13 +24,25 @@ export async function generateMetadata({
   params: Promise<{ locale: string }>;
 }): Promise<Metadata> {
   const { locale } = await params;
+  // 로케일이 아닌 첫 마디(`/foo.txt`)는 없는 주소 화면이 제목을 낸다. 여기서 기본 언어 제목을
+  // 내면 head에 한국어 <title>이 하나 더 붙는다.
+  if (!hasLocale(routing.locales, locale)) return {};
   const t = await getTranslations({ locale, namespace: "app" });
   return {
     // 상대 canonical·OG URL을 대외 정본 도메인으로 절대화한다.
     metadataBase: new URL(SITE_ORIGIN),
-    title: t("title"),
+    // 화면 이름이 있는 화면은 「화면 이름, 길동무」(E94 W10). 구분자는 쉼표(접근성 헌장 §4).
+    title: { default: t("title"), template: `%s, ${t("title")}` },
     description: t("tagline"),
-    appleWebApp: { capable: true, title: "길동무", statusBarStyle: "default" },
+    ...openGraphFor(locale, {
+      siteName: t("title"),
+      title: t("title"),
+      description: t("tagline"),
+      path: `/${locale}`,
+    }),
+    // 언어별 설치 정보(E94 3.15). 루트 /manifest.webmanifest는 기존 설치본용으로 남는다.
+    manifest: `/${locale}/manifest.webmanifest`,
+    appleWebApp: { capable: true, title: t("title"), statusBarStyle: "default" },
     icons: { apple: "/icons/apple-touch-icon.png" },
   };
 }

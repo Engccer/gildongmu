@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import type { WalkInfrastructure, WalkFeature } from "@/lib/walk-infra";
-import { formatDistance, joinText } from "@/lib/format";
+import { formatDistance, joinText, upperFirst } from "@/lib/format";
 import { useNearbyFetch } from "@/hooks/useNearbyFetch";
 import { NearbyPanelShell } from "@/components/NearbyPanelShell";
 import { nearbyLiveMessage } from "@/lib/nearby-live";
@@ -127,11 +127,13 @@ function WalkInfraPanel({
               <ul className="mt-1 space-y-1">
                 {walk.audioSignals.data.sites.map((site, i) => (
                   <li key={i} className="text-sm">
-                    {t("audioSite", {
-                      direction: dirLabel(site.bearing),
-                      distance: formatDistance(site.distanceMeters),
-                      count: site.deviceCount,
-                    })}
+                    {upperFirst(
+                      t("audioSite", {
+                        direction: dirLabel(site.bearing),
+                        distance: formatDistance(site.distanceMeters),
+                        count: site.deviceCount,
+                      }),
+                    )}
                   </li>
                 ))}
               </ul>
@@ -162,7 +164,7 @@ function WalkInfraPanel({
               {crossing.map((f) => (
                 <li key={f.osmId} className="text-sm">
                   {joinText(
-                    t("itemLocation", { direction: dirLabel(f.bearing), distance: formatDistance(f.distanceMeters) }),
+                    upperFirst(t("itemLocation", { direction: dirLabel(f.bearing), distance: formatDistance(f.distanceMeters) })),
                     f.crossingSignal === "yes" && t("hasSignal"),
                     f.tactilePaving && t("hasTactile"),
                   )}
@@ -197,7 +199,7 @@ function WalkInfraPanel({
               {tactile.map((f) => (
                 <li key={f.osmId} className="text-sm">
                   {joinText(
-                    t("itemLocation", { direction: dirLabel(f.bearing), distance: formatDistance(f.distanceMeters) }),
+                    upperFirst(t("itemLocation", { direction: dirLabel(f.bearing), distance: formatDistance(f.distanceMeters) })),
                     f.hostFeature === "busStop" && t("hostBusStop"),
                     f.hostFeature === "subwayEntrance" && t("hostSubwayEntrance"),
                   )}

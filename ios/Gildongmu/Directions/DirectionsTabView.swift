@@ -517,6 +517,12 @@ final class DirectionsModel {
         return nil
     }
 
+    /// 결과 행 "경유지 {label} 도착"에 쓰는 이름(E94): 영어면 라틴 표기, 없으면 원명. 안내 중 `Waypoint.spokenName`과 같은 판정이다.
+    var viaBriefingName: String? {
+        guard case .place(let label, _, _, let roman) = via else { return nil }
+        return TransitWalkLegText.destinationName(label: label, roman: roman, english: transitGuideIsEn) ?? label
+    }
+
     /// 출발↔도착 원자 교환(웹 swapFields 동형, 미확정 nil도 그대로 교환). 기록 없음
     /// (스펙 §5 — 재배치일 뿐 새 확정이 아니다).
     func swap() {
@@ -662,6 +668,10 @@ final class DirectionsModel {
         queryTask?.cancel()
         cancelCurrentAddress()
         isInFlight = false
+        // 진행 표시도 조회 전으로 되돌린다 — 취소된 태스크는 `guard !Task.isCancelled`에서 돌아가 `phase`를 정리하지 못해,
+        // 돌아왔을 때 버튼이 「조회 중」, 상태 줄이 「현재 위치를 확인하는 중입니다.」로 남았다(결과는 조회 시작이 이미 비웠다).
+        // 다시 조회하지는 않는다: 프리필 자동 조회는 1회분이 이미 소비됐고, 대중교통 조회는 건마다 요금이 든다.
+        if isBusy { phase = .idle }
         // 방면 조회 중에 떠나면 늦은 실패 통지가 다른 탭의 낭독을 끊는다 — 끊고 미완료(`.idle`)로 두면 돌아올 때 `resumeAboardDirections`가
         // 다시 조회한다(실패로 두면 일어나지 않은 실패를 말한다).
         if aboardDirectionsState == .loading {
@@ -1746,10 +1756,18 @@ struct DirectionsTabView: View {
             model.setEndpoint(endpoint, for: .to)
             changed = true
         }
-        // 안내 주도 경유지 추가·변경(N4)도 같은 줄 — 폼의 경유지를 세션과 맞추고 무통지 재조회.
-        if let via = store.takeWaypoint(), via != model.via {
+        // 안내 주도 경유지 추가·변경(N4)과 삭제(E94h)도 같은 줄 — 폼의 경유지를 세션과 맞추고 무통지 재조회.
+        switch store.takeWaypoint() {
+        case .set(let via)? where via != model.via:
             model.setVia(via)
             changed = true
+        case .cleared(let removed)?:
+            if case .place(_, let lat, let lng, _)? = model.via, lat == removed.lat, lng == removed.lng {
+                model.clearVia()
+                changed = true
+            }
+        default:
+            break
         }
         guard changed else { return }
         model.runQuery(silently: true)
@@ -2296,8 +2314,8 @@ struct DirectionsTabView: View {
     /// 안내 시작 버튼 4곳이 전부 이 값을 쓴다(한 곳이 빠지면 경유지 없는 안내가 조용히
     /// 시작된다 — `StartRequest.waypoint`에 기본값이 없는 이유).
     private var sessionWaypoint: BeaconModel.Waypoint? {
-        guard case .place(let label, let lat, let lng, _) = model.via else { return nil }
-        return BeaconModel.Waypoint(dest: BeaconDest(lat: lat, lng: lng), label: label)
+        guard case .place(let label, let lat, let lng, let roman) = model.via else { return nil }
+        return BeaconModel.Waypoint(dest: BeaconDest(lat: lat, lng: lng), label: label, labelRoman: roman)
     }
 
     /// 마지막 도보 구간이 가리킬 목적지 이름(spec §4.3). "현재 위치"는 좌표이지
@@ -2608,7 +2626,7 @@ struct DirectionsTabView: View {
                             .accessibilityFocused($guideStartFocused, equals: .walkLine(kind))
                         }
                         WalkRouteRows(briefing: line.route, includeSummary: false, omitNoticeStep: true,
-                                      waypointLabel: model.viaLabel)
+                                      waypointLabel: model.viaBriefingName)
                     } label: {
                         distanceText(joinText(
                             appLocalized(WalkLineText.nameKey(kind)),
@@ -2621,7 +2639,7 @@ struct DirectionsTabView: View {
             if let key = WalkLineText.failedKey(model.walkLinesFailed) {
                 Text(appLocalized(key))
             }
-        case .car(let briefing): CarRouteRows(briefing: briefing, waypointLabel: model.viaLabel)
+        case .car(let briefing): CarRouteRows(briefing: briefing, waypointLabel: model.viaBriefingName)
         case .empty: Text(noRouteText(mode))
         case .error: Text(errorText(mode))
         // 경유지 미지원(N4, 대중교통) — 실패도 경로 없음도 아닌 정직 상태 한 문장.

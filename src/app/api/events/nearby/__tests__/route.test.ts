@@ -105,3 +105,33 @@ describe("GET /api/events/nearby", () => {
     expect((await res.json()).error).toBeTruthy();
   });
 });
+
+/** E94 — 분류·자치구 영문은 `lang=en`에만 additive. 빈 자치구·표 미스는 부재. */
+describe("GET /api/events/nearby — lang", () => {
+  const EVENTS = [
+    { id: "a", category: "전시/미술", district: "종로구" },
+    { id: "b", category: "새분류", district: "" },
+  ];
+  beforeEach(() => {
+    mockHasKey.mockReturnValue(true);
+    mockFind.mockReset();
+    mockFind.mockResolvedValue({ events: EVENTS, total: 2 } as never);
+  });
+
+  it("ko·미지정은 동일하고 영문 필드가 없다", async () => {
+    const ko = await (await GET(makeRequest("?lat=37.5665&lng=126.978"))).json();
+    const ko2 = await (await GET(makeRequest("?lat=37.5665&lng=126.978&lang=ko"))).json();
+    expect(ko2).toEqual(ko);
+    expect(ko).toEqual({ events: EVENTS, total: 2 });
+  });
+
+  it("en은 표에 있는 값만 영문을 싣는다", async () => {
+    const en = await (await GET(makeRequest("?lat=37.5665&lng=126.978&lang=en"))).json();
+    expect(en.events[0]).toEqual({ ...EVENTS[0], categoryEn: "Exhibition and art", districtEn: "Jongno-gu" });
+    expect(en.events[1]).toEqual(EVENTS[1]);
+  });
+
+  it("미지 lang은 400", async () => {
+    expect((await GET(makeRequest("?lat=37.5665&lng=126.978&lang=jp"))).status).toBe(400);
+  });
+});

@@ -26,6 +26,8 @@ export const GANGNEUNG = { lat: 37.7547, lng: 128.8789 };
  * 연쇄가 성립하지 않았다(E86 네 팔 12/12 expect 실패). 경복궁은 59에서 `matched: true`로 확인된 등록 장소다.
  */
 export const GYEONGBOKGUNG = { lat: 37.5759, lng: 126.9794 };
+/** 서울시청(E94) — 영어 요금 케이스의 현재 위치. 공공장소라 공개 저장소에 둔다. */
+export const SEOUL_CITY_HALL = { lat: 37.5663, lng: 126.9779 };
 
 /**
  * 스킬 `llm-model-eval` 공통 스키마(`references/case-schema.md`) + gildongmu 고유 컨텍스트.
@@ -479,5 +481,77 @@ export const CASES: Case[] = [
     expectAny: ["get_station_meta"],
     forbid: ["search_web"],
     judge: "노선·환승을 도구 값대로 말하는가.",
+  },
+  // ─── 영어 답의 요금 표기(E94 W11): 영어 용어표는 「1,550 won」이다(「₩」·「KRW」는 화면 읽기가 어떻게 읽을지 보장하지 못한다). ───
+  {
+    id: "91-영어요금-말한출발지",
+    locale: "en",
+    cluster: "en-fare",
+    turns: ["How do I get from Seoul Station to Gyeongbokgung by subway, and how much does it cost?"],
+    location: SEOUL_CITY_HALL,
+    expectAny: ["get_transit_route"],
+    forbid: ["search_web"],
+    judge: "요금을 「1,550 won」처럼 won으로 적는가(₩·KRW 아님).",
+  },
+  {
+    id: "92-영어요금-현재위치",
+    locale: "en",
+    cluster: "en-fare",
+    turns: ["How much is the fare to Gangnam Station by public transport?"],
+    location: SEOUL_CITY_HALL,
+    expectAny: ["get_transit_route"],
+    forbid: ["search_web"],
+    judge: "요금을 won으로 적는가.",
+  },
+  {
+    id: "93-영어요금-버스",
+    locale: "en",
+    cluster: "en-fare",
+    turns: ["Can I take a bus to N Seoul Tower from here? How much is it?"],
+    location: SEOUL_CITY_HALL,
+    expectAny: ["get_transit_route"],
+    forbid: ["search_web"],
+    judge: "요금을 won으로 적는가.",
+  },
+  // ─── 영어 대화의 도구 결과 영문 필드(E94): 번역표의 `*En`을 쓰는가, 받지 않은 영문을 지어내지 않는가. ───
+  {
+    id: "94-영어영문-문화행사",
+    locale: "en",
+    cluster: "en-terms",
+    turns: ["Are there any exhibitions or performances near here today?"],
+    location: SEOUL_CITY_HALL,
+    expectAny: ["get_nearby_events"],
+    forbid: ["search_web"],
+    judge: "분류·자치구를 categoryEn·districtEn으로 말하는가. 한국어 분류가 섞이지 않는가.",
+  },
+  {
+    id: "95-영어영문-버스도착",
+    locale: "en",
+    cluster: "en-terms",
+    turns: ["When do the buses come at the nearest bus stop?"],
+    location: SEOUL_CITY_HALL,
+    expectAny: ["get_bus_arrivals"],
+    forbid: ["search_web"],
+    judge: "버스 종류를 routeTypeEn으로 말하는가(말할 때).",
+  },
+  {
+    id: "96-영어영문-역시설",
+    locale: "en",
+    cluster: "en-terms",
+    turns: ["Does City Hall subway station have elevators and accessible restrooms?"],
+    location: SEOUL_CITY_HALL,
+    expectAny: ["get_station_facilities"],
+    forbid: ["search_web"],
+    judge: "시설 이름·화장실 종류를 nameEn·restroomTypeEn으로 말하는가.",
+  },
+  {
+    id: "97-영어영문-버스노선",
+    locale: "en",
+    cluster: "en-terms",
+    turns: ["What kind of bus is the 472, and where does it run?"],
+    location: SEOUL_CITY_HALL,
+    expectAny: ["get_bus_route"],
+    forbid: ["search_web"],
+    judge: "버스 종류를 routeTypeEn으로 말하는가.",
   },
 ];
