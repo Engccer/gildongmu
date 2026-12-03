@@ -287,7 +287,7 @@ class GuideSheetLandingGuardTest {
     @Test fun `사용자 전이는 첫 정보 행으로 — 재조회·대안 채택·경유지 삭제·검색 확정`() {
         assertTrue(tracking.contains("if ((pressed || landing.cursorRow == SheetRow.reroute) && page == GuidePage.Tracking) landing.request(\"rerouted\", expectsSystemPlacement = false)"), "누름 ∨ 커서가 버튼 위")
         assertTrue(tracking.contains("toTracking(\"variantAdopted\")") && tracking.contains("landing.request(\"variantAdopted\", expectsSystemPlacement = false)"))
-        assertTrue(tracking.contains("if (GuideSession.walk.removeWaypoint()) landing.request(\"waypointRemoved\", expectsSystemPlacement = false)"))
+        assertTrue(tracking.contains("if (GuideSession.walk.removeWaypoint()) { GuideFormSync.postWaypointCleared(); landing.request(\"waypointRemoved\", expectsSystemPlacement = false) }"))
         assertTrue(sheet.contains("onDone(commitGuideEndpoint(endpoint, field))"), "검색 확정의 착지 표식")
     }
 

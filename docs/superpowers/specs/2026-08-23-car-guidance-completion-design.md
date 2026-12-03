@@ -226,7 +226,7 @@ BLOCKER 10·MAJOR 8·MINOR 3. 처리(지엽 패치가 아니라 계층 대조 �
 | Q-m6 | 6b'' `imminentUpTo` 후퇴 | **채택** — `max` |
 | Q-m8·m9 | `endSession` 표현·`generation` 중복 | **채택** |
 | Q-m10 | 운전자 채널이 VO 활성화 응답(`announceNow`)까지 가져간다 / `driverChannel` 대입이 권한 가드 뒤 | **후자 채택**(가드 앞으로). 전자는 spec 판정 유지 — 운전자 모드의 기기는 운전자 스피커라 VO 스트림 분리는 B1 ⑤ 판정 뒤(기록) |
-| Q-m11 | `removeWaypoint` 중복 호출·폼 `via` 미동기 | **채택**(중복 제거). 폼 `via`는 사용자 질의라 건드리지 않는다 — 도착과 같은 판정(§6.5) |
+| Q-m11 | `removeWaypoint` 중복 호출·폼 `via` 미동기 | **채택**(중복 제거). 폼 `via`는 사용자 질의라 건드리지 않는다 — 도착과 같은 판정(§6.5). ⚠ 2026-12-03 E94h 위원장 판정으로 바뀜: 안내 중 경유지 **삭제**는 폼에서도 지운다(넣을 때와 같은 채널, 무통지 재조회). 도착은 종전대로 남는다. → `CHANGELOG.md` 2026-12-03 |
 | Q-m13 | 재획득 `reacquireV: 0` 타이브레이크 고정 | **기각(기존 경로 동일)** — 관찰 |
 | Q-m14 | `CarRouteGuide.action: CarAction` ⊂ `GuideAction` | 문서 수준, 유지 |
 
