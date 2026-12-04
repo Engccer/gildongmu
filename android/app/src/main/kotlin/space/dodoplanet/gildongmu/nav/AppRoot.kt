@@ -95,15 +95,28 @@ fun AppRoot(factories: AppFactories) {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
     val hapticsOn by AppConfig.settings.resultHapticsEnabled.collectAsState()
+    // 2.0 공지 창 상태(아래 표시 판정) — 바로가기 소비가 창이 떠 있는지 읽어서 먼저 둔다(A79).
+    val context = LocalContext.current
+    val releaseNotice = remember(context) { ReleaseNotice(SharedPreferencesStore(context)) }
+    var releaseNoticeOpen by rememberSaveable { mutableStateOf(false) }
     // 앱 바로가기 진입(B22 ④, iOS `consumeLaunchAction`): 진입 자체가 세션 리셋 — 모든 탭을 초기 상태로 되돌리고 목적 탭을 연다.
     // 음성 검색은 `AppSession.voiceStartRequested`를 세워 새로 선 검색 화면이 받아쓰기를 시작한다.
     val pendingLaunch by AppSession.pending.collectAsState()
     val launchOwner = LocalActivity.current
     LaunchedEffect(pendingLaunch) {
+        if (pendingLaunch == null) return@LaunchedEffect
+        // 새 소식 미확인 여부는 꺼내기 전에 읽는다 — `take`가 이 효과의 키를 바꿔, 그 뒤에 멈추면 리셋 전에 취소된다.
+        val noticeUnjudgedUnconfirmed = !ReleaseNotice.judgedThisProcess && !releaseNotice.isConfirmed()
         val action = AppSession.take(launchOwner ?: return@LaunchedEffect) ?: return@LaunchedEffect
         val target = when (action) {
             LaunchAction.voiceSearch -> AppTab.search
             LaunchAction.nearby -> AppTab.nearby
+        }
+        // 새 소식 창이 지금 떠 있거나 이번 프로세스의 표시 판정 전이고 미확인이면 받아쓰기를 시작하지 않는다(A79 — 녹음 중 창 제목 낭독·창 뒤 중지 버튼).
+        // 리셋 전에 신호를 내려 새로 선 검색 화면이 읽지 않게 한다. 창을 닫아도 시작하지 않고 커서도 옮기지 않는다(위원장 판정 2026-12-05).
+        // 콜드 런치에서는 이 효과가 아래 표시 판정보다 먼저 돌아 「판정 전 ∧ 미확인」이 그 순서를 덮는다.
+        if (action == LaunchAction.voiceSearch && (releaseNoticeOpen || noticeUnjudgedUnconfirmed)) {
+            AppSession.voiceStartRequested.value = false
         }
         navController.resetAllTabs(currentTabs, startTab, target)
     }
@@ -125,9 +138,6 @@ fun AppRoot(factories: AppFactories) {
     }
 
     // 2.0 공지(iOS `GildongmuApp` `.task`): 앱을 열면 바로, 어느 탭이든. 미확인이면 열고, 저장은 확인만 한다 — 닫기는 저장하지 않아 다음 실행에 다시 뜬다.
-    val context = LocalContext.current
-    val releaseNotice = remember(context) { ReleaseNotice(SharedPreferencesStore(context)) }
-    var releaseNoticeOpen by rememberSaveable { mutableStateOf(false) }
     // 판정은 프로세스 수명 1회(iOS `.task`가 `.id` 재생성 밖이라 언어 전환에 다시 돌지 않는 것과 같다) — 닫은 공지가 언어 전환의 액티비티 재생성에 다시 뜨지 않게.
     LaunchedEffect(releaseNotice) {
         if (ReleaseNotice.judgedThisProcess) return@LaunchedEffect
