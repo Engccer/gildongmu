@@ -205,3 +205,71 @@ fun offRouteArrivalQualifies(distance: Double, accuracy: Double): Boolean {
  */
 fun walkFinalApproachArrived(distance: Double, accuracy: Double): Boolean =
     accuracy > 0 && accuracy <= uncertainAccuracyMeters && distance <= finalApproachArriveMeters
+
+// ── 최종 접근의 신호 횡단보도(E95 ⑤) — 웹 `final-approach.ts` ↔ Kit `FinalApproach.swift` 미러 ──────
+// 공유 판정표 `approach-crossing-cases.json`. 앱 배선(조회·낭독)은 이 판정 밖이다.
+
+/** 경로 끝 → 목적지 선분에서 이 거리(m, 같음 포함) 안의 신호 증거만 센다. */
+const val approachCrossingCorridorMeters = 15.0
+
+/** 보행 인프라 조회 상한(초). 웹·iOS와 같은 값이다. */
+const val approachCrossingTimeoutSeconds = 3.0
+
+/** `Signal` = 신호 증거 있음, `None` = 두 원천이 정상인데 증거 없음, `Unknown` = 그 밖. 말하는 것은 `Signal`뿐이다. */
+enum class ApproachCrossingVerdict(val raw: String) { Signal("signal"), None("none"), Unknown("unknown") }
+
+/** 음향신호기 지점. 좌표가 없는 지점은 "없음"을 말할 수 없게 한다. */
+data class ApproachCrossingSite(val lat: Double?, val lng: Double?)
+
+/** OSM feature 중 이 판정이 읽는 부분. */
+data class ApproachCrossingFeature(val lat: Double?, val lng: Double?, val crossing: Boolean, val crossingSignal: String)
+
+/**
+ * `/api/walk/nearby?coords=1` 응답의 `walk` 중 이 판정이 읽는 부분. `null`은 원천이 ok가 아님(미제공·오류)이다.
+ * 기존 `WalkInfrastructure` 모델은 좌표를 담지 않아 별도 입력 모양을 둔다.
+ */
+data class ApproachCrossingInfra(
+    val audioSites: List<ApproachCrossingSite>?,
+    val osmFeatures: List<ApproachCrossingFeature>?,
+    val osmTruncated: Boolean,
+)
+
+/** 조회점: 경로 끝과 목적지의 중점. */
+fun approachCrossingQueryPoint(end: RoutePoint, dest: RoutePoint): RoutePoint =
+    RoutePoint((end.lat + dest.lat) / 2, (end.lng + dest.lng) / 2)
+
+/** 점 → 선분(경로 끝 → 목적지) 거리(m). 경로 끝을 원점으로 한 국소 평면이고 상수까지 웹·Kit과 같다. */
+fun approachCrossingDistance(p: RoutePoint, end: RoutePoint, dest: RoutePoint): Double {
+    val kx = 111320.0 * cos(Math.toRadians(end.lat))
+    val ky = 110540.0
+    val px = (p.lng - end.lng) * kx
+    val py = (p.lat - end.lat) * ky
+    val bx = (dest.lng - end.lng) * kx
+    val by = (dest.lat - end.lat) * ky
+    val len2 = bx * bx + by * by
+    val t = if (len2 > 0) maxOf(0.0, minOf(1.0, (px * bx + py * by) / len2)) else 0.0
+    return kotlin.math.hypot(px - t * bx, py - t * by)
+}
+
+/** 신호 증거 판정. 증거 하나가 원천 오류를 이긴다. */
+fun approachCrossingVerdict(walk: ApproachCrossingInfra, end: RoutePoint, dest: RoutePoint): ApproachCrossingVerdict {
+    fun near(lat: Double, lng: Double) = approachCrossingDistance(RoutePoint(lat, lng), end, dest) <= approachCrossingCorridorMeters
+    var audioComplete = false
+    walk.audioSites?.let { sites ->
+        audioComplete = true
+        for (s in sites) {
+            if (s.lat == null || s.lng == null) { audioComplete = false; continue }
+            if (near(s.lat, s.lng)) return ApproachCrossingVerdict.Signal
+        }
+    }
+    walk.osmFeatures?.let { features ->
+        for (f in features) {
+            if (f.crossing && f.crossingSignal == "yes" && f.lat != null && f.lng != null && near(f.lat, f.lng)) {
+                return ApproachCrossingVerdict.Signal
+            }
+        }
+    }
+    // 좌표 없는 횡단이 있으면 「없음」이라 말할 수 없다(Kit과 같은 보수 규칙).
+    val osmComplete = walk.osmFeatures?.none { it.crossing && (it.lat == null || it.lng == null) } == true && !walk.osmTruncated
+    return if (audioComplete && osmComplete) ApproachCrossingVerdict.None else ApproachCrossingVerdict.Unknown
+}
