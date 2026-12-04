@@ -28,6 +28,21 @@ spec.loader.exec_module(smoke)  # 기기 지정·h7 불러오기까지 한다(ma
 h7 = smoke.h7
 record = smoke.record
 press = smoke.press
+SHOTS = os.environ.get("H7_SHOTS")  # 폴더를 주면 이름 없는 「BT」가 나온 순간 화면을 찍는다(A80: 스크롤 영역 가장자리에 걸친 버튼인지 본다)
+_current = smoke.current
+
+
+def _current_with_shot(out: list[str]) -> str:
+    line = _current(out)
+    if SHOTS and re.match(r"^BT (버튼 )?활성화", line):
+        name = os.path.join(SHOTS, f"nameless-{time.strftime('%H%M%S')}.png")
+        with open(name, "wb") as f:
+            subprocess.run(["adb", "exec-out", "screencap", "-p"], stdout=f, timeout=20)
+        record("INFO", "이름 없는 줄의 화면", name)
+    return line
+
+
+smoke.current = _current_with_shot  # find도 이 함수를 부른다
 current = smoke.current
 find = smoke.find
 enter = smoke.enter
