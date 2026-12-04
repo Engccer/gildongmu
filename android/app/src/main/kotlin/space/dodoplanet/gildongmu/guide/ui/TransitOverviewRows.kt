@@ -1,6 +1,12 @@
 package space.dodoplanet.gildongmu.guide.ui
 
 import space.dodoplanet.gildongmu.directions.Strings
+import space.dodoplanet.gildongmu.directions.alightLine
+import space.dodoplanet.gildongmu.directions.transitLegLine
+import space.dodoplanet.gildongmu.kit.DataLocale
+import space.dodoplanet.gildongmu.kit.TransitBriefingLegStatus
+import space.dodoplanet.gildongmu.kit.models.TransitRoute
+import space.dodoplanet.gildongmu.kit.transitBriefingLegStatuses
 import space.dodoplanet.gildongmu.guide.AltOriginEvidence
 import space.dodoplanet.gildongmu.guide.TransitGuideModel
 import space.dodoplanet.gildongmu.guide.TransitGuideTextRenderer
@@ -67,6 +73,10 @@ fun transitOverviewRows(
     latch: TransitOverviewLatch,
     /** 남은 줄(E95 ③)의 도착 시각 기준(벽시계 ms). 기본값 없음 — 페이지는 지금 시각과 화면 시계 중 큰 값. */
     nowMs: Double,
+    /** 전 과정 브리핑(E95 ④)의 구간 줄·하차 줄 재료 — 길찾기 문자열 창구(안내 문자열 표에 없는 키를 쓴다), 화면 언어, 데이터 언어. */
+    routeStrings: Strings,
+    lang: String,
+    dataLocale: DataLocale,
 ): List<TransitOverviewItem> {
     val overview = model.overview ?: return emptyList()
     val renderer = TransitGuideTextRenderer(strings) { isEn }
@@ -126,7 +136,51 @@ fun transitOverviewRows(
     }
     // 남은 정거장·시간(E95 ③)은 머리 문장 바로 다음 — 조망을 연 사람의 첫 질문 「얼마나 남았나」의 답이다.
     val remaining = model.remainingText(now = maxOf(nowMs, ui.positionClock))?.let { listOf(TransitOverviewItem.Text(TRANSIT_OVERVIEW_REMAINING_ID, it)) } ?: emptyList()
-    return remaining + rows
+    val route = ui.route
+    val briefing = route?.briefing
+    val state = ui.state
+    val statuses = if (route != null && state != null) transitBriefingLegStatuses(route, state.legIndex, state.phase) else null
+    if (briefing == null || statuses == null || statuses.size != briefing.legs.size) return remaining + rows
+    // 종전 도보·구간 요약 행은 브리핑과 같은 정보라 싣지 않는다. 남는 행(침묵·탈출구·정차역)은 지금 탑승 구간에 붙는다.
+    val extras = rows.filterNot { it.id.startsWith("walk-") || it.id.startsWith("leg-") }
+    return remaining + transitBriefingRows(briefing, statuses, extras, ui.destinationLabel, strings, routeStrings, lang, dataLocale)
+}
+
+/**
+ * 전 과정 브리핑(E95 ④, iOS `briefingRows`): 안내를 시작할 때 받은 경로 전체를 길찾기 결과와 같은 구간 줄·하차 줄로 다시 들려준다. 지난·지금 구간은 줄 앞에
+ * 그 말을 붙인다(한 줄 = 한 객체). 지금 탑승 구간의 남는 행은 그 구간의 하차 줄 바로 뒤, 지금 탑승 구간이 없으면 끝(행이 사라지면 그 위의 포커스가 튄다).
+ * 목적지 라틴 표기는 안드로이드 대중교통 세션에 아직 없어 null이다(시작 통지와 같은 처리).
+ */
+private fun transitBriefingRows(
+    briefing: TransitRoute,
+    statuses: List<TransitBriefingLegStatus>,
+    currentExtras: List<TransitOverviewItem>,
+    destinationLabel: String,
+    strings: Strings,
+    routeStrings: Strings,
+    lang: String,
+    dataLocale: DataLocale,
+): List<TransitOverviewItem> {
+    val rows = mutableListOf<TransitOverviewItem>()
+    var placed = false
+    briefing.legs.forEachIndexed { index, leg ->
+        val prefix = when (statuses[index]) {
+            TransitBriefingLegStatus.done -> strings.get("transitGuide.briefingPast")
+            TransitBriefingLegStatus.current -> strings.get("transitGuide.briefingCurrent")
+            TransitBriefingLegStatus.upcoming -> ""
+        }
+        // 낭독판(영문만, 병기 없음)을 쓴다 — 조망 행은 글줄 하나라 시각·낭독을 가를 자리가 없다.
+        val line = transitLegLine(briefing.legs, index, destinationLabel.ifEmpty { null }, destinationRoman = null, lang = lang, dataLocale = dataLocale, strings = routeStrings).spoken
+        rows += TransitOverviewItem.Text("briefing-$index", joinText(prefix, line))
+        if (leg.mode == "walk") return@forEachIndexed
+        alightLine(leg, lang, dataLocale, routeStrings)?.let { rows += TransitOverviewItem.Text("briefing-alight-$index", it) }
+        if (statuses[index] == TransitBriefingLegStatus.current && !placed) {
+            rows += currentExtras
+            placed = true
+        }
+    }
+    if (!placed) rows += currentExtras
+    return rows
 }
 
 const val TRANSIT_OVERVIEW_REMAINING_ID = "remaining"

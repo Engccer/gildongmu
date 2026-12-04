@@ -1084,7 +1084,7 @@ class TransitGuideModel(
         if (s.legIndex !in r.legs.indices) return
         val legs = r.legs.toMutableList()
         legs[s.legIndex] = leg
-        route = TransitGuideRoute(legs = legs, walkAfterMinutes = r.walkAfterMinutes)
+        route = TransitGuideRoute(legs = legs, walkAfterMinutes = r.walkAfterMinutes, briefing = r.briefing)  // 원래 경로 브리핑(E95 ④)은 구간 교체를 지나 남는다
     }
 
     /**

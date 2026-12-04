@@ -191,6 +191,8 @@ data class TransitGuideRoute(
     val legs: List<TransitGuideLeg>,
     /** 마지막 하차 뒤 목적지까지 도보(분) — 완료 문구 분기(§4.1). */
     val walkAfterMinutes: Int?,
+    /** 원래 경로(E95 ④ 진행 상황 전 과정 브리핑용). 인계를 지나도 남도록 경로를 다시 만드는 자리마다 옮겨 싣는다. 디코드 시 없으면 null. */
+    val briefing: TransitRoute? = null,
 )
 
 /**
@@ -570,7 +572,7 @@ fun buildTransitGuideRoute(route: TransitRoute): TransitGuideRoute? {
         pendingWalk = null
     }
     if (legs.isEmpty()) return null
-    return TransitGuideRoute(legs, pendingWalk)
+    return TransitGuideRoute(legs, pendingWalk, briefing = route)
 }
 
 // === 승차 전 도보 핸드오프 판정 (A25, spec 2026-08-30 §3) — 순수, 웹 미러 ===

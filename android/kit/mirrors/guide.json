@@ -250,8 +250,10 @@
     },
     {
       "swift": "TransitBriefingStatus.swift",
-      "status": "pending",
-      "note": "E95 ④ 진행 상황 조망의 전 과정 브리핑 표식(지난·지금·남은). 안드로이드 진행 상황 조망 배선과 함께 이식한다(spec 2026-12-05-e95-transit-progress-design.md §6)"
+      "status": "ported",
+      "kotlin": "android/kit/src/main/kotlin/space/dodoplanet/gildongmu/kit/TransitBriefingStatus.kt",
+      "test": "android/kit/src/test/kotlin/space/dodoplanet/gildongmu/kit/TransitBriefingStatusTest.kt",
+      "note": "E95 ④ 전 과정 브리핑 표식(지난·지금·남은). TransitGuideRoute.briefing 보관·유지 단언도 같은 테스트에 있다"
     },
     {
       "swift": "TransitRidingPosition.swift",

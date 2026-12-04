@@ -91,7 +91,7 @@ class TransitGuideE95Test {
         settle()
         val ui = h.model.ui.value
         val rows = space.dodoplanet.gildongmu.guide.ui.transitOverviewRows(
-            h.model, ui, h.catalog, isEn = false, latch = space.dodoplanet.gildongmu.guide.ui.TransitOverviewLatch(), nowMs = ui.positionClock,
+            h.model, ui, h.catalog, isEn = false, latch = space.dodoplanet.gildongmu.guide.ui.TransitOverviewLatch(), nowMs = ui.positionClock, routeStrings = h.catalog, lang = "ko", dataLocale = space.dodoplanet.gildongmu.kit.DataLocale.ko,
         )
         assertEquals(space.dodoplanet.gildongmu.guide.ui.TRANSIT_OVERVIEW_REMAINING_ID, rows.first().id)
         assertEquals(h.model.remainingText(ui.positionClock), (rows.first() as space.dodoplanet.gildongmu.guide.ui.TransitOverviewItem.Text).text)
