@@ -82,15 +82,26 @@ fun transitRemaining(
     val moved = boardStopIndex?.takeIf { it > 0 && it < viaLast }
     val currentStops: Int?
     val currentMinutes: Int?
+    // 도착 시각을 말할 수 있는가(위원장 판정 2026-12-05): 대기 국면은 빼고, 승차 대기 국면은 고른 차가 승차 정류장에 오는
+    // 분을 더할 수 있을 때만(웹 `arrivalKnown`).
+    var arrivalKnown = true
     when (phase) {
         TransitPhase.waiting, TransitPhase.boarding -> {
+            val ride: Int?
             if (moved != null) {
                 currentStops = viaLast - moved
-                currentMinutes = share(currentStops)
+                ride = share(currentStops)
             } else {
                 currentStops = count
-                currentMinutes = leg.minutes?.let { (if (phase == TransitPhase.waiting) leg.walkBeforeMinutes ?: 0 else 0) + it }
+                ride = leg.minutes?.let { (if (phase == TransitPhase.waiting) leg.walkBeforeMinutes ?: 0 else 0) + it }
             }
+            val wait = if (phase == TransitPhase.boarding && signal == TransitSignal.tracking) {
+                transitRidingEtaMinutes(leg.mode, lastMessage)
+            } else {
+                null
+            }
+            if (wait == null) arrivalKnown = false
+            currentMinutes = if (wait != null && ride != null) ride + wait else ride
         }
         TransitPhase.riding -> {
             val live = signal == TransitSignal.tracking
@@ -114,6 +125,6 @@ fun transitRemaining(
         stops = stops,
         transfers = later.size,
         minutes = minutes,
-        arrival = minutes?.let { transitKstClock(nowMs + it * 60_000.0) },
+        arrival = if (arrivalKnown) minutes?.let { transitKstClock(nowMs + it * 60_000.0) } else null,
     )
 }

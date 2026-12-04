@@ -1481,12 +1481,12 @@
     <string name="transitGuide_reboardStopCancel">停留所の選択を取り消す</string>
     <string name="transitGuide_reboardStopPrompt">今どの停留所にいますか。</string>
     <string name="transitGuide_refresh">更新</string>
-    <string name="transitGuide_remainingArrival">%1$s時%2$s分着</string>
+    <string name="transitGuide_remainingArrival">%1$s時%2$s分着予定</string>
     <string name="transitGuide_remainingCount">残り%1$s駅。</string>
     <string name="transitGuide_remainingCountJoin">残り%1$s駅</string>
     <string name="transitGuide_remainingMinutes">約%1$s分</string>
     <string name="transitGuide_remainingNoTransfers">乗り換えなし</string>
-    <string name="transitGuide_remainingStops">残り%1$s駅</string>
+    <string name="transitGuide_remainingStops">目的地まで%1$s駅</string>
     <string name="transitGuide_remainingTransfers">乗り換え%1$s回</string>
     <string name="transitGuide_remainingWalk">残り徒歩約%1$s分</string>
     <string name="transitGuide_reselectVehicle">別の車両を選ぶ</string>

@@ -59,7 +59,7 @@ export function kstClock(epochMs: number): TransitClock {
 }
 
 /**
- * 승차 중 하차역까지 실시간 분 — 서울버스 도착 문장만 시간을 준다(지하철 `arvlMsg2`는 역 단위 서술).
+ * 실시간 분(승차 대기는 고른 차가 승차 정류장에 오기까지, 승차 중은 하차역까지) — 서울버스 도착 문장만 시간을 준다(지하철 `arvlMsg2`는 역 단위 서술).
  * 「곧 도착」은 0분, 초는 올림. 그 밖(대기·회차·미지 모양)은 null.
  */
 export function ridingEtaMinutes(mode: "bus" | "subway", message: string | null): number | null {
@@ -104,6 +104,11 @@ export function transitRemaining(input: TransitRemainingInput): TransitRemaining
     input.boardStopIndex != null && input.boardStopIndex > 0 && input.boardStopIndex < viaLast ? input.boardStopIndex : null;
   let currentStops: number | null;
   let currentMinutes: number | null;
+  /**
+   * 도착 시각을 말할 수 있는가(위원장 판정 2026-12-05): 대기 국면은 탈 차를 아직 고르지 않아 기다리는 시간을 모르니 빼고,
+   * 승차 대기 국면은 고른 차가 승차 정류장에 오는 분을 더할 수 있을 때만 말한다.
+   */
+  let arrivalKnown = true;
   switch (phase) {
     case "waiting":
     case "boarding":
@@ -114,6 +119,13 @@ export function transitRemaining(input: TransitRemainingInput): TransitRemaining
         currentStops = count;
         currentMinutes =
           leg.minutes == null ? null : (phase === "waiting" ? (leg.walkBeforeMinutes ?? 0) : 0) + leg.minutes;
+      }
+      if (phase === "waiting") {
+        arrivalKnown = false;
+      } else {
+        const wait = input.signal === "tracking" ? ridingEtaMinutes(leg.mode, input.lastMessage) : null;
+        if (wait == null) arrivalKnown = false;
+        else if (currentMinutes != null) currentMinutes += wait;
       }
       break;
     case "riding": {
@@ -144,6 +156,6 @@ export function transitRemaining(input: TransitRemainingInput): TransitRemaining
     stops,
     transfers: later.length,
     minutes,
-    arrival: minutes == null ? null : kstClock(input.nowMs + minutes * 60_000),
+    arrival: minutes == null || !arrivalKnown ? null : kstClock(input.nowMs + minutes * 60_000),
   };
 }

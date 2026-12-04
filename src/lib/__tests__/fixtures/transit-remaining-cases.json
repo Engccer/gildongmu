@@ -1,7 +1,7 @@
 {
   "cases": [
     {
-      "name": "대기 국면 첫 구간: 앞 도보까지 더한다",
+      "name": "대기 국면 첫 구간: 앞 도보까지 더한다 — 대기 국면은 도착 시각을 말하지 않는다",
       "route": {
         "legs": [
           {
@@ -32,10 +32,7 @@
         "stops": 10,
         "transfers": 1,
         "minutes": 35,
-        "arrival": {
-          "hour": 14,
-          "minute": 35
-        }
+        "arrival": null
       },
       "lineParts": [
         {
@@ -55,20 +52,13 @@
           "args": [
             "35"
           ]
-        },
-        {
-          "key": "remainingArrival",
-          "args": [
-            "14",
-            "35"
-          ]
         }
       ],
       "signal": "tracking",
       "boardStopIndex": null
     },
     {
-      "name": "승차 대기 국면: 앞 도보는 지났다",
+      "name": "승차 대기 국면: 앞 도보는 지났다 — 고른 차 도착 분을 모르면 도착 시각을 뺀다",
       "route": {
         "legs": [
           {
@@ -99,10 +89,7 @@
         "stops": 10,
         "transfers": 1,
         "minutes": 30,
-        "arrival": {
-          "hour": 14,
-          "minute": 30
-        }
+        "arrival": null
       },
       "lineParts": [
         {
@@ -120,13 +107,6 @@
         {
           "key": "remainingMinutes",
           "args": [
-            "30"
-          ]
-        },
-        {
-          "key": "remainingArrival",
-          "args": [
-            "14",
             "30"
           ]
         }
@@ -828,10 +808,7 @@
         "stops": null,
         "transfers": 1,
         "minutes": 27,
-        "arrival": {
-          "hour": 14,
-          "minute": 27
-        }
+        "arrival": null
       },
       "lineParts": [
         {
@@ -843,13 +820,6 @@
         {
           "key": "remainingMinutes",
           "args": [
-            "27"
-          ]
-        },
-        {
-          "key": "remainingArrival",
-          "args": [
-            "14",
             "27"
           ]
         }
@@ -909,11 +879,11 @@
       "boardStopIndex": null
     },
     {
-      "name": "자정을 넘기면 0시",
+      "name": "승차 대기 국면에 고른 버스가 승차 정류장에 오는 분을 더하고, 자정을 넘기면 0시",
       "route": {
         "legs": [
           {
-            "mode": "subway",
+            "mode": "bus",
             "stationCount": 6,
             "minutes": 12,
             "walkBeforeMinutes": 5,
@@ -930,10 +900,10 @@
         "walkAfterMinutes": 7
       },
       "legIndex": 0,
-      "phase": "waiting",
+      "phase": "boarding",
       "remaining": null,
       "hereStopIndex": null,
-      "lastMessage": null,
+      "lastMessage": "4분30초후[3번째 전]",
       "nowMs": 1796482500000,
       "expected": {
         "kind": "ride",
@@ -976,7 +946,7 @@
       "boardStopIndex": null
     },
     {
-      "name": "탑승 변경(지하철 7번째 역 재선택) 대기 — 그 역부터 세고 앞 도보를 빼다",
+      "name": "탑승 변경(지하철 7번째 역 재선택) 대기 — 그 역부터 세고 앞 도보를 빼다 — 대기 국면은 도착 시각을 말하지 않는다",
       "route": {
         "legs": [
           {
@@ -1002,10 +972,7 @@
         "stops": 3,
         "transfers": 0,
         "minutes": 11,
-        "arrival": {
-          "hour": 14,
-          "minute": 11
-        }
+        "arrival": null
       },
       "lineParts": [
         {
@@ -1023,18 +990,11 @@
           "args": [
             "11"
           ]
-        },
-        {
-          "key": "remainingArrival",
-          "args": [
-            "14",
-            "11"
-          ]
         }
       ]
     },
     {
-      "name": "탑승 변경 승차 대기 — 같은 역부터",
+      "name": "탑승 변경 승차 대기 — 같은 역부터 — 고른 차 도착 분을 모르면 도착 시각을 뺀다",
       "route": {
         "legs": [
           {
@@ -1060,10 +1020,7 @@
         "stops": 3,
         "transfers": 0,
         "minutes": 11,
-        "arrival": {
-          "hour": 14,
-          "minute": 11
-        }
+        "arrival": null
       },
       "lineParts": [
         {
@@ -1079,13 +1036,6 @@
         {
           "key": "remainingMinutes",
           "args": [
-            "11"
-          ]
-        },
-        {
-          "key": "remainingArrival",
-          "args": [
-            "14",
             "11"
           ]
         }
@@ -1184,6 +1134,63 @@
           ]
         }
       ]
+    },
+    {
+      "name": "승차 대기 중 신호가 끊기면 고른 차 도착 분을 쓰지 않는다",
+      "route": {
+        "legs": [
+          {
+            "mode": "bus",
+            "stationCount": 6,
+            "minutes": 12,
+            "walkBeforeMinutes": 5,
+            "viaStopCount": 7
+          },
+          {
+            "mode": "subway",
+            "stationCount": 4,
+            "minutes": 8,
+            "walkBeforeMinutes": 3,
+            "viaStopCount": 5
+          }
+        ],
+        "walkAfterMinutes": 7
+      },
+      "legIndex": 0,
+      "phase": "boarding",
+      "remaining": null,
+      "hereStopIndex": null,
+      "lastMessage": "4분30초후[3번째 전]",
+      "nowMs": 1796482500000,
+      "expected": {
+        "kind": "ride",
+        "stops": 10,
+        "transfers": 1,
+        "minutes": 30,
+        "arrival": null
+      },
+      "lineParts": [
+        {
+          "key": "remainingStops",
+          "args": [
+            "10"
+          ]
+        },
+        {
+          "key": "remainingTransfers",
+          "args": [
+            "1"
+          ]
+        },
+        {
+          "key": "remainingMinutes",
+          "args": [
+            "30"
+          ]
+        }
+      ],
+      "signal": "notYetVisible",
+      "boardStopIndex": null
     }
   ]
 }

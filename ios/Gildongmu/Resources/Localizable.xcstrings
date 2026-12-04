@@ -59376,37 +59376,37 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@시 %2$@분 도착"
+            "value": "%1$@시 %2$@분 도착 예상"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Arriving at %1$@:%2$@"
+            "value": "Estimated arrival %1$@:%2$@"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Llegada a las %1$@:%2$@"
+            "value": "Llegada estimada a las %1$@:%2$@"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Arrivée à %1$@ h %2$@"
+            "value": "Arrivée prévue à %1$@ h %2$@"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Arrivo alle %1$@:%2$@"
+            "value": "Arrivo previsto alle %1$@:%2$@"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@時%2$@分着"
+            "value": "%1$@時%2$@分着予定"
           }
         }
       }
@@ -59576,37 +59576,37 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "남은 정거장 %1$@개"
+            "value": "목적지까지 정거장 %1$@개"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "{1, plural, one {%1$@ stop left} other {%1$@ stops left}}"
+            "value": "{1, plural, one {%1$@ stop to destination} other {%1$@ stops to destination}}"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "{1, plural, one {Queda %1$@ parada} other {Quedan %1$@ paradas}}"
+            "value": "{1, plural, one {%1$@ parada hasta el destino} other {%1$@ paradas hasta el destino}}"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "{1, plural, one {%1$@ arrêt restant} other {%1$@ arrêts restants}}"
+            "value": "{1, plural, one {%1$@ arrêt jusqu'à destination} other {%1$@ arrêts jusqu'à destination}}"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "{1, plural, one {Manca %1$@ fermata} other {Mancano %1$@ fermate}}"
+            "value": "{1, plural, one {%1$@ fermata fino a destinazione} other {%1$@ fermate fino a destinazione}}"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "残り%1$@駅"
+            "value": "目的地まで%1$@駅"
           }
         }
       }

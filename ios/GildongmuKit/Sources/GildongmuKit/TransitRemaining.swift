@@ -86,6 +86,9 @@ public func transitRemaining(
     let moved = boardStopIndex.flatMap { $0 > 0 && $0 < viaLast ? $0 : nil }
     var currentStops: Int?
     var currentMinutes: Int?
+    /// 도착 시각을 말할 수 있는가(위원장 판정 2026-12-05): 대기 국면은 빼고, 승차 대기 국면은 고른 차가 승차 정류장에 오는
+    /// 분을 더할 수 있을 때만(웹 `arrivalKnown`).
+    var arrivalKnown = true
     switch phase {
     case .waiting, .boarding:
         if let moved {
@@ -94,6 +97,13 @@ public func transitRemaining(
         } else {
             currentStops = count
             currentMinutes = leg.minutes.map { (phase == .waiting ? (leg.walkBeforeMinutes ?? 0) : 0) + $0 }
+        }
+        if phase == .waiting {
+            arrivalKnown = false
+        } else if signal == .tracking, let wait = transitRidingEtaMinutes(mode: leg.mode, message: lastMessage) {
+            currentMinutes = currentMinutes.map { $0 + wait }
+        } else {
+            arrivalKnown = false
         }
     case .riding:
         let live = signal == .tracking
@@ -120,5 +130,5 @@ public func transitRemaining(
     let minutes: Int? = (currentMinutes == nil || laterMinutes == nil) ? nil : currentMinutes! + laterMinutes! + walkAfter
     return .ride(
         stops: stops, transfers: later.count, minutes: minutes,
-        arrival: minutes.map { transitKstClock(nowMs + Double($0) * 60_000) })
+        arrival: arrivalKnown ? minutes.map { transitKstClock(nowMs + Double($0) * 60_000) } : nil)
 }

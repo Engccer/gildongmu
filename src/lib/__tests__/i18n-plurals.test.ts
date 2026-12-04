@@ -181,7 +181,7 @@ describe("수량 문구 복수형(A29)", () => {
     "transitGuide.stopsAway": "1 stop away",
     "transitGuide.stopsAwayOnly": "1 stop away.",
     "transitGuide.stationCountAbout": "About 1 stop.",
-    "transitGuide.remainingStops": "1 stop left",
+    "transitGuide.remainingStops": "1 stop to destination",
     "transitGuide.remainingTransfers": "1 transfer",
     "transitGuide.waitingCount": "1 boarding option.",
     "transitGuide.viaStopsTrain": "1 station on this segment",
