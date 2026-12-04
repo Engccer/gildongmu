@@ -55,6 +55,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import space.dodoplanet.gildongmu.AppConfig
 import space.dodoplanet.gildongmu.R
+import space.dodoplanet.gildongmu.settings.SettingsStore
 import space.dodoplanet.gildongmu.a11y.AppScreenScaffold
 import space.dodoplanet.gildongmu.a11y.HapticKind
 import space.dodoplanet.gildongmu.a11y.StatusLine
@@ -201,6 +202,7 @@ private fun ChatConversation(
     val failedText = stringResource(R.string.android_chat_failed)
     val noAppText = stringResource(R.string.android_common_noAppToOpen)
     val listenFailedText = stringResource(R.string.chat_listenFailed)
+    val pausedText = stringResource(R.string.android_voice_paused)
     // 답변 듣기(앱 전역 재생 1개) — 화면을 떠나면 정지(유령 낭독 방지, iOS `onDisappear` 동형: 탭 전환·상세 push·동의 철회 포함)
     val tts = remember { ChatServices.get(context).tts }
     val playingId by tts.playingId.collectAsState()
@@ -245,11 +247,14 @@ private fun ChatConversation(
 
     // 받아쓰기(D9 게이트 — 미충족이면 null = 버튼 0). 전사: 초안 병합 → 대기 중 완료 착지 소비 → 보내기 버튼 착지 → 원문 통지(헌장 §6).
     // 받아쓰기 자체의 안내(실패·거부·다운로드)도 보류된 실패 문장과 한 문장으로 — 같은 프레임의 두 게시는 앞 문장을 덮는다.
+    // 홀드 방식(B22, iOS 동형)은 놓는 즉시 보낸다 — 답변 생성 중이면 보낼 수 없어 탭 방식처럼 초안에 둔다(받아쓴 말을 잃지 않는다).
+    // 전송이 통지 줄을 비우므로 받아쓴 말의 통지는 전송 뒤에 낸다.
     val dictation = rememberDictation(
         onTranscript = { transcript ->
             val failure = takeHeldFailure(consumePending = true)
             val merged = vm.mergeTranscript(transcript)
             land(sendFocus, "transcript")
+            if (AppConfig.settings.dictationStyle.value == SettingsStore.DICTATION_HOLD && !vm.state.value.isStreaming) submitDraft()
             vm.announce(listOfNotNull(failure, merged).joinToString(" "))
         },
         onNotice = { notice -> vm.announce(listOfNotNull(takeHeldFailure(consumePending = false), dictationNoticeText(res, notice)).joinToString(" ")) },
@@ -377,7 +382,17 @@ private fun ChatConversation(
             // 좁은 폭·큰 글꼴에서 버튼이 눌리지 않게 줄바꿈(거부 상태면 세 버튼)
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
                 // 받아쓰기 버튼을 누르면(시작·정지 모두) 낭독 정지 — 낭독이 녹음에 섞이지 않게(iOS `TtsPlayer.shared.stop()`·웹 캡처 단계 정지)
-                if (dictation != null) DictationControls(dictation, onNoApp = { vm.announce(noAppText) }, onPress = tts::stop)
+                if (dictation != null) DictationControls(
+                    dictation,
+                    onNoApp = { vm.announce(noAppText) },
+                    onPress = tts::stop,
+                    announce = { vm.announce(it) },
+                    // 잠금(B22): 받아쓴 만큼 초안에 합치고 「받아쓰기 잠김」과 새로 받아쓴 말만 알린다. 포커스는 그대로(손가락이 아직 버튼 위).
+                    onPause = { segment ->
+                        if (segment != null) vm.mergeTranscript(segment)
+                        vm.announce(listOfNotNull(pausedText, segment).joinToString(", "))
+                    },
+                )
                 Button(
                     // 스트리밍 중엔 무시 — enabled=false는 포커스를 떨군다(헌장 §5 ⓐ). 상태는 stateDescription이 말한다.
                     onClick = { if (!s.isStreaming) submitDraft() },

@@ -176,7 +176,7 @@ fun EndpointSearchContent(picker: EndpointPicker, p: EndpointSearchState, onBack
                     .semantics { if (p.isSearching) stateDescription = searchingLabel },
             ) { Text(strings.get("search.button")) }
             if (dictation != null) {
-                DictationControls(dictation, onNoApp = { picker.postNotice(res.getString(R.string.android_common_noAppToOpen)) }, tag = "ep-dictation")
+                DictationControls(dictation, onNoApp = { picker.postNotice(res.getString(R.string.android_common_noAppToOpen)) }, tag = "ep-dictation", announce = picker::postNotice)
             }
 
             // 출발지에서는 "현재 위치 사용"이 GPS 선택을, 수동 위치 지정에서는 지정 해제를 뜻한다. 도착지는 스왑이 담당하고 경유지는 장소만.

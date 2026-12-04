@@ -53,7 +53,7 @@ class SettingsScreenA11yTest {
         rule.enableAccessibilityChecks()
         rule.waitForIdle()
         rule.onNodeWithTag("settings-language").assertTextEquals("언어, 시스템 설정 따름")
-        rule.onNodeWithTag("settings-dictation").assertDoesNotExist() // B22 판정: 탭 방식만 — 행을 숨긴다
+        rule.onNodeWithTag("settings-dictation").assertTextEquals("받아쓰기 방식, 탭해서 녹음 시작 또는 중지") // B22: 기본은 탭 방식
         rule.onNodeWithTag("settings-datasources").assertTextEquals("정보 출처")
         rule.onNodeWithTag("settings-theme").assertTextEquals("테마, 시스템 설정 따름")
         rule.onNodeWithTag("settings-listenspeed").assertTextEquals("듣기 속도, 1배")

@@ -9,10 +9,14 @@
 A78: 받아쓰기를 켠 채 편집창에 「서울역」을 넣어 검색한다(녹음은 끝낼 때까지 이어진다). 녹음 중에는 「검색 결과」 출력이
 없어야 하고, 받아쓰기를 끝내면(말하지 않았으므로 새 검색 없음) 그때 「검색 결과」가 나온다. 실제 받아쓰기 인식은 두 번이다
 (A78 한 번, 바로가기 한 번). A79의 새 소식 창 경로는 앱 데이터를 지워야 해서 다루지 않는다(위원장 실기기 확인 항목).
+`--hold`: 설정 「받아쓰기 방식」을 「누르고 있는 동안 녹음」으로 바꾸고(B22) 검색 탭 「받아쓰기」 버튼에서 잰다. 엔터는 사용법 안내만
+(녹음 없음), 홀드 키(백스페이스-스페이스-2)는 누르는 동안 녹음하고 다시 누르면 끝난다. 녹음 여부는 시스템 녹음 기록
+(`dumpsys audio`의 rec start·stop)으로 판정한다. 끝나면 설정을 탭 방식으로 되돌린다.
 종료 코드: 0 통과, 1 실패, 2 시작 조건 미충족.
 """
 import importlib.util
 import os
+import re
 import sys
 import time
 
@@ -51,6 +55,64 @@ def check_hold_during_dictation() -> None:
     c.record("INFO", "A78 끝낸 뒤 커서 줄", c.masked(landed)[:60])
 
 
+def rec_events() -> list[str]:
+    out = h7.sh("dumpsys audio")
+    # 녹음 시작은 「rec start」 또는 같은 녹음 id를 다시 쓸 때 「rec update」로 남는다(2026-12-05 실측)
+    return [l for l in out.splitlines() if re.search(r"rec (start|update|stop) .*src:VOICE_RECOGNITION", l)]
+
+
+def set_style(label: str) -> bool:
+    """설정 「받아쓰기 방식」에서 label이 든 선택지를 고른다. 설정을 닫고 검색 탭으로 돌아온다."""
+    if not c.find("설정", first="prev", limit=20):
+        return False
+    c.enter(4)
+    if not c.find("받아쓰기 방식", limit=14):
+        c.esc()
+        return False
+    c.enter(3)
+    picked = c.find(label, limit=6)
+    if picked:
+        c.enter(3)
+    row = c.find("받아쓰기 방식", first="prev", limit=6) or ""
+    c.esc()
+    time.sleep(2)
+    return bool(picked) and label in row
+
+
+def check_hold() -> None:
+    if not set_style("누르고 있는 동안"):
+        return c.record("FAIL", "B22 설정을 「누르고 있는 동안 녹음」으로 바꾸기")
+    c.record("PASS", "B22 설정 「받아쓰기 방식」 행에서 홀드 선택")
+    line = c.find("받아쓰기  버튼", first="prev", limit=20) or c.find("받아쓰기", first="prev", limit=20)
+    if not line or "받아쓰기 시작" in line:
+        return c.record("FAIL", "B22 검색 탭 「받아쓰기」 버튼(홀드 라벨)", c.masked(line or ""))
+    c.record("INFO", "B22 홀드 버튼 줄", c.masked(line)[:90])
+    before = len(rec_events())
+    out = c.enter(4)
+    guide = next((o for o in out if "누른 채로 말해 주세요" in o), None)
+    c.record("PASS" if guide else "FAIL", "B22 엔터(짧은 누르기)는 사용법 안내", guide or " / ".join(out)[-80:])
+    c.record("PASS" if len(rec_events()) == before else "FAIL", "B22 엔터로는 녹음하지 않음")
+    since = h7.now()
+    c.press("7 space 2", wait=4, label="홀드 시작")
+    during_events = rec_events()[before:]
+    during = [c.norm(o) for o in h7.lcd(since)]
+    started = any(" rec start " in e or " rec update " in e for e in during_events)
+    c.record("PASS" if started else "FAIL", "B22 홀드 키를 누르고 있는 동안 녹음", during_events[-1][:60] if during_events else "")
+    c.record("PASS" if not any(o.strip() for o in during) else "WARN", "B22 녹음 중 점자 출력 없음", " / ".join(during)[-80:])
+    c.press("7 space 2", wait=4, label="홀드 끝")
+    after = rec_events()[before:]
+    c.record("PASS" if after and " rec stop " in after[-1] else "FAIL", "B22 홀드 키를 다시 누르면 녹음이 끝남", after[-1][:60] if after else "")
+    lab = c.current(c.press("space 1", label="라벨")) + " | " + c.current(c.press("space 4", label="라벨"))
+    c.record("PASS" if "받아쓰기 시작" not in lab and "받아쓰기 중지" not in lab else "FAIL", "B22 끝난 뒤에도 라벨은 「받아쓰기」", c.masked(lab)[:90])
+
+
+def restore_tap() -> None:
+    if set_style("탭해서"):
+        c.record("PASS", "B22 설정을 탭 방식으로 되돌림")
+    else:
+        c.record("WARN", "B22 설정 되돌리기 실패 — 설정에서 직접 탭 방식으로 바꿔야 한다")
+
+
 def check_voice_shortcut() -> None:
     since = h7.now()
     c.launch(f"{c.PACKAGE}.action.VOICE_SEARCH")
@@ -83,6 +145,11 @@ def main() -> int:
             c.launch()
             if not c.go_search_tab():
                 c.record("FAIL", "검색 탭 찾기")
+            elif sys.argv[1:] == ["--hold"]:
+                try:
+                    check_hold()
+                finally:
+                    restore_tap()
             else:
                 check_hold_during_dictation()
                 check_voice_shortcut()
