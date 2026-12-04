@@ -1,5 +1,6 @@
 package space.dodoplanet.gildongmu.kit
 
+import kotlin.math.roundToInt
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 import space.dodoplanet.gildongmu.kit.models.QuickExit
@@ -1436,6 +1437,10 @@ fun transitLegFromStop(leg: TransitGuideLeg, index: Int): TransitGuideLeg? {
         boardNameEn = stop.nameEn,
         viaStops = leg.viaStops.subList(index, leg.viaStops.size).toList(),
         stationCount = if (leg.stationCount == null) null else leg.viaStops.size - 1 - index,
+        // 소요 분도 그 정류장부터 — 정거장 비율로 줄인다(E95 리뷰 #1, 웹 `rebasedMinutes`). 모르면 null.
+        minutes = leg.minutes?.let { m ->
+            leg.stationCount?.takeIf { it > 0 }?.let { (m.toDouble() * (leg.viaStops.size - 1 - index) / it).roundToInt() }
+        },
         walkBeforeMinutes = null,
         lanes = null,
         lanesPending = true,

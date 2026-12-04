@@ -2670,7 +2670,8 @@ final class TransitGuideModel {
             isEn: transitGuideIsEn,
             transitRemaining(
                 route: route, legIndex: state.legIndex, phase: state.phase, remaining: state.remaining,
-                hereStopIndex: viaStopHereIndex, lastMessage: state.lastMessage, nowMs: now)))
+                hereStopIndex: viaStopHereIndex, lastMessage: state.lastMessage, signal: state.signal,
+                boardStopIndex: boardOverrideIndex, nowMs: now)))
         return text.isEmpty ? nil : text
     }
 

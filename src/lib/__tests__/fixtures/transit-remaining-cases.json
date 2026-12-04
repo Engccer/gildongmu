@@ -63,7 +63,9 @@
             "35"
           ]
         }
-      ]
+      ],
+      "signal": "tracking",
+      "boardStopIndex": null
     },
     {
       "name": "승차 대기 국면: 앞 도보는 지났다",
@@ -128,7 +130,9 @@
             "30"
           ]
         }
-      ]
+      ],
+      "signal": "tracking",
+      "boardStopIndex": null
     },
     {
       "name": "승차 중 실시간 잔여: 계획 분을 남은 정거장 비율로",
@@ -193,7 +197,9 @@
             "24"
           ]
         }
-      ]
+      ],
+      "signal": "tracking",
+      "boardStopIndex": null
     },
     {
       "name": "승차 중 잔여가 없으면 현재역 순번으로 센다",
@@ -258,7 +264,9 @@
             "26"
           ]
         }
-      ]
+      ],
+      "signal": "tracking",
+      "boardStopIndex": null
     },
     {
       "name": "승차 중 어디인지 모르면 정거장·분·시각을 빼고 환승만",
@@ -301,7 +309,9 @@
             "1"
           ]
         }
-      ]
+      ],
+      "signal": "tracking",
+      "boardStopIndex": null
     },
     {
       "name": "잔여가 현재역보다 앞선다",
@@ -366,7 +376,9 @@
             "20"
           ]
         }
-      ]
+      ],
+      "signal": "tracking",
+      "boardStopIndex": null
     },
     {
       "name": "마지막 구간 승차 중: 환승 없음",
@@ -429,7 +441,9 @@
             "11"
           ]
         }
-      ]
+      ],
+      "signal": "tracking",
+      "boardStopIndex": null
     },
     {
       "name": "환승역 도착: 다음 구간부터",
@@ -494,7 +508,9 @@
             "18"
           ]
         }
-      ]
+      ],
+      "signal": "tracking",
+      "boardStopIndex": null
     },
     {
       "name": "마지막 구간 도착: 남은 도보",
@@ -545,7 +561,9 @@
             "07"
           ]
         }
-      ]
+      ],
+      "signal": "tracking",
+      "boardStopIndex": null
     },
     {
       "name": "마지막 도보가 없으면 도착 뒤 줄이 없다",
@@ -568,7 +586,9 @@
       "lastMessage": null,
       "nowMs": 1796446800000,
       "expected": null,
-      "lineParts": []
+      "lineParts": [],
+      "signal": "tracking",
+      "boardStopIndex": null
     },
     {
       "name": "안내가 끝나면 줄이 없다",
@@ -598,7 +618,9 @@
       "lastMessage": null,
       "nowMs": 1796446800000,
       "expected": null,
-      "lineParts": []
+      "lineParts": [],
+      "signal": "tracking",
+      "boardStopIndex": null
     },
     {
       "name": "버스 승차 중: 하차 정류소 도착 문장의 분·초를 올림",
@@ -654,7 +676,9 @@
             "08"
           ]
         }
-      ]
+      ],
+      "signal": "tracking",
+      "boardStopIndex": null
     },
     {
       "name": "버스 곧 도착은 0분",
@@ -710,7 +734,9 @@
             "04"
           ]
         }
-      ]
+      ],
+      "signal": "tracking",
+      "boardStopIndex": null
     },
     {
       "name": "지하철 도착 문장은 분으로 읽지 않는다",
@@ -766,7 +792,9 @@
             "06"
           ]
         }
-      ]
+      ],
+      "signal": "tracking",
+      "boardStopIndex": null
     },
     {
       "name": "뒤 구간 정거장 수를 모르면 정거장만 뺀다",
@@ -825,7 +853,9 @@
             "27"
           ]
         }
-      ]
+      ],
+      "signal": "tracking",
+      "boardStopIndex": null
     },
     {
       "name": "구간 분을 모르면 분과 시각을 뺀다",
@@ -874,7 +904,9 @@
             "1"
           ]
         }
-      ]
+      ],
+      "signal": "tracking",
+      "boardStopIndex": null
     },
     {
       "name": "자정을 넘기면 0시",
@@ -937,6 +969,218 @@
           "args": [
             "0",
             "30"
+          ]
+        }
+      ],
+      "signal": "tracking",
+      "boardStopIndex": null
+    },
+    {
+      "name": "탑승 변경(지하철 7번째 역 재선택) 대기 — 그 역부터 세고 앞 도보를 빼다",
+      "route": {
+        "legs": [
+          {
+            "mode": "subway",
+            "stationCount": 10,
+            "minutes": 20,
+            "walkBeforeMinutes": 8,
+            "viaStopCount": 11
+          }
+        ],
+        "walkAfterMinutes": 5
+      },
+      "legIndex": 0,
+      "phase": "waiting",
+      "remaining": null,
+      "hereStopIndex": null,
+      "lastMessage": null,
+      "signal": "tracking",
+      "boardStopIndex": 7,
+      "nowMs": 1796446800000,
+      "expected": {
+        "kind": "ride",
+        "stops": 3,
+        "transfers": 0,
+        "minutes": 11,
+        "arrival": {
+          "hour": 14,
+          "minute": 11
+        }
+      },
+      "lineParts": [
+        {
+          "key": "remainingStops",
+          "args": [
+            "3"
+          ]
+        },
+        {
+          "key": "remainingNoTransfers",
+          "args": []
+        },
+        {
+          "key": "remainingMinutes",
+          "args": [
+            "11"
+          ]
+        },
+        {
+          "key": "remainingArrival",
+          "args": [
+            "14",
+            "11"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "탑승 변경 승차 대기 — 같은 역부터",
+      "route": {
+        "legs": [
+          {
+            "mode": "subway",
+            "stationCount": 10,
+            "minutes": 20,
+            "walkBeforeMinutes": 8,
+            "viaStopCount": 11
+          }
+        ],
+        "walkAfterMinutes": 5
+      },
+      "legIndex": 0,
+      "phase": "boarding",
+      "remaining": null,
+      "hereStopIndex": null,
+      "lastMessage": null,
+      "signal": "tracking",
+      "boardStopIndex": 7,
+      "nowMs": 1796446800000,
+      "expected": {
+        "kind": "ride",
+        "stops": 3,
+        "transfers": 0,
+        "minutes": 11,
+        "arrival": {
+          "hour": 14,
+          "minute": 11
+        }
+      },
+      "lineParts": [
+        {
+          "key": "remainingStops",
+          "args": [
+            "3"
+          ]
+        },
+        {
+          "key": "remainingNoTransfers",
+          "args": []
+        },
+        {
+          "key": "remainingMinutes",
+          "args": [
+            "11"
+          ]
+        },
+        {
+          "key": "remainingArrival",
+          "args": [
+            "14",
+            "11"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "승차 중 신호 소실 — 낡은 실시간 잔여·분 대신 모름(현재역도 없으면 정거장·분·도착 시각이 빠진다)",
+      "route": {
+        "legs": [
+          {
+            "mode": "bus",
+            "stationCount": 6,
+            "minutes": 20,
+            "walkBeforeMinutes": null,
+            "viaStopCount": 7
+          }
+        ],
+        "walkAfterMinutes": 0
+      },
+      "legIndex": 0,
+      "phase": "riding",
+      "remaining": 4,
+      "hereStopIndex": null,
+      "lastMessage": "8분20초후[4번째 전]",
+      "signal": "signalLost",
+      "boardStopIndex": null,
+      "nowMs": 1796446800000,
+      "expected": {
+        "kind": "ride",
+        "stops": null,
+        "transfers": 0,
+        "minutes": null,
+        "arrival": null
+      },
+      "lineParts": [
+        {
+          "key": "remainingNoTransfers",
+          "args": []
+        }
+      ]
+    },
+    {
+      "name": "승차 중 신호 소실이어도 기기 위치 현재역이 있으면 그것으로 센다",
+      "route": {
+        "legs": [
+          {
+            "mode": "bus",
+            "stationCount": 6,
+            "minutes": 18,
+            "walkBeforeMinutes": null,
+            "viaStopCount": 7
+          }
+        ],
+        "walkAfterMinutes": 0
+      },
+      "legIndex": 0,
+      "phase": "riding",
+      "remaining": 4,
+      "hereStopIndex": 3,
+      "lastMessage": "8분20초후[4번째 전]",
+      "signal": "signalLost",
+      "boardStopIndex": null,
+      "nowMs": 1796446800000,
+      "expected": {
+        "kind": "ride",
+        "stops": 3,
+        "transfers": 0,
+        "minutes": 9,
+        "arrival": {
+          "hour": 14,
+          "minute": 9
+        }
+      },
+      "lineParts": [
+        {
+          "key": "remainingStops",
+          "args": [
+            "3"
+          ]
+        },
+        {
+          "key": "remainingNoTransfers",
+          "args": []
+        },
+        {
+          "key": "remainingMinutes",
+          "args": [
+            "9"
+          ]
+        },
+        {
+          "key": "remainingArrival",
+          "args": [
+            "14",
+            "09"
           ]
         }
       ]

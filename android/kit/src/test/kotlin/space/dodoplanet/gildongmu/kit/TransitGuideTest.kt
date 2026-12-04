@@ -674,6 +674,7 @@ class TransitGuideTest {
         mode: String = "bus",
         stops: List<TransitLegStop>? = null,
         stationCount: Int? = 3,
+        minutes: Int? = null,
         lanes: List<TransitGuideLane>? = defaultFollowupLanes,
     ): TransitGuideLeg {
         val via = stops ?: followupStops
@@ -681,6 +682,7 @@ class TransitGuideTest {
             mode = mode, lineName = "271", trackMode = trackMode, boardName = "아현역", alightName = "광화문역",
             boardStop = via.first(), alightStop = via.last(), viaStops = via, stationCount = stationCount,
             routeId = "100100047", wayCode = null, walkBeforeMinutes = 4, boardNameEn = "Ahyeon Station", lanes = lanes,
+            minutes = minutes,
         )
     }
 
@@ -698,6 +700,9 @@ class TransitGuideTest {
         assertNull(next.lanes)
         assertTrue(next.lanesPending)
         assertTrue(next.lineName == "271" && next.routeId == "100100047" && next.alightStop == followupStops[3])
+        // 소요 분도 그 정류장부터(E95 리뷰 #1): 9분 × 2 ÷ 3 = 6. 정거장 수를 모르면 분도 모름.
+        assertEquals(6, transitLegFromStop(followupLeg(minutes = 9), 1)!!.minutes)
+        assertNull(transitLegFromStop(followupLeg(stationCount = null, minutes = 9), 1)!!.minutes)
         // 영문 없는 정류장을 고르면 옛 승차 영문이 남지 않는다.
         assertNull(transitLegFromStop(followupLeg(), 2)?.boardNameEn)
         // 정거장 수를 모르면 계속 모른다.

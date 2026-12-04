@@ -154,7 +154,8 @@ public struct TransitGuideLeg: Codable, Sendable {
     /// 하차 출구 번호(E25, 서버 문맥 게이트 + 소비자 형식 게이트 통과값).
     public let exitAlight: String?
     /// 구간 소요 분(ODsay `TransitLeg.minutes`) — 유휴 폴 정지 한계의 근거(E36 §4.2.6). 표시엔 쓰지 않는다.
-    public let minutes: Int?
+    /// 재기준(`transitLegFromStop`)이 그 정류장부터의 분으로 줄인다 — 그래서 파일 안에서만 쓴다.
+    public fileprivate(set) var minutes: Int?
 
     /// `lanesPending`은 런타임 표식이라 디코딩·인코딩 대상이 아니다(공유 fixture에 없다).
     private enum CodingKeys: String, CodingKey {
@@ -1536,6 +1537,13 @@ public func transitLegFromStop(_ leg: TransitGuideLeg, index: Int) -> TransitGui
     next.viaStops = Array(leg.viaStops[index...])
     next.stationCount = leg.stationCount == nil ? nil : leg.viaStops.count - 1 - index
     next.walkBeforeMinutes = nil
+    // 소요 분도 그 정류장부터 — 정거장 비율로 줄인다(E95 리뷰 #1, 웹 `rebasedMinutes`). 모르면 nil.
+    let stops = leg.viaStops.count - 1 - index
+    if let minutes = leg.minutes, let count = leg.stationCount, count > 0 {
+        next.minutes = Int((Double(minutes * stops) / Double(count)).rounded(.toNearestOrAwayFromZero))
+    } else {
+        next.minutes = nil
+    }
     next.lanes = nil
     next.lanesPending = true
     return next

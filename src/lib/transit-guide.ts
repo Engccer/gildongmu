@@ -279,6 +279,12 @@ export function reboardStopPickable(leg: TransitGuideLeg): boolean {
  * `localId`로 하차 순번을 푸므로, 새 정류장에서 다른 노선을 고르면 원래 승차 정류장 기준으로는 그 노선을 풀 수 없다.
  * 첫 정류장(원래 승차)·하차 정류장·범위 밖은 null(바꾸지 않는다). Kit `transitLegFromStop` 미러.
  */
+/** 재기준 leg의 소요 분 — 구간 분 × 남은 정거장 ÷ 정거장 수(반올림). 하나라도 모르면 null. Kit·`:kit` 미러. */
+function rebasedMinutes(leg: TransitGuideLeg, stops: number): number | null {
+  if (leg.minutes == null || leg.stationCount == null || leg.stationCount <= 0) return null;
+  return Math.round((leg.minutes * stops) / leg.stationCount);
+}
+
 export function legFromStop(leg: TransitGuideLeg, index: number): TransitGuideLeg | null {
   if (!Number.isInteger(index) || index <= 0 || index >= leg.viaStops.length - 1) return null;
   const stop = leg.viaStops[index];
@@ -293,6 +299,10 @@ export function legFromStop(leg: TransitGuideLeg, index: number): TransitGuideLe
   };
   if (stop.nameEn) next.boardNameEn = stop.nameEn;
   else delete next.boardNameEn;
+  // 소요 분도 그 정류장부터 — 정거장 비율로 줄인다(남은 시간 줄이 구간 전체 분을 말하던 결함, E95 리뷰 #1). 모르면 뺀다.
+  const minutes = rebasedMinutes(leg, leg.viaStops.length - 1 - index);
+  if (minutes == null) delete next.minutes;
+  else next.minutes = minutes;
   delete next.lanes;
   return next;
 }

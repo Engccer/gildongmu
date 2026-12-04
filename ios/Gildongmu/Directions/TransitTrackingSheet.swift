@@ -591,7 +591,8 @@ struct TransitTrackingSheet: View {
     /// 남은 정거장·환승·시간 한 줄(E95 ③) — 상태 문장 바로 다음. 도착 시각이 흐르는 시간을 따라가도록 30초마다 다시 센다
     /// (뷰 종류는 언제나 같은 `Text`라 포커스가 얹혀 있어도 튀지 않는다). 조회형 정보라 통지하지 않는다.
     @ViewBuilder private var remainingRow: some View {
-        if model.state != nil {
+        // 줄이 있는지는 시각과 무관하다(국면·남은 도보만 가른다) — 밖에서 갈라 빈 행이 생기지 않게.
+        if model.remainingText(now: model.positionClock) != nil {
             TimelineView(.periodic(from: .now, by: 30)) { context in
                 if let text = model.remainingText(
                     now: max(context.date.timeIntervalSince1970 * 1000, model.positionClock)) {

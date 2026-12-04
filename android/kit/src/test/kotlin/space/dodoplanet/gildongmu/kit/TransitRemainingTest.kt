@@ -51,6 +51,8 @@ class TransitRemainingTest {
         val remaining: Int? = null,
         val hereStopIndex: Int? = null,
         val lastMessage: String? = null,
+        val signal: String,
+        val boardStopIndex: Int? = null,
         val nowMs: Double,
         val expected: FxExpected? = null,
         val lineParts: List<FxPart>,
@@ -80,7 +82,9 @@ class TransitRemainingTest {
             val result = transitRemaining(
                 toRoute(c.route), c.legIndex,
                 TransitPhase.entries.firstOrNull { it.name == c.phase } ?: fail("미지 phase ${c.phase}"),
-                c.remaining, c.hereStopIndex, c.lastMessage, c.nowMs,
+                c.remaining, c.hereStopIndex, c.lastMessage,
+                TransitSignal.entries.firstOrNull { it.name == c.signal } ?: fail("미지 signal ${c.signal}"),
+                c.boardStopIndex, c.nowMs,
             )
             val e = c.expected
             val expected: TransitRemaining? = when {
