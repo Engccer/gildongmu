@@ -59,10 +59,22 @@ class HoldDictationController(
         session.release()
     }
 
+    /** 누른 채 화면이 떠났다(제스처가 취소됐다): 확정이 아니라 폐기다. */
+    fun holdAbandoned() {
+        if (!holding) return
+        holding = false
+        session.cancel()
+    }
+
     /** 홀드 성립 뒤 누름 시작점 기준 누적 이동. 지배 축으로 가려 대각선 오발동을 막는다. */
     fun slid(dx: Float, dy: Float, threshold: Float) {
         if (!holding) return
         val paused = onPause ?: return
+        // 누르는 동안 세션이 스스로 끝났다(60초 상한 등): 결과는 이미 전달됐으니 잠금·취소할 것이 없다
+        if (session.phaseNow == DictationPhase.Idle || session.phaseNow == DictationPhase.Denied) {
+            holding = false
+            return
+        }
         if (dy <= -threshold && abs(dy) >= abs(dx)) {
             holding = false
             haptic(HoldHaptic.Lock) // 녹음 중이라 소리 대신 진동, 통지는 정지 뒤 화면 몫
@@ -79,8 +91,10 @@ class HoldDictationController(
         if (holding) return
         when (session.phaseNow) {
             DictationPhase.Listening -> { onPress(); session.toggle() }
-            // 남이 시작한 준비 중: 「누른 채로 말해 주세요」는 오발화라 무반응
-            DictationPhase.Starting, DictationPhase.Preparing -> Unit
+            // 인식 모델 내려받기 대기는 탭 방식처럼 다시 눌러 그만둔다(마이크가 꺼져 있다)
+            DictationPhase.Preparing -> session.toggle()
+            // 지원 조회 중: 「누른 채로 말해 주세요」는 오발화라 무반응
+            DictationPhase.Starting -> Unit
             DictationPhase.Idle, DictationPhase.Denied -> { announce(HoldAnnouncement.Guide); showVisibleHint() }
         }
     }

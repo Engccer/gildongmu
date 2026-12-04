@@ -481,4 +481,14 @@ class DictationSessionTest {
         assertEquals(DictationPhase.Idle, session.phase.value)
         assertTrue(paused.isEmpty() && notices.isEmpty())
     }
+
+    @Test fun `B22 지원 조회 중 잠금도 조용히 취소한다(쥔 사람 없는 유령 녹음 없음)`() {
+        val paused = ArrayList<String?>()
+        session.beginHold() // Starting
+        session.pause { paused += it }
+        assertEquals(DictationPhase.Idle, session.phase.value)
+        port.support!!(RecognizerSupport.Installed) // 늦은 지원 결과는 버려진다
+        assertEquals(0, port.starts)
+        assertTrue(paused.isEmpty() && transcripts.isEmpty() && notices.isEmpty())
+    }
 }

@@ -386,11 +386,13 @@ private fun ChatConversation(
                     dictation,
                     onNoApp = { vm.announce(noAppText) },
                     onPress = tts::stop,
-                    announce = { vm.announce(it) },
+                    // 안내·취소·잠금 통지도 보류된 답변 실패와 한 문장으로(같은 프레임의 두 게시는 앞 문장을 덮는다)
+                    announce = { vm.announce(listOfNotNull(takeHeldFailure(consumePending = false), it).joinToString(" ")) },
                     // 잠금(B22): 받아쓴 만큼 초안에 합치고 「받아쓰기 잠김」과 새로 받아쓴 말만 알린다. 포커스는 그대로(손가락이 아직 버튼 위).
                     onPause = { segment ->
                         if (segment != null) vm.mergeTranscript(segment)
-                        vm.announce(listOfNotNull(pausedText, segment).joinToString(", "))
+                        val locked = listOfNotNull(pausedText, segment).joinToString(", ")
+                        vm.announce(listOfNotNull(takeHeldFailure(consumePending = false), locked).joinToString(" "))
                     },
                 )
                 Button(

@@ -474,6 +474,7 @@
     <string name="android_voice_denied">Consenti l\'accesso al microfono nelle Impostazioni</string>
     <string name="android_voice_deniedRecognition">Consenti il riconoscimento vocale nelle Impostazioni.</string>
     <string name="android_voice_downloadReady">Il riconoscimento vocale è pronto. Tocca di nuovo Avvia dettatura.</string>
+    <string name="android_voice_downloadReadyHold">Il riconoscimento vocale è pronto. Tieni premuto Dettatura per parlare.</string>
     <string name="android_voice_downloadRequested">Preparazione del riconoscimento vocale richiesta. Riprova tra poco.</string>
     <string name="android_voice_errorAudio">Il microfono non è disponibile. Controlla se un\'altra app lo sta usando.</string>
     <string name="android_voice_errorDownload">Impossibile preparare il riconoscimento vocale. Connettiti alla rete e riprova.</string>

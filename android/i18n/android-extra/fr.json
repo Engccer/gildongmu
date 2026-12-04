@@ -56,7 +56,8 @@
     },
     "voice": {
       "downloadRequested": "Préparation de la reconnaissance vocale demandée. Réessayez dans un instant.",
-      "downloadReady": "La reconnaissance vocale est prête. Touchez à nouveau Démarrer la dictée."
+      "downloadReady": "La reconnaissance vocale est prête. Touchez à nouveau Démarrer la dictée.",
+      "downloadReadyHold": "La reconnaissance vocale est prête. Maintenez Dictée appuyé pour parler."
     },
     "guide": {
       "waypointChange": "{label}, changer le point de passage",
