@@ -39,4 +39,16 @@ class DictationHoldSourceGuardTest {
             assertTrue(bring in 0 until guard && focus > guard, "$path 스크롤 뒤·포커스 앞")
         }
     }
+
+    @Test fun `A79 음성 검색 바로가기는 새 소식 창이 떠 있거나 판정 전 미확인이면 리셋 전에 받아쓰기 신호를 내린다`() {
+        val s = src("nav/AppRoot.kt")
+        val read = s.indexOf("val noticeUnjudgedUnconfirmed = !ReleaseNotice.judgedThisProcess && !releaseNotice.isConfirmed()")
+        val take = s.indexOf("AppSession.take(launchOwner")
+        val lower = s.indexOf("if (action == LaunchAction.voiceSearch && (releaseNoticeOpen || noticeUnjudgedUnconfirmed)) {\n            AppSession.voiceStartRequested.value = false")
+        val reset = s.indexOf("navController.resetAllTabs(currentTabs, startTab, target)")
+        // 멈추는 읽기는 키를 바꾸는 take 앞(뒤면 리셋 전에 효과가 취소된다), 신호 내림은 take 뒤·리셋 앞
+        assertTrue(read in 0 until take && take < lower && lower < reset, "read=$read take=$take lower=$lower reset=$reset")
+        // 창을 닫아도 시작하지 않는다 — 닫기 핸들러는 신호를 다시 세우지 않는다
+        assertTrue(Regex("""voiceStartRequested\.value = true""").findAll(s).none())
+    }
 }
