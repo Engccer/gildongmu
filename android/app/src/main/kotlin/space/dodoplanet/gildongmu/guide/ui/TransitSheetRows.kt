@@ -117,7 +117,7 @@ internal fun ViaStopsRows(c: TransitRowsCtx) {
             val text = transitViaRowText(c.renderer, c.isEn, display, index, hereIndex)
             val key = "transit-via-$index"
             if (leg.mode == "subway") {
-                ViaStopStationRow(leg.viaStops[index], leg.lineName, text, key, c)
+                ViaStopStationRow(leg.viaStops[index], leg.lineName, text, key, c, openable = true)
             } else {
                 StaticLine(text, key)
             }
@@ -131,7 +131,15 @@ internal fun ViaStopsRows(c: TransitRowsCtx) {
  * 시트 본문 재구성이 되지 않게. 행이 떠 있는 동안(앱이 보이는 동안만) 저장소를 신선하게 유지한다(`keepFresh`, iOS 행의 `recheckSeconds` 루프).
  */
 @Composable
-private fun ViaStopStationRow(stop: TransitLegStop, lineName: String, text: String, key: String, c: TransitRowsCtx) {
+private fun ViaStopStationRow(
+    stop: TransitLegStop,
+    lineName: String,
+    text: String,
+    key: String,
+    c: TransitRowsCtx,
+    /** 행 전체가 그 역 상세를 여는가. 하차 준비 줄(E95 ②)은 false — 작업 메뉴 「전화 걸기」만 얹는다(iOS `onOpen: nil`). 기본값 없음. */
+    openable: Boolean,
+) {
     val context = LocalContext.current
     val store = StationPhoneStore.shared
     val results by store.results.collectAsState()
@@ -149,12 +157,12 @@ private fun ViaStopStationRow(stop: TransitLegStop, lineName: String, text: Stri
         }
         true
     }
+    val base = Modifier.fillMaxWidth()
+        .bringIntoViewRequester(c.returnBring.bringFor(key))
+        .landingTarget(c.returnFocus.requesterFor(key))
     Text(
         text,
-        Modifier.fillMaxWidth()
-            .bringIntoViewRequester(c.returnBring.bringFor(key))
-            .landingTarget(c.returnFocus.requesterFor(key))
-            .clickable(role = Role.Button) { c.openStation(stop, lineName, "via", key) }
+        (if (openable) base.clickable(role = Role.Button) { c.openStation(stop, lineName, "via", key) } else base)
             .testTag(key)
             .semantics(mergeDescendants = true) { customActions = listOf(call) }
             .padding(vertical = 12.dp),
@@ -482,5 +490,9 @@ internal fun StationPicker(
 internal fun AlightPrepRow(c: TransitRowsCtx) {
     val leg = transitUiLeg(c.ui) ?: return
     val text = transitAlightPrepText(c.ui, c.model.displayLeg(leg, useOverride = false), c.isEn, AppLocale.current(LocalContext.current.resources), c.strings) ?: return
-    StaticLine(text, "transit-alight-prep")
+    // 지하철이면 하차역 「전화 걸기」 작업 메뉴(E95 ②, iOS 행 뿌리 밀기 버튼의 안드로이드 관용) — 경유역 행과 같은 하위 컴포저블이라 저장소를 시트 본문이
+    // 읽지 않는다. 줄이 역 하나라 라벨에 이름을 넣지 않는다. 줄을 누르는 동작(상세 열기)은 없다.
+    val alight = leg.viaStops.lastOrNull()
+    if (leg.mode == "subway" && alight != null) ViaStopStationRow(alight, leg.lineName, text, "transit-alight-prep", c, openable = false)
+    else StaticLine(text, "transit-alight-prep")
 }
