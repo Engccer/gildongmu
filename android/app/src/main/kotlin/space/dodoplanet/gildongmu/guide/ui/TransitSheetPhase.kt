@@ -218,3 +218,29 @@ fun transitViaCount(leg: TransitGuideLeg): Int = maxOf(0, leg.viaStops.size - 1)
 /** 경유역 행의 「전화 걸기」 액션 라벨 키 — **라벨만** 저장소 상태로 갈린다(액션은 늘 하나, E45 판정 ⑤). 행 이름이 곧 역명이라 라벨에 역 이름을 넣지 않는다. */
 fun transitViaCallLabelKey(representative: Boolean): String =
     if (representative) "android.place.callRepresentative" else "android.place.call"
+
+/** 상태 문장 역 작업 메뉴 항목의 동작(E72 상세 + E95 ② 전화). `index`는 `viaStops` 순번(역 정체성). */
+sealed interface TransitStatusStationAction {
+    val index: Int
+
+    data class Open(override val index: Int) : TransitStatusStationAction
+
+    data class Call(override val index: Int) : TransitStatusStationAction
+}
+
+/**
+ * 상태 문장 역 작업 메뉴(iOS `StatusStationActions`) — 역별로 묶어 등장 순 「A 상세 → A 전화 → B 상세 → B 전화」. 안드로이드는 선언 순서 그대로 노출하므로
+ * iOS의 역순 선언은 옮기지 않는다(`briefingRotorOrder` 선례). 전화는 번호 상태와 무관하게 늘 서고 라벨만 갈린다(E45 판정 ⑤). `labels`가 null인 역(표시 라벨
+ * 없음)은 두 항목 모두 없다. 같은 라벨은 하나만 둔다(Compose는 라벨로 골라 실행한다).
+ */
+fun transitStatusStationActions(
+    mentions: List<Int>,
+    labels: (index: Int) -> Pair<String, String>?,
+): List<Pair<String, TransitStatusStationAction>> = mentions.flatMap { i ->
+    val (open, call) = labels(i) ?: return@flatMap emptyList()
+    listOf(open to TransitStatusStationAction.Open(i), call to TransitStatusStationAction.Call(i))
+}.distinctBy { it.first }
+
+/** 상태 문장 전화 라벨 키(iOS `stationCallLabel`) — 문장에 역이 여럿이라 라벨에 역 이름을 넣는다. 대표번호면 그 사실을 말한다. */
+fun transitStatusCallLabelKey(representative: Boolean): String =
+    if (representative) "transitGuide.callStationRepresentative" else "transitGuide.callStation"

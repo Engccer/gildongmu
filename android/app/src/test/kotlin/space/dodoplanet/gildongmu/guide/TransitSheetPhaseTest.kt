@@ -6,6 +6,9 @@ import space.dodoplanet.gildongmu.guide.ui.TransitCandidateRow
 import space.dodoplanet.gildongmu.guide.ui.TransitPhaseControls
 import space.dodoplanet.gildongmu.guide.ui.transitAdvanceLabelKey
 import space.dodoplanet.gildongmu.guide.ui.transitAlightPrepText
+import space.dodoplanet.gildongmu.guide.ui.TransitStatusStationAction
+import space.dodoplanet.gildongmu.guide.ui.transitStatusCallLabelKey
+import space.dodoplanet.gildongmu.guide.ui.transitStatusStationActions
 import space.dodoplanet.gildongmu.guide.ui.transitBoardSelectedKey
 import space.dodoplanet.gildongmu.guide.ui.transitCandidateRow
 import space.dodoplanet.gildongmu.guide.ui.transitCandidateRowId
@@ -197,6 +200,24 @@ class TransitSheetPhaseTest {
         assertEquals(boarding, text(ui.inPhase(TransitPhase.riding)))
         val none = ui.copy(route = ui.route!!.copy(legs = ui.route!!.legs.map { it.copy(exitAlight = null) }))
         assertNull(text(none.inPhase(TransitPhase.riding)))
+    }
+
+    @Test fun `상태 문장 역 작업 메뉴는 역별로 상세 다음 전화이고 표시 라벨 없는 역은 둘 다 없다(E95 ②)`() {
+        val names = mapOf(0 to "서울역", 2 to "시청")
+        val actions = transitStatusStationActions(listOf(0, 1, 2)) { i ->
+            names[i]?.let { strings.get("transitGuide.openStation", it) to strings.get(transitStatusCallLabelKey(representative = i == 2), it) }
+        }
+        assertEquals(
+            listOf(
+                TransitStatusStationAction.Open(0), TransitStatusStationAction.Call(0),
+                TransitStatusStationAction.Open(2), TransitStatusStationAction.Call(2),
+            ),
+            actions.map { it.second },
+        )
+        assertEquals(strings.get("transitGuide.callStation", "서울역"), actions[1].first)
+        assertEquals(strings.get("transitGuide.callStationRepresentative", "시청"), actions[3].first)
+        // 같은 역이 문장에 두 번 나와도 항목은 한 벌(Compose는 라벨로 골라 실행한다).
+        assertEquals(2, transitStatusStationActions(listOf(0, 0)) { names[it]?.let { n -> "열기 $n" to "전화 $n" } }.size)
     }
 
     private val guideUi = File("src/main/kotlin/space/dodoplanet/gildongmu/guide/ui")

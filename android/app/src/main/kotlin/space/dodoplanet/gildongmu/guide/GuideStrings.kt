@@ -341,6 +341,17 @@ internal fun guideStringId(key: String): Int? = when (key) {
     "transitGuide.noCandidatesFiltered" -> R.string.transitGuide_noCandidatesFiltered
     "transitGuide.noCandidatesUnavailable" -> R.string.transitGuide_noCandidatesUnavailable
     "transitGuide.openStation" -> R.string.transitGuide_openStation
+    "transitGuide.callStation" -> R.string.transitGuide_callStation
+    "transitGuide.callStationRepresentative" -> R.string.transitGuide_callStationRepresentative
+    "transitGuide.remainingStops" -> R.string.transitGuide_remainingStops
+    "transitGuide.remainingTransfers" -> R.string.transitGuide_remainingTransfers
+    "transitGuide.remainingNoTransfers" -> R.string.transitGuide_remainingNoTransfers
+    "transitGuide.remainingMinutes" -> R.string.transitGuide_remainingMinutes
+    "transitGuide.remainingArrival" -> R.string.transitGuide_remainingArrival
+    "transitGuide.remainingWalk" -> R.string.transitGuide_remainingWalk
+    "transitGuide.briefingPast" -> R.string.transitGuide_briefingPast
+    "transitGuide.briefingCurrent" -> R.string.transitGuide_briefingCurrent
+    "guide.finalApproachSignalCrossing" -> R.string.guide_finalApproachSignalCrossing
     "transitGuide.overviewLeg" -> R.string.transitGuide_overviewLeg
     "transitGuide.overviewOrdinal" -> R.string.transitGuide_overviewOrdinal
     "transitGuide.overviewWalk" -> R.string.transitGuide_overviewWalk

@@ -96,6 +96,13 @@ import space.dodoplanet.gildongmu.kit.transitStopPlace
 import space.dodoplanet.gildongmu.nearby.SceneButtonSection
 import space.dodoplanet.gildongmu.place.StationPhoneStore
 import space.dodoplanet.gildongmu.place.dial
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.coroutineScope
+import space.dodoplanet.gildongmu.kit.GuideSpeechClass
+import space.dodoplanet.gildongmu.kit.StationPhoneResult
+import space.dodoplanet.gildongmu.place.callStationPhone
 import space.dodoplanet.gildongmu.storage.SharedPreferencesStore
 
 /**
@@ -453,7 +460,7 @@ private fun TransitTrackingContent(ui: TransitGuideUiState, strings: Strings, na
                     onClick = { GuideDiag.log("transit overview open"); page = TransitPage.overview },
                     modifier = Modifier.fillMaxWidth().tapTarget().landingTarget(progressFocus).testTag("guide-progress"),
                 ) { Text(strings.get("guide.progressButton")) }
-                StatusRows(ui, model, renderer, isEn, targets, onOpenStation = { stop, lineName -> openStationDetail(stop, lineName, "status", TransitSheetControl.status.tag) })
+                StatusRows(ui, model, renderer, strings, isEn, targets, onOpenStation = { stop, lineName -> openStationDetail(stop, lineName, "status", TransitSheetControl.status.tag) })
                 val rows = TransitRowsCtx(
                     ui = ui, model = model, strings = strings, renderer = renderer, isEn = isEn, targets = targets, landing = landing, returnFocus = returnFocus, returnBring = returnBring, exists = exists,
                     viaExpanded = viaExpanded, setViaExpanded = { viaExpanded = it },
@@ -485,15 +492,17 @@ private fun TransitTrackingContent(ui: TransitGuideUiState, strings: Strings, na
 /**
  * 상태 문장 행(iOS `statusRows`) — 상시 표시(통지 채널 밖), 통지와 같은 조립기(`statusLineText`, 화면 시계 `positionClock`). 한 줄 = 한 객체이고 착지 대상
  * [TransitSheetControl.status]. 낭독은 보이는 글자 그대로(A75 — 거리 풀어쓰기를 줄 이름에 얹지 않는다).
- * 문장 안 역명(E33 → E72): 지하철 구간에서만 언급을 판정해 「{역} 상세 보기」 작업 메뉴를 단다 — 목록 순서 그대로 노출되므로 iOS의 역순 선언은 옮기지 않는다.
+ * 문장 안 역명(E33 → E72·E95 ②): 지하철 구간에서만 언급을 판정해 역마다 「{역} 상세 보기」·「{역}에 전화 걸기」 작업 메뉴를 단다([transitStatusStationActions]).
  * 안드로이드는 줄 안 이름 링크(시각 탭)를 두지 않는다(브리핑 역 진입점 E45 선례 — 줄은 같은 텍스트 한 객체, 진입은 작업 메뉴). 링크는 역 정체성(`viaStops`
- * 순번)에 결박하고 같은 라벨은 하나만 둔다(Compose는 라벨로 골라 실행한다).
+ * 순번)에 결박한다. **역 전화 저장소는 이 행만 관찰한다** — 번호 도착이 시트 본문 재구성이 되지 않게(경유역 행·브리핑 줄과 같은 격리). 문장에 역이 나오는
+ * 동안(앱이 보이는 동안만) 그 역 번호를 신선하게 유지한다(iOS 수정자의 `recheckSeconds` 루프).
  */
 @Composable
 private fun StatusRows(
     ui: TransitGuideUiState,
     model: TransitGuideModel,
     renderer: TransitGuideTextRenderer,
+    strings: Strings,
     isEn: Boolean,
     targets: TransitLandingTargets,
     onOpenStation: (stop: TransitLegStop, lineName: String) -> Unit,
@@ -503,11 +512,40 @@ private fun StatusRows(
     val text = model.statusLineText(state, leg, now = ui.positionClock, speaksLocated = true)
     val mentions = if (leg.mode == "subway") transitStationMentions(text, leg.viaStops) else emptyList()
     val display = model.displayLeg(leg, useOverride = false)
-    val actions = mentions.mapNotNull { i ->
-        val station = display.stops.getOrNull(i) ?: return@mapNotNull null
+    val context = LocalContext.current
+    val store = StationPhoneStore.shared
+    val results by store.results.collectAsState()
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val mentioned = mentions.mapNotNull { leg.viaStops.getOrNull(it) }
+    // 키는 대상(역·노선)만 — 언어가 바뀌어도 루프를 다시 시작하지 않는다.
+    LaunchedEffect(mentioned.map { it.name to it.lat }, leg.lineName, lifecycle) {
+        if (mentioned.isEmpty()) return@LaunchedEffect
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            coroutineScope { for (stop in mentioned) launch { store.keepFresh(stop.name, stop.lat, stop.lng, leg.lineName) } }
+        }
+    }
+    val actions = transitStatusStationActions(mentions) { i ->
+        val station = display.stops.getOrNull(i) ?: return@transitStatusStationActions null
         val stop = leg.viaStops[i]
-        CustomAccessibilityAction(renderer.render(transitOpenStationLine(isEn = isEn, station = station))) { onOpenStation(stop, leg.lineName); true }
-    }.distinctBy { it.label }
+        val representative = StationPhoneStore.key(stop.name, stop.lat, stop.lng, leg.lineName)?.let { results[it] } is StationPhoneResult.Representative
+        val name = if (isEn) (station.en ?: station.ko) else station.ko
+        renderer.render(transitOpenStationLine(isEn = isEn, station = station)) to strings.get(transitStatusCallLabelKey(representative), name)
+    }.map { (label, action) ->
+        val stop = leg.viaStops[action.index]
+        CustomAccessibilityAction(label) {
+            when (action) {
+                is TransitStatusStationAction.Open -> onOpenStation(stop, leg.lineName)
+                is TransitStatusStationAction.Call -> {
+                    model.touchUserAction()
+                    // 경유역 행과 같은 창구 — 번호면 걸고, 그 밖이면 3상태를 안내 TTS 한 채널로 알린다(시트엔 live region이 없다, 가드 ⑨).
+                    callStationPhone(store, stop, leg.lineName, context::dial)?.let { notice ->
+                        model.announceExternalResult(context.getString(notice.text), highPriority = true, speechClass = GuideSpeechClass.actionable, haptic = notice.haptic.toGuideHaptic())
+                    }
+                }
+            }
+            true
+        }
+    }
     val row = Modifier.fillMaxWidth().transitLandingRow(targets, TransitSheetControl.status)
     Text(
         text,
