@@ -32,6 +32,8 @@ private struct FxCase: Decodable {
     let remaining: Int?
     let hereStopIndex: Int?
     let lastMessage: String?
+    let signal: String
+    let boardStopIndex: Int?
     let nowMs: Double
     let expected: FxExpected?
     let lineParts: [FxPart]
@@ -69,7 +71,8 @@ private func guideLeg(
             walkAfterMinutes: c.route.walkAfterMinutes)
         let result = transitRemaining(
             route: route, legIndex: c.legIndex, phase: try #require(TransitPhase(rawValue: c.phase)),
-            remaining: c.remaining, hereStopIndex: c.hereStopIndex, lastMessage: c.lastMessage, nowMs: c.nowMs)
+            remaining: c.remaining, hereStopIndex: c.hereStopIndex, lastMessage: c.lastMessage,
+            signal: try #require(TransitSignal(rawValue: c.signal)), boardStopIndex: c.boardStopIndex, nowMs: c.nowMs)
         let expected: TransitRemaining?
         if let e = c.expected {
             let clock = e.arrival.map { TransitClock(hour: $0.hour, minute: $0.minute) }

@@ -404,6 +404,11 @@ export function useTransitGuide(
   const [ridingPosition, setRidingPosition] = useState<TransitRidingPosition | null>(null);
   const [positionClock, setPositionClock] = useState(0);
   /**
+   * 남은 정거장·시간 줄의 "지금"(E95 ③). 세션 시작에 맞추고(리뷰 #3: 결과를 받은 시각에 머물면 폴 없는 구간은 30초 동안
+   * 도착 시각이 그만큼 이르다) 세션 중 30초마다 굳힌다(렌더 중 `Date.now()` 금지).
+   */
+  const [remainingClock, setRemainingClock] = useState(() => Date.now());
+  /**
    * 버스 승차 중 현재 정류장(E48 spec 2026-09-23 bus-current-stop §5) — 세션 전용 위치 스트림의 fix로 채우는 **표시
    * 전용** 상태(리듀서 밖). 화면은 시각이 빠진 표식만 읽고 바뀔 때만 쓴다(추적 상태는 fix마다 바뀐다). 만료는
    * 마지막 관측 + 보존 창에 맞춘 타이머가 판정한다.
@@ -1414,6 +1419,8 @@ export function useTransitGuide(
     (route: TransitGuideRoute, prefix: string | null) => {
       setDoneHandoff(null);
       claimGuideSession(stopSession);
+      // 남은 줄 시계를 시작 시각으로(리뷰 #3).
+      setRemainingClock(Date.now());
       routeRef.current = route;
       reanchorRef.current = null;
       setSessionRoute(route);
@@ -1944,6 +1951,8 @@ export function useTransitGuide(
           remaining: s.remaining,
           hereStopIndex: viaStopHereIndexWithBusStop(s, leg, positionRef.current, busStopMark, now),
           lastMessage: s.lastMessage,
+          signal: s.signal,
+          boardStopIndex: boardOverrideRef.current,
           nowMs: now,
         }),
       ),
@@ -2018,11 +2027,7 @@ export function useTransitGuide(
     return state && leg ? buildStatus(state, leg, ridingPosition, positionClock) : { text: "" };
   }, [activeRoute, buildStatus, state, ridingPosition, positionClock]);
 
-  /**
-   * 남은 정거장·시간 줄의 "지금"(E95 ③) — 도착 시각이 흐르는 시간을 따라가도록 세션 중 30초마다 굳힌다(렌더 중
-   * `Date.now()` 금지). 세션 밖에서는 멈춘다.
-   */
-  const [remainingClock, setRemainingClock] = useState(() => Date.now());
+  // 남은 줄 시계의 주기 갱신 — 세션 밖에서는 멈춘다.
   const sessionLive = state != null;
   useEffect(() => {
     if (!sessionLive) return;
@@ -2042,12 +2047,14 @@ export function useTransitGuide(
           remaining: state.remaining,
           hereStopIndex: viaStopHereIndexWithBusStop(state, leg, ridingPosition, busStopMark, positionClock),
           lastMessage: state.lastMessage,
+          signal: state.signal,
+          boardStopIndex: boardOverride,
           // 조회 시점과 30초 시계 중 늦은 쪽 — 진행 상황을 누른 직후 화면 줄이 통지와 어긋나지 않게.
           nowMs: Math.max(remainingClock, positionClock),
         }),
       ),
     );
-  }, [activeRoute, busStopMark, isEn, positionClock, remainingClock, renderText, ridingPosition, state]);
+  }, [activeRoute, boardOverride, busStopMark, isEn, positionClock, remainingClock, renderText, ridingPosition, state]);
 
   return {
     startable: guideRoute !== null,

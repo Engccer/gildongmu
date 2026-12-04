@@ -9,7 +9,7 @@
  * (길찾기 결과의 총 소요 시간과 같은 기준이라 문장이 「약」으로 말한다).
  */
 import { parseBusArrmsg } from "./bus-arrival-en";
-import type { TransitGuideRoute, TransitPhase } from "./transit-guide";
+import type { TransitGuideRoute, TransitPhase, TransitSignal } from "./transit-guide";
 
 export interface TransitRemainingInput {
   route: TransitGuideRoute;
@@ -21,6 +21,16 @@ export interface TransitRemainingInput {
   hereStopIndex: number | null;
   /** 잠금 항목의 도착 완성 문장(`state.lastMessage`) — 서울버스 「N분 M초후」만 분으로 읽는다. */
   lastMessage: string | null;
+  /**
+   * 지금 신호(`state.signal`). 추적 중이 아니면 승차 중 실시간 잔여·분은 낡은 값이라 모름으로 본다 — 관측이 끊긴 뒤에도
+   * 마지막 값에 지금 시각을 더하면 도착 시각이 시간을 따라 계속 밀린다(리뷰 2026-12-05 #2).
+   */
+  signal: TransitSignal;
+  /**
+   * 대기·승차 대기 국면의 재선택 승차역 순번(지하철 탑승 변경·이미 탔어요, `viaStops` 순번). 없으면 null. 계획 승차역이 아니면
+   * 그 역부터 센다(앞 도보는 이미 지났다, 리뷰 #1).
+   */
+  boardStopIndex: number | null;
   nowMs: number;
 }
 
@@ -86,31 +96,36 @@ export function transitRemaining(input: TransitRemainingInput): TransitRemaining
   }
 
   const count = leg.stationCount;
+  const viaLast = leg.viaStops.length - 1;
+  /** 구간 분을 정거장 비율로 나눈다(모르면 null). */
+  const share = (stops: number | null): number | null =>
+    stops != null && count != null && count > 0 && leg.minutes != null ? Math.round((leg.minutes * stops) / count) : null;
+  const moved =
+    input.boardStopIndex != null && input.boardStopIndex > 0 && input.boardStopIndex < viaLast ? input.boardStopIndex : null;
   let currentStops: number | null;
   let currentMinutes: number | null;
   switch (phase) {
     case "waiting":
-      currentStops = count;
-      currentMinutes = leg.minutes == null ? null : (leg.walkBeforeMinutes ?? 0) + leg.minutes;
-      break;
     case "boarding":
-      currentStops = count;
-      currentMinutes = leg.minutes ?? null;
+      if (moved != null) {
+        currentStops = viaLast - moved;
+        currentMinutes = share(currentStops);
+      } else {
+        currentStops = count;
+        currentMinutes =
+          leg.minutes == null ? null : (phase === "waiting" ? (leg.walkBeforeMinutes ?? 0) : 0) + leg.minutes;
+      }
       break;
     case "riding": {
-      const viaLast = leg.viaStops.length - 1;
+      const live = input.signal === "tracking";
       const raw =
-        input.remaining ??
+        (live ? input.remaining : null) ??
         (input.hereStopIndex != null && viaLast > 0 && input.hereStopIndex <= viaLast
           ? viaLast - input.hereStopIndex
           : null);
       currentStops = raw == null ? null : count != null ? Math.min(Math.max(raw, 0), count) : Math.max(raw, 0);
-      const eta = ridingEtaMinutes(leg.mode, input.lastMessage);
-      currentMinutes =
-        eta ??
-        (currentStops != null && count != null && count > 0 && leg.minutes != null
-          ? Math.round((leg.minutes * currentStops) / count)
-          : null);
+      const eta = live ? ridingEtaMinutes(leg.mode, input.lastMessage) : null;
+      currentMinutes = eta ?? share(currentStops);
       break;
     }
     case "arrived":

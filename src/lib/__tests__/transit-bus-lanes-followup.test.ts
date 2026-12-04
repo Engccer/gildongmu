@@ -58,6 +58,9 @@ describe("정류장 재기준 leg(ⓔ §2.2)", () => {
     expect(next.lanesPending).toBe(true);
     // 노선·하차는 그대로.
     expect([next.lineName, next.routeId, next.alightStop]).toEqual(["271", "100100047", STOPS[3]]);
+    // 소요 분도 그 정류장부터(E95 리뷰 #1): 9분 × 2 ÷ 3 = 6. 정거장 수를 모르면 분도 뺀다.
+    expect(legFromStop({ ...seoulLeg(), minutes: 9 }, 1)!.minutes).toBe(6);
+    expect(legFromStop({ ...seoulLeg(), minutes: 9, stationCount: null }, 1)!.minutes).toBeUndefined();
   });
 
   it("영문 없는 정류장을 고르면 옛 승차 영문이 남지 않는다", () => {

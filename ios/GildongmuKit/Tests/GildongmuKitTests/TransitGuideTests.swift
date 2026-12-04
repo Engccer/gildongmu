@@ -842,7 +842,7 @@ private func followupStop(_ name: String, _ ars: String?, _ local: String?, _ en
 
 private func followupLeg(
     trackMode: TransitTrackMode = .seoulBus, mode: String = "bus", stops: [TransitLegStop]? = nil,
-    stationCount: Int? = 3, lanes: [TransitGuideLane]? = [
+    stationCount: Int? = 3, minutes: Int? = nil, lanes: [TransitGuideLane]? = [
         TransitGuideLane(lineName: "271", lineNameEn: nil, key: "100100047"),
         TransitGuideLane(lineName: "273", lineNameEn: nil, key: "100100049"),
     ]
@@ -851,7 +851,8 @@ private func followupLeg(
     return TransitGuideLeg(
         mode: mode, lineName: "271", trackMode: trackMode, boardName: "아현역", alightName: "광화문역",
         boardStop: via.first, alightStop: via.last, viaStops: via, stationCount: stationCount,
-        routeId: "100100047", wayCode: nil, walkBeforeMinutes: 4, boardNameEn: "Ahyeon Station", lanes: lanes)
+        routeId: "100100047", wayCode: nil, walkBeforeMinutes: 4, boardNameEn: "Ahyeon Station",
+        minutes: minutes, lanes: lanes)
 }
 
 private let approxLock = TransitLock(mode: .seoulBus, routeId: "100100047", direction: "", vehicleId: "")
@@ -868,6 +869,9 @@ private let identifiedLock = TransitLock(mode: .seoulBus, routeId: "100100047", 
     #expect(next.lanes == nil)
     #expect(next.lanesPending)
     #expect(next.lineName == "271" && next.routeId == "100100047" && next.alightStop == followupStops[3])
+    // 소요 분도 그 정류장부터(E95 리뷰 #1): 9분 × 2 ÷ 3 = 6. 정거장 수를 모르면 분도 모름.
+    #expect(transitLegFromStop(followupLeg(minutes: 9), index: 1)?.minutes == 6)
+    #expect(transitLegFromStop(followupLeg(stationCount: nil, minutes: 9), index: 1)?.minutes == nil)
     // 영문 없는 정류장을 고르면 옛 승차 영문이 남지 않는다.
     #expect(transitLegFromStop(followupLeg(), index: 2)?.boardNameEn == nil)
     // 정거장 수를 모르면 계속 모른다.

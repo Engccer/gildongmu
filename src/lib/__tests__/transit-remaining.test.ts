@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import fixture from "./fixtures/transit-remaining-cases.json";
-import type { TransitGuideRoute, TransitPhase } from "../transit-guide";
+import type { TransitGuideRoute, TransitPhase, TransitSignal } from "../transit-guide";
 import { remainingLine } from "../transit-guide-text";
 import { transitRemaining } from "../transit-remaining";
 
@@ -50,6 +50,8 @@ describe("transitRemaining — 공유 fixture", () => {
         remaining: c.remaining,
         hereStopIndex: c.hereStopIndex,
         lastMessage: c.lastMessage,
+        signal: c.signal as TransitSignal,
+        boardStopIndex: c.boardStopIndex,
         nowMs: c.nowMs,
       });
       expect(result).toEqual(c.expected);

@@ -56,7 +56,12 @@ private func sumOrNil(_ values: [Int?]) -> Int? {
 
 public func transitRemaining(
     route: TransitGuideRoute, legIndex: Int, phase: TransitPhase,
-    remaining: Int?, hereStopIndex: Int?, lastMessage: String?, nowMs: Double
+    remaining: Int?, hereStopIndex: Int?, lastMessage: String?,
+    /// 추적 중이 아니면 승차 중 실시간 잔여·분은 낡은 값이라 모름으로 본다(웹 `signal`, 리뷰 #2).
+    signal: TransitSignal,
+    /// 대기·승차 대기 국면의 재선택 승차역 순번(`viaStops` 순번). 계획 승차역이 아니면 그 역부터 센다(웹 `boardStopIndex`, 리뷰 #1).
+    boardStopIndex: Int?,
+    nowMs: Double
 ) -> TransitRemaining? {
     if phase == .done || route.legs.isEmpty { return nil }
     let index = min(max(legIndex, 0), route.legs.count - 1)
@@ -72,18 +77,27 @@ public func transitRemaining(
     }
 
     let count = leg.stationCount
+    let viaLast = leg.viaStops.count - 1
+    /// 구간 분을 정거장 비율로 나눈다(모르면 nil). JS Math.round와 같게 .5는 올림(음수 없음).
+    func share(_ stops: Int?) -> Int? {
+        guard let stops, let count, count > 0, let minutes = leg.minutes else { return nil }
+        return Int((Double(minutes * stops) / Double(count)).rounded(.toNearestOrAwayFromZero))
+    }
+    let moved = boardStopIndex.flatMap { $0 > 0 && $0 < viaLast ? $0 : nil }
     var currentStops: Int?
     var currentMinutes: Int?
     switch phase {
-    case .waiting:
-        currentStops = count
-        currentMinutes = leg.minutes.map { (leg.walkBeforeMinutes ?? 0) + $0 }
-    case .boarding:
-        currentStops = count
-        currentMinutes = leg.minutes
+    case .waiting, .boarding:
+        if let moved {
+            currentStops = viaLast - moved
+            currentMinutes = share(currentStops)
+        } else {
+            currentStops = count
+            currentMinutes = leg.minutes.map { (phase == .waiting ? (leg.walkBeforeMinutes ?? 0) : 0) + $0 }
+        }
     case .riding:
-        let viaLast = leg.viaStops.count - 1
-        var raw: Int? = remaining
+        let live = signal == .tracking
+        var raw: Int? = live ? remaining : nil
         if raw == nil, let here = hereStopIndex, viaLast > 0, here <= viaLast {
             raw = viaLast - here
         }
@@ -92,14 +106,7 @@ public func transitRemaining(
         } else {
             currentStops = nil
         }
-        if let eta = transitRidingEtaMinutes(mode: leg.mode, message: lastMessage) {
-            currentMinutes = eta
-        } else if let stops = currentStops, let count, count > 0, let minutes = leg.minutes {
-            // JS Math.round와 같게 .5는 올림(음수 없음).
-            currentMinutes = Int((Double(minutes * stops) / Double(count)).rounded(.toNearestOrAwayFromZero))
-        } else {
-            currentMinutes = nil
-        }
+        currentMinutes = (live ? transitRidingEtaMinutes(mode: leg.mode, message: lastMessage) : nil) ?? share(currentStops)
     case .arrived:
         currentStops = 0
         currentMinutes = 0

@@ -52,6 +52,10 @@ fun transitRemaining(
     remaining: Int?,
     hereStopIndex: Int?,
     lastMessage: String?,
+    /** 추적 중이 아니면 승차 중 실시간 잔여·분은 낡은 값이라 모름으로 본다(웹 `signal`, 리뷰 #2). */
+    signal: TransitSignal,
+    /** 대기·승차 대기 국면의 재선택 승차역 순번. 계획 승차역이 아니면 그 역부터 센다(웹 `boardStopIndex`, 리뷰 #1). */
+    boardStopIndex: Int?,
     nowMs: Double,
 ): TransitRemaining? {
     if (phase == TransitPhase.done || route.legs.isEmpty()) return null
@@ -68,31 +72,32 @@ fun transitRemaining(
     }
 
     val count = leg.stationCount
+    val viaLast = leg.viaStops.size - 1
+    // 구간 분을 정거장 비율로 나눈다(모르면 null). JS Math.round와 같게 .5는 올림(음수 없음).
+    fun share(stops: Int?): Int? {
+        val minutes = leg.minutes
+        if (stops == null || count == null || count <= 0 || minutes == null) return null
+        return (minutes.toDouble() * stops / count).roundToInt()
+    }
+    val moved = boardStopIndex?.takeIf { it > 0 && it < viaLast }
     val currentStops: Int?
     val currentMinutes: Int?
     when (phase) {
-        TransitPhase.waiting -> {
-            currentStops = count
-            currentMinutes = leg.minutes?.let { (leg.walkBeforeMinutes ?: 0) + it }
-        }
-        TransitPhase.boarding -> {
-            currentStops = count
-            currentMinutes = leg.minutes
+        TransitPhase.waiting, TransitPhase.boarding -> {
+            if (moved != null) {
+                currentStops = viaLast - moved
+                currentMinutes = share(currentStops)
+            } else {
+                currentStops = count
+                currentMinutes = leg.minutes?.let { (if (phase == TransitPhase.waiting) leg.walkBeforeMinutes ?: 0 else 0) + it }
+            }
         }
         TransitPhase.riding -> {
-            val viaLast = leg.viaStops.size - 1
-            val raw = remaining
+            val live = signal == TransitSignal.tracking
+            val raw = (if (live) remaining else null)
                 ?: if (hereStopIndex != null && viaLast > 0 && hereStopIndex <= viaLast) viaLast - hereStopIndex else null
             currentStops = raw?.let { r -> if (count != null) r.coerceIn(0, count) else maxOf(r, 0) }
-            val eta = transitRidingEtaMinutes(leg.mode, lastMessage)
-            val minutes = leg.minutes
-            currentMinutes = eta
-                ?: if (currentStops != null && count != null && count > 0 && minutes != null) {
-                    // JS Math.round와 같게 .5는 올림(음수 없음) — roundToInt는 양수 .5를 올린다.
-                    (minutes.toDouble() * currentStops / count).roundToInt()
-                } else {
-                    null
-                }
+            currentMinutes = (if (live) transitRidingEtaMinutes(leg.mode, lastMessage) else null) ?: share(currentStops)
         }
         TransitPhase.arrived -> {
             currentStops = 0
