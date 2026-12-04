@@ -48,10 +48,14 @@ data class ChatUiState(
     val notice: Notice = Notice(0, ""),
 )
 
-/** 위치(iOS `LocationService` 사용분). `prime`은 일반 채팅 전송 직전 1회 측위 시도, `last`는 저장 좌표(없으면 null). */
+/**
+ * 위치(iOS `LocationService` 사용분). `prime`은 일반 채팅 전송 직전 1회 측위 시도, `last`는 저장 좌표(없으면 null),
+ * `isManual`은 `last`가 수동 지정 위치인가(여정 신고와 함께 싣는 `userLocationManual`, E70-b D2).
+ */
 interface ChatLocation {
     suspend fun prime()
     fun last(): ChatRequestBody.Coordinate?
+    fun isManual(): Boolean
 }
 
 /**
@@ -203,14 +207,22 @@ class ChatViewModel(
      * 대화 전체 히스토리(실패 문구 포함, iOS 동형) + 장소 앵커. `userLocation`은 유효 좌표(수동 위치 > GPS 저장 좌표, M2c) — 장소 앵커는 서버가 `placeContext`로 처리하고
      * 길찾기 출발지는 이 필드를 쓴다(장소로 덮지 않는다). // [M2c] 수동 위치가 GPS보다 앞선다.
      */
-    private fun requestBody(): ChatRequestBody = ChatRequestBody(
-        messages = _state.value.messages.map { ChatRequestBody.Turn(it.role.name, it.text) },
-        userLocation = location.last(),
-        locale = lang(),
-        placeContext = place?.let {
-            ChatRequestBody.PlaceContext(it.name, it.lat, it.lng, it.category.ifEmpty { null }, isStation(it))
-        },
-    )
+    private fun requestBody(): ChatRequestBody {
+        val userLocation = location.last()
+        // 여정 카드 능력 신고(B29, E70-b D7): 채팅 탭만 싣는다(iOS `reportsJourney = place == nil`). ko·서버 키 게이트는 서버가 본다.
+        // 장소 채팅은 두 필드 모두 키가 생략돼 종전 본문과 같다. `route-start`(E83)는 안드로이드가 카드를 그리지 않아 신고하지 않는다.
+        val reportsJourney = place == null
+        return ChatRequestBody(
+            messages = _state.value.messages.map { ChatRequestBody.Turn(it.role.name, it.text) },
+            userLocation = userLocation,
+            locale = lang(),
+            placeContext = place?.let {
+                ChatRequestBody.PlaceContext(it.name, it.lat, it.lng, it.category.ifEmpty { null }, isStation(it))
+            },
+            capabilities = if (reportsJourney) listOf("journey") else null,
+            userLocationManual = if (reportsJourney) location.isManual() else null,
+        )
+    }
 
     /** 통지 비움 — 같은 창구의 다음 문장이 새 seq로 발화되게 seq를 올린다(빈 문장은 발화되지 않는다). */
     private fun cleared(notice: Notice): Notice = if (notice.text.isEmpty()) notice else Notice(notice.seq + 1, "")
