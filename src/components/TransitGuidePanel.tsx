@@ -847,7 +847,8 @@ export function TransitGuidePanel({
           dest={dest}
           kind="walk"
           accessible={walkAccessible}
-          variant={null}
+          // 내린 뒤 도보는 최단 경로다(E95 ⑤ 위원장 판정 2026-12-05). 계단 회피가 켜져 있으면 그 축이 먼저다.
+          variant={walkAccessible ? null : "shortest"}
           announce={announce}
           autoStart
           focusTriggerOnMount

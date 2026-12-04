@@ -552,6 +552,91 @@
         }
       },
       "verdict": "signal"
+    },
+    {
+      "name": "목적지 너머 직선 연장 위 30m는 증거가 아니다(선분 끝에서 자른다)",
+      "end": {
+        "lat": 37.5665,
+        "lng": 126.978
+      },
+      "dest": {
+        "lat": 37.56729066,
+        "lng": 126.97846806
+      },
+      "walk": {
+        "audioSignals": {
+          "status": "ok",
+          "data": {
+            "deviceCount": 1,
+            "sites": [
+              {
+                "distanceMeters": 0,
+                "bearing": "n",
+                "deviceCount": 1,
+                "lat": 37.56753604,
+                "lng": 126.97861331
+              }
+            ],
+            "baseDate": "2026-05-28"
+          }
+        },
+        "osm": {
+          "status": "ok",
+          "data": {
+            "features": [],
+            "totalCount": 0,
+            "listedCount": 0,
+            "truncated": false,
+            "crossingTotal": 0,
+            "tactileTotal": 0
+          }
+        }
+      },
+      "verdict": "none"
+    },
+    {
+      "name": "경로 끝 뒤 직선 연장 위 30m OSM 신호 횡단은 증거가 아니다",
+      "end": {
+        "lat": 37.5665,
+        "lng": 126.978
+      },
+      "dest": {
+        "lat": 37.56729066,
+        "lng": 126.97846806
+      },
+      "walk": {
+        "audioSignals": {
+          "status": "ok",
+          "data": {
+            "deviceCount": 0,
+            "sites": [],
+            "baseDate": "2026-05-28"
+          }
+        },
+        "osm": {
+          "status": "ok",
+          "data": {
+            "features": [
+              {
+                "osmId": "node/1",
+                "crossing": true,
+                "crossingSignal": "yes",
+                "tactilePaving": false,
+                "distanceMeters": 0,
+                "bearing": "n",
+                "lat": 37.56625462,
+                "lng": 126.97785474
+              }
+            ],
+            "totalCount": 1,
+            "listedCount": 1,
+            "truncated": false,
+            "crossingTotal": 1,
+            "tactileTotal": 0
+          }
+        }
+      },
+      "verdict": "none"
     }
   ]
 }

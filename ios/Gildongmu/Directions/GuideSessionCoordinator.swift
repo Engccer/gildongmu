@@ -621,7 +621,9 @@ final class GuideSession {
             guard !Task.isCancelled, let self else { return }
             self.startBeacon(BeaconModel.StartRequest(
                 dest: dest, label: label, labelRoman: roman, kind: .walk, accessible: accessible,
-                variant: nil, line: nil, alternate: nil,
+                // 내린 뒤 도보는 최단 경로다(E95 ⑤ 위원장 판정 2026-12-05 — 큰길 우선은 목적지를 가장 가까운 큰길에 붙여 끝나
+                // 마지막 구간이 직선 안내로 길어진다). 계단 회피를 켠 사용자는 그 축이 먼저다(최단×계단 회피는 서버가 경고하는 조합).
+                variant: accessible ? nil : .shortest, line: nil, alternate: nil,
                 waypoint: nil, carListener: nil, exitLead: exitLead))  // 대중교통 세션엔 경유지가 없다(ODsay 미지원)
         }
     }

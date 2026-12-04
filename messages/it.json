@@ -765,7 +765,7 @@
     "handoff": "Passaggio alla guida in linea d'aria fino alla destinazione",
     "finalApproachRouteEnd": "Il percorso termina qui.",
     "finalApproachToDest": "{dest} è a {distance} {direction}.",
-    "finalApproachSignalCrossing": "Ci sono strisce pedonali con semaforo vicino al percorso verso la destinazione.",
+    "finalApproachSignalCrossing": "Ci sono strisce pedonali con semaforo davanti alla destinazione.",
     "finalApproachToDestNoDir": "{dest} è a {distance}.",
     "finalApproachTick": "A {distance} {direction}.",
     "finalApproachTickNoDir": "A {distance}.",
