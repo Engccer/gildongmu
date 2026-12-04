@@ -350,9 +350,8 @@ private fun WaitingList(c: TransitRowsCtx, leg: TransitGuideLeg) {
     if (classified.directionUncertain && classified.candidates.isNotEmpty()) {
         StaticLine(strings.get("transitGuide.directionCheck"), "transit-direction-check", secondary = true)
     }
-    // 빠른하차(E5) — 열차 목록 **앞**. 국면 전환으로 조용히 나타나는 문장이라 착지점(waitingLabel) 뒤에 두어야 앞으로 스와이프해서 만난다. 통지는 만들지 않는다.
-    // ⚠ 역명은 **표시 라벨**이다(E27 잔여 ①) — 조인 필드를 그대로 넣으면 영어 틀에 한국어 역명이 섞인다.
-    transitQuickExitLine(leg, display, c.isEn, AppLocale.current(LocalContext.current.resources))?.let { StaticLine(it, "transit-quick-exit") }
+    // 빠른하차 줄은 E95 ①에서 뺐다 — 상태 문장이 대기 문맥 뒤에 「빠른 환승 8-4 문.」을 싣고, 커서가 상태 문장에서 몇 번 밀면 같은 문 번호를 다시 듣는다.
+    // 하차역 이름은 하차 준비 줄과 진행 상황이 계속 준다(iOS 동형).
     if (classified.candidates.isEmpty()) {
         // 0건 사유 3-state(§13.3): 진짜 0건 / 필터 전멸 / 조회 실패. pickVehicle의 「그 역에 있는 열차가 없다」(원 목록엔 후보가 있다)는 진짜 0건과 다른 상태라 따로 말한다.
         val text = if (transitRawHasCandidates(ui, leg, aboardPicking)) strings.get("transitGuide.noCandidatesAboard")

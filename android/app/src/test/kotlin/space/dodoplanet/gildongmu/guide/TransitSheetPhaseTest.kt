@@ -14,7 +14,6 @@ import space.dodoplanet.gildongmu.guide.ui.transitHandoffNow
 import space.dodoplanet.gildongmu.guide.ui.transitJourneyHandoff
 import space.dodoplanet.gildongmu.guide.ui.transitLostCandidateId
 import space.dodoplanet.gildongmu.guide.ui.transitPhaseControls
-import space.dodoplanet.gildongmu.guide.ui.transitQuickExitLine
 import space.dodoplanet.gildongmu.guide.ui.transitReboardAsksStop
 import space.dodoplanet.gildongmu.guide.ui.transitReboardCancelKey
 import space.dodoplanet.gildongmu.guide.ui.transitReboardPromptKey
@@ -190,7 +189,7 @@ class TransitSheetPhaseTest {
     @Test fun `하차 준비 줄 — 승차 대기·승차 중에만, 문도 출구도 없으면 줄이 없다`() {
         val ui = waiting().copy(route = waiting().route!!.let { r -> r.copy(legs = r.legs.map { it.copy(exitAlight = "4") }) })
         fun text(u: TransitGuideUiState) = transitAlightPrepText(u, transitDisplayLeg(u.route!!.legs[0], null), isEn = false, lang = "ko", strings = strings)
-        assertNull(text(ui), "대기 국면은 열차 목록 앞 빠른 하차 줄이 있다")
+        assertNull(text(ui), "대기 국면은 상태 문장이 탈 칸을 말한다(E95 ①)")
         assertNull(text(ui.inPhase(TransitPhase.arrived)), "도착 국면은 통지가 출구를 말한다")
         val boarding = text(ui.inPhase(TransitPhase.boarding))
         assertNotNull(boarding)
@@ -198,7 +197,6 @@ class TransitSheetPhaseTest {
         assertEquals(boarding, text(ui.inPhase(TransitPhase.riding)))
         val none = ui.copy(route = ui.route!!.copy(legs = ui.route!!.legs.map { it.copy(exitAlight = null) }))
         assertNull(text(none.inPhase(TransitPhase.riding)))
-        assertNull(transitQuickExitLine(none.route!!.legs[0], transitDisplayLeg(none.route!!.legs[0], null), isEn = false, lang = "ko"))
     }
 
     private val guideUi = File("src/main/kotlin/space/dodoplanet/gildongmu/guide/ui")

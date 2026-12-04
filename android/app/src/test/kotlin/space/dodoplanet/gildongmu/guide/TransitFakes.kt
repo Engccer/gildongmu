@@ -89,6 +89,7 @@ class TransitGuideHarness(
         position = TransitPositionService(client),
         strings = catalog,
         dataLocale = { DataLocale.ko },
+        appLang = { "ko" },
         controller = controller,
         permissions = perms,
         tones = if (shared == null) tones.also { it.clock = now } else tones,

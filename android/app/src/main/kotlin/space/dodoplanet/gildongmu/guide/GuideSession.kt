@@ -307,6 +307,7 @@ object GuideSession {
             position = TransitPositionService(AppConfig.apiClient),
             strings = strings,
             dataLocale = dataLocale,
+            appLang = { AppLocale.current(res()) },
             controller = controller,
             permissions = permissions,
             tones = tones,
