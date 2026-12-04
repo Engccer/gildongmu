@@ -13,14 +13,16 @@ import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
+import space.dodoplanet.gildongmu.kit.RecentStation
+import space.dodoplanet.gildongmu.kit.RoutePoint
 
 /** 응답 하단 출처 하나. 웹 SourceAttribution 미러(label은 i18n 키, url은 선택). */
 @Serializable
 data class ChatSource(val label: String, val url: String? = null)
 
 /**
- * 렌더 페이로드: 웹 RenderPayload의 V1 부분집합. props-driven 3종(places·addresses·web-results)만
- * 파싱하고, self-fetch 카드류와 미지 타입은 전부 `Unsupported`로 강등한다(산문이 정본).
+ * 렌더 페이로드: 웹 RenderPayload의 V1 부분집합. props-driven 3종(places·addresses·web-results)과
+ * 여정 카드(journey)만 파싱하고, self-fetch 카드류·`route-start`·미지 타입은 전부 `Unsupported`로 강등한다(산문이 정본).
  * Kit `ChatRenderPayload` 미러 — sealed 케이스는 PascalCase.
  */
 @Serializable(with = ChatRenderPayloadSerializer::class)
@@ -29,8 +31,31 @@ sealed class ChatRenderPayload {
     data class Places(val places: List<Place>, val sort: PlaceSort) : ChatRenderPayload()
     data class Addresses(val addresses: List<JusoAddress>) : ChatRenderPayload()
     data class WebResults(val results: List<WebSearchResult>) : ChatRenderPayload()
+    /** 여정 카드(E70-b). 디코딩이 실패한 `journey` 렌더는 `Unsupported`로 접는다(카드 한 장 때문에 답 전체를 잃지 않는다). */
+    data class Journey(val payload: JourneyChatPayload) : ChatRenderPayload()
     data object Unsupported : ChatRenderPayload()
 }
+
+/**
+ * 채팅 여정 카드 재료(웹 `JourneyRenderPayload`·Kit `JourneyChatPayload` 미러, E70-b spec D8). `board`·`alight`는 칸에 지정한
+ * 역이라 길찾기 결과 화면과 같은 `RecentStation`으로 받는다(없으면 null). 선택 키 부재도 null(KitJson explicitNulls=false).
+ */
+@Serializable
+data class JourneyChatPayload(
+    val result: JourneyResult,
+    val origin: RoutePoint,
+    /** 조회 시각(epoch ms). 신선도 판정(`journeyCardFreshness`)의 근거. */
+    val queriedAt: Double,
+    /** 출발지가 수동 지정 위치였는가: 참이면 카드는 [안내 시작]을 내지 않는다(D2). */
+    val manualOrigin: Boolean,
+    val board: RecentStation?,
+    val alight: RecentStation?,
+    val dest: RoutePoint,
+    val destLabel: String,
+    val destRoman: String?,
+    /** 도착지 전화번호(E90, 없으면 null). */
+    val destPhone: String?,
+)
 
 object ChatRenderPayloadSerializer : KSerializer<ChatRenderPayload> {
     override val descriptor: SerialDescriptor = buildClassSerialDescriptor("ChatRenderPayload") {
@@ -55,6 +80,14 @@ object ChatRenderPayloadSerializer : KSerializer<ChatRenderPayload> {
                 val places = obj["places"]?.takeIf { it !is JsonNull }
                     ?.let { json.decodeFromJsonElement(ListSerializer(Place.serializer()), it) }
                 if (!places.isNullOrEmpty()) ChatRenderPayload.Places(places, PlaceSort.accuracy) else ChatRenderPayload.Unsupported
+            }
+            // 카드 한 장이 깨졌다고 답 전체를 잃지 않는다: 접어서 산문이 정본이 되게 한다. `route-start`는 안드로이드 비목표라 Unsupported.
+            "journey" -> try {
+                ChatRenderPayload.Journey(json.decodeFromJsonElement(JourneyChatPayload.serializer(), obj))
+            } catch (_: SerializationException) {
+                ChatRenderPayload.Unsupported
+            } catch (_: IllegalArgumentException) {
+                ChatRenderPayload.Unsupported
             }
             else -> ChatRenderPayload.Unsupported
         }
@@ -104,13 +137,17 @@ object ChatStreamEventSerializer : KSerializer<ChatStreamEvent> {
     }
 }
 
-/** POST /api/chat 요청 body. 웹 ChatRequest 미러. userLocation·placeContext는 null이면 키 자체를 생략한다(KitJson explicitNulls=false). */
+/** POST /api/chat 요청 body. 웹 ChatRequest 미러. userLocation·placeContext·capabilities·userLocationManual은 null이면 키 자체를 생략한다(KitJson explicitNulls=false). */
 @Serializable
 data class ChatRequestBody(
     val messages: List<Turn>,
     val userLocation: Coordinate? = null,
     val locale: String,
     val placeContext: PlaceContext? = null,
+    /** 클라이언트가 처리할 수 있는 카드 능력 신고(예: `journey`). null이면 키 생략. */
+    val capabilities: List<String>? = null,
+    /** `userLocation`이 수동 지정 위치인가. null이면 키 생략. */
+    val userLocationManual: Boolean? = null,
 ) {
     /** 대화 턴 하나. role은 "user" | "assistant"(웹 계약 문자열 그대로). */
     @Serializable
