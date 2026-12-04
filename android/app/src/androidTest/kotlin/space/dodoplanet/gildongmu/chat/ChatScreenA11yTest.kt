@@ -58,6 +58,7 @@ class ChatScreenA11yTest {
             location = object : ChatLocation {
                 override suspend fun prime() = Unit
                 override fun last(): ChatRequestBody.Coordinate? = null
+                override fun isManual() = false
             },
             lang = { "ko" },
             strings = chatStrings(res),

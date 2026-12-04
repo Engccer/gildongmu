@@ -82,6 +82,12 @@ private object StoreChatLocation : ChatLocation {
     override suspend fun prime() = AppConfig.effectiveLocation.prime(timeoutMs = (LocationFixPolicy.softTimeout * 1000).toLong())
 
     override fun last(): ChatRequestBody.Coordinate? = AppConfig.effectiveLocation.last()?.let { ChatRequestBody.Coordinate(it.lat, it.lng) }
+
+    /** `last()`가 이미 수동 위치를 디스크에서 올렸다(멱등 `hydrate`) — 같은 요청 본문 안에서 둘이 어긋나지 않는다. */
+    override fun isManual(): Boolean {
+        AppConfig.manualLocationStore.hydrate()
+        return AppConfig.manualLocationStore.current.value != null
+    }
 }
 
 /**

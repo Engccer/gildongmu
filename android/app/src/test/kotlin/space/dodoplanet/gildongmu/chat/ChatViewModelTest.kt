@@ -55,10 +55,11 @@ class ChatViewModelTest {
         override fun receive() { receives++ }
     }
 
-    private class Location(var coordinate: ChatRequestBody.Coordinate? = null, var failure: Exception? = null) : ChatLocation {
+    private class Location(var coordinate: ChatRequestBody.Coordinate? = null, var failure: Exception? = null, var manual: Boolean = false) : ChatLocation {
         var primes = 0
         override suspend fun prime() { primes++; failure?.let { throw it } }
         override fun last() = coordinate
+        override fun isManual() = manual
     }
 
     private class Stream(var next: (ChatRequestBody) -> Flow<ChatStreamEvent>) : ChatStreamSource {
@@ -204,6 +205,7 @@ class ChatViewModelTest {
             var coordinate: ChatRequestBody.Coordinate? = null
             override suspend fun prime() { coordinate = ChatRequestBody.Coordinate(37.5, 127.1) }
             override fun last() = coordinate
+            override fun isManual() = false
         }
         val consent = ChatConsentStore(InMemoryKeyValueStore()).also { it.grant() }
         val stream = Stream { flowOf(done) }
@@ -303,6 +305,25 @@ class ChatViewModelTest {
         val cafeCtx = assertNotNull(g.stream.bodies.single().placeContext)
         assertNull(cafeCtx.category)
         assertEquals(false, cafeCtx.isStation)
+    }
+
+    @Test fun `채팅 탭만 여정 능력과 수동 위치 여부를 신고하고 장소 채팅은 두 필드를 싣지 않는다(B29)`() = runTest(dispatcher) {
+        val tab = make(location = Location(ChatRequestBody.Coordinate(37.53, 127.13), manual = true))
+        tab.vm.send("질문")
+        advanceUntilIdle()
+        assertEquals(listOf("journey"), tab.stream.bodies.single().capabilities)
+        assertEquals(true, tab.stream.bodies.single().userLocationManual)
+
+        val gps = make()
+        gps.vm.send("질문")
+        advanceUntilIdle()
+        assertEquals(false, gps.stream.bodies.single().userLocationManual)
+
+        val placeChat = make(place = place, location = Location(ChatRequestBody.Coordinate(37.53, 127.13), manual = true))
+        placeChat.vm.send("질문")
+        advanceUntilIdle()
+        assertNull(placeChat.stream.bodies.single().capabilities)
+        assertNull(placeChat.stream.bodies.single().userLocationManual)
     }
 
     @Test fun `새 전송은 칩을 비우고 늦게 온 옛 제안을 커밋하지 않는다`() = runTest(dispatcher) {
