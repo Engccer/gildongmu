@@ -8,6 +8,7 @@ import kotlinx.coroutines.test.runCurrent
 import org.junit.jupiter.api.extension.RegisterExtension
 import space.dodoplanet.gildongmu.MainDispatcherExtension
 import space.dodoplanet.gildongmu.guide.ui.TRANSIT_OVERVIEW_REBOARD_ID
+import space.dodoplanet.gildongmu.guide.ui.TRANSIT_OVERVIEW_REMAINING_ID
 import space.dodoplanet.gildongmu.guide.ui.TransitOverviewExit
 import space.dodoplanet.gildongmu.guide.ui.TransitOverviewItem
 import space.dodoplanet.gildongmu.guide.ui.TransitOverviewLatch
@@ -27,6 +28,7 @@ import space.dodoplanet.gildongmu.kit.models.TransitRouteLeg
 import space.dodoplanet.gildongmu.kit.models.TransitRouteSummary
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -73,6 +75,9 @@ class TransitOverviewRowsTest {
 
     private val TransitGuideHarness.ui get() = model.ui.value
 
+    /** 브리핑(E95 ④)이 없는 경로의 종전 요약 행 — 원래 경로가 없는 세션(옛 저장 상태 디코드)의 갈래다. */
+    private val TransitGuideHarness.uiWithoutBriefing get() = ui.copy(route = ui.route?.copy(briefing = null))
+
     private fun TransitGuideHarness.rideBus() {
         model.start(busRoute(), "라 정류장", dest, accessible = false, aboard = null)
         model.boardAlready(express = null)
@@ -95,7 +100,7 @@ class TransitOverviewRowsTest {
     @Test fun `행은 원본 행 인덱스 정체성과 iOS 문장 틀을 따른다`() = transitTest(dispatcher) { h ->
         h.rideBus()
         settle()
-        val rows = transitOverviewRows(h.model, h.ui, h.catalog, isEn = false, latch = TransitOverviewLatch(), nowMs = h.ui.positionClock)
+        val rows = transitOverviewRows(h.model, h.uiWithoutBriefing, h.catalog, isEn = false, latch = TransitOverviewLatch(), nowMs = h.ui.positionClock, routeStrings = h.catalog, lang = "ko", dataLocale = space.dodoplanet.gildongmu.kit.DataLocale.ko)
         val ids = rows.map { it.id }
         val legId = ids.first { it.startsWith("leg-") }
         assertTrue(ids.indexOf(legId) < ids.indexOfFirst { it.startsWith("stop-") }, "구간 행 뒤에 정차역 행: $ids")
@@ -125,7 +130,7 @@ class TransitOverviewRowsTest {
         settle()
         assertEquals(TransitPhase.riding, h.ui.state?.phase)
         val latch = TransitOverviewLatch()
-        val rows = transitOverviewRows(h.model, h.ui, h.catalog, isEn = false, latch = latch, nowMs = h.ui.positionClock)
+        val rows = transitOverviewRows(h.model, h.uiWithoutBriefing, h.catalog, isEn = false, latch = latch, nowMs = h.ui.positionClock, routeStrings = h.catalog, lang = "ko", dataLocale = space.dodoplanet.gildongmu.kit.DataLocale.ko)
         // 순수 계층이 침묵 행·탈출구를 내면 렌더와 동시에 래치된다 — 추적이 회복돼 순수 계층이 더 내지 않아도 행은 남는다.
         val silence = assertNotNull(latch.silence)
         assertTrue(latch.reboard)
@@ -176,5 +181,29 @@ class TransitOverviewRowsTest {
         settle()
         assertIs<AltRoutesPhase.Loaded>(h.ui.pendingAltRoutes?.phase)
         assertEquals(h.catalog.get("android.transitGuide.altHeadingFrom", "가"), transitAltHeaderText(h.model, h.ui, h.catalog, isEn = false))
+    }
+
+    @Test fun `브리핑이 있으면 원래 경로의 구간 줄에 지난·지금 표식을 붙이고 남는 행은 지금 탑승 구간 뒤에 둔다(E95 ④)`() = transitTest(dispatcher) { h ->
+        h.trackReplies += TransitGuideHarness.okTrack("v1") to 0L
+        h.model.start(h.subwayRoute(), "여의도역", h.dest, accessible = false, aboard = null)
+        settle()
+        h.trackReplies += """{"mode":"subway","status":"ok","rawCount":1,"items":[{"vehicleId":"v1","direction":"하행","message":"진입","remainingStops":null,"destinationName":"방화","express":false,"arrivalCode":"0"}]}""" to 0L
+        h.model.board(h.ui.waitingLive.single(), TransitLabel("방화행", "To Banghwa"))
+        settle()
+        val rows = transitOverviewRows(
+            h.model, h.ui, h.catalog, isEn = false, latch = TransitOverviewLatch(), nowMs = h.ui.positionClock,
+            routeStrings = h.catalog, lang = "ko", dataLocale = space.dodoplanet.gildongmu.kit.DataLocale.ko,
+        )
+        val ids = rows.map { it.id }
+        assertEquals(TRANSIT_OVERVIEW_REMAINING_ID, ids.first())
+        assertTrue(ids.none { it.startsWith("leg-") || it.startsWith("walk-") }, "종전 요약 행은 싣지 않는다: $ids")
+        val text = rows.associate { it.id to (it as? TransitOverviewItem.Text)?.text }
+        // 출발 도보는 지났고, 탑승 구간은 지금이다. 마지막 도보는 표식이 없다.
+        assertTrue(text.getValue("briefing-0")!!.startsWith(h.catalog.get("transitGuide.briefingPast")), text.toString())
+        assertTrue(text.getValue("briefing-1")!!.startsWith(h.catalog.get("transitGuide.briefingCurrent")), text.toString())
+        val last = text.getValue("briefing-2")!!
+        assertFalse(last.startsWith(h.catalog.get("transitGuide.briefingPast")) || last.startsWith(h.catalog.get("transitGuide.briefingCurrent")), last)
+        // 남는 행(침묵·탈출구)은 지금 탑승 구간 줄 바로 뒤, 마지막 도보 앞.
+        assertTrue(ids.indexOf("silence") in (ids.indexOf("briefing-1") + 1) until ids.indexOf("briefing-2"), ids.toString())
     }
 }

@@ -47,7 +47,7 @@ fun withoutWalkBefore(route: TransitGuideRoute, legIndex: Int): TransitGuideRout
     val stripped = withoutPrewalk(TransitGuideRoute(legs = listOf(route.legs[legIndex]), walkAfterMinutes = null)).legs[0]
     val legs = route.legs.toMutableList()
     legs[legIndex] = stripped
-    return TransitGuideRoute(legs = legs, walkAfterMinutes = route.walkAfterMinutes)
+    return TransitGuideRoute(legs = legs, walkAfterMinutes = route.walkAfterMinutes, briefing = route.briefing)
 }
 
 /**
