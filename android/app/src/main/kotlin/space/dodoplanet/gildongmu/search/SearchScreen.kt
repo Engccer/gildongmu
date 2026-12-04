@@ -24,6 +24,9 @@ import androidx.compose.material3.VerticalDivider
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.activity.compose.LocalActivity
+import space.dodoplanet.gildongmu.speech.DictationActivity
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -152,11 +155,19 @@ fun SearchScreen(
                 withFrameNanos { }
                 s.outcome?.let { firstRowKey(it) }?.let { key ->
                     runCatching { rowBring[key]?.bringIntoView() }.onFailure { Log.w("SearchScreen", "첫 결과 스크롤 실패", it) }
+                    // 착지 사이에 받아쓰기가 시작됐으면 그만둔다(A78 — 녹음 중 커서 이동 0, 손가락·커서는 받아쓰기 버튼에 있다).
+                    if (DictationActivity.anyActive.value) return@LaunchedEffect
                     runCatching { rowFocus[key]?.requestFocus() }.onFailure { Log.w("SearchScreen", "첫 결과 착지 실패", it) }
                 }
             }
         }
     }
+    // 받아쓰기 중에 쥔 결과는 받아쓰기가 끝나면 낸다(A78). 화면이 처음 설 때도 한 번 돈다 — 다른 탭의 녹음 때문에 쥔 칸은 돌아와서 낸다.
+    // 받아쓴 말의 새 검색 제출은 세션 종결과 같은 호출 안에서 동기로 칸을 비우고, 이 수집은 다음 메시지에 재개하므로 언제나 그 뒤다.
+    LaunchedEffect(vm) { DictationActivity.anyActive.collect { active -> if (!active) vm.releaseHeldDelivery() } }
+    // 떠날 때 칸을 비운다(화면이 서 있는 동안 쥐는 칸은 이 화면의 받아쓰기 때문뿐이다). 구성 변경은 떠나는 것이 아니다 — 세션이 받아쓴 말을 넘기고 새 화면이 낸다.
+    val activity = LocalActivity.current
+    DisposableEffect(vm) { onDispose { if (activity?.isChangingConfigurations != true) vm.discardHeldDelivery() } }
     // pop 복귀 착지: 상세에서 돌아오면 눌렀던 행으로(spec §3-1). 키는 한 번만 소비된다(결과가 없으면 null).
     LaunchedEffect(Unit) {
         val key = vm.takeReturnFocus() ?: return@LaunchedEffect

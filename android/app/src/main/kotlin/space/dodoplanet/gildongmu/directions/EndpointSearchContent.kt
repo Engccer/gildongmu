@@ -18,6 +18,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.activity.compose.LocalActivity
+import space.dodoplanet.gildongmu.speech.DictationActivity
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -109,10 +112,17 @@ fun EndpointSearchContent(picker: EndpointPicker, p: EndpointSearchState, onBack
                 withFrameNanos { }
                 // 받아쓰기 줄이 서며 작은 화면에서는 첫 후보가 화면 밖이다 — 먼저 스크롤해야 한소네 커서가 포커스를 따른다(검색 화면과 같음).
                 runCatching { firstCandidateBring.bringIntoView() }.onFailure { Log.w("EndpointSearch", "첫 후보 스크롤 실패", it) }
+                // 착지 사이에 받아쓰기가 시작됐으면 그만둔다(A78 — 녹음 중 커서 이동 0).
+                if (DictationActivity.anyActive.value) return@LaunchedEffect
                 runCatching { firstCandidateFocus.requestFocus() }.onFailure { Log.w("EndpointSearch", "첫 후보 착지 실패", it) }
             }
         }
     }
+    // 받아쓰기 중에 쥔 후보는 받아쓰기가 끝나면 낸다(A78, 검색 탭과 같은 배선 — 받아쓴 말의 새 검색이 먼저 칸을 비운다).
+    LaunchedEffect(picker) { DictationActivity.anyActive.collect { active -> if (!active) picker.releaseHeldDelivery() } }
+    // 떠날 때 칸을 비운다. 구성 변경은 떠나는 것이 아니다.
+    val activity = LocalActivity.current
+    DisposableEffect(picker) { onDispose { if (activity?.isChangingConfigurations != true) picker.discardHeldDelivery() } }
     LaunchedEffect(pendingRecentLanding) {
         val target = pendingRecentLanding ?: return@LaunchedEffect
         withFrameNanos { }

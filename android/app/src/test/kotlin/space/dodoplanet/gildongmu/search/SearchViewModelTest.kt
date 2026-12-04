@@ -55,7 +55,8 @@ class SearchViewModelTest {
         saved: SavedStateHandle = SavedStateHandle(),
         dataLocale: String = "ko",
         coordinate: suspend () -> NearbyCoord? = { null },
-    ) = SearchViewModel(SearchService(stubbedClient(handler)), store, { dataLocale }, strings, saved, io = dispatcher, coordinate = coordinate)
+        dictating: () -> Boolean = { false },
+    ) = SearchViewModel(SearchService(stubbedClient(handler)), store, { dataLocale }, strings, saved, io = dispatcher, coordinate = coordinate, dictating = dictating)
 
     private val mergedPlaces = """{"places":[{"id":"k1","name":"강동역","category":"교통","address":"서울 강동구","roadAddress":"서울 강동구 천호대로","lat":37.5,"lng":127.1,"distanceMeters":120}],"provider":"merged","query":"강동"}"""
 
@@ -278,5 +279,73 @@ class SearchViewModelTest {
         val seq = m.state.value.notice.seq
         m.moveRecent("가", space.dodoplanet.gildongmu.kit.ReorderMove.up) // 비고정은 이동 없음
         assertEquals(seq, m.state.value.notice.seq)
+    }
+
+    // ── A78: 받아쓰기 중에 도착한 결과는 목록만 바꾸고 통지·착지 세대를 쥔다(spec 2026-12-05-and-dictation-hold-design.md §2)
+    private val placesOk = byPath("/api/places" to HttpResponse(200, places), "/api/address/search" to HttpResponse(200, emptyAddr), "/api/search/web" to HttpResponse(200, emptyWeb))
+
+    @Test fun `A78 받아쓰기 중 도착은 목록만 바뀌고 통지·세대는 그대로, 끝나면 한 번 낸다`() = runTest(dispatcher) {
+        var dictating = false
+        val m = vm(placesOk, dictating = { dictating })
+        m.queryState.setTextAndPlaceCursorAtEnd("강동")
+        m.submit()
+        dictating = true // 검색을 낸 직후 받아쓰기 시작(스텁 전송은 즉시 답하므로 결과 코루틴이 돌기 전에)
+        val searchingSeq = m.state.value.notice.seq
+        dispatcher.scheduler.advanceUntilIdle()
+        var s = m.state.value
+        assertEquals(1, s.totalCount); assertFalse(s.isSearching)
+        assertEquals(0, s.resultsRevision); assertEquals(searchingSeq, s.notice.seq) // 통지·착지 없음
+        dictating = false
+        m.releaseHeldDelivery()
+        s = m.state.value
+        assertEquals(1, s.resultsRevision); assertEquals("결과 1 건", s.notice.text)
+        assertEquals(space.dodoplanet.gildongmu.a11y.HapticKind.success, s.notice.haptic)
+        val seq = s.notice.seq
+        m.releaseHeldDelivery() // 한 번만
+        assertEquals(1, m.state.value.resultsRevision); assertEquals(seq, m.state.value.notice.seq)
+    }
+
+    @Test fun `A78 받아쓴 말의 새 검색 제출은 쥔 결과를 버린다`() = runTest(dispatcher) {
+        var dictating = true
+        val m = vm(placesOk, dictating = { dictating })
+        m.queryState.setTextAndPlaceCursorAtEnd("강동")
+        m.submit()
+        dispatcher.scheduler.advanceUntilIdle()
+        assertEquals(0, m.state.value.resultsRevision)
+        dictating = false
+        m.submitVoice("강동역.") // 세션 종결과 같은 호출 안에서 칸을 비운다
+        m.releaseHeldDelivery() // 그 뒤 해제는 아무것도 내지 않는다
+        assertEquals("'강동역' 검색 중…", m.state.value.notice.text)
+        dispatcher.scheduler.advanceUntilIdle()
+        assertEquals(1, m.state.value.resultsRevision) // 새 결과의 통지·착지 하나뿐
+        assertEquals("결과 1 건", m.state.value.notice.text)
+    }
+
+    @Test fun `A78 떠날 때 버린 칸은 다시 나타나도 내지 않는다`() = runTest(dispatcher) {
+        val m = vm(placesOk, dictating = { true })
+        m.queryState.setTextAndPlaceCursorAtEnd("강동")
+        m.submit()
+        dispatcher.scheduler.advanceUntilIdle()
+        m.discardHeldDelivery()
+        m.releaseHeldDelivery()
+        assertEquals(0, m.state.value.resultsRevision)
+    }
+
+    @Test fun `A78 정렬 재조회의 쥔 결과는 해제 때 통지만 하고 착지하지 않는다`() = runTest(dispatcher) {
+        var dictating = false
+        val m = vm(byPath("/api/places" to HttpResponse(200, mergedPlaces), "/api/address/search" to HttpResponse(200, emptyAddr), "/api/search/web" to HttpResponse(200, emptyWeb)), dictating = { dictating })
+        m.queryState.setTextAndPlaceCursorAtEnd("강동")
+        m.submit()
+        dispatcher.scheduler.advanceUntilIdle()
+        m.consumedRevision = m.state.value.resultsRevision // 화면이 첫 착지를 소비했다
+        dictating = true
+        m.toggleSort()
+        dispatcher.scheduler.advanceUntilIdle()
+        val held = m.state.value.resultsRevision
+        dictating = false
+        m.releaseHeldDelivery()
+        assertEquals(held + 1, m.state.value.resultsRevision)
+        assertEquals(m.state.value.resultsRevision, m.consumedRevision) // 착지 세대는 이미 소비된 것으로 둔다
+        assertEquals("결과 1 건", m.state.value.notice.text)
     }
 }

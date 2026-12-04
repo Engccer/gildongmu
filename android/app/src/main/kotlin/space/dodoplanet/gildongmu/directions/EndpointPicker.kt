@@ -34,6 +34,8 @@ import space.dodoplanet.gildongmu.kit.stationLayoutKind
 import space.dodoplanet.gildongmu.kit.ReorderMove
 import space.dodoplanet.gildongmu.a11y.pinnedOrderAfterMove
 import space.dodoplanet.gildongmu.kit.normalizeVoiceQuery
+import space.dodoplanet.gildongmu.kit.DictationDeliveryHold
+import space.dodoplanet.gildongmu.speech.DictationActivity
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import space.dodoplanet.gildongmu.kit.models.JusoAddress
@@ -76,6 +78,8 @@ class EndpointPicker(
     private val closesOnSelect: Boolean,
     /** 장소 후보를 고를 때 그 번호를 목적지 전화번호부에 적는 자리(E90). 목적지가 아닌 화면(수동 위치 지정)은 `{}`를 명시한다 — 기본값이 없다. */
     private val noteDestinationPhone: (Place) -> Unit,
+    /** 받아쓰기 중인가(A78) — 후보 도착 순간에 직접 읽는다(앱 어디서든 지원 조회·듣는 중). 마지막 인자 `onSelect`가 뒤따르는 람다로 남게 그 앞에 둔다. */
+    private val dictating: () -> Boolean = { DictationActivity.anyActive.value },
     private val onSelect: (DirectionsEndpoint, DirectionsFieldTarget) -> Unit,
 ) {
     /** 장소 후보만 받는가(잘못 내림 복구의 역 검색, `EndpointSearchContent`의 `stationsOnly`와 짝) — 주소 후보를 버려 후보 수 통지가 보이는 줄 수와 같다. */
@@ -100,8 +104,15 @@ class EndpointPicker(
     private var searchJob: Job? = null
     private var geocodeJob: Job? = null
 
+    /** 후보의 「낼 것」(A78): 통지 문장과 진동(여정 검색만). 착지는 언제나 한다. */
+    private class Delivery(val message: String, val haptic: HapticKind?)
+
+    /** 받아쓰기 중에 도착한 후보의 통지·첫 후보 착지를 쥐는 칸(A78, spec 2026-12-05-and-dictation-hold-design.md §2). */
+    private val hold = DictationDeliveryHold<Delivery>()
+
     fun open(target: DirectionsFieldTarget) {
         consumedCandidateRevision = 0
+        hold.discard()
         val journeyHooks = journey?.invoke()
         hooks = journeyHooks
         _state.value = EndpointSearchState(
@@ -123,6 +134,7 @@ class EndpointPicker(
         val target = _state.value?.target ?: return null
         searchJob?.cancel()
         geocodeJob?.cancel()
+        hold.discard()
         _state.value = null
         return target
     }
@@ -135,6 +147,7 @@ class EndpointPicker(
         val picker = _state.value ?: return
         if (!picker.aboardOffered || picker.aboardMode) return
         searchJob?.cancel()
+        hold.discard() // 앞선 후보를 비우므로 그 통지·착지도 버린다(A78)
         picker.queryState.clearText()
         update {
             it.copy(
@@ -159,6 +172,7 @@ class EndpointPicker(
         val trimmed = picker.queryState.text.toString().trim()
         if (trimmed.isEmpty()) return
         searchJob?.cancel()
+        hold.discard() // 새 검색 제출은 옛 후보의 통지·착지를 버린다(A78)
         val lang = dataLocale()
         update { it.copy(hasSearched = true, isSearching = true) }
         searchJob = scope.launch {
@@ -193,12 +207,15 @@ class EndpointPicker(
             if (count > 0 && showsPlacesFailure) { message += " " + strings.get("directions.candidateError"); haptic = HapticKind.attention }
             if (stopsFailed) { message += " " + strings.get("android.journey.stopSearchFailed"); if (count > 0) haptic = HapticKind.attention }
             if (showsNoBusData) message += " " + strings.get("android.common.unavailableHere.noBusData")
+            // 받아쓰기 중이면 후보 줄만 바꾸고 통지·착지 세대는 칸에 쥔다(A78) — 녹음 중 스크린 리더 발화·커서 이동 0.
+            val now = hold.arrive(Delivery(message, if (journeyMode) haptic else null), dictating())
             update {
                 it.copy(
                     places = places, addresses = addresses, stops = stops, stopsFailed = stopsFailed, stopsTruncated = stopResult?.truncated ?: false,
                     showsNoBusData = showsNoBusData, showsPlacesFailure = showsPlacesFailure,
-                    isSearching = false, candidateRevision = it.candidateRevision + 1,
-                    notice = if (journeyMode) next(it, message).copy(haptic = haptic) else next(it, message),
+                    isSearching = false,
+                    candidateRevision = if (now != null) it.candidateRevision + 1 else it.candidateRevision,
+                    notice = if (now != null) deliveredNotice(it, now) else it.notice,
                 )
             }
         }
@@ -340,6 +357,18 @@ class EndpointPicker(
         if (cancelGeocode) geocodeJob?.cancel()
         if (closesOnSelect) _state.value = null
     }
+
+    /** 받아쓰기가 끝났다(A78): 쥔 후보의 통지를 내고 첫 후보 착지 세대를 올린다(한 번만). 받아쓴 말의 새 검색이 먼저 칸을 비웠으면 아무것도 안 한다. */
+    fun releaseHeldDelivery() {
+        val d = hold.release() ?: return
+        update { it.copy(candidateRevision = it.candidateRevision + 1, notice = deliveredNotice(it, d)) }
+    }
+
+    /** 화면을 떠난다(A78) — 쥔 통지가 옮겨 간 화면에서 나가지 않게 버린다. */
+    fun discardHeldDelivery() = hold.discard()
+
+    private fun deliveredNotice(picker: EndpointSearchState, d: Delivery): Notice =
+        next(picker, d.message).let { n -> if (d.haptic != null) n.copy(haptic = d.haptic) else n }
 
     /** 진행 통지 등 호스트가 이 화면의 단일 창구로 흘리는 문장(수동 지정의 "현재 위치 확인 중"). */
     fun postNotice(text: String) = update { it.copy(notice = next(it, text)) }
