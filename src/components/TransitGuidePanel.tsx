@@ -22,7 +22,6 @@ import {
 import { namedArgs } from "@/lib/transit-text-args";
 import { prefersEnglish } from "@/lib/data-locale";
 import { useLocale } from "next-intl";
-import { quickExitText } from "@/lib/quick-exit-text";
 import { alightLineText } from "@/lib/transit-exit-lines";
 import { DistanceBeacon } from "./DistanceBeacon";
 
@@ -220,16 +219,10 @@ export function TransitGuidePanel({
     setPrewalk(null);
     guide.setLiveMessage(t("prewalkCancelled"));
   };
-  // 대기 국면에서만 쓰지만 훅 규칙과 무관한 순수 파생이라 여기서 만든다.
-  // 하차역명은 **표시 라벨**이다(E27 잔여 ①) — 영문이 없으면 그 줄만 ko로 태그한다.
+  // 하차역명은 **표시 라벨**이다(E27 잔여 ①) — 영문이 없으면 하차 준비 줄만 ko로 태그한다.
   const alightLabel = leg ? transitDisplayLeg(leg, null).alight : null;
-  const quickExit = quickExitText(
-    tTransitRoute,
-    alightLabel ? (isEn ? (alightLabel.en ?? alightLabel.ko) : alightLabel.ko) : "",
-    leg?.quickExit,
-  );
   const quickExitLang = isEn && alightLabel && !alightLabel.en ? "ko" : undefined;
-  // 하차 준비 줄(E84): 길찾기 결과의 하차 줄과 같은 함수·같은 문장. 역 이름·lang 선택은 위 빠른 하차 줄과 같다.
+  // 하차 준비 줄(E84): 길찾기 결과의 하차 줄과 같은 함수·같은 문장. 역 이름은 표시 라벨, lang은 위 판정이다.
   const alightPrep = leg
     ? alightLineText(
         tTransitRoute,
@@ -446,6 +439,9 @@ export function TransitGuidePanel({
           <p ref={statusRef} tabIndex={-1} className="text-sm" lang={guide.statusLang}>
             {guide.statusText}
           </p>
+          {/* 남은 정거장·환승·시간(E95 ③) — 상태 문장 바로 다음 한 줄. 조회형 정보라 통지하지 않는다
+              (진행 상황 버튼의 통지가 끝에 같은 줄을 싣는다). */}
+          {guide.remainingText && <p className="text-sm">{guide.remainingText}</p>}
 
           {/* 경유역 목록 1단계(§14.1, 피드백 #3): 기보유 viaStops의 정적 표시 —
               추가 upstream 0회. 항목 무헤딩(도착편 관례)·단일 텍스트, 승차·하차
@@ -540,16 +536,8 @@ export function TransitGuidePanel({
                   {guide.directionUncertain && guide.waitingOptions.length > 0 && (
                     <p className="text-sm">{t("directionCheck")}</p>
                   )}
-                  {/* 빠른하차(E5) — 목록 **앞**에 둔다. 국면 전환으로 조용히 나타나는
-                      문장이라 목록으로 내려가는 길목에 놓아야 순차 탐색으로 만난다.
-                      세션 시작 착지점은 상태 텍스트(B4, 2026-08-17)이고 그 다음 순차
-                      탐색이 여기를 지나 목록으로 내려간다 — 자리의 근거는 "목록 앞"이다.
-                      통지는 만들지 않는다(정적 정보라 상태 변화가 없다). */}
-                  {quickExit && (
-                    <p className="text-sm" lang={quickExitLang}>
-                      {quickExit}
-                    </p>
-                  )}
+                  {/* 빠른하차 줄은 E95 ①에서 뺐다 — 상태 문장이 대기 문맥 뒤에 「빠른 환승 8-4 문.」을 싣고, 커서가 상태
+                      문장에서 몇 번 밀면 같은 문 번호를 다시 듣는다. 하차역 이름은 하차 준비 줄이 계속 준다. */}
                   {guide.waitingOptions.length === 0 && (
                     // 0건 사유 3-state(§13.3): 진짜 0건 / 필터 전멸 / 조회 실패.
                     <p className="text-sm">
