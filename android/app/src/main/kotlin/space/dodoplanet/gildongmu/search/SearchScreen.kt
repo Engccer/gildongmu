@@ -1,5 +1,10 @@
 package space.dodoplanet.gildongmu.search
 
+import kotlinx.coroutines.delay
+import androidx.lifecycle.withStateAtLeast
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -169,10 +174,15 @@ fun SearchScreen(
     // 떠날 때 칸을 비우고 쥔 문장은 통지 줄 글자로만 남긴다(발화 없음). 구성 변경은 떠나는 것이 아니다 — 세션이 받아쓴 말을 넘기고 새 화면이 낸다.
     val activity = LocalActivity.current
     DisposableEffect(vm) { onDispose { if (activity?.isChangingConfigurations != true) vm.discardHeldDelivery() } }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val focusManager = LocalFocusManager.current
     // pop 복귀 착지: 상세에서 돌아오면 눌렀던 행으로(spec §3-1). 키는 한 번만 소비된다(결과가 없으면 null).
     LaunchedEffect(Unit) {
         val key = vm.takeReturnFocus() ?: return@LaunchedEffect
-        withFrameNanos { }
+        // 전환 중에 준 포커스는 한소네 커서가 따르지 않고 「설정」 버튼에 앉았다(A76, 2026-12-05) — 전환이 끝난 뒤 비우고 간격을 둔다.
+        lifecycle.withStateAtLeast(Lifecycle.State.RESUMED) { }
+        focusManager.clearFocus()
+        delay(POP_RETURN_FOCUS_GAP_MS)
         runCatching { rowFocus[key]?.requestFocus() }.onFailure { Log.w("SearchScreen", "복귀 착지 실패", it) }
     }
     // 최근 검색 삭제 뒤 착지: 재구성이 끝난 다음 프레임에 새 목록의 행으로(첫 결과 착지와 같은 꼴).
@@ -407,3 +417,5 @@ private fun PlacesSection(
         if (showsSeoulNamesSource(lang, filtered)) SourceLine(stringResource(R.string.place_seoulNamesSource), "seoul-names-source")
     }
 }
+
+private const val POP_RETURN_FOCUS_GAP_MS = 250L

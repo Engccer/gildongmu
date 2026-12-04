@@ -121,7 +121,7 @@ def check_search(query: str) -> None:
     press("f4", wait=5, label="뒤로")
     back = current(press("space 4", label="착지 다음"))
     landed = current(press("space 1", label="착지 줄"))
-    record("PASS" if name and name in landed else "WARN", "물어보기에서 돌아와 그 줄로 착지", f"{landed[:50]} (다음 줄 {back[:30]})")
+    record("PASS" if name and name in landed else "FAIL", "물어보기에서 돌아와 그 줄로 착지", f"{landed[:50]} (다음 줄 {back[:30]})")
 
     # 비교: 같은 줄을 ENTER로 상세에 들어갔다 돌아온 착지(종전부터 있던 경로). 둘이 같으면 물어보기만의 결함이 아니다.
     if find(name, limit=20):
@@ -129,7 +129,7 @@ def check_search(query: str) -> None:
         press("f4", wait=5, label="상세에서 뒤로")
         press("space 4", label="착지 다음")
         landed = current(press("space 1", label="착지 줄"))
-        record("PASS" if name in landed else "WARN", "상세에서 돌아와 그 줄로 착지(비교)", landed[:50])
+        record("PASS" if name in landed else "FAIL", "상세에서 돌아와 그 줄로 착지(비교)", landed[:50])
 
 
 def open_hub(label: str) -> list[str]:
