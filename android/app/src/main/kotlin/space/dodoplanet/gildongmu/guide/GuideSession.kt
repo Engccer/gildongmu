@@ -376,6 +376,12 @@ object GuideSession {
      * 공개 시작 함수가 공유하는 거부 판정(iOS `refuseIfActive`) — 다른 안내가 돌면 알리고 true. 대중교통 세션도 이 판정을 지난다(§3). 판정은 [isOccupied] — 여정
      * 중(단계 사이 포함) 외부 시작과 정밀 위치 재시작은 거부한다(§7-3).
      */
+    /**
+     * 시작 전 미리 거부(iOS `refuseStartIfOccupied`) — 채팅 여정 카드(B29)가 측위·재조회 전에 부른다. 안내가 있으면 거부 통지를 내고 true.
+     * 시작 자체는 여전히 공개 시작 함수의 `refuseIfActive()`를 지난다(이것은 그 앞의 조기 판정일 뿐이다).
+     */
+    fun refuseStartIfOccupied(): Boolean = refuseIfActive()
+
     private fun refuseIfActive(): Boolean {
         if (!isOccupied) return false
         walk.announceNow(walk.strings.get("guide.alreadyActive"), highPriority = true, bypassSuppression = true)

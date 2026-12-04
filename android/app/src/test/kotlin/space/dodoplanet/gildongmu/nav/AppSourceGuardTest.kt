@@ -128,7 +128,8 @@ class AppSourceGuardTest {
     @Test fun `location 밖에서 LocationStore를 직접 잡지 않는다(수신자 기준)`() {
         // 자리가 아니라 역할로 면제한다 — `location/` 안이라도 화면·ViewModel이 새로 들어오면 목록에 근거와 함께 올려야 한다.
         // `GuideSession.kt`: 실시간 안내(대중교통 현재 위치·잘못 내림 복구)는 실좌표다 — 수동 위치를 지나지 않는다(`EffectiveLocation` 머리 주석, M5 §6-1).
-        val allowed = setOf("AppConfig.kt", "LocationStore.kt", "EffectiveLocation.kt", "ManualLocationJudge.kt", "CurrentAddressStore.kt", "ManualLocationPickerViewModel.kt", "GuideSession.kt")
+        // `ChatJourneyCard.kt`: 채팅 여정 카드 「안내 시작」의 신선도 판정은 기기 위치다(B29, E70-b2 ⑤ — 안내는 실좌표에서 시작한다).
+        val allowed = setOf("AppConfig.kt", "LocationStore.kt", "EffectiveLocation.kt", "ManualLocationJudge.kt", "CurrentAddressStore.kt", "ManualLocationPickerViewModel.kt", "GuideSession.kt", "ChatJourneyCard.kt")
         val coordinateCalls = listOf("currentCoordinate", "gpsCoordinateForRanking", "coordinateForDisplay", "currentFix")
         // 화이트리스트 노후화 방지: `LocationStore`의 공개 suspend 함수 전수와 같아야 한다(새 좌표 함수가 목록 갱신 없이 들어오면 여기서 빨갛다).
         val declared = Regex("""^\s{4}suspend fun (\w+)\(""", RegexOption.MULTILINE).findAll(android.resolve("app/src/main/kotlin/space/dodoplanet/gildongmu/location/LocationStore.kt").readText()).map { it.groupValues[1] }.toSet()

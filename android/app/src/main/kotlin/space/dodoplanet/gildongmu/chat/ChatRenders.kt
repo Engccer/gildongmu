@@ -149,6 +149,8 @@ fun AnswerExtras(
                     SectionHeading("h-${message.id}-$r", appLocalized(res, R.string.android_chat_webResultsHeading, render.results.size))
                     for (result in render.results) key(result.url) { WebRow(result) }
                 }
+                // 여정 카드(B29): 구획 헤딩 없이 카드 한 장(제목은 평문 — 턴 점프는 질문 헤딩, E70-b D15).
+                is ChatRenderPayload.Journey -> JourneyChatCard(render.payload, "${message.id}-$r")
                 ChatRenderPayload.Unsupported -> Unit // 산문이 정본
             }
         }

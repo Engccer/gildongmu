@@ -18,10 +18,13 @@ class GuideJourneyGuardTest {
     private fun code(text: String): String = text.lines().filterNot { it.trimStart().let { l -> l.startsWith("*") || l.startsWith("/**") || l.startsWith("//") } }.joinToString("\n")
     private fun body(marker: String): String = session.substringAfter(marker).substringBefore("\n    }\n")
 
-    @Test fun `startJourney 호출부는 길찾기 여정 결과 한 파일의 한 자리뿐이다(B29 채팅 카드가 둘째로 더한다)`() {
+    @Test fun `startJourney 호출부는 길찾기 여정 결과와 채팅 여정 카드 두 파일의 한 자리씩이다(B29)`() {
         val callers = allSources.filter { it.name != "GuideSession.kt" && Regex("""\bstartJourney\(""").containsMatchIn(code(it.readText())) }
-        assertEquals(listOf("JourneyResultRows.kt"), callers.map { it.name }, "허용 밖 호출부")
-        assertEquals(1, Regex("""\bstartJourney\(""").findAll(code(callers.single().readText())).count(), "호출 자리는 하나")
+        assertEquals(listOf("ChatJourneyCard.kt", "JourneyResultRows.kt"), callers.map { it.name }.sorted(), "허용 밖 호출부")
+        for (f in callers) assertEquals(1, Regex("""\bstartJourney\(""").findAll(code(f.readText())).count(), "${f.name}: 호출 자리는 하나")
+        // 채팅 카드는 측위·재조회 전에 미리 거부하고(iOS S3), 지금 탄 열차 출발을 다루지 않는다(M5 §7-8).
+        val card = code(callers.first { it.name == "ChatJourneyCard.kt" }.readText())
+        assertTrue(card.contains("GuideSession.refuseStartIfOccupied()") && card.contains("aboard = null"))
         // 공개 시작 함수의 거부 판정을 먼저 지난다.
         assertTrue(body("fun startJourney(").let { b -> b.indexOf("refuseIfActive()") in 0 until b.indexOf("JourneyState.start(") })
     }
