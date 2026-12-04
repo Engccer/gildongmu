@@ -168,10 +168,11 @@ def check() -> None:
         record("PASS" if nxt == after else "FAIL", f"「{action}」 뒤 커서가 그 줄에 남음(다음 줄 {after})", nxt)
         press("space 1", label="되돌아옴")  # 다시 「내 주변」 줄로
 
+    since = h7.now()
     out = press("f4", wait=4, label="ESC")
     if not any(re.match(r"(BT\s+)?탭 순서", o) for o in out):
         time.sleep(1.5)  # 복귀 착지는 화면 전환이 끝난 뒤 앉는다 — 늦게 온 출력까지 본다
-        out = out + [smoke.norm(o) for o in h7.lcd(time.time() - 3)]
+        out = [smoke.norm(o) for o in h7.lcd(since)]
     record("PASS" if any(re.match(r"(BT\s+)?탭 순서", o) for o in out) else "FAIL", "뒤로 가면 설정 「탭 순서」 줄에 앉음", " / ".join(out)[-80:])
     moved = ["내 주변", "채팅", "검색", "길찾기"]
     bar = tab_bar()
