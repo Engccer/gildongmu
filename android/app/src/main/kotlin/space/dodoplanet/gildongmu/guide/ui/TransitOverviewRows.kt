@@ -65,6 +65,8 @@ fun transitOverviewRows(
     strings: Strings,
     isEn: Boolean,
     latch: TransitOverviewLatch,
+    /** 남은 줄(E95 ③)의 도착 시각 기준(벽시계 ms). 기본값 없음 — 페이지는 지금 시각과 화면 시계 중 큰 값. */
+    nowMs: Double,
 ): List<TransitOverviewItem> {
     val overview = model.overview ?: return emptyList()
     val renderer = TransitGuideTextRenderer(strings) { isEn }
@@ -122,8 +124,12 @@ fun transitOverviewRows(
             is TransitOverviewRow.Silence -> Unit // 현재 leg 행에서 처리(래치 포함)
         }
     }
-    return rows
+    // 남은 정거장·시간(E95 ③)은 머리 문장 바로 다음 — 조망을 연 사람의 첫 질문 「얼마나 남았나」의 답이다.
+    val remaining = model.remainingText(now = maxOf(nowMs, ui.positionClock))?.let { listOf(TransitOverviewItem.Text(TRANSIT_OVERVIEW_REMAINING_ID, it)) } ?: emptyList()
+    return remaining + rows
 }
+
+const val TRANSIT_OVERVIEW_REMAINING_ID = "remaining"
 
 /** 침묵 행 문장(iOS `silenceText`). */
 fun transitOverviewSilenceText(model: TransitGuideModel, ui: TransitGuideUiState, strings: Strings, signal: TransitOverviewSilenceSignal, recovered: Boolean): String {

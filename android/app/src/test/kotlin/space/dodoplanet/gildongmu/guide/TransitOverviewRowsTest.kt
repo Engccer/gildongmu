@@ -95,7 +95,7 @@ class TransitOverviewRowsTest {
     @Test fun `행은 원본 행 인덱스 정체성과 iOS 문장 틀을 따른다`() = transitTest(dispatcher) { h ->
         h.rideBus()
         settle()
-        val rows = transitOverviewRows(h.model, h.ui, h.catalog, isEn = false, latch = TransitOverviewLatch())
+        val rows = transitOverviewRows(h.model, h.ui, h.catalog, isEn = false, latch = TransitOverviewLatch(), nowMs = h.ui.positionClock)
         val ids = rows.map { it.id }
         val legId = ids.first { it.startsWith("leg-") }
         assertTrue(ids.indexOf(legId) < ids.indexOfFirst { it.startsWith("stop-") }, "구간 행 뒤에 정차역 행: $ids")
@@ -125,7 +125,7 @@ class TransitOverviewRowsTest {
         settle()
         assertEquals(TransitPhase.riding, h.ui.state?.phase)
         val latch = TransitOverviewLatch()
-        val rows = transitOverviewRows(h.model, h.ui, h.catalog, isEn = false, latch = latch)
+        val rows = transitOverviewRows(h.model, h.ui, h.catalog, isEn = false, latch = latch, nowMs = h.ui.positionClock)
         // 순수 계층이 침묵 행·탈출구를 내면 렌더와 동시에 래치된다 — 추적이 회복돼 순수 계층이 더 내지 않아도 행은 남는다.
         val silence = assertNotNull(latch.silence)
         assertTrue(latch.reboard)

@@ -108,7 +108,7 @@ private fun TransitOverviewMain(
     val altFocus = remember { FocusRequester() }
     val altBring = remember { BringIntoViewRequester() }
     val header = transitOverviewHeaderText(model, ui, strings)
-    val rows = transitOverviewRows(model, ui, strings, isEn, latch)
+    val rows = transitOverviewRows(model, ui, strings, isEn, latch, nowMs = System.currentTimeMillis().toDouble())
     val offersAlt = transitOverviewOffersAlternatives(model)
     // 진입 착지는 여기 한 곳. 하위 페이지에서 돌아왔는데 버튼이 없으면(노출이 꺼졌다) 헤더로 물러난다 — 없는 버튼에 착지하면 커서가 어디에도 가지 않는다.
     LaunchedEffect(Unit) {

@@ -42,6 +42,8 @@ import space.dodoplanet.gildongmu.kit.transitUnreachableReason
 import space.dodoplanet.gildongmu.kit.transitLaneForItem
 import space.dodoplanet.gildongmu.kit.transitLegWithLane
 import space.dodoplanet.gildongmu.kit.quickBoardText
+import space.dodoplanet.gildongmu.kit.transitRemaining
+import space.dodoplanet.gildongmu.kit.transitRemainingLine
 import space.dodoplanet.gildongmu.kit.transitReboardStopPickable
 import space.dodoplanet.gildongmu.kit.transitTransferWalkTarget
 import space.dodoplanet.gildongmu.kit.transitTransferWalkMeters
@@ -2903,6 +2905,26 @@ class TransitGuideModel(
      * `route.transit.quickBoard*` 한 자리다. 역 이름이 없어 데이터 언어 폴백이 없다. 값이 없으면 null(부재 문구 없음).
      */
     fun quickBoardLine(leg: TransitGuideLeg): String? = quickBoardText(leg.quickExit, appLang())
+
+    /**
+     * 남은 정거장·환승·시간 한 줄(E95 ③, iOS `remainingText`, :kit `transitRemaining`). 시트 상태 문장 아래 줄과 조망 머리가 읽는다. `now`(벽시계 ms)는
+     * 도착 시각의 기준이다 — 화면은 주기 갱신 시계, 기본값 없음. 줄이 없으면 null.
+     */
+    fun remainingText(now: Double): String? {
+        val s = state ?: return null
+        val r = route ?: return null
+        val text = renderer.render(
+            transitRemainingLine(
+                isEn = transitGuideIsEn,
+                r = transitRemaining(
+                    route = r, legIndex = s.legIndex, phase = s.phase, remaining = s.remaining,
+                    hereStopIndex = viaStopHereIndex, lastMessage = s.lastMessage, signal = s.signal,
+                    boardStopIndex = boardOverrideIndex, nowMs = now,
+                ),
+            ),
+        )
+        return text.ifEmpty { null }
+    }
 
     fun waitContextText(leg: TransitGuideLeg, isCurrentLeg: Boolean): String = renderer.render(
         transitWaitContextLine(isEn = transitGuideIsEn, leg = displayLeg(leg, useOverride = isCurrentLeg), isCurrentLeg = isCurrentLeg),

@@ -75,4 +75,25 @@ class TransitGuideE95Test {
         assertFalse(h.speaker.texts.first().contains("문."), h.speaker.texts.toString())
         assertEquals(null, h.model.quickBoardLine(assertNotNull(h.model.currentLeg)))
     }
+
+    // ── E95 ③ 남은 정거장·환승·시간 ──
+
+    @Test fun `대기 중 남은 줄은 목적지까지 정거장·환승·분을 말하고 도착 시각은 뺀다`() = transitTest(dispatcher) { h ->
+        h.model.start(h.subwayRoute(), "여의도역", h.dest, accessible = false, aboard = null)
+        settle()
+        val now = h.model.ui.value.positionClock
+        // 앞 도보 3분 + 탑승 20분 + 마지막 도보 5분. 차를 고르기 전이라 기다리는 시간을 몰라 시각을 말하지 않는다(2026-12-05 판정).
+        assertEquals("목적지까지 정거장 8개, 환승 없음, 약 28분", h.model.remainingText(now))
+    }
+
+    @Test fun `조망 첫 행은 남은 줄이다`() = transitTest(dispatcher) { h ->
+        h.model.start(h.subwayRoute(), "여의도역", h.dest, accessible = false, aboard = null)
+        settle()
+        val ui = h.model.ui.value
+        val rows = space.dodoplanet.gildongmu.guide.ui.transitOverviewRows(
+            h.model, ui, h.catalog, isEn = false, latch = space.dodoplanet.gildongmu.guide.ui.TransitOverviewLatch(), nowMs = ui.positionClock,
+        )
+        assertEquals(space.dodoplanet.gildongmu.guide.ui.TRANSIT_OVERVIEW_REMAINING_ID, rows.first().id)
+        assertEquals(h.model.remainingText(ui.positionClock), (rows.first() as space.dodoplanet.gildongmu.guide.ui.TransitOverviewItem.Text).text)
+    }
 }
