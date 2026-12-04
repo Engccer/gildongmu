@@ -16801,6 +16801,46 @@
         }
       }
     },
+    "guide.finalApproachSignalCrossing": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "가는 길에 신호 횡단보도가 있습니다."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is a crosswalk with a traffic light on the way."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hay un paso de peatones con semáforo en el camino."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il y a un passage piéton avec feu sur le chemin."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lungo il percorso ci sono strisce pedonali con semaforo."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "途中に信号のある横断歩道があります。"
+          }
+        }
+      }
+    },
     "guide.finalApproachTick": {
       "localizations": {
         "ko": {

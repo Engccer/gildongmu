@@ -23,6 +23,14 @@ import {
   walkFinalApproachArrived,
 } from "../final-approach";
 import arrivalCases from "./fixtures/final-approach-arrival-cases.json";
+import approachCrossingCases from "./fixtures/approach-crossing-cases.json";
+import {
+  APPROACH_CROSSING_CORRIDOR_M,
+  APPROACH_CROSSING_TIMEOUT_S,
+  approachCrossingQueryPoint,
+  approachCrossingVerdict,
+  type ApproachCrossingInfra,
+} from "../final-approach";
 import { UNCERTAIN_ACCURACY_M } from "../route-guide";
 import { CAR_ARRIVAL_MAX_ACC_M } from "../car-arrival";
 
@@ -274,5 +282,23 @@ describe("walkFinalApproachArrived 공유 판정표(final-approach-arrival-cases
   }
   it("상한은 웹 uncertain 게이트와 같은 값이다", () => {
     expect(FINAL_APPROACH_ARRIVE_MAX_ACC_M).toBe(UNCERTAIN_ACCURACY_M);
+  });
+});
+
+// E95 ⑤ — 최종 접근 신호 횡단보도 판정표. Kit·`:kit`과 공유한다.
+describe("approachCrossingVerdict 공유 판정표(approach-crossing-cases.json)", () => {
+  it("상수가 판정표와 같다", () => {
+    expect(APPROACH_CROSSING_CORRIDOR_M).toBe(approachCrossingCases.corridorMeters);
+    expect(APPROACH_CROSSING_TIMEOUT_S).toBe(approachCrossingCases.timeoutSeconds);
+  });
+  for (const c of approachCrossingCases.cases) {
+    it(c.name, () => {
+      expect(approachCrossingVerdict(c.walk as ApproachCrossingInfra, c.end, c.dest)).toBe(c.verdict);
+    });
+  }
+  it("조회점은 경로 끝과 목적지의 중점이다", () => {
+    const q = approachCrossingQueryPoint({ lat: 37.5, lng: 127 }, { lat: 37.502, lng: 127.004 });
+    expect(q.lat).toBeCloseTo(37.501, 9);
+    expect(q.lng).toBeCloseTo(127.002, 9);
   });
 });

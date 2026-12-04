@@ -765,6 +765,7 @@
     "handoff": "目的地までの直線案内に切り替えます",
     "finalApproachRouteEnd": "ルートはここで終わりです。",
     "finalApproachToDest": "{direction}に{distance}進むと{dest}です。",
+    "finalApproachSignalCrossing": "途中に信号のある横断歩道があります。",
     "finalApproachToDestNoDir": "{dest}まで{distance}です。",
     "finalApproachTick": "{direction}に{distance}です。",
     "finalApproachTickNoDir": "{distance}です。",

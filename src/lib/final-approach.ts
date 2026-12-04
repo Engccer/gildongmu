@@ -270,3 +270,78 @@ export const FINAL_APPROACH_ARRIVE_MAX_ACC_M = 50;
 export function walkFinalApproachArrived(distanceToDest: number, accuracy: number): boolean {
   return accuracy > 0 && accuracy <= FINAL_APPROACH_ARRIVE_MAX_ACC_M && distanceToDest <= ARRIVE_M;
 }
+
+// ── 최종 접근의 신호 횡단보도(E95 ⑤, spec 2026-12-05-e95-approach-crossing-design.md §2) ──────────
+// Kit 미러는 `FinalApproach.swift`, `:kit`은 `FinalApproach.kt`. 공유 판정표 `approach-crossing-cases.json`.
+
+/** 경로 끝 → 목적지 선분에서 이 거리(m, 같음 포함) 안의 신호 증거만 센다. 그날 경로 끝 모서리 음향신호기 3.6m, 반대 모서리 20.5m. */
+export const APPROACH_CROSSING_CORRIDOR_M = 15;
+/** 보행 인프라 조회 상한(초). 웹·iOS가 같은 값이고, 진입 서술은 조회 시작부터 이 시간까지만 결과를 기다린다. */
+export const APPROACH_CROSSING_TIMEOUT_S = 3;
+
+/**
+ * `signal` = 신호 증거 있음, `none` = 두 원천이 정상인데 증거 없음, `unknown` = 그 밖(서울 밖·오류·좌표 없음·잘린 목록).
+ * 조회 자체의 실패는 호출부가 따로 든다. 말하는 것은 `signal`뿐이다(spec §2.3).
+ */
+export type ApproachCrossingVerdict = "signal" | "none" | "unknown";
+
+type SourceLike<T> = { status: "ok"; data: T } | { status: "unsupported" | "error" };
+
+/** `/api/walk/nearby?coords=1` 응답의 `walk` 중 이 판정이 읽는 부분(서버 `WalkInfrastructure`의 부분 모양). */
+export interface ApproachCrossingInfra {
+  audioSignals: SourceLike<{ sites: Array<{ lat?: number; lng?: number }> }>;
+  osm: SourceLike<{
+    truncated: boolean;
+    features: Array<{ lat: number; lng: number; crossing: boolean; crossingSignal: string }>;
+  }>;
+}
+
+/** 조회점: 경로 끝과 목적지의 중점(반경 300m가 선분 570m까지 덮는다). */
+export function approachCrossingQueryPoint(end: Coord, dest: Coord): Coord {
+  return { lat: (end.lat + dest.lat) / 2, lng: (end.lng + dest.lng) / 2 };
+}
+
+/**
+ * 점 → 선분(경로 끝 → 목적지) 거리(m). 경로 끝을 원점으로 한 국소 평면이고 상수까지 Kit·`:kit`과 같아야 한다
+ * (경계 사례 14.9m·15.1m가 판정표에 있다).
+ */
+export function approachCrossingDistance(p: Coord, end: Coord, dest: Coord): number {
+  const kx = 111320 * Math.cos((end.lat * Math.PI) / 180);
+  const ky = 110540;
+  const px = (p.lng - end.lng) * kx;
+  const py = (p.lat - end.lat) * ky;
+  const bx = (dest.lng - end.lng) * kx;
+  const by = (dest.lat - end.lat) * ky;
+  const len2 = bx * bx + by * by;
+  const t = len2 > 0 ? Math.max(0, Math.min(1, (px * bx + py * by) / len2)) : 0;
+  return Math.hypot(px - t * bx, py - t * by);
+}
+
+/** 신호 증거 판정(spec §2.2). 증거 하나가 원천 오류를 이긴다 — 「있다」는 그 증거만으로 참이다. */
+export function approachCrossingVerdict(
+  walk: ApproachCrossingInfra,
+  end: Coord,
+  dest: Coord,
+): ApproachCrossingVerdict {
+  const near = (lat: number, lng: number) =>
+    approachCrossingDistance({ lat, lng }, end, dest) <= APPROACH_CROSSING_CORRIDOR_M;
+  const audio = walk.audioSignals;
+  const osm = walk.osm;
+  let audioComplete = false;
+  if (audio.status === "ok") {
+    audioComplete = true;
+    for (const s of audio.data.sites) {
+      if (typeof s.lat !== "number" || typeof s.lng !== "number") {
+        audioComplete = false;
+        continue;
+      }
+      if (near(s.lat, s.lng)) return "signal";
+    }
+  }
+  if (osm.status === "ok") {
+    for (const f of osm.data.features) {
+      if (f.crossing && f.crossingSignal === "yes" && near(f.lat, f.lng)) return "signal";
+    }
+  }
+  return audioComplete && osm.status === "ok" && !osm.data.truncated ? "none" : "unknown";
+}

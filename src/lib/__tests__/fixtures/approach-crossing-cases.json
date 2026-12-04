@@ -1,0 +1,557 @@
+{
+  "_comment": "E95 ⑤ 최종 접근 신호 횡단보도 판정표(spec 2026-12-05-e95-approach-crossing-design.md §2.2). 웹 final-approach.ts·Kit FinalApproach.swift·:kit FinalApproach.kt가 공유한다. 좌표는 서울시청 앞을 기준으로 그날 상대 배치만 옮긴 것이다. walk는 /api/walk/nearby?coords=1 응답의 walk 객체 모양 그대로다.",
+  "corridorMeters": 15,
+  "timeoutSeconds": 3,
+  "cases": [
+    {
+      "name": "그날 재구성: 경로 끝 모서리 음향신호기 3.6m",
+      "end": {
+        "lat": 37.5665,
+        "lng": 126.978
+      },
+      "dest": {
+        "lat": 37.56729066,
+        "lng": 126.97846806
+      },
+      "walk": {
+        "audioSignals": {
+          "status": "ok",
+          "data": {
+            "deviceCount": 2,
+            "sites": [
+              {
+                "distanceMeters": 0,
+                "bearing": "n",
+                "deviceCount": 1,
+                "lat": 37.56647055,
+                "lng": 126.97798257
+              },
+              {
+                "distanceMeters": 0,
+                "bearing": "n",
+                "deviceCount": 1,
+                "lat": 37.56642077,
+                "lng": 126.97821006
+              }
+            ],
+            "baseDate": "2026-05-28"
+          }
+        },
+        "osm": {
+          "status": "ok",
+          "data": {
+            "features": [],
+            "totalCount": 0,
+            "listedCount": 0,
+            "truncated": false,
+            "crossingTotal": 0,
+            "tactileTotal": 0
+          }
+        }
+      },
+      "verdict": "signal"
+    },
+    {
+      "name": "반대 모서리 음향신호기(20.5m)만 있으면 증거가 아니다",
+      "end": {
+        "lat": 37.5665,
+        "lng": 126.978
+      },
+      "dest": {
+        "lat": 37.56729066,
+        "lng": 126.97846806
+      },
+      "walk": {
+        "audioSignals": {
+          "status": "ok",
+          "data": {
+            "deviceCount": 1,
+            "sites": [
+              {
+                "distanceMeters": 0,
+                "bearing": "n",
+                "deviceCount": 1,
+                "lat": 37.56642077,
+                "lng": 126.97821006
+              }
+            ],
+            "baseDate": "2026-05-28"
+          }
+        },
+        "osm": {
+          "status": "ok",
+          "data": {
+            "features": [],
+            "totalCount": 0,
+            "listedCount": 0,
+            "truncated": false,
+            "crossingTotal": 0,
+            "tactileTotal": 0
+          }
+        }
+      },
+      "verdict": "none"
+    },
+    {
+      "name": "선분 중간 옆 14.9m 음향신호기는 증거다",
+      "end": {
+        "lat": 37.5665,
+        "lng": 126.978
+      },
+      "dest": {
+        "lat": 37.56729066,
+        "lng": 126.97846806
+      },
+      "walk": {
+        "audioSignals": {
+          "status": "ok",
+          "data": {
+            "deviceCount": 1,
+            "sites": [
+              {
+                "distanceMeters": 0,
+                "bearing": "n",
+                "deviceCount": 1,
+                "lat": 37.56695292,
+                "lng": 126.97808135
+              }
+            ],
+            "baseDate": "2026-05-28"
+          }
+        },
+        "osm": {
+          "status": "ok",
+          "data": {
+            "features": [],
+            "totalCount": 0,
+            "listedCount": 0,
+            "truncated": false,
+            "crossingTotal": 0,
+            "tactileTotal": 0
+          }
+        }
+      },
+      "verdict": "signal"
+    },
+    {
+      "name": "선분 중간 옆 15.1m 음향신호기는 증거가 아니다",
+      "end": {
+        "lat": 37.5665,
+        "lng": 126.978
+      },
+      "dest": {
+        "lat": 37.56729066,
+        "lng": 126.97846806
+      },
+      "walk": {
+        "audioSignals": {
+          "status": "ok",
+          "data": {
+            "deviceCount": 1,
+            "sites": [
+              {
+                "distanceMeters": 0,
+                "bearing": "n",
+                "deviceCount": 1,
+                "lat": 37.56683697,
+                "lng": 126.97838875
+              }
+            ],
+            "baseDate": "2026-05-28"
+          }
+        },
+        "osm": {
+          "status": "ok",
+          "data": {
+            "features": [],
+            "totalCount": 0,
+            "listedCount": 0,
+            "truncated": false,
+            "crossingTotal": 0,
+            "tactileTotal": 0
+          }
+        }
+      },
+      "verdict": "none"
+    },
+    {
+      "name": "목적지 너머 10m 음향신호기는 끝점 거리로 증거다",
+      "end": {
+        "lat": 37.5665,
+        "lng": 126.978
+      },
+      "dest": {
+        "lat": 37.56729066,
+        "lng": 126.97846806
+      },
+      "walk": {
+        "audioSignals": {
+          "status": "ok",
+          "data": {
+            "deviceCount": 1,
+            "sites": [
+              {
+                "distanceMeters": 0,
+                "bearing": "n",
+                "deviceCount": 1,
+                "lat": 37.56737246,
+                "lng": 126.97851648
+              }
+            ],
+            "baseDate": "2026-05-28"
+          }
+        },
+        "osm": {
+          "status": "ok",
+          "data": {
+            "features": [],
+            "totalCount": 0,
+            "listedCount": 0,
+            "truncated": false,
+            "crossingTotal": 0,
+            "tactileTotal": 0
+          }
+        }
+      },
+      "verdict": "signal"
+    },
+    {
+      "name": "서울 밖(음향신호기 미제공)이고 OSM 증거 없음은 모름이다",
+      "end": {
+        "lat": 37.5665,
+        "lng": 126.978
+      },
+      "dest": {
+        "lat": 37.56729066,
+        "lng": 126.97846806
+      },
+      "walk": {
+        "audioSignals": {
+          "status": "unsupported",
+          "reason": "outsideSeoul"
+        },
+        "osm": {
+          "status": "ok",
+          "data": {
+            "features": [],
+            "totalCount": 0,
+            "listedCount": 0,
+            "truncated": false,
+            "crossingTotal": 0,
+            "tactileTotal": 0
+          }
+        }
+      },
+      "verdict": "unknown"
+    },
+    {
+      "name": "서울 밖이어도 OSM 신호 횡단 10m는 증거다",
+      "end": {
+        "lat": 37.5665,
+        "lng": 126.978
+      },
+      "dest": {
+        "lat": 37.56729066,
+        "lng": 126.97846806
+      },
+      "walk": {
+        "audioSignals": {
+          "status": "unsupported",
+          "reason": "outsideSeoul"
+        },
+        "osm": {
+          "status": "ok",
+          "data": {
+            "features": [
+              {
+                "osmId": "node/1",
+                "crossing": true,
+                "crossingSignal": "yes",
+                "tactilePaving": false,
+                "distanceMeters": 0,
+                "bearing": "n",
+                "lat": 37.56693398,
+                "lng": 126.97813156
+              }
+            ],
+            "totalCount": 1,
+            "listedCount": 1,
+            "truncated": false,
+            "crossingTotal": 1,
+            "tactileTotal": 0
+          }
+        }
+      },
+      "verdict": "signal"
+    },
+    {
+      "name": "OSM 신호 미상 횡단 5m는 증거가 아니다(서울 밖이라 모름)",
+      "end": {
+        "lat": 37.5665,
+        "lng": 126.978
+      },
+      "dest": {
+        "lat": 37.56729066,
+        "lng": 126.97846806
+      },
+      "walk": {
+        "audioSignals": {
+          "status": "unsupported",
+          "reason": "outsideSeoul"
+        },
+        "osm": {
+          "status": "ok",
+          "data": {
+            "features": [
+              {
+                "osmId": "node/1",
+                "crossing": true,
+                "crossingSignal": "unknown",
+                "tactilePaving": false,
+                "distanceMeters": 0,
+                "bearing": "n",
+                "lat": 37.56668291,
+                "lng": 126.97804561
+              }
+            ],
+            "totalCount": 1,
+            "listedCount": 1,
+            "truncated": false,
+            "crossingTotal": 1,
+            "tactileTotal": 0
+          }
+        }
+      },
+      "verdict": "unknown"
+    },
+    {
+      "name": "OSM 비신호 횡단 5m는 증거가 아니다(두 원천 정상이라 없음)",
+      "end": {
+        "lat": 37.5665,
+        "lng": 126.978
+      },
+      "dest": {
+        "lat": 37.56729066,
+        "lng": 126.97846806
+      },
+      "walk": {
+        "audioSignals": {
+          "status": "ok",
+          "data": {
+            "deviceCount": 0,
+            "sites": [],
+            "baseDate": "2026-05-28"
+          }
+        },
+        "osm": {
+          "status": "ok",
+          "data": {
+            "features": [
+              {
+                "osmId": "node/1",
+                "crossing": true,
+                "crossingSignal": "no",
+                "tactilePaving": false,
+                "distanceMeters": 0,
+                "bearing": "n",
+                "lat": 37.56668291,
+                "lng": 126.97804561
+              }
+            ],
+            "totalCount": 1,
+            "listedCount": 1,
+            "truncated": false,
+            "crossingTotal": 1,
+            "tactileTotal": 0
+          }
+        }
+      },
+      "verdict": "none"
+    },
+    {
+      "name": "음향신호기 원천 오류, 증거 없음은 모름이다",
+      "end": {
+        "lat": 37.5665,
+        "lng": 126.978
+      },
+      "dest": {
+        "lat": 37.56729066,
+        "lng": 126.97846806
+      },
+      "walk": {
+        "audioSignals": {
+          "status": "error"
+        },
+        "osm": {
+          "status": "ok",
+          "data": {
+            "features": [],
+            "totalCount": 0,
+            "listedCount": 0,
+            "truncated": false,
+            "crossingTotal": 0,
+            "tactileTotal": 0
+          }
+        }
+      },
+      "verdict": "unknown"
+    },
+    {
+      "name": "OSM 원천 오류여도 음향신호기 증거가 이긴다",
+      "end": {
+        "lat": 37.5665,
+        "lng": 126.978
+      },
+      "dest": {
+        "lat": 37.56729066,
+        "lng": 126.97846806
+      },
+      "walk": {
+        "audioSignals": {
+          "status": "ok",
+          "data": {
+            "deviceCount": 1,
+            "sites": [
+              {
+                "distanceMeters": 0,
+                "bearing": "n",
+                "deviceCount": 1,
+                "lat": 37.56675697,
+                "lng": 126.97811452
+              }
+            ],
+            "baseDate": "2026-05-28"
+          }
+        },
+        "osm": {
+          "status": "error"
+        }
+      },
+      "verdict": "signal"
+    },
+    {
+      "name": "OSM 목록이 잘렸고 증거 없음은 모름이다",
+      "end": {
+        "lat": 37.5665,
+        "lng": 126.978
+      },
+      "dest": {
+        "lat": 37.56729066,
+        "lng": 126.97846806
+      },
+      "walk": {
+        "audioSignals": {
+          "status": "ok",
+          "data": {
+            "deviceCount": 0,
+            "sites": [],
+            "baseDate": "2026-05-28"
+          }
+        },
+        "osm": {
+          "status": "ok",
+          "data": {
+            "features": [
+              {
+                "osmId": "node/1",
+                "crossing": true,
+                "crossingSignal": "yes",
+                "tactilePaving": false,
+                "distanceMeters": 0,
+                "bearing": "n",
+                "lat": 37.56704993,
+                "lng": 126.97782416
+              }
+            ],
+            "totalCount": 1,
+            "listedCount": 1,
+            "truncated": true,
+            "crossingTotal": 1,
+            "tactileTotal": 0
+          }
+        }
+      },
+      "verdict": "unknown"
+    },
+    {
+      "name": "좌표 없는 음향신호기 지점이 있으면 없음이라 말할 수 없다",
+      "end": {
+        "lat": 37.5665,
+        "lng": 126.978
+      },
+      "dest": {
+        "lat": 37.56729066,
+        "lng": 126.97846806
+      },
+      "walk": {
+        "audioSignals": {
+          "status": "ok",
+          "data": {
+            "deviceCount": 1,
+            "sites": [
+              {
+                "distanceMeters": 50,
+                "bearing": "n",
+                "deviceCount": 1
+              }
+            ],
+            "baseDate": "2026-05-28"
+          }
+        },
+        "osm": {
+          "status": "ok",
+          "data": {
+            "features": [],
+            "totalCount": 0,
+            "listedCount": 0,
+            "truncated": false,
+            "crossingTotal": 0,
+            "tactileTotal": 0
+          }
+        }
+      },
+      "verdict": "unknown"
+    },
+    {
+      "name": "경로 끝과 목적지가 같은 점이면 점 거리로 잰다",
+      "end": {
+        "lat": 37.5665,
+        "lng": 126.978
+      },
+      "dest": {
+        "lat": 37.5665,
+        "lng": 126.978
+      },
+      "walk": {
+        "audioSignals": {
+          "status": "ok",
+          "data": {
+            "deviceCount": 1,
+            "sites": [
+              {
+                "distanceMeters": 0,
+                "bearing": "n",
+                "deviceCount": 1,
+                "lat": 37.56654523,
+                "lng": 126.978
+              }
+            ],
+            "baseDate": "2026-05-28"
+          }
+        },
+        "osm": {
+          "status": "ok",
+          "data": {
+            "features": [],
+            "totalCount": 0,
+            "listedCount": 0,
+            "truncated": false,
+            "crossingTotal": 0,
+            "tactileTotal": 0
+          }
+        }
+      },
+      "verdict": "signal"
+    }
+  ]
+}

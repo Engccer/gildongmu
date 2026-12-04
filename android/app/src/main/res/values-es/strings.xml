@@ -860,6 +860,7 @@
     <string name="guide_finalApproachNear">Estás cerca del destino.</string>
     <string name="guide_finalApproachNearDir">Estás cerca del destino. Está %1$s.</string>
     <string name="guide_finalApproachRouteEnd">La ruta termina aquí.</string>
+    <string name="guide_finalApproachSignalCrossing">Hay un paso de peatones con semáforo en el camino.</string>
     <string name="guide_finalApproachTick">A %2$s %1$s.</string>
     <string name="guide_finalApproachTickNoDir">A %1$s.</string>
     <string name="guide_finalApproachToDest">%3$s está a %2$s %1$s.</string>

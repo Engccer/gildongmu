@@ -15,6 +15,7 @@ vi.mock("@/lib/geolocation", () => ({
 }));
 
 import { useRouteGuide } from "../useRouteGuide";
+import { awaitGeolocation } from "@/lib/geolocation";
 
 /**
  * 최종 접근 배선(spec 2026-08-08 §3.3·§3.4). 기하 계산과 진입 조건은 각각
@@ -274,5 +275,109 @@ describe("최종 접근 배선", () => {
 
     expect(live()).not.toBe(intro);
     expect(live()).not.toContain("가면");
+  });
+});
+
+/**
+ * E95 ⑤ 신호 횡단보도 한 문장(spec 2026-12-05 §2). 판정 자체는 `final-approach.test.ts`의 공유 판정표가 잠그고,
+ * 여기서는 훅만 소유한 축을 본다: 경로를 받을 때 한 번 조회하는가, 「있음」만 진입 서술 뒤에 붙는가, 조회가 늦으면
+ * 상한까지만 기다리는가.
+ */
+describe("최종 접근 신호 횡단보도(E95 ⑤)", () => {
+  const routeBody = () => ({
+    result: { distanceMeters: 200, durationSeconds: 160, steps: WALK_STEPS, finalApproach: FINAL_APPROACH },
+  });
+  /** 경로 끝(200, 0) 바로 옆 3m의 음향신호기 — 판정 `signal`. */
+  const signalWalk = () => ({
+    walk: {
+      audioSignals: {
+        status: "ok",
+        data: { deviceCount: 1, baseDate: "2026-05-28", sites: [{ distanceMeters: 3, bearing: "n", deviceCount: 1, lat: along(203), lng: lateral(0) }] },
+      },
+      osm: { status: "ok", data: { features: [], totalCount: 0, listedCount: 0, truncated: false, crossingTotal: 0, tactileTotal: 0 } },
+    },
+  });
+  const noneWalk = () => ({
+    walk: {
+      audioSignals: { status: "ok", data: { deviceCount: 0, baseDate: "2026-05-28", sites: [] } },
+      osm: { status: "ok", data: { features: [], totalCount: 0, listedCount: 0, truncated: false, crossingTotal: 0, tactileTotal: 0 } },
+    },
+  });
+  const nearbyCalls: string[] = [];
+  function stubFetch(nearby: () => Promise<unknown>) {
+    nearbyCalls.length = 0;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        if (String(url).startsWith("/api/walk/nearby")) {
+          nearbyCalls.push(String(url));
+          const body = await nearby();
+          return { ok: true, json: async () => body };
+        }
+        return { ok: true, json: async () => routeBody() };
+      }),
+    );
+  }
+  const BASE = "경로가 끝납니다. 오른쪽으로 약 30m 가면 강동구청입니다.";
+
+  it("신호 증거가 있으면 진입 서술 뒤에 한 문장을 붙이고, 조회는 경로당 한 번 coords=1이다", async () => {
+    stubFetch(async () => signalWalk());
+    await walkToEndpoint();
+    emitFix(198, 0);
+    expect(live()).toBe(`${BASE} ${ko.guide.finalApproachSignalCrossing}`);
+    expect(nearbyCalls).toHaveLength(1);
+    expect(nearbyCalls[0]).toContain("coords=1");
+    expect(nearbyCalls[0]).not.toContain("nodes=1");
+  });
+
+  it("「없음」이면 말하지 않는다(없다고 단정하지 않는다)", async () => {
+    stubFetch(async () => noneWalk());
+    await walkToEndpoint();
+    emitFix(198, 0);
+    expect(live()).toBe(BASE);
+  });
+
+  it("조회 실패면 말하지 않는다", async () => {
+    stubFetch(async () => {
+      throw new Error("network");
+    });
+    await walkToEndpoint();
+    emitFix(198, 0);
+    expect(live()).toBe(BASE);
+  });
+
+  it("조회가 끝나지 않으면 상한까지만 서술을 미루고, 그 뒤엔 횡단 문장 없이 낸다", async () => {
+    // 경로를 받자마자 종점인 짧은 경로(15m) — 진입이 조회 시작 3초 안에 온다.
+    const short = [{ description: "직진 15m", pathCoords: [{ lat: along(185), lng: lateral(0) }, { lat: along(200), lng: lateral(0) }] }];
+    vi.mocked(awaitGeolocation).mockResolvedValueOnce({ status: "ready", coords: { lat: along(185), lng: lateral(0) } } as never);
+    nearbyCalls.length = 0;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        if (String(url).startsWith("/api/walk/nearby")) return new Promise(() => {});
+        return {
+          ok: true,
+          json: async () => ({ result: { distanceMeters: 15, durationSeconds: 12, steps: short, finalApproach: FINAL_APPROACH } }),
+        };
+      }),
+    );
+    render(
+      <NextIntlClientProvider locale="ko" messages={ko}>
+        <Harness />
+      </NextIntlClientProvider>,
+    );
+    fireEvent.click(screen.getByText("start"));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10);
+    });
+    for (const d of [186, 188, 191, 193]) {
+      emitFix(d, 0);
+      tick(500);
+    }
+    expect(live()).not.toContain("경로가 끝납니다");
+    expect(status()).toBe("tracking");
+    tick(3000);
+    emitFix(193, 0);
+    expect(live()).toBe(BASE);
   });
 });
