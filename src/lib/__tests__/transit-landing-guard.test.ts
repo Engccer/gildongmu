@@ -326,7 +326,8 @@ describe("TransitTrackingSheet 지하철역 → 장소 상세 (E33)", () => {
     const body = SHEET.slice(start, SHEET.indexOf("\n    }\n", start));
     // 뷰 종류를 가르는 분기·`.accessibilityActions` 밖의 Button이 없어야 한다(spec 리뷰 m3 — `Button(라벨)` 꼴 회귀도 잡는다).
     expect(body).not.toMatch(/if mentions|switch mentions/);
-    const actionsAt = body.indexOf(".accessibilityActions {");
+    // 로터는 수정자 `StatusStationActions`가 단다(E95 ② — 전화 라벨이 저장소를 읽어 관찰 범위를 좁힌다).
+    const actionsAt = body.indexOf(".modifier(StatusStationActions(");
     expect(actionsAt).toBeGreaterThan(-1);
     expect(body.slice(0, actionsAt)).not.toMatch(/\bButton\s*[({]/);  // 주석의 "Button↔Text"는 코드가 아니다
     // 액션 라벨은 descriptor를 지난다(E1 — 렌더러가 다른 descriptor와 같은 언어 규칙을 적용한다).
