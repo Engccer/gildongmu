@@ -765,7 +765,7 @@
     "handoff": "Passage au guidage à vol d'oiseau jusqu'à la destination",
     "finalApproachRouteEnd": "L'itinéraire se termine ici.",
     "finalApproachToDest": "{dest} est à {distance} {direction}.",
-    "finalApproachSignalCrossing": "Il y a un passage piéton avec feu sur le chemin.",
+    "finalApproachSignalCrossing": "Il y a un passage piéton avec feu près du chemin vers la destination.",
     "finalApproachToDestNoDir": "{dest} est à {distance}.",
     "finalApproachTick": "À {distance} {direction}.",
     "finalApproachTickNoDir": "À {distance}.",

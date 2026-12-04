@@ -276,7 +276,7 @@ export function walkFinalApproachArrived(distanceToDest: number, accuracy: numbe
 
 /** 경로 끝 → 목적지 선분에서 이 거리(m, 같음 포함) 안의 신호 증거만 센다. 그날 경로 끝 모서리 음향신호기 3.6m, 반대 모서리 20.5m. */
 export const APPROACH_CROSSING_CORRIDOR_M = 15;
-/** 보행 인프라 조회 상한(초). 웹·iOS가 같은 값이고, 진입 서술은 조회 시작부터 이 시간까지만 결과를 기다린다. */
+/** 보행 인프라 조회 상한(초). 웹·iOS가 같은 값이다. 진입 서술은 결과를 기다리지 않는다(진입 때 이미 온 결과만 읽는다). */
 export const APPROACH_CROSSING_TIMEOUT_S = 3;
 
 /**

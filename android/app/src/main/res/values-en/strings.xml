@@ -860,7 +860,7 @@
     <string name="guide_finalApproachNear">You are near the destination.</string>
     <string name="guide_finalApproachNearDir">You are near the destination. It is %1$s.</string>
     <string name="guide_finalApproachRouteEnd">The route ends here.</string>
-    <string name="guide_finalApproachSignalCrossing">There is a crosswalk with a traffic light on the way.</string>
+    <string name="guide_finalApproachSignalCrossing">There is a crosswalk with a traffic light near your way to the destination.</string>
     <string name="guide_finalApproachTick">%2$s %1$s.</string>
     <string name="guide_finalApproachTickNoDir">%1$s away.</string>
     <string name="guide_finalApproachToDest">%3$s is %2$s %1$s.</string>
