@@ -80,8 +80,11 @@ fun TabOrderScreen(store: SettingsStore = AppConfig.settings, onBack: () -> Unit
     }
 
     AppScreenScaffold(stringResource(R.string.android_settings_tabOrder), onBack = onBack, titleFocus = titleFocus) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).semantics { testTagsAsResourceId = true }) {
-            StatusLine(notice, Modifier.padding(vertical = 8.dp)) // 상단 바 바로 아래(§3-1)
+        Column(Modifier.fillMaxSize().padding(padding).semantics { testTagsAsResourceId = true }) {
+            // 통지 줄은 스크롤 밖, 상단 바 바로 아래에 고정한다(A82): 이 화면은 결과를 통지로만 알리는데, 띠바·큰 글꼴·가로 화면에서 버튼이나
+            // 옮긴 줄로 가는 스크롤이 통지 줄을 화면 밖으로 밀면 한소네가 그 변경을 읽지 않는다.
+            StatusLine(notice, Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+            Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
             for ((i, tab) in order.withIndex()) key(tab) {
                 // 줄 정체성 = 탭 값이라 이동이 같은 노드를 옮긴다(커서 유지). 작업 메뉴는 할 수 있는 이동만.
                 val actions = reorderCustomActions(Reorder.availableMoves(i, order.size), labels) { move(tab, it) }
@@ -103,6 +106,7 @@ fun TabOrderScreen(store: SettingsStore = AppConfig.settings, onBack: () -> Unit
                 },
                 modifier = Modifier.padding(vertical = 8.dp).tapTarget().testTag("taborder-reset"),
             ) { Text(stringResource(R.string.android_settings_tabOrderReset)) }
+            }
         }
     }
 }

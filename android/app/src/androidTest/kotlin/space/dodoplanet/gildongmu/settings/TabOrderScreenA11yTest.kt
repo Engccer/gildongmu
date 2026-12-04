@@ -3,7 +3,11 @@ package space.dodoplanet.gildongmu.settings
 import androidx.activity.ComponentActivity
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -51,6 +55,7 @@ class TabOrderScreenA11yTest {
         rule.waitForIdle()
         rule.onNodeWithTag("title").assertIsFocused() // push 진입 착지 = 제목
         rule.onNodeWithTag("taborder-chat").assertTextEquals("채팅")
+        rule.onNodeWithTag("status").assert(!hasAnyAncestor(hasScrollAction())) // 통지 줄은 스크롤 밖(A82)
         assertEquals(listOf("아래로"), actions(AppTab.chat))
         assertEquals(listOf("위로", "아래로"), actions(AppTab.search)) // 둘째 줄의 맨 위로는 위로와 같다
         assertEquals(listOf("맨 위로", "위로", "아래로"), actions(AppTab.directions))
@@ -69,7 +74,17 @@ class TabOrderScreenA11yTest {
     }
 
     @Test
-    fun resetStoresUnsetAndAnnounces() {
+    fun resetOnDefaultOrderStillAnnounces() {
+        show()
+        rule.waitForIdle()
+        rule.onNodeWithTag("taborder-reset").performScrollTo().performClick() // 이미 기본 순서여도 같은 문장(결과 상태, iOS 같음)
+        rule.waitForIdle()
+        assertEquals("", store.tabOrderRaw.value)
+        rule.onNodeWithTag("status").assertTextEquals("기본 순서로 되돌렸습니다")
+    }
+
+    @Test
+    fun resetAfterMoveStoresUnsetAndKeepsCursorOffRows() {
         show()
         rule.waitForIdle()
         perform(AppTab.chat, "아래로")
@@ -77,8 +92,8 @@ class TabOrderScreenA11yTest {
         rule.waitForIdle()
         assertEquals("", store.tabOrderRaw.value) // 기본 순서 = 미지정
         rule.onNodeWithTag("status").assertTextEquals("기본 순서로 되돌렸습니다")
-        rule.onNodeWithTag("taborder-reset").performClick() // 이미 기본 순서여도 같은 문장(결과 상태)
+        Thread.sleep(800) // 직전 이동의 재착지 대기(250ms)가 지나도 커서를 탭 줄로 끌어가지 않는다(pending 취소)
         rule.waitForIdle()
-        rule.onNodeWithTag("status").assertTextEquals("기본 순서로 되돌렸습니다")
+        rule.onNodeWithTag("taborder-chat").assertIsNotFocused()
     }
 }

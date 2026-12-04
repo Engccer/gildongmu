@@ -88,7 +88,7 @@ fun AppRoot(factories: AppFactories) {
     val tabOrderRaw by AppConfig.settings.tabOrderRaw.collectAsState()
     val tabs = AppTab.order(tabOrderRaw, AppConfig.experimentalTabOrderEnabled)
     val currentTabs by rememberUpdatedState(tabs)
-    // 그래프 시작 탭은 프로세스 동안 고정(spec 2026-12-05-and-tab-order-design.md §2.3): 바뀌면 `NavHost`가 그래프를 새로 세워 백스택이 사라지고,
+    // 그래프 시작 탭은 액티비티 저장 상태 동안 고정(spec 2026-12-05-and-tab-order-design.md §2.3): 바뀌면 `NavHost`가 그래프를 새로 세워 백스택이 사라지고,
     // 탭 전환·리셋의 `popUpTo(시작 탭)`은 백스택 바닥이 이 탭이어야 성립한다. 새 순서의 맨 앞 탭은 리셋의 목적 탭과 다음 실행의 시작 탭이 된다.
     val startTab = rememberSaveable { tabs[0] }
     val navController = rememberNavController()
