@@ -405,9 +405,10 @@ final class TransitGuideModel {
         // 환승 도보 뒤 재개(E73 spec D5)는 이미 돌던 안내라 「안내를 시작합니다. 탑승 구간 N개.」를 다시 말하지 않는다 — 걷기 전
         // `legAdvanced`가 냈을 대기 문맥(도보를 뺀 것)만 낸다.
         // E71 R8: 지금 탄 열차에서 시작하면 대기 문맥(「{역}에서 {노선} 탑승.」)은 승차 중인 사람에게 거짓이라 뺀다.
+        // E95 ①: 대기 문맥 뒤에 탈 칸(「빠른 환승 8-4 문.」)을 잇는다 — 대기 문맥을 말하는 갈래만(지금 탄 열차 시작은 이미 탔다).
         var parts: [String]
         if startLeg > 0 {
-            parts = [waitContextText(first, isCurrentLeg: true)]
+            parts = [waitContextText(first, isCurrentLeg: true)] + [quickBoardLine(first)].compactMap { $0 }
         } else {
             parts = [
                 spokenDestinationName.map { appLocalized("transitGuide.startedAt", $0, guideRoute.legs.count) }
@@ -415,6 +416,7 @@ final class TransitGuideModel {
             ]
             if !aboardStarted {
                 parts.append(waitContextText(first, isCurrentLeg: true))
+                if let quick = quickBoardLine(first) { parts.append(quick) }
             }
         }
         if first.trackMode == nil { parts.append(appLocalized("transitGuide.untrackable")) }
@@ -793,7 +795,7 @@ final class TransitGuideModel {
         guard let route, let state, route.legs.indices.contains(state.legIndex) else { return }
         var legs = route.legs
         legs[state.legIndex] = leg
-        self.route = TransitGuideRoute(legs: legs, walkAfterMinutes: route.walkAfterMinutes)
+        self.route = TransitGuideRoute(legs: legs, walkAfterMinutes: route.walkAfterMinutes, briefing: route.briefing)
     }
 
     func board(item: TransitTrackItem, description: TransitLabel?) {
@@ -1802,7 +1804,7 @@ final class TransitGuideModel {
             lead,
             appLocalized("transitGuide.started", guideRoute.legs.count),
             waitContextText(first, isCurrentLeg: true),
-        ]
+        ] + [quickBoardLine(first)].compactMap { $0 }  // E95 ① — 새 경로의 시작 통지도 같다
         if first.trackMode == nil { parts.append(appLocalized("transitGuide.untrackable")) }
         // 활성화 응답(후보 버튼이 사라지는 전이) — .high(헌장 §6).
         announceNow(parts.joined(separator: " "), highPriority: true)
@@ -1837,7 +1839,8 @@ final class TransitGuideModel {
         // 도착 조각을 낼 수 있는 국면 — 도착 뒤의 접근 정보는 낡은 값이라 `arrived`는 제외한다(E39).
         let live = (boarding || riding) && !unobserved
         var parts: [String] = switch state.phase {
-        case .waiting: [waitContextText(leg, isCurrentLeg: true)]
+        // E95 ①: 대기 국면은 탈 칸을 대기 문맥 뒤에 싣는다(승차 대기·승차 중은 하차 준비 줄이 같은 문을 말한다).
+        case .waiting: [waitContextText(leg, isCurrentLeg: true)] + [quickBoardLine(leg)].compactMap { $0 }
         case .boarding: [boardingContextText(leg)]
         default: [contextText(leg, lock: state.lock)]
         }
@@ -2653,6 +2656,24 @@ final class TransitGuideModel {
     ///   ⚠ 기본값을 두지 않는 이유: 다음 구간 안내(`nextLeg`·`legAdvanced`)가 이전
     ///   구간에서 고른 역을 말하면 안 되는데, 생략이 컴파일을 통과하면 그 결함이
     ///   조용히 들어온다([[no-default-for-safety-parameters]]).
+    /// 탈 칸 문장(E95 ①) — 「빠른 환승 8-4 문.」, 마지막 구간은 「엘리베이터 3-3 문, 계단 2-4 문.」. 문안은 Kit 카탈로그
+    /// `route.transit.quickBoard*` 한 자리다. 역 이름이 없어 언어 폴백이 없다. 값이 없으면 nil(부재 문구 없음).
+    func quickBoardLine(_ leg: TransitGuideLeg) -> String? {
+        quickBoardText(leg.quickExit, lang: AppLanguage.current)
+    }
+
+    /// 남은 정거장·환승·시간 한 줄(E95 ③, Kit `transitRemaining`). 시트 상태 문장 아래 줄과 조망 머리가 읽는다.
+    /// `now`(ms)는 도착 시각의 기준이다 — 화면은 주기 갱신 시계, 기본값 없음. 줄이 없으면 nil.
+    func remainingText(now: Double) -> String? {
+        guard let state, let route else { return nil }
+        let text = TransitGuideTextRenderer.render(transitRemainingLine(
+            isEn: transitGuideIsEn,
+            transitRemaining(
+                route: route, legIndex: state.legIndex, phase: state.phase, remaining: state.remaining,
+                hereStopIndex: viaStopHereIndex, lastMessage: state.lastMessage, nowMs: now)))
+        return text.isEmpty ? nil : text
+    }
+
     func waitContextText(_ leg: TransitGuideLeg, isCurrentLeg: Bool) -> String {
         TransitGuideTextRenderer.render(
             transitWaitContextLine(

@@ -166,6 +166,7 @@ struct TransitTrackingSheet: View {
                             transitGuideLog("overview open adapter=\(overviewAdapter != nil)")
                         }
                         statusRows
+                        remainingRow
                         viaStopsRows
                         phaseControls(proxy: proxy)
                         alightPrepRow
@@ -571,17 +572,32 @@ struct TransitTrackingSheet: View {
                 .inlineTargetTaps(count: linkOwners.count) { position in
                     openStationDetail(viaStops[linkOwners[position]], lineName: leg.lineName, source: "statusLink")
                 }
-                // ⚠ 선언은 역순: VoiceOver 로터가 빌더 선언의 역순으로 노출된다(PlaceRow·채팅 실측).
-                // 액션 라벨은 문장 계층(descriptor)을 지나 영문이 없으면 라벨 전체가 ko(설계 리뷰 E1).
-                .accessibilityActions {
-                    ForEach(Array(mentions.reversed()), id: \.self) { index in
-                        Button(TransitGuideTextRenderer.render(
-                            transitOpenStationLine(isEn: transitGuideIsEn, station: display.stops[index])
-                        )) {
-                            openStationDetail(leg.viaStops[index], lineName: leg.lineName, source: "status")
-                        }
-                    }
+                // 역마다 「상세 보기」(E72)와 「전화 걸기」(E95 ②). 상세 라벨은 문장 계층(descriptor)을 지나 영문이 없으면
+                // 라벨 전체가 ko(설계 리뷰 E1). 전화 라벨은 번호 상태로 갈려 저장소를 읽으므로 수정자 안에서 만든다.
+                .modifier(StatusStationActions(
+                    stations: mentions.map { index in
+                        StatusStationActions.Station(
+                            stop: leg.viaStops[index],
+                            openLabel: TransitGuideTextRenderer.render(
+                                transitOpenStationLine(isEn: transitGuideIsEn, station: display.stops[index])),
+                            name: transitGuideIsEn
+                                ? (display.stops[index].en ?? display.stops[index].ko) : display.stops[index].ko)
+                    },
+                    lineName: leg.lineName,
+                    onOpen: { stop in openStationDetail(stop, lineName: leg.lineName, source: "status") }))
+        }
+    }
+
+    /// 남은 정거장·환승·시간 한 줄(E95 ③) — 상태 문장 바로 다음. 도착 시각이 흐르는 시간을 따라가도록 30초마다 다시 센다
+    /// (뷰 종류는 언제나 같은 `Text`라 포커스가 얹혀 있어도 튀지 않는다). 조회형 정보라 통지하지 않는다.
+    @ViewBuilder private var remainingRow: some View {
+        if model.state != nil {
+            TimelineView(.periodic(from: .now, by: 30)) { context in
+                if let text = model.remainingText(
+                    now: max(context.date.timeIntervalSince1970 * 1000, model.positionClock)) {
+                    Text(text).foregroundStyle(.secondary)
                 }
+            }
         }
     }
 
@@ -753,15 +769,8 @@ struct TransitTrackingSheet: View {
             if classified.directionUncertain, !classified.candidates.isEmpty {
                 Text(appLocalized("transitGuide.directionCheck")).foregroundStyle(.secondary)
             }
-            // 빠른하차(E5) — 열차 목록 **앞**. 국면 전환으로 조용히 나타나는 문장이라
-            // 포커스 착지점(waitingLabel) 뒤에 두어야 앞으로 스와이프해서 만난다.
-            // 통지는 만들지 않는다(정적 정보라 상태 변화가 없다).
-            // ⚠ 역명은 **표시 라벨**이다(E27 잔여 ①) — 조인 필드를 그대로 넣으면 영어 틀에
-            // 한국어 역명이 섞인다(웹은 같은 자리를 이미 고쳤다). 영문이 없으면 문장 전체가
-            // 한국어가 되도록 `lang`도 함께 ko로 내린다.
-            if let quickExit = quickExitLine(leg) {
-                Text(quickExit)
-            }
+            // 빠른하차 줄은 E95 ①에서 뺐다 — 상태 문장이 대기 문맥 뒤에 「빠른 환승 8-4 문.」을 싣고, 커서가 상태 문장에서
+            // 몇 번 밀면 같은 문 번호를 다시 듣는다. 하차역 이름은 하차 준비 줄과 진행 상황이 계속 준다.
             if classified.candidates.isEmpty {
                 // 0건 사유 3-state(§13.3): 진짜 0건 / 필터 전멸 / 조회 실패. pickVehicle의 "그 역에 있는 열차가
                 // 없다"(원 목록엔 후보가 있다)는 진짜 0건과 다른 상태라 따로 말한다(코드 리뷰 M3).
@@ -1121,12 +1130,7 @@ struct TransitTrackingSheet: View {
         }
     }
 
-    /// 빠른하차 줄 — 하차역명을 표시 라벨로 넘긴다(영문 없으면 한국어 원문).
-    private func quickExitLine(_ leg: TransitGuideLeg) -> String? {
-        quickExitText(leg.quickExit, station: alightStationLabel(leg), lang: AppLanguage.current)
-    }
-
-    /// 하차역 표시 라벨: 대기 국면 빠른 하차 줄과 승차 국면 하차 준비 줄이 같은 이름을 쓴다(조인 필드를 문장에 넣지 않는다, E27).
+    /// 하차역 표시 라벨: 하차 준비 줄이 쓴다(조인 필드를 문장에 넣지 않는다, E27).
     private func alightStationLabel(_ leg: TransitGuideLeg) -> String {
         let alight = model.displayLeg(leg, useOverride: false).alight
         return transitGuideIsEn ? (alight.en ?? alight.ko) : alight.ko
@@ -1134,7 +1138,8 @@ struct TransitTrackingSheet: View {
 
     /// 하차 준비 줄(E84): 타려는 순간과 타고 가는 동안, 내릴 문과 나갈 출구를 한 줄로. 길찾기 결과의 하차 줄과 같은 함수·같은
     /// 문장이다. 본 Section의 마지막 줄(국면 버튼 다음, 주변 섹션 앞)이고 정적 정보라 통지·착지가 없다. 문 위치도 출구도
-    /// 없으면 줄이 없다(부재 문구를 만들지 않는다). 대기 국면은 열차 목록 앞 빠른 하차 줄이 있고, 도착 국면은 통지가 출구를 말한다.
+    /// 없으면 줄이 없다(부재 문구를 만들지 않는다). 대기 국면은 상태 문장이 탈 칸을 말하고(E95 ①), 도착 국면은 통지가 출구를 말한다.
+    /// 지하철이면 행 뿌리에 하차역 「전화 걸기」 밀기 버튼(E95 ②) — 경유역 행과 같은 하위 뷰라 저장소를 시트 본문이 읽지 않는다.
     @ViewBuilder private var alightPrepRow: some View {
         if let state = model.state, state.phase == .boarding || state.phase == .riding,
            let leg = model.currentLeg,
@@ -1144,7 +1149,12 @@ struct TransitTrackingSheet: View {
                lang: AppLanguage.current,
                exitBound: { appLocalized("transitGuide.exitBound", $0) })
         {
-            Text(text)
+            if leg.mode == "subway", let alight = leg.viaStops.last {
+                // guard:allow — 노선 이름(조인 필드)은 전화번호 조회 키로만 쓴다. 글줄은 위에서 표시 라벨로 만든 `text`다.
+                ViaStopStationRow(stop: alight, lineName: leg.lineName, label: Text(text), onOpen: nil)
+            } else {
+                Text(text)
+            }
         }
     }
 
@@ -1214,17 +1224,15 @@ private struct ViaStopStationRow: View {
     let stop: TransitLegStop
     let lineName: String
     let label: Text
-    let onOpen: () -> Void
+    /// 행 전체가 여는 상세. nil이면 행은 글줄 그대로다(하차 준비 줄, E95 ② — 밀기 버튼만 얹는다).
+    let onOpen: (() -> Void)?
     @Environment(\.openURL) private var openURL
     private let phoneStore = StationPhoneStore.shared
     /// 전화 결과 문장을 화면으로 띄울 자리(VoiceOver가 꺼져 있을 때만, E72 — 역 목록 제목과 같은 계약).
     @State private var visibleNotice: String?
 
     var body: some View {
-        Button(action: onOpen) {
-            label.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
+        row
         // ⚠ 전화 액션은 **저장소 상태와 무관하게 항상 있다**(E45 판정 ⑤ — E44 §5.5 개정). 종전엔 번호가
         // 확정된 행에만 섰는데, 그러면 "번호 없음"·"찾는 중"·"조회 실패"가 전부 **액션 부재**로 뭉개져
         // 3상태가 사라진다(헌장 §1). 지하는 통신이 끊기기 쉬워 이 화면에서 특히 필요하다. 액션 목록
@@ -1250,6 +1258,17 @@ private struct ViaStopStationRow: View {
         }
     }
 
+    @ViewBuilder private var row: some View {
+        if let onOpen {
+            Button(action: onOpen) {
+                label.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        } else {
+            label
+        }
+    }
+
     /// **라벨만** 상태로 갈린다. 행 이름이 곧 역명이라 라벨에는 역 이름을 넣지 않는다.
     private var callLabel: String {
         if case .representative? = phoneStore.result(
@@ -1267,5 +1286,65 @@ private struct ViaStopStationRow: View {
                 // VoiceOver 사용자는 같은 문장을 통지로 이미 들었다(알림창까지 내면 두 번 듣는다).
                 if !UIAccessibility.isVoiceOverRunning { visibleNotice = text }
             })
+    }
+}
+
+/// 상태 문장의 역 로터(E72 「{역} 상세 보기」 + E95 ② 「{역} 전화 걸기」). **저장소는 이 수정자만 관찰한다** — 전화 라벨이
+/// 직통·대표번호로 갈려 `phoneStore.result`를 읽어야 하는데, 그 읽기가 시트 본문에 있으면 번호 도착·재확인마다 시트 전체가
+/// 다시 그려진다(`BriefingStationRow`와 같은 격리). 액션 수는 문장에 나온 역 수로만 정해진다(번호 상태와 무관, E45 판정 ⑤).
+private struct StatusStationActions: ViewModifier {
+    struct Station: Hashable {
+        let stop: TransitLegStop
+        let openLabel: String
+        /// 전화 라벨에 넣을 이름 — 상세 라벨과 같은 언어.
+        let name: String
+    }
+    let stations: [Station]
+    let lineName: String
+    let onOpen: (TransitLegStop) -> Void
+    @Environment(\.openURL) private var openURL
+
+    private struct RotorItem: Identifiable {
+        let id: String
+        let label: String
+        let action: () -> Void
+    }
+
+    func body(content: Content) -> some View {
+        content
+            // ⚠ 선언은 **역순**이다: VoiceOver 로터가 빌더 선언의 역순으로 노출된다(PlaceRow·채팅·E33 실측).
+            //   역별 묶음 안의 (상세 → 전화)도 함께 뒤집혀 「A 상세 → A 전화 → B 상세 → B 전화」로 들린다.
+            .accessibilityActions {
+                ForEach(rotorItems) { item in
+                    Button(item.label, action: item.action)
+                }
+            }
+            // 문장에 역이 나오는 동안 그 역 번호를 미리·주기적으로 조회한다(저장소가 신선하면 네트워크 없이 돌아온다).
+            .task(id: stations.map(\.stop.name).joined(separator: ",")) {
+                guard !stations.isEmpty else { return }
+                while !Task.isCancelled {
+                    StationPhoneStore.shared.prefetch(stops: stations.map(\.stop), lineName: lineName)
+                    try? await Task.sleep(for: .seconds(StationPhoneStore.recheckSeconds))
+                }
+            }
+    }
+
+    private var rotorItems: [RotorItem] {
+        stations.flatMap { station -> [RotorItem] in
+            [
+                RotorItem(id: "open|\(station.stop.name)", label: station.openLabel,
+                          action: { onOpen(station.stop) }),
+                RotorItem(
+                    id: "call|\(station.stop.name)",
+                    label: stationCallLabel(
+                        name: station.name, stationName: station.stop.name,
+                        lat: station.stop.lat, lng: station.stop.lng, lineName: lineName),
+                    action: {
+                        callStationPhone(
+                            stationName: station.stop.name, lat: station.stop.lat, lng: station.stop.lng,
+                            lineName: lineName, openURL: openURL)
+                    }),
+            ]
+        }.reversed()
     }
 }

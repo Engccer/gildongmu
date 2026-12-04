@@ -135,13 +135,19 @@ describe("규칙 3·4: 줄 안 대상은 이름만 링크 + 같은 대상의 로
     expect(status).toContain("openStationDetail(viaStops[linkOwners[position]], lineName: leg.lineName, source: \"statusLink\")");
     expect(status).toContain(".inlineTargetTaps(count: linkOwners.count) { position in");
     expect(status).not.toMatch(/\bButton \{|contentShape/);
-    expect(status).toContain("ForEach(Array(mentions.reversed()), id: \\.self)");
+    // 로터(상세 + 전화, E95 ②)는 저장소를 관찰하는 수정자 하나가 단다 — 역별 묶음째 역순 선언.
+    expect(status).toContain(".modifier(StatusStationActions(");
+    const actions = slice(sheet, "private struct StatusStationActions: ViewModifier", "\n}\n");
+    expect(actions).toContain(".accessibilityActions {");
+    expect(actions).toMatch(/\}\.reversed\(\)/);
   });
 
   it("안내 시트 경유역 행: 행 전체 버튼(상세)은 그대로, 전화는 오른쪽 밀기·끝까지 밀기 꺼짐·VoiceOver 꺼짐이면 알림창", () => {
     const sheet = read("ios/Gildongmu/Directions/TransitTrackingSheet.swift");
     const row = slice(sheet, "private struct ViaStopStationRow: View", "\n}\n");
-    expect(inOrder(row, ["Button(action: onOpen) {", ".swipeActions(edge: .leading, allowsFullSwipe: false) {", "Button(callLabel) { call() }"])).toBe(true);
+    expect(inOrder(row, [".swipeActions(edge: .leading, allowsFullSwipe: false) {", "Button(callLabel) { call() }"])).toBe(true);
+    // 행 전체 버튼은 상세가 있을 때만이다(하차 준비 줄은 글줄 + 밀기, E95 ②).
+    expect(row).toContain("if let onOpen {\n            Button(action: onOpen) {");
     expect(row).not.toContain(".accessibilityActions");
     expect(row).toContain("if !UIAccessibility.isVoiceOverRunning { visibleNotice = text }");
     expect(row).toMatch(/\.alert\(\s*visibleNotice \?\? ""/);

@@ -402,7 +402,9 @@ final class TransitOverviewAdapter: GuideOverviewCapability, Identifiable {
 
     var overviewRows: [GuideOverviewRow] {
         guard let overview = model.overview else { return [] }
+        // 종전 행(도보·구간 요약 + 현재 구간의 침묵·탈출구·정차역). 요약 행 표식은 전 과정 브리핑이 있으면 빼기 위한 것이다.
         var rows: [GuideOverviewRow] = []
+        var summaryIds: Set<String> = []
         let silenceNow: TransitOverviewSilenceSignal? = overview.rows.lazy.compactMap {
             if case let .silence(signal) = $0 { signal } else { nil }
         }.first
@@ -412,6 +414,7 @@ final class TransitOverviewAdapter: GuideOverviewCapability, Identifiable {
                 // id는 원본 행 인덱스 — 래치로 silence·탈출구가 늦게 끼어도 움직이지 않는다.
                 rows.append(.text(id: "walk-\(sourceIndex)",
                                   appLocalized("transitGuide.overviewWalk", String(minutes))))
+                summaryIds.insert("walk-\(sourceIndex)")
             case let .leg(legIndex, _, lineName, boardName, alightName, status, stationCount):
                 let statusText = switch status {
                 case .done: appLocalized("transitGuide.overviewLegDone")
@@ -437,6 +440,7 @@ final class TransitOverviewAdapter: GuideOverviewCapability, Identifiable {
                     status == .current
                         ? stationCount.map { appLocalized("transitGuide.stationCountAbout", $0) } ?? ""
                         : "")))
+                summaryIds.insert("leg-\(legIndex)")
                 if status == .current {
                     // silence·탈출구는 현재 leg 행 바로 뒤(순수 계층이 같은 자리에 낸다).
                     if let signal = silenceNow ?? latchedSilence {
@@ -466,6 +470,53 @@ final class TransitOverviewAdapter: GuideOverviewCapability, Identifiable {
                 break  // 현재 leg 행에서 처리(래치 포함)
             }
         }
+        // 남은 정거장·시간(E95 ③)은 머리 문장 바로 다음 — 조망을 연 사람의 첫 질문 「얼마나 남았나」의 답이다.
+        let remaining = model.remainingText(now: max(Date().timeIntervalSince1970 * 1000, model.positionClock))
+            .map { [GuideOverviewRow.text(id: "remaining", $0)] } ?? []
+        guard let route = model.route, let briefing = route.briefing, let state = model.state,
+              let statuses = transitBriefingLegStatuses(route: route, legIndex: state.legIndex, phase: state.phase),
+              statuses.count == briefing.legs.count
+        else { return remaining + rows }
+        return remaining + briefingRows(
+            briefing, statuses: statuses, currentExtras: rows.filter { !summaryIds.contains($0.id) })
+    }
+
+    /// 전 과정 브리핑(E95 ④): 안내를 시작할 때 받은 경로 전체를 길찾기 결과와 같은 구간 줄·하차 줄로 다시 들려준다(출발 도보·
+    /// 빠른 환승·출구·목적지까지 도보 포함). 지난·지금 구간은 줄 앞에 그 말을 붙인다(한 줄 = 한 객체). 지금 탑승 구간의
+    /// 침묵·탈출구·정차역 행은 그 구간의 하차 줄 바로 뒤다. 종전 도보·구간 요약 행은 같은 정보라 싣지 않는다.
+    private func briefingRows(
+        _ briefing: TransitRoute, statuses: [TransitBriefingLegStatus], currentExtras: [GuideOverviewRow]
+    ) -> [GuideOverviewRow] {
+        var rows: [GuideOverviewRow] = []
+        var placed = false
+        for (index, leg) in briefing.legs.enumerated() {
+            let prefix = switch statuses[index] {
+            case .done: appLocalized("transitGuide.briefingPast")
+            case .current: appLocalized("transitGuide.briefingCurrent")
+            case .upcoming: ""
+            }
+            // 낭독판(영문만, 병기 없음)을 쓴다 — 조망 행은 글줄 하나라 시각·낭독을 가를 자리가 없다.
+            let line = transitLegLine(
+                briefing.legs, at: index, destinationName: model.destinationLabel,
+                destinationRoman: model.destinationRoman).spoken
+            rows.append(.text(id: "briefing-\(index)", joinText(prefix, line)))
+            guard leg.mode != "walk" else { continue }
+            if let alight = alightLineText(
+                leg.quickExit,
+                station: transitAlightStationName(leg, lang: AppLanguage.dataLocaleValue),
+                exitAlight: leg.exit?.alight,
+                lang: AppLanguage.current,
+                exitBound: { appLocalized("transitGuide.exitBound", $0) })
+            {
+                rows.append(.text(id: "briefing-alight-\(index)", alight))
+            }
+            if statuses[index] == .current, !placed {
+                rows += currentExtras
+                placed = true
+            }
+        }
+        // 지금 탑승 구간이 없으면(마지막 도보 국면) 남은 행은 끝에 — 행이 사라지면 그 위의 포커스가 튄다.
+        if !placed { rows += currentExtras }
         return rows
     }
 
