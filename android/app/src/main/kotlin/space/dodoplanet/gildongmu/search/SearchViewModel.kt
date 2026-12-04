@@ -28,6 +28,8 @@ import space.dodoplanet.gildongmu.kit.SearchService
 import space.dodoplanet.gildongmu.kit.ReorderMove
 import space.dodoplanet.gildongmu.a11y.pinnedOrderAfterMove
 import space.dodoplanet.gildongmu.kit.normalizeVoiceQuery
+import space.dodoplanet.gildongmu.kit.DictationDeliveryHold
+import space.dodoplanet.gildongmu.speech.DictationActivity
 
 /** 검색 화면 상태(iOS `SearchModel` 미러). 검색어는 여기 없다 — `SearchViewModel.queryState`(`TextFieldState`). */
 data class SearchUiState(
@@ -80,6 +82,8 @@ class SearchViewModel(
     private val io: CoroutineDispatcher = Dispatchers.IO,
     /** 순위 가중 좌표(spec §3-3). 권한이 이미 있을 때만 값, 팝업 없음. 제출은 이것을 **먼저 기다린다**(iOS 동형, 직렬). */
     private val coordinate: suspend () -> NearbyCoord? = { null },
+    /** 받아쓰기 중인가(A78) — 결과 도착 순간에 직접 읽는다(앱 어디서든 지원 조회·듣는 중). */
+    private val dictating: () -> Boolean = { DictationActivity.anyActive.value },
 ) : ViewModel() {
     val queryState = TextFieldState(savedState.get<String>(QUERY_KEY) ?: "")
 
@@ -90,6 +94,12 @@ class SearchViewModel(
     var consumedRevision: Int = 0
 
     private var searchJob: Job? = null
+
+    /** 결과의 「낼 것」(A78): 통지 문장·진동, 첫 결과 착지 여부(정렬 재조회는 착지 없음). */
+    private class Delivery(val text: String, val haptic: HapticKind, val land: Boolean)
+
+    /** 받아쓰기 중에 도착한 결과의 통지·착지를 쥐는 칸(A78, spec 2026-12-05-and-dictation-hold-design.md §2). */
+    private val hold = DictationDeliveryHold<Delivery>()
 
     /** 마지막으로 제출된 질의 — 정렬 토글은 입력창의 현재 텍스트가 아니라 이것으로 재조회한다. */
     private var lastSubmittedQuery = ""
@@ -111,6 +121,7 @@ class SearchViewModel(
         val trimmed = queryState.text.toString().trim()
         if (trimmed.isEmpty()) return
         searchJob?.cancel() // 진행 중 검색 폐기: stale 응답 차단
+        hold.discard() // 새 검색 제출은 옛 결과의 통지·착지를 버린다(A78)
         savedState[QUERY_KEY] = trimmed
         lastSubmittedQuery = trimmed
         val lang = dataLocale()
@@ -126,18 +137,25 @@ class SearchViewModel(
             val result = withContext(io) { service.search(trimmed, lat = coord?.lat, lng = coord?.lng, lang = lang, seoulNames = true, sort = requestedSort) }
             ensureActive()
             if (result.placesProvider == "merged" || result.placesProvider == "naver-local") naverBackedSeen = true
-            if (!landFocus) consumedRevision = _state.value.resultsRevision + 1 // 착지 없음(update 람다는 재실행될 수 있어 밖에서)
+            val total = result.orderedSections.sumOf { it.count }
+            val failed = result.allFailed && total == 0
+            // 결과 진동(spec §14-3): 실패·0건·n건 3-state
+            val delivery = Delivery(
+                if (failed) strings.failed() else if (total == 0) strings.empty() else strings.count(total),
+                if (failed) HapticKind.failure else if (total == 0) HapticKind.attention else HapticKind.success,
+                landFocus,
+            )
+            // 받아쓰기 중이면 목록만 바꾸고 통지·착지 세대는 칸에 쥔다(A78) — 녹음 중 스크린 리더 발화·커서 이동 0.
+            val now = hold.arrive(delivery, dictating())
+            if (now != null && !landFocus) consumedRevision = _state.value.resultsRevision + 1 // 착지 없음(update 람다는 재실행될 수 있어 밖에서)
             _state.update { s ->
-                val total = result.orderedSections.sumOf { it.count }
-                val failed = result.allFailed && total == 0
                 // 정렬 재조회의 장소 트랙이 실패하면 라벨(=상태 신호)이 실패한 정렬을 가리키지 않게 되돌린다(웹 롤백 미러).
                 val sort = if (!landFocus && requestedSort == s.sort && result.places.isFailed) flip(requestedSort) else s.sort
-                val revision = s.resultsRevision + 1
                 s.copy(
-                    outcome = result, isSearching = false, failed = failed, resultsRevision = revision, sort = sort,
+                    outcome = result, isSearching = false, failed = failed, sort = sort,
                     canSortByReview = lang == "ko" && naverBackedSeen,
-                    // 결과 진동(spec §14-3): 실패·0건·n건 3-state
-                    notice = next(if (failed) strings.failed() else if (total == 0) strings.empty() else strings.count(total), if (failed) HapticKind.failure else if (total == 0) HapticKind.attention else HapticKind.success),
+                    resultsRevision = if (now != null) s.resultsRevision + 1 else s.resultsRevision,
+                    notice = if (now != null) next(now.text, now.haptic) else s.notice,
                 )
             }
         }
@@ -153,6 +171,16 @@ class SearchViewModel(
         setQuery(lastSubmittedQuery)
         submit(landFocus = false)
     }
+
+    /** 받아쓰기가 끝났다(A78): 쥔 결과의 통지·진동을 내고 첫 결과 착지 세대를 올린다(한 번만). 받아쓴 말의 새 검색이 먼저 칸을 비웠으면 아무것도 안 한다. */
+    fun releaseHeldDelivery() {
+        val d = hold.release() ?: return
+        if (!d.land) consumedRevision = _state.value.resultsRevision + 1
+        _state.update { it.copy(resultsRevision = it.resultsRevision + 1, notice = next(d.text, d.haptic)) }
+    }
+
+    /** 화면을 떠난다(A78) — 쥔 통지가 옮겨 간 화면에서 나가지 않게 버린다. */
+    fun discardHeldDelivery() = hold.discard()
 
     private fun flip(sort: PlaceSort) = if (sort == PlaceSort.review) PlaceSort.accuracy else PlaceSort.review
 

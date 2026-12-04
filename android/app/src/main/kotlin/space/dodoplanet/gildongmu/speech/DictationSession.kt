@@ -392,8 +392,12 @@ fun dictationSessionOrNull(
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || !Dictation.isAvailable(context)) return null
     val app = context.applicationContext
     // 억제 소유자는 동일성 집합(M4 spec §5-5) — 세션마다 고유 토큰. 시작·모든 종료 경로가 `setPhase`를 지나므로 훅 한 자리로 충분하다.
+    // 같은 자리에서 앱 전체 받아쓰기 표식도 켜고 끈다(A78 — 검색 결과의 통지·착지 보류 판정).
     val owner = Any()
-    return DictationSession(AndroidRecognizerPort(app), AndroidDictationEffects(app), languageTag, onTranscript, onNotice) { active -> GuideSession.setOutputSuppressed(active, owner) }
+    return DictationSession(AndroidRecognizerPort(app), AndroidDictationEffects(app), languageTag, onTranscript, onNotice) { active ->
+        GuideSession.setOutputSuppressed(active, owner)
+        DictationActivity.set(active, owner)
+    }
 }
 
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)

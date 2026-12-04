@@ -78,8 +78,10 @@
     },
     {
       "swift": "DictationDeliveryHold.swift",
-      "status": "pending",
-      "note": "A78 받아쓰기 중 검색 결과의 통지·진동·착지를 쥐는 칸 하나(spec 2026-12-05-dictation-search-hold-design.md §1.2·§3). 안드로이드 A78은 다음 웨이브 세션이 같은 판정으로 옮긴다"
+      "status": "ported",
+      "kotlin": "android/kit/src/main/kotlin/space/dodoplanet/gildongmu/kit/DictationDeliveryHold.kt",
+      "test": "android/kit/src/test/kotlin/space/dodoplanet/gildongmu/kit/DictationDeliveryHoldTest.kt",
+      "note": "A78 받아쓰기 중 검색 결과의 통지·진동·착지를 쥐는 칸 하나(spec 2026-12-05-dictation-search-hold-design.md §1.2·§3). 안드로이드 검색 탭·끝점 검색이 쓴다(2026-12-05 and-dictation)"
     },
     {
       "swift": "DeviceSpeechQueue.swift",

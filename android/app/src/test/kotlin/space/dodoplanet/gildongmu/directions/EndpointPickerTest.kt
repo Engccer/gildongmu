@@ -42,9 +42,9 @@ class EndpointPickerTest {
     }
     private val onePlace = """{"places":[{"id":"k1","name":"강동역","category":"교통","address":"서울","roadAddress":"","lat":37.53,"lng":127.13}],"provider":"kakao-local","query":"강동"}"""
 
-    private fun picker(scope: TestScope, transport: Transport = Transport(onePlace), ranking: suspend () -> NearbyCoord? = { NearbyCoord(37.5, 127.1) }): EndpointPicker {
+    private fun picker(scope: TestScope, transport: Transport = Transport(onePlace), ranking: suspend () -> NearbyCoord? = { NearbyCoord(37.5, 127.1) }, dictating: () -> Boolean = { false }): EndpointPicker {
         val client = APIClient("https://example.test", transport)
-        return EndpointPicker(SearchService(client), RecentSearchStore(InMemoryKeyValueStore()), CatalogStrings("ko"), dispatcher, scope, { "ko" }, ranking, closesOnSelect = true, noteDestinationPhone = noted::add) { e, t -> selected += e to t }
+        return EndpointPicker(SearchService(client), RecentSearchStore(InMemoryKeyValueStore()), CatalogStrings("ko"), dispatcher, scope, { "ko" }, ranking, closesOnSelect = true, noteDestinationPhone = noted::add, dictating = dictating) { e, t -> selected += e to t }
     }
 
     @Test fun `open은 스코프별 최근 목록을 io에서 싣고 manualLocation은 도착지 스코프`() = runTest(dispatcher) {
@@ -158,5 +158,44 @@ class EndpointPickerTest {
         assertEquals(after, store.endpoints(RecentEndpointScope.from))
         assertTrue(store.endpoints(RecentEndpointScope.to).isEmpty()) // 다른 칸은 그대로
         assertEquals("1번째로 옮겼습니다", p.state.value!!.notice.text)
+    }
+
+    // ── A78: 받아쓰기 중에 도착한 후보는 줄만 바꾸고 통지·첫 후보 착지 세대를 쥔다(spec 2026-12-05-and-dictation-hold-design.md §2)
+    @Test fun `A78 받아쓰기 중 도착한 후보는 끝날 때 한 번 통지하고 착지 세대를 올린다`() = runTest(dispatcher) {
+        var dictating = true
+        val p = picker(this, dictating = { dictating })
+        p.open(DirectionsFieldTarget.to); testScheduler.advanceUntilIdle()
+        p.state.value!!.queryState.setTextAndPlaceCursorAtEnd("강동")
+        p.submitCandidates(); testScheduler.advanceUntilIdle()
+        var s = p.state.value!!
+        assertEquals(1, s.places.size); assertFalse(s.isSearching)
+        assertEquals(0, s.candidateRevision); assertEquals(0, s.notice.seq)
+        dictating = false
+        p.releaseHeldDelivery()
+        s = p.state.value!!
+        assertEquals(1, s.candidateRevision); assertEquals("검색 결과 1건을 찾았습니다.", s.notice.text)
+        p.releaseHeldDelivery()
+        assertEquals(1, p.state.value!!.candidateRevision)
+    }
+
+    @Test fun `A78 받아쓴 말의 새 후보 검색과 닫기는 쥔 후보를 버린다`() = runTest(dispatcher) {
+        var dictating = true
+        val p = picker(this, dictating = { dictating })
+        p.open(DirectionsFieldTarget.to); testScheduler.advanceUntilIdle()
+        p.state.value!!.queryState.setTextAndPlaceCursorAtEnd("강동")
+        p.submitCandidates(); testScheduler.advanceUntilIdle()
+        dictating = false
+        p.submitVoice("강동역.")
+        p.releaseHeldDelivery()
+        assertEquals(0, p.state.value!!.candidateRevision) // 옛 후보의 통지·착지는 버려졌다
+        testScheduler.advanceUntilIdle()
+        assertEquals(1, p.state.value!!.candidateRevision) // 새 후보 하나뿐
+        dictating = true
+        p.submitCandidates(); testScheduler.advanceUntilIdle()
+        p.close()
+        p.open(DirectionsFieldTarget.to)
+        dictating = false
+        p.releaseHeldDelivery()
+        assertEquals(0, p.state.value!!.candidateRevision)
     }
 }
