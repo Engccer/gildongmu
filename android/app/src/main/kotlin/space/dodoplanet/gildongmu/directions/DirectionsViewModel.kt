@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -239,6 +240,12 @@ class DirectionsViewModel(
     private var pendingRealOrigin: CardOriginFix? = null
     /** 재조회 사유 통지를 측위·불러오기 국면 문장이 덮지 않게 잡는다(완료·실패 문장은 그대로 나간다). 다른 국면이 오면 풀린다. */
     private var holdRequeryNotice = false
+    private var holdNextQueryNotice = false
+    private val screenShown = MutableStateFlow(false)
+    private var journeyPrefillJob: Job? = null
+
+    /** 길찾기 화면이 컴포지션에 있는가(화면의 `DisposableEffect`가 알린다). 채팅 여정 카드 프리필은 화면이 선 뒤에 적용한다. */
+    fun setScreenShown(shown: Boolean) { screenShown.value = shown }
     private var addressState = DirectionsAddressState()
     private var addressLanguage = dataLocale()
     private var addressJob: Job? = null
@@ -548,6 +555,9 @@ class DirectionsViewModel(
      */
     fun runQuery(silently: Boolean = false) {
         if (isInFlight) return
+        // 사유 통지 보류는 카드 재조회 그 한 번에만 걸린다 — 성공 완료는 `setPhase`를 지나지 않으므로 다음 조회가 시작할 때 다시 정한다.
+        holdRequeryNotice = holdNextQueryNotice
+        holdNextQueryNotice = false
         silentQuery = silently
         // 방면 전에는 조회하지 않는다(화면이 질문으로 안내한다).
         if (_state.value.aboardNeedsDirection) return
@@ -1315,7 +1325,16 @@ class DirectionsViewModel(
     // ── 프리필(spec §5) ───────────────────────────────────────────────────────
 
     private fun applyPrefill(prefill: DirectionsPrefill) {
-        prefill.journey?.let { applyJourneyPrefill(prefill, it); return }
+        journeyPrefillJob?.cancel() // 아직 화면을 기다리는 카드 프리필은 뒤에 온 프리필이 대신한다
+        prefill.journey?.let { journey ->
+            // 카드는 채팅 탭에서 누르므로 이 순간 길찾기 화면은 아직 없다. 화면이 그려지기 전에 쓴 통지는 `StatusLine`의 첫 통지(표시만)가 되어
+            // 사유·실패 문장과 성공 진동이 나가지 않는다 — 화면이 선 뒤에 적용한다(iOS는 화면의 `.task`에서 통지한다).
+            journeyPrefillJob = viewModelScope.launch {
+                screenShown.first { it }
+                applyJourneyPrefill(prefill, journey)
+            }
+            return
+        }
         val place = DirectionsEndpoint.Place(prefill.label, prefill.lat, prefill.lng, prefill.labelRoman)
         val from = if (prefill.role == DirectionsPrefillRole.from) place else DirectionsEndpoint.Current
         val to = if (prefill.role == DirectionsPrefillRole.to) place else null
@@ -1364,9 +1383,10 @@ class DirectionsViewModel(
         val notice = journey.requeryNotice
         if (notice != null && !isInFlight) {
             _state.update { it.copy(notice = next(notice)) }
-            holdRequeryNotice = true
+            holdNextQueryNotice = true
         }
         runQuery()
+        holdNextQueryNotice = false
         // 진행 중 조회가 흡수했으면 이 재료는 쓰이지 않았다 — 다음 조회로 새지 않게 비운다.
         pendingRealOrigin = null
     }
