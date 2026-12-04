@@ -2900,6 +2900,10 @@ class TransitGuideModel(
      * `isCurrentLeg`: 이 문맥이 **지금 안내 중인 구간**을 설명하는가. ⚠ 기본값을 두지 않는 이유: 다음 구간 안내(`nextLeg`·`legAdvanced`)가 이전 구간에서 고른 역을
      * 말하면 안 되는데, 생략이 컴파일을 통과하면 그 결함이 조용히 들어온다([[no-default-for-safety-parameters]]).
      */
+    fun waitContextText(leg: TransitGuideLeg, isCurrentLeg: Boolean): String = renderer.render(
+        transitWaitContextLine(isEn = transitGuideIsEn, leg = displayLeg(leg, useOverride = isCurrentLeg), isCurrentLeg = isCurrentLeg),
+    )
+
     /**
      * 탈 칸 문장(E95 ①, iOS `quickBoardLine`) — 「빠른 환승 8-4 문.」, 마지막 구간은 「엘리베이터 3-3 문, 계단 2-4 문.」. 문안은 :kit 카탈로그
      * `route.transit.quickBoard*` 한 자리다. 역 이름이 없어 데이터 언어 폴백이 없다. 값이 없으면 null(부재 문구 없음).
@@ -2925,10 +2929,6 @@ class TransitGuideModel(
         )
         return text.ifEmpty { null }
     }
-
-    fun waitContextText(leg: TransitGuideLeg, isCurrentLeg: Boolean): String = renderer.render(
-        transitWaitContextLine(isEn = transitGuideIsEn, leg = displayLeg(leg, useOverride = isCurrentLeg), isCurrentLeg = isCurrentLeg),
-    )
 
     /**
      * 신호 → 상시 표시 문구. ⚠ notYetVisible은 국면으로 갈린다 — "차량 접근 대기"는 대기 국면 어휘라 승차 중에 뜨면 "아직 못 탔다"로 뒤집혀 읽힌다(A16).
