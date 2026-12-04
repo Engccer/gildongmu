@@ -774,6 +774,10 @@ E37 도착 줄 파서에서 실측했다(2026-09-13). 소·대괄호를 함께 �
 
 ⚠ **Navigation 2.10의 탭 전환(`popUpTo(start){saveState=true}`)은 시작 탭의 스택을 시작 목적지 id로 저장하므로, 다른 탭을 지우는 `clearBackStack`만으로는 시작 탭의 옛 화면(설정 등)이 되살아난다**(2026-11-20 리뷰, B22 ④·B27 ②). 리셋은 시작 탭으로 복원 이동 → `popUpTo(graph.id){inclusive=true}`로 새 뿌리 → 나머지 탭 `clearBackStack` → 목적 탭 이동 순서다(`nav/AppSession.kt` `resetAllTabs`). `clearBackStack(시작 탭)`은 새 뿌리를 지우므로 쓰지 않는다. 리셋·새로고침 요청은 카운터가 아니라 1회 소비 표식이다(액티비티 재생성이 옛 요청을 다시 실행하지 않게), 유휴 시각은 `onSaveInstanceState`로 프로세스 종료를 건넌다.
 
+### 그래프 시작 탭은 저장값에서 바로 읽지 않는다
+
+⚠ **`NavHost`의 `startDestination`이 바뀌면 그래프를 새로 세워 백스택이 사라지고, 탭 전환·리셋의 `popUpTo(시작 탭)`은 백스택 바닥이 그 탭일 때만 성립한다(아니면 pop이 무시돼 화면이 쌓인다)**(E68 탭 순서, spec `2026-12-05-and-tab-order-design.md` §2.3). 사용자가 바꿀 수 있는 순서의 맨 앞 탭을 시작 탭으로 쓸 때는 입력 없는 `rememberSaveable { tabs[0] }`로 액티비티 저장 상태 동안 고정하고, 리셋은 그 탭을 바닥(`resetAllTabs`의 `initial`)으로 다시 세운 뒤 지금 순서의 맨 앞 탭을 목적 탭으로 연다. 탭 줄은 저장값을 따라 바로 다시 그려도 된다(가드 `AppSourceGuardTest`).
+
 ### 전역 1회 신호는 받은 액티비티만 꺼낸다
 
 ⚠ **앱이 떠 있을 때 바로가기는 옛 액티비티를 지우고 새로 여는데(`NEW_TASK|CLEAR_TASK`), 지워지는 옛 `AppRoot`도 같은 전역 `StateFlow`를 보고 있어 신호를 먼저 꺼내 간다** — 새 화면은 신호 없이 처음 탭으로 뜬다(2026-11-21 한소네 7 실측, 앱을 끈 뒤 실행하면 재현되지 않아 단위 테스트와 차가운 실행 점검이 둘 다 놓쳤다). 바로가기 액션은 `offer(action, owner = 액티비티)`로 받고 `take(owner)`는 그 액티비티의 `LocalActivity`만 꺼낸다(`nav/AppSession.kt`). 기기 점검 대본도 바로가기를 같은 플래그(`am start -f 0x10008000`)로 열고, 앱을 먼저 띄운 뒤 연다. 위치·안내 권한 요청 창구도 같은 꼴이다: 손은 붙인 주인만 떼고(`location/PermissionGate.kt` `OwnedSlot`), 안내 권한 창 대기는 그 창을 띄운 손의 주인이 뗄 때 푼다(`GuidePermissionsImpl`, 2026-11-21 재리뷰).
