@@ -48,7 +48,14 @@ class WalkSourceStatusSerializer<T>(private val dataSerializer: KSerializer<T>) 
 
 /** 음향신호기 지점 하나(≈11m 격자 군집 대표점). bearing은 8방위 소문자 키. */
 @Serializable
-data class AudioSignalSite(val distanceMeters: Int, val bearing: String, val deviceCount: Int)
+data class AudioSignalSite(
+    val distanceMeters: Int,
+    val bearing: String,
+    val deviceCount: Int,
+    /** 대표점 좌표 — `coords=1` 옵트인 응답에만 있다(Kit 동형). */
+    val lat: Double? = null,
+    val lng: Double? = null,
+)
 
 /** 반경 300m 음향신호기 요약. deviceCount는 sites(최대 5) 절단 전 총수(침묵 절단 금지). */
 @Serializable
@@ -69,6 +76,9 @@ data class WalkFeature(
     val hostFeature: String? = null,
     val distanceMeters: Int,
     val bearing: String,
+    /** 좌표 — `coords=1` 옵트인 응답에만 있다(Kit 동형). */
+    val lat: Double? = null,
+    val lng: Double? = null,
 )
 
 /** OSM 데이터 묶음. crossingTotal·tactileTotal은 cap(각 10) 전 실개수 — "N곳 중 가까운 M곳"의 근거. */

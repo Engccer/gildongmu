@@ -1,5 +1,8 @@
 package space.dodoplanet.gildongmu.kit
 
+import space.dodoplanet.gildongmu.kit.models.WalkInfraEnvelope
+import space.dodoplanet.gildongmu.kit.models.WalkInfrastructure
+import space.dodoplanet.gildongmu.kit.models.WalkSourceStatus
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
@@ -273,3 +276,20 @@ fun approachCrossingVerdict(walk: ApproachCrossingInfra, end: RoutePoint, dest: 
     val osmComplete = walk.osmFeatures?.none { it.crossing && (it.lat == null || it.lng == null) } == true && !walk.osmTruncated
     return if (audioComplete && osmComplete) ApproachCrossingVerdict.None else ApproachCrossingVerdict.Unknown
 }
+
+/** 최종 접근용 조회(Kit `WalkInfraService.approachCrossingInfra`): 좌표를 싣는 `coords=1` 옵트인, 상한 [approachCrossingTimeoutSeconds]. */
+suspend fun WalkInfraService.approachCrossingInfra(lat: Double, lng: Double): WalkInfrastructure =
+    client.get<WalkInfraEnvelope>(
+        "/api/walk/nearby",
+        coordQuery(lat, lng) + QueryItem("coords", "1"),
+        timeoutMs = (approachCrossingTimeoutSeconds * 1000).toLong(),
+    ).walk
+
+/**
+ * 응답 모델 → 판정 입력. 원천이 ok가 아니면 null(Kit 판정이 `.ok` 케이스만 읽는 것과 같다). OSM 절단 표식은 ok일 때만 의미가 있다.
+ */
+fun WalkInfrastructure.toApproachCrossingInfra(): ApproachCrossingInfra = ApproachCrossingInfra(
+    audioSites = (audioSignals as? WalkSourceStatus.Ok)?.data?.sites?.map { ApproachCrossingSite(it.lat, it.lng) },
+    osmFeatures = (osm as? WalkSourceStatus.Ok)?.data?.features?.map { ApproachCrossingFeature(it.lat, it.lng, it.crossing, it.crossingSignal) },
+    osmTruncated = (osm as? WalkSourceStatus.Ok)?.data?.truncated ?: false,
+)
