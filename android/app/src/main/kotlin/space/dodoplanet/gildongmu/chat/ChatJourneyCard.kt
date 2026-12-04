@@ -20,6 +20,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
@@ -62,8 +64,8 @@ import space.dodoplanet.gildongmu.storage.SharedPreferencesStore
  * 읽기 순서: 제목 → (지정한 역으로 못 찾았으면) 그 사실 줄 → 합계 → 「안내 시작」 → 「길찾기에서 열기」. 줄마다 한 접근성 객체다.
  * - 문장은 길찾기 결과 화면과 같은 함수다. 싣는 계획은 추천 순서 첫 변형(`variants[0]`)과 첫 출구다(E70-b D10).
  * - 제목은 헤딩이 아니다(D15) — 턴 점프는 질문 헤딩이 맡는다. 구획 헤딩도 두지 않는다(카드는 한 장이다).
- * - 측위를 기다리는 동안 버튼을 비활성으로 만들지 않는다(포커스가 버튼에 남아야 한다). 라벨이 「현재 위치를 확인하는 중입니다.」로 바뀌는 것이
- *   신호이고 재진입은 `busy` 가드가 막는다.
+ * - 측위를 기다리는 동안 버튼을 비활성으로 만들지 않는다(포커스가 버튼에 남아야 한다). 상태 설명 「현재 위치를 확인하는 중입니다.」가
+ *   신호이고(iOS는 라벨 전환) 재진입은 `busy` 가드가 막는다.
  * - 측위는 카드의 컴포지션 범위에서 돈다 — 카드가 화면을 떠나면(탭 이탈·대화 폐기) 취소돼 뒤늦은 시작·탭 전환·재조회가 없다(iOS S1).
  */
 @Composable
@@ -77,6 +79,7 @@ fun JourneyChatCard(payload: JourneyChatPayload, key: String) {
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
     val env = remember(context, nav) { AppJourneyCardEnv(context.applicationContext) { prefill -> nav?.openDirections(prefill) } }
+    val locating = strings.get("directions.locating")
     val lines = journeyLineQualifiers(payload.result, payload.board, payload.alight)
     val egress = variant.egress?.options?.firstOrNull()
 
@@ -111,8 +114,10 @@ fun JourneyChatCard(payload: JourneyChatPayload, key: String) {
                     }
                 }
             },
-            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).tapTarget().alpha(if (busy) 0.5f else 1f).testTag("journey-card-start-$key"),
-        ) { Text(strings.get(if (busy) "directions.locating" else "beacon.start")) }
+            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).tapTarget().alpha(if (busy) 0.5f else 1f).testTag("journey-card-start-$key")
+                // 라벨만 바뀐 포커스 노드는 TalkBack이 다시 읽지 않는다 — 안드로이드 관용구는 상태 설명(길찾기 조회 버튼과 같다).
+                .semantics { if (busy) stateDescription = locating },
+        ) { Text(strings.get("beacon.start")) }
         OutlinedButton(
             onClick = { if (!busy) openJourneyInDirections(payload, env) },
             modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).tapTarget().alpha(if (busy) 0.5f else 1f).testTag("journey-card-open-$key"),

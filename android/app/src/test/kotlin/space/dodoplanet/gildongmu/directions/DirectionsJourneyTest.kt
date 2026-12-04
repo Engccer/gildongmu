@@ -161,6 +161,9 @@ class DirectionsJourneyTest {
         val result = KitJson.decodeFromString(JourneyResult.serializer(), journeyFound)
         val m = vm(n, store = store, prefill = MutableStateFlow(cardPrefill(result, realOrigin = null, notice = null, manualOrigin = true)))
         dispatcher.scheduler.advanceUntilIdle()
+        assertNull(m.state.value.to, "길찾기 화면이 서기 전에는 적용하지 않는다(그 전 통지는 표시만 되고 발화되지 않는다)")
+        m.setScreenShown(true)
+        dispatcher.scheduler.advanceUntilIdle()
         val s = m.state.value
         assertEquals(0, n.seen.size, "재조회 없음")
         assertEquals(DirectionsEndpoint.Current, s.from)
@@ -181,6 +184,7 @@ class DirectionsJourneyTest {
         val notice = "위치가 바뀌어 경로를 다시 찾습니다."
         val flow = MutableStateFlow<DirectionsPrefill?>(null)
         val m = vm(n, prefill = flow, manual = manualSpot)
+        m.setScreenShown(true)
         dispatcher.scheduler.advanceUntilIdle()
         val spoken = ArrayList<String>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { m.state.collect { if (spoken.lastOrNull() != it.notice.text) spoken += it.notice.text } }
@@ -196,14 +200,19 @@ class DirectionsJourneyTest {
         assertFalse(m.state.value.resultsOriginNeedsStartNotice, "기기 위치로 푼 조회는 수동 출발이 아니다")
         assertTrue(m.state.value.journeyFound)
         assertTrue(m.state.value.notice.text.isNotEmpty() && m.state.value.notice.text != notice, "완료 문장은 그대로 나간다")
-        // 다음 조회는 종전대로 유효 위치(여기선 페이크의 seoul)로 푼다 — 카드 좌표가 새지 않는다.
+        // 다음 조회는 종전대로 유효 위치(여기선 페이크의 seoul)로 푼다 — 카드 좌표가 새지 않는다. 진행 문장 보류도 새지 않는다.
+        spoken.clear()
         run(m)
+        assertTrue(spoken.contains(ko.get("directions.loading")), spoken.toString())
         assertTrue(n.params("/api/route/journey").getValue("origin").startsWith(seoul.lat.toString()))
     }
 
     @Test fun `카드 측위가 실패했으면 길찾기는 다시 재지 않고 그 사유의 국면으로 간다`() = runTest(dispatcher) {
         val n = net()
         val m = vm(n, prefill = MutableStateFlow(cardPrefill(null, CardOriginFix.Failed(LocationException.Kind.Denied), "사유")))
+        dispatcher.scheduler.advanceUntilIdle()
+        assertTrue(m.state.value.phase != DirectionsPhase.GeoDenied, "화면 전에는 실패 국면도 없다")
+        m.setScreenShown(true)
         dispatcher.scheduler.advanceUntilIdle()
         assertEquals(DirectionsPhase.GeoDenied, m.state.value.phase)
         assertEquals(0, n.count("/api/route/journey"))

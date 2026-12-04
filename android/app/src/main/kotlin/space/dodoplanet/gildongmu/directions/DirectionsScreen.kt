@@ -122,7 +122,11 @@ fun DirectionsScreen(
     val picker by vm.endpointSearch.collectAsState()
     BackHandler(enabled = picker != null) { vm.closePicker() }
     // 화면 이탈(탭 전환·역 상세 push·재생성)은 진행 중 수단 재조회를 끊는다 — 돌아왔을 때 늦은 결과의 착지가 커서를 빼앗지 않게(E50 §4.3).
-    DisposableEffect(vm) { onDispose { vm.onScreenExit() } }
+    // 화면 표시 신호는 `StatusLine`이 첫 통지를 든 뒤에 켜진다(같은 커밋의 효과) — 채팅 여정 카드 프리필은 그 뒤에 적용돼 통지가 발화된다(B29).
+    DisposableEffect(vm) {
+        vm.setScreenShown(true)
+        onDispose { vm.setScreenShown(false); vm.onScreenExit() }
+    }
     val p = picker
     Box(Modifier.fillMaxSize()) {
         if (p == null) DirectionsForm(vm, formState, onOpenSettings, settingsFocus, onOpenStation) else EndpointSearchContent(vm.picker, p, onBack = vm::closePicker, titleOverride = null, stationsOnly = false)
