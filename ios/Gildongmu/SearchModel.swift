@@ -102,6 +102,11 @@ final class SearchModel {
         if let land = deliveryHold.release() { deliver(landFocus: land) }
     }
 
+    /// 화면을 떠난다 — 쥔 것을 버린다(떠나며 받아쓰기를 폐기한 대기 복귀가 다른 화면에서 통지를 내지 않게).
+    func discardHeldDelivery() {
+        deliveryHold.discard()
+    }
+
     private func deliver(landFocus: Bool) {
         if landFocus { resultsRevision += 1 }
         announce()

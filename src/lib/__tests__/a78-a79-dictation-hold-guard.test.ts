@@ -53,10 +53,20 @@ describe("A78 받아쓰기 중 검색 결과 보류 배선", () => {
     expect(endpoint).toMatch(/func startAboardSearch\(\) \{\s*searchTask\?\.cancel\(\)\s*deliveryHold\.discard\(\)/);
   });
 
-  it("검색 탭: 다시 시도 0건 착지는 받아쓰기 중이면 대기 복귀로 미루고 새 검색이 버린다", () => {
+  it("검색 탭: 받아쓰기 중에 끝난 다시 시도는 화면·「검색 중」 버튼을 남기고 대기 복귀에서 마무리한다", () => {
     const view = read("SearchView.swift");
-    expect(view).toContain("if speech.phase == .idle { landEmptyRetry() } else { retryLandingHeld = true }");
-    expect(view).toMatch(/private func runSearch\(\) \{[\s\S]{0,700}retryLandingHeld = false/);
+    expect(view).toContain("if (model.failed || retryHeldOpen) && (!model.isSearching || retrying) {");
+    expect(view).toContain('model.isSearching || retryHeldOpen ? "ios.search.searching"');
+    expect(view).toMatch(/guard !searching, retrying, speech\.phase == \.idle else \{ return \}\s*finishRetry\(\)/);
+    expect(view).toMatch(/model\.releaseHeldDelivery\(\)\s*(\/\/[^\n]*\n\s*)?if retrying, !model\.isSearching \{ finishRetry\(\) \}/);
+  });
+
+  it("떠날 때 쥔 통지를 버리고(폐기 대기 복귀는 녹음 끝이 아니다), 다시 나타나 받아쓰기가 없으면 낸다", () => {
+    const view = read("SearchView.swift");
+    expect(view).toMatch(/\.onDisappear \{[\s\S]{0,400}model\.discardHeldDelivery\(\)[\s\S]{0,40}speech\.cancel\(\)/);
+    expect(view).toMatch(/\.onAppear \{\s*if speech\.phase == \.idle, !SpeechService\.isAnyActive \{ model\.releaseHeldDelivery\(\) \}/);
+    const endpoint = read("Directions/DirectionsEndpointSearchView.swift");
+    expect(endpoint).toMatch(/func cancel\(\) \{\s*searchTask\?\.cancel\(\)[\s\S]{0,120}deliveryHold\.discard\(\)/);
   });
 });
 

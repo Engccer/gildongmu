@@ -133,6 +133,8 @@ final class EndpointSearchModel {
 
     func cancel() {
         searchTask?.cancel()
+        // 시트가 닫히며 받아쓰기를 폐기하는 대기 복귀는 「녹음을 마쳤다」가 아니다 — 쥔 통지를 버린다(A78, SearchView 동형).
+        deliveryHold.discard()
     }
 
     /// 지금 탄 열차 역 검색(E71)으로 바뀐다 — 같은 시트가 지하철역만 받는 검색으로 다시 시작한다. 앞선 후보·주소·정류장 줄은
