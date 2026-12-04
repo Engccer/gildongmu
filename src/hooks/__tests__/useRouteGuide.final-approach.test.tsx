@@ -281,7 +281,7 @@ describe("최종 접근 배선", () => {
 /**
  * E95 ⑤ 신호 횡단보도 한 문장(spec 2026-12-05 §2). 판정 자체는 `final-approach.test.ts`의 공유 판정표가 잠그고,
  * 여기서는 훅만 소유한 축을 본다: 경로를 받을 때 한 번 조회하는가, 「있음」만 진입 서술 뒤에 붙는가, 조회가 늦으면
- * 상한까지만 기다리는가.
+ * 기다리지 않는가.
  */
 describe("최종 접근 신호 횡단보도(E95 ⑤)", () => {
   const routeBody = () => ({
@@ -346,8 +346,8 @@ describe("최종 접근 신호 횡단보도(E95 ⑤)", () => {
     expect(live()).toBe(BASE);
   });
 
-  it("조회가 끝나지 않으면 상한까지만 서술을 미루고, 그 뒤엔 횡단 문장 없이 낸다", async () => {
-    // 경로를 받자마자 종점인 짧은 경로(15m) — 진입이 조회 시작 3초 안에 온다.
+  it("진입 때 조회가 아직 안 끝났으면 기다리지 않고 횡단 문장 없이 서술을 낸다", async () => {
+    // 경로를 받자마자 종점인 짧은 경로(15m) — 진입 때 조회가 아직 진행 중이다.
     const short = [{ description: "직진 15m", pathCoords: [{ lat: along(185), lng: lateral(0) }, { lat: along(200), lng: lateral(0) }] }];
     vi.mocked(awaitGeolocation).mockResolvedValueOnce({ status: "ready", coords: { lat: along(185), lng: lateral(0) } } as never);
     nearbyCalls.length = 0;
@@ -374,10 +374,7 @@ describe("최종 접근 신호 횡단보도(E95 ⑤)", () => {
       emitFix(d, 0);
       tick(500);
     }
-    expect(live()).not.toContain("경로가 끝납니다");
-    expect(status()).toBe("tracking");
-    tick(3000);
-    emitFix(193, 0);
+    // 진입 fix가 마지막 usable fix일 수 있다 — 결과를 기다리느라 서술을 미루지 않는다.
     expect(live()).toBe(BASE);
   });
 });

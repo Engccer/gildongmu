@@ -764,12 +764,11 @@ export function useRouteGuide(
   const finalApproachGeoRef = useRef<FinalApproachGeometry | null>(null);
   const finalIntroSpokenRef = useRef(false);
   /**
-   * 최종 접근 신호 횡단보도 조회(E95 ⑤). 경로를 받을 때 미리 부르고 진입 서술이 읽는다. `startedAt`은 `performance.now()/1000`.
-   * 같은 경로 끝·목적지(`key`)면 다시 부르지 않는다.
+   * 최종 접근 신호 횡단보도 조회(E95 ⑤). 경로를 받을 때 미리 부르고 진입 서술이 읽는다.
+   * 같은 경로 끝·목적지(`key`)면 재조회 경로에서도 결과를 잇고 다시 부르지 않는다(실패만 다시 부른다).
    */
   const approachCrossingRef = useRef<{
     key: string;
-    startedAt: number;
     state: ApproachCrossingVerdict | "failed" | "pending";
     ctrl: AbortController | null;
   } | null>(null);
@@ -1703,7 +1702,6 @@ export function useRouteGuide(
     const ctrl = new AbortController();
     const entry: NonNullable<typeof approachCrossingRef.current> = {
       key,
-      startedAt: performance.now() / 1000,
       state: "pending",
       ctrl,
     };
@@ -1824,9 +1822,8 @@ export function useRouteGuide(
       //   증상 그 자체다(독립 리뷰 검출). 도착은 다음 fix(약 1초 뒤)가 낸다.
       const geometry = finalApproachGeoRef.current;
       if (!finalIntroSpokenRef.current && geometry) {
-        // 신호 횡단보도 조회가 아직 진행 중이면 상한까지만 서술을 미룬다(도착도 서술 뒤로 함께 미뤄진다).
+        // 신호 횡단보도는 진입 때 이미 온 결과만 읽는다 — 기다리지 않는다(진입 fix가 마지막 usable fix일 수 있다).
         const crossing = approachCrossingRef.current;
-        if (crossing?.state === "pending" && now - crossing.startedAt < APPROACH_CROSSING_TIMEOUT_S) return;
         finalIntroSpokenRef.current = true;
         lastFinalTickAtRef.current = now;
         const bearing = geometry.relativeBearing;
@@ -1846,7 +1843,7 @@ export function useRouteGuide(
                 dest: destRef.current.name,
                 distance,
               });
-        // 「신호 증거 있음」만 말한다 — 없음·모름·실패는 침묵(spec 2026-12-05 §2.3).
+        // 「신호 증거 있음」만 말한다 — 없음·모름·실패·아직 안 옴은 침묵(spec 2026-12-05 §2.3).
         const base = `${t("finalApproachRouteEnd")} ${approach}`;
         const text = crossing?.state === "signal" ? `${base} ${t("finalApproachSignalCrossing")}` : base;
         rememberGuidance(text);
