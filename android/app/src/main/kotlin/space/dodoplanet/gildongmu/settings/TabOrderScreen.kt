@@ -98,6 +98,7 @@ fun TabOrderScreen(store: SettingsStore = AppConfig.settings, onBack: () -> Unit
                 withFrameNanos { } // 새 자리에 배치된 뒤
                 runCatching { movedTab.bringFor(tab).bringIntoView() }.onFailure { Log.w("TabOrder", "옮긴 줄 스크롤 실패", it) }
             }
+            movedNotice = null // 앞선 재착지가 미뤄 둔 옛 자리 문장이 이 문장 뒤에 나가지 않게
             notice = Notice(notice.seq + 1, text)
         } else {
             movedTab.pending = tab

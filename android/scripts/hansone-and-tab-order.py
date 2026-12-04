@@ -162,7 +162,8 @@ def check() -> None:
     for action, position, after in (("맨 위로", 1, "채팅"), ("아래로", 2, "검색"), ("위로", 1, "채팅")):
         out = run(action)
         said = f"{position}번째로 옮겼습니다"
-        record("PASS" if any(said in o for o in out) else "FAIL", f"「{action}」 통지", " / ".join(out)[-80:])
+        intruded = any("뒤로 버튼" in o for o in out)  # 다시 앉히기의 비우기가 끼운 줄 — 통지를 지운다
+        record("PASS" if any(said in o for o in out) and not intruded else "FAIL", f"「{action}」 통지(「뒤로」 줄 끼어듦 없음)", " / ".join(out)[-80:])
         time.sleep(1.5)
         nxt = current(press("space 4", label="다음 줄"))
         record("PASS" if nxt == after else "FAIL", f"「{action}」 뒤 커서가 그 줄에 남음(다음 줄 {after})", nxt)
@@ -173,7 +174,7 @@ def check() -> None:
     if not any(re.match(r"(BT\s+)?탭 순서", o) for o in out):
         time.sleep(1.5)  # 복귀 착지는 화면 전환이 끝난 뒤 앉는다 — 늦게 온 출력까지 본다
         out = [smoke.norm(o) for o in h7.lcd(since)]
-    record("PASS" if any(re.match(r"(BT\s+)?탭 순서", o) for o in out) else "FAIL", "뒤로 가면 설정 「탭 순서」 줄에 앉음", " / ".join(out)[-80:])
+    record("PASS" if out and re.match(r"(BT\s+)?탭 순서", out[-1]) else "FAIL", "뒤로 가면 설정 「탭 순서」 줄에 앉음(마지막 줄)", " / ".join(out)[-80:])
     moved = ["내 주변", "채팅", "검색", "길찾기"]
     bar = tab_bar()
     record("PASS" if bar == moved else "FAIL", "옮긴 뒤 탭 줄", " → ".join(bar))
