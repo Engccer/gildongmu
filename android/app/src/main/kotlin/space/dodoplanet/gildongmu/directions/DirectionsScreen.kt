@@ -49,7 +49,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.withStateAtLeast
 import space.dodoplanet.gildongmu.a11y.AppScreenScaffold
 import space.dodoplanet.gildongmu.a11y.landingTarget
 import space.dodoplanet.gildongmu.a11y.pinnedMoves
@@ -291,6 +294,7 @@ private fun DirectionsForm(
     DisposableEffect(Unit) { onDispose { ui.a11yCursorTag = null; ui.relandRequester = null } }
     val focusManager = LocalFocusManager.current
     val windowInfo = LocalWindowInfo.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(ui.rereadAboardSeq) {
         if (ui.rereadAboardSeq <= ui.rereadAboardDone) return@LaunchedEffect
         ui.rereadAboardDone = ui.rereadAboardSeq
@@ -316,14 +320,23 @@ private fun DirectionsForm(
     LaunchedEffect(s.landing) {
         val landing = s.landing ?: return@LaunchedEffect
         if (landing.seq <= vm.consumedLanding) return@LaunchedEffect
-        vm.consumedLanding = landing.seq
         withFrameNanos { }
+        // 소비는 첫 프레임 뒤에(B29, 2026-12-05 한소네 7): 화면이 막 들어온 첫 프레임에 이 효과가 같은 요청으로 한 번 취소·재시작되는데,
+        // 취소된 쪽이 먼저 소비해 두면 재시작한 쪽이 건너뛰어 착지가 통째로 사라졌다(커서는 「출발지」 칸).
+        if (landing.seq <= vm.consumedLanding) return@LaunchedEffect
+        vm.consumedLanding = landing.seq
         if (ui.landAfterDialog) {
             ui.landAfterDialog = false
             // 창이 돌아오면 TalkBack이 먼저 커서를 화면 위쪽에 놓는다 — 그 뒤에 비우고 다시 앉힌다(이미 입력 포커스를 쥔 노드에 다시 요청하면 커서가 오지 않는다).
             val returned = withTimeoutOrNull(DIALOG_RETURN_TIMEOUT_MS) { snapshotFlow { windowInfo.isWindowFocused }.first { it } } != null
             Log.i("DirectionsScreen", "대화상자 뒤 착지 대기 returned=$returned target=${landing.target}")
             delay(DIALOG_SETTLE_MS)
+            focusManager.clearFocus()
+            delay(REREAD_GAP_MS)
+        } else if (landing.target == LandingTarget.JourneyResult) {
+            // 채팅 카드 「길찾기에서 열기」는 탭 전환 중에 착지가 온다 — 전환 중에 준 포커스는 한소네 커서가 따르지 않는다(설정·검색 복귀 실측, A76).
+            // 전환이 끝난 뒤 비우고 간격을 둔 다음 들이고 앉힌다.
+            lifecycle.withStateAtLeast(Lifecycle.State.RESUMED) { }
             focusManager.clearFocus()
             delay(REREAD_GAP_MS)
         }
