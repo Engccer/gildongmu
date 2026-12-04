@@ -14,6 +14,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
@@ -70,6 +71,9 @@ import space.dodoplanet.gildongmu.settings.DataSourcesScreen
 import space.dodoplanet.gildongmu.settings.SETTINGS_RETURN_KEY
 import space.dodoplanet.gildongmu.settings.SettingsRoute
 import space.dodoplanet.gildongmu.settings.SettingsScreen
+import space.dodoplanet.gildongmu.settings.TAB_ORDER_RETURN_KEY
+import space.dodoplanet.gildongmu.settings.TabOrderRoute
+import space.dodoplanet.gildongmu.settings.TabOrderScreen
 
 /**
  * 앱 골격: 하단 탭(iOS 4탭 미러, 순서는 `AppTab.order`) + 단일 `NavHost`. 탭 전환은 `saveState/restoreState`로
@@ -80,8 +84,13 @@ import space.dodoplanet.gildongmu.settings.SettingsScreen
  */
 @Composable
 fun AppRoot(factories: AppFactories) {
-    val experimental = AppConfig.experimentalTabOrderEnabled
-    val tabs = AppTab.order(experimental)
+    // 탭 순서(E68): 실험판은 설정 저장값, 정식판은 기본 순서. 탭 줄은 저장 즉시 다시 그린다(탭 내용·백스택은 그대로).
+    val tabOrderRaw by AppConfig.settings.tabOrderRaw.collectAsState()
+    val tabs = AppTab.order(tabOrderRaw, AppConfig.experimentalTabOrderEnabled)
+    val currentTabs by rememberUpdatedState(tabs)
+    // 그래프 시작 탭은 프로세스 동안 고정(spec 2026-12-05-and-tab-order-design.md §2.3): 바뀌면 `NavHost`가 그래프를 새로 세워 백스택이 사라지고,
+    // 탭 전환·리셋의 `popUpTo(시작 탭)`은 백스택 바닥이 이 탭이어야 성립한다. 새 순서의 맨 앞 탭은 리셋의 목적 탭과 다음 실행의 시작 탭이 된다.
+    val startTab = rememberSaveable { tabs[0] }
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
@@ -96,22 +105,21 @@ fun AppRoot(factories: AppFactories) {
             LaunchAction.voiceSearch -> AppTab.search
             LaunchAction.nearby -> AppTab.nearby
         }
-        navController.resetAllTabs(tabs, AppTab.initial(experimental), target)
+        navController.resetAllTabs(currentTabs, startTab, target)
     }
-    // 유휴 리셋(B27 ②, iOS `resetSession`): 모든 탭 초기화 → 시작 탭. 남은 길찾기 프리필도 버린다(지난 도착지가 되살아나지 않게).
+    // 유휴 리셋(B27 ②, iOS `resetSession`): 모든 탭 초기화 → 지금 순서의 맨 앞 탭(iOS `initial`). 남은 길찾기 프리필도 버린다(지난 도착지가 되살아나지 않게).
     val resetPending by AppSession.resetPending.collectAsState()
     LaunchedEffect(resetPending) {
         if (!AppSession.takeReset()) return@LaunchedEffect
         DirectionsPrefillStore.pending.value?.let(DirectionsPrefillStore::take)
-        val initial = AppTab.initial(experimental)
-        navController.resetAllTabs(tabs, initial, initial)
+        navController.resetAllTabs(currentTabs, startTab, currentTabs[0])
     }
     // 탭 새로고침(B27 ①, iOS `refreshCurrentTab`): 현재 탭만 초기 상태로, 탭 이동 없음.
     val refreshPending by AppSession.refreshPending.collectAsState()
     LaunchedEffect(refreshPending) {
         if (!AppSession.takeRefresh()) return@LaunchedEffect
         val destination = navController.currentBackStackEntry?.destination ?: return@LaunchedEffect
-        val tab = tabs.firstOrNull { tab -> destination.hierarchy.any { it.hasRoute(tab.route()::class) } } ?: return@LaunchedEffect
+        val tab = currentTabs.firstOrNull { tab -> destination.hierarchy.any { it.hasRoute(tab.route()::class) } } ?: return@LaunchedEffect
         if (tab == AppTab.directions) DirectionsPrefillStore.pending.value?.let(DirectionsPrefillStore::take)
         navController.refreshTab(tab)
     }
@@ -163,7 +171,7 @@ fun AppRoot(factories: AppFactories) {
             CompositionLocalProvider(LocalModalOpen provides (guideSheetShowing() || releaseNoticeOpen)) {
             NavHost(
                 navController = navController,
-                startDestination = AppTab.initial(experimental).route(),
+                startDestination = startTab.route(),
                 modifier = Modifier.padding(padding),
             ) {
                 // 탭 루트의 설정 버튼(spec §14-1): 복귀 슬롯은 엔트리 스코프 `ReturnFocusViewModel` — 검색 VM 슬롯은 결과 행 전용이라 쓰지 않는다.
@@ -242,9 +250,16 @@ fun AppRoot(factories: AppFactories) {
                 composable<ManualLocationRoute> { ManualLocationPickerScreen { navController.popBackStack() } }
                 composable<SettingsRoute> { entry ->
                     val rf: ReturnFocusViewModel = viewModel(entry)
-                    SettingsScreen(onBack = { navController.popBackStack() }, onOpenDataSources = { rf.slot.remember(DATA_SOURCES_RETURN_KEY); navController.navigate(DataSourcesRoute) { launchSingleTop = true } }, takeReturnFocus = rf.slot::take, focusRow = entry.toRoute<SettingsRoute>().focusRow)
+                    SettingsScreen(
+                        onBack = { navController.popBackStack() },
+                        onOpenDataSources = { rf.slot.remember(DATA_SOURCES_RETURN_KEY); navController.navigate(DataSourcesRoute) { launchSingleTop = true } },
+                        onOpenTabOrder = { rf.slot.remember(TAB_ORDER_RETURN_KEY); navController.navigate(TabOrderRoute) { launchSingleTop = true } },
+                        takeReturnFocus = rf.slot::take,
+                        focusRow = entry.toRoute<SettingsRoute>().focusRow,
+                    )
                 }
                 composable<DataSourcesRoute> { DataSourcesScreen { navController.popBackStack() } }
+                composable<TabOrderRoute> { TabOrderScreen { navController.popBackStack() } }
                 composable<BusRouteStopsRoute> { entry ->
                     val route = entry.toRoute<BusRouteStopsRoute>()
                     BusRouteStopsScreen(route, factories.busRouteStops(route)) { navController.popBackStack() }

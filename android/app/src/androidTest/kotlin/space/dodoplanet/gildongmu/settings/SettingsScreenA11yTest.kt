@@ -45,7 +45,7 @@ class SettingsScreenA11yTest {
         store = SettingsStore(InMemoryKeyValueStore()).also { it.load() }
     }
 
-    private fun show() = rule.setContent { MaterialTheme { SettingsScreen(onBack = {}, onOpenDataSources = {}, takeReturnFocus = { null }, store = store) } }
+    private fun show() = rule.setContent { MaterialTheme { SettingsScreen(onBack = {}, onOpenDataSources = {}, onOpenTabOrder = {}, takeReturnFocus = { null }, store = store) } }
 
     @Test
     fun rowsAreSingleObjectsWithLabelAndValue() {

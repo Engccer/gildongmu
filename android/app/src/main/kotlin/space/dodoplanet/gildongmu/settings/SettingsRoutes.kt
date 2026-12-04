@@ -11,5 +11,8 @@ import kotlinx.serialization.Serializable
 /** 정보 출처(설정 → 스택, spec §14-4). */
 @Serializable data object DataSourcesRoute
 
+/** 탭 순서(설정 → 스택, E68 — iOS `TabOrderView`). 실험판만 설정에 줄이 있다. */
+@Serializable data object TabOrderRoute
+
 /** 문제 신고·지도 자료 사본 요청의 메일 주소(iOS 동일). */
 const val REPORT_MAILTO = "mailto:engccer@gmail.com"

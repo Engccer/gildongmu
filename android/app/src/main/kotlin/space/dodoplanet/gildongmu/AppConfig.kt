@@ -30,7 +30,7 @@ import space.dodoplanet.gildongmu.settings.localeOverride
  * 빌드 구성(`experimental`)으로 가른다. 검증되면 참조 자체를 지운다(항상 참 상수를 남기지 않는다).
  */
 object AppConfig {
-    /** 탭 바 순서(iOS `experimentalTabOrderEnabled` 미러, K1 ① 위원장 판정 2026-08-23 실험판 판정 대기). */
+    /** 설정 「탭 순서」 노출과 그 저장값 사용(E68, iOS E66 실험판 시기의 `experimentalTabOrderEnabled` 뜻). 끄면 기본 순서(채팅 맨 앞) 고정. */
     val experimentalTabOrderEnabled: Boolean = BuildConfig.EXPERIMENTAL
 
     /** 설정 화면의 결과 진동 행(실험판, spec §14-3) — 졸업 때 지울 자리 하나. */

@@ -1,0 +1,108 @@
+package space.dodoplanet.gildongmu.settings
+
+import android.util.Log
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
+import androidx.compose.ui.unit.dp
+import space.dodoplanet.gildongmu.AppConfig
+import space.dodoplanet.gildongmu.R
+import space.dodoplanet.gildongmu.a11y.AppScreenScaffold
+import space.dodoplanet.gildongmu.a11y.Notice
+import space.dodoplanet.gildongmu.a11y.StatusLine
+import space.dodoplanet.gildongmu.a11y.mergedRow
+import space.dodoplanet.gildongmu.a11y.rememberMovedRowLanding
+import space.dodoplanet.gildongmu.a11y.reorderCustomActions
+import space.dodoplanet.gildongmu.a11y.reorderLabels
+import space.dodoplanet.gildongmu.a11y.requesterFor
+import space.dodoplanet.gildongmu.a11y.tapTarget
+import space.dodoplanet.gildongmu.i18n.appLocalized
+import space.dodoplanet.gildongmu.kit.Reorder
+import space.dodoplanet.gildongmu.kit.ReorderMove
+import space.dodoplanet.gildongmu.nav.AppTab
+
+/**
+ * 설정 「탭 순서」(E68, iOS `TabOrderView` 미러 — spec 2026-12-05-and-tab-order-design.md). 한 줄 = 한 탭이고 TalkBack 작업 메뉴로 옮긴다
+ * (고정한 최근 경로 B23과 같은 조작법, `a11y/ReorderActions.kt`). 옮기면 커서는 그 줄에 남고 새 자리를 통지한다. 맨 아래 「기본 순서로
+ * 되돌리기」는 커서가 버튼에 남아 목록 변화를 듣지 못하므로 결과를 통지한다(이미 기본 순서여도 같은 문장 — 결과 상태를 말한다).
+ *
+ * iOS와 달리 옮길 때마다 저장한다(§2.2): 하단 탭 줄은 Compose 목록이라 순서만 바뀌고 탭 내용은 그대로다. 실험판에서만 설정에 줄이 있다.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun TabOrderScreen(store: SettingsStore = AppConfig.settings, onBack: () -> Unit) {
+    val res = LocalContext.current.resources
+    val raw by store.tabOrderRaw.collectAsState()
+    val order = AppTab.order(raw, experimental = true) // 이 화면에 왔다면 설정이 노출된 구성이다
+    var notice by remember { mutableStateOf(Notice(0, "")) }
+    val titleFocus = remember { FocusRequester() }
+    val rowFocus = remember { mutableMapOf<AppTab, FocusRequester>() }
+    val labels = reorderLabels()
+    val movedTab = rememberMovedRowLanding { rowFocus[it as AppTab] }
+
+    // push 진입 착지 = 제목(정보 출처와 같다)
+    LaunchedEffect(Unit) {
+        withFrameNanos { }
+        runCatching { titleFocus.requestFocus() }.onFailure { Log.w("TabOrder", "진입 착지 실패", it) }
+    }
+
+    fun move(tab: AppTab, move: ReorderMove) {
+        val index = order.indexOf(tab)
+        if (index < 0) return
+        val moved = Reorder.moved(order, index, move)
+        store.setTabOrderRaw(AppTab.storedValue(moved))
+        notice = Notice(notice.seq + 1, appLocalized(res, R.string.android_reorder_moved, moved.indexOf(tab) + 1))
+        movedTab.pending = tab
+    }
+
+    AppScreenScaffold(stringResource(R.string.android_settings_tabOrder), onBack = onBack, titleFocus = titleFocus) { padding ->
+        Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).semantics { testTagsAsResourceId = true }) {
+            StatusLine(notice, Modifier.padding(vertical = 8.dp)) // 상단 바 바로 아래(§3-1)
+            for ((i, tab) in order.withIndex()) key(tab) {
+                // 줄 정체성 = 탭 값이라 이동이 같은 노드를 옮긴다(커서 유지). 작업 메뉴는 할 수 있는 이동만.
+                val actions = reorderCustomActions(Reorder.availableMoves(i, order.size), labels) { move(tab, it) }
+                Text(
+                    stringResource(tab.label),
+                    Modifier
+                        .fillMaxWidth()
+                        .bringIntoViewRequester(movedTab.bringFor(tab))
+                        .mergedRow("taborder-${tab.rawValue}", focus = rowFocus.requesterFor(tab))
+                        .semantics { customActions = actions }
+                        .padding(vertical = 12.dp),
+                )
+            }
+            Button(
+                onClick = {
+                    movedTab.pending = null // 직전 이동의 재착지가 커서를 버튼에서 탭 줄로 끌어가 이 통지를 끊지 않게(iOS `focusTask?.cancel()`)
+                    store.setTabOrderRaw(AppTab.storedValue(AppTab.defaultOrder))
+                    notice = Notice(notice.seq + 1, appLocalized(res, R.string.android_settings_tabOrderResetDone))
+                },
+                modifier = Modifier.padding(vertical = 8.dp).tapTarget().testTag("taborder-reset"),
+            ) { Text(stringResource(R.string.android_settings_tabOrderReset)) }
+        }
+    }
+}

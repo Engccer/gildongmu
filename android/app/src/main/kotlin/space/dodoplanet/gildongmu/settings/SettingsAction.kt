@@ -49,3 +49,6 @@ const val REFRESH_TAG = "tab-refresh"
 
 /** 정보 출처에서 설정으로 돌아올 때의 복귀 키. */
 const val DATA_SOURCES_RETURN_KEY = "dataSources"
+
+/** 탭 순서 화면에서 돌아올 때 설정의 「탭 순서」 줄로 착지(E68). */
+const val TAB_ORDER_RETURN_KEY = "tabOrder"

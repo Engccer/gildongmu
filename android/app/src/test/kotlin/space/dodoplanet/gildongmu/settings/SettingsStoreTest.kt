@@ -75,4 +75,15 @@ class SettingsStoreTest {
         assertEquals(WalkHealth.WeightCommitOutcome.Clear, s.commitWeight(" ")); assertEquals("", s.weightText.value); assertEquals("", mem.getString(WalkHealth.weightStorageKey))
         assertEquals("62.5", SettingsStore(InMemoryKeyValueStore().also { it.putString(WalkHealth.weightStorageKey, "62.5") }).also { it.load() }.weightText.value)
     }
+
+    @Test fun `탭 순서 원문 — 미지정은 빈 문자열, 왕복(iOS 키 tabOrder_v1)`() {
+        val mem = InMemoryKeyValueStore()
+        val s = SettingsStore(mem).also { it.load() }
+        assertEquals("", s.tabOrderRaw.value)
+        s.setTabOrderRaw("""["search","chat","directions","nearby"]""")
+        assertEquals("""["search","chat","directions","nearby"]""", mem.getString("tabOrder.v1"))
+        assertEquals("""["search","chat","directions","nearby"]""", SettingsStore(mem).also { it.load() }.tabOrderRaw.value)
+        s.setTabOrderRaw("")
+        assertEquals("", SettingsStore(mem).also { it.load() }.tabOrderRaw.value)
+    }
 }

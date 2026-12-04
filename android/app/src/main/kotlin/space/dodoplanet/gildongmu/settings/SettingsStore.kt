@@ -53,6 +53,10 @@ class SettingsStore(private val store: KeyValueStore, /** 언어 저장 직후(`
     /** 체중 입력 원문(저장은 `WalkHealth.weightStorageKey` = M4 걸음 요약이 읽는 키, 빈 문자열 = 미입력). */
     val weightText: StateFlow<String> = _weightText.asStateFlow()
 
+    private val _tabOrderRaw = MutableStateFlow("")
+    /** 탭 순서 저장 원문(E68, iOS `@AppStorage("tabOrder.v1")` 같은 키·값). 빈 문자열 = 미지정. 해석은 `AppTab.order(stored:experimental:)`. */
+    val tabOrderRaw: StateFlow<String> = _tabOrderRaw.asStateFlow()
+
     /** 첫 읽기(멱등) — `MainActivity.attachBaseContext`가 동기로 부른다(언어가 첫 프레임에 필요). */
     fun load() {
         _language.value = localeOverride(store.getString(KEY_LANGUAGE))
@@ -62,6 +66,13 @@ class SettingsStore(private val store: KeyValueStore, /** 언어 저장 직후(`
         _theme.value = store.getString(KEY_THEME)?.takeIf { it in THEMES } ?: THEME_SYSTEM
         _listenSpeed.value = ListenSpeed.normalizeSpeed(store.getString(ListenSpeed.storageKey)?.toDoubleOrNull())
         _weightText.value = store.getString(WalkHealth.weightStorageKey).orEmpty()
+        _tabOrderRaw.value = store.getString(KEY_TAB_ORDER).orEmpty()
+    }
+
+    /** 탭 순서 화면이 옮길 때마다 부른다(spec 2026-12-05 §2.2). 값은 `AppTab.storedValue`(기본 순서면 빈 문자열). */
+    fun setTabOrderRaw(raw: String) {
+        _tabOrderRaw.value = raw
+        store.putString(KEY_TAB_ORDER, raw)
     }
 
     /** 체중 확정(A39 — 편집이 끝날 때, 멱등): 판정은 :kit `WalkHealth.weightCommit`. `Reject`는 저장·상태 무변경(호출자가 실패를 말한다, 3-state). */
@@ -124,6 +135,8 @@ class SettingsStore(private val store: KeyValueStore, /** 언어 저장 직후(`
         const val KEY_DICTATION = "dictationStyle"
         const val DICTATION_TAP = "tapToggle"
         const val DICTATION_HOLD = "hold"
+        /** iOS `AppTab.orderKey`. */
+        const val KEY_TAB_ORDER = "tabOrder.v1"
 
         /** 65.0 → "65", 62.5 → "62.5"(iOS `formatWeight` 동형). */
         fun formatWeight(weight: Double): String = if (weight == Math.floor(weight)) weight.toLong().toString() else weight.toString()
