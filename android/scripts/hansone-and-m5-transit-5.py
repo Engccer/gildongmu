@@ -41,7 +41,7 @@ T0 = time.time()
 SCAN_LIMIT = 60
 
 # 코드에서 확인한 라벨(strings.xml 값). 키의 점은 밑줄로 바뀐다.
-L_NOTICE_TITLE = "길동무가 업데이트되었습니다!"  # android_releaseNotice_title
+L_NOTICE_TITLE = "설치해 주셔서 감사합니다"  # android_releaseNotice_title(3.1부터 「길동무 3.1을 설치해 주셔서 감사합니다」)
 L_NOTICE_CLOSE = "닫기 버튼"  # android_releaseNotice_confirm(정규화된 점자 출력 「BT 닫기 버튼」). 머티리얼 기본 「시트 닫기」는 확인을 저장하지 않아 고르지 않는다
 L_RECOMMENDED = "추천 경로"  # route_transit_recommended
 L_START_FMT = "{name} 안내 시작"  # beacon_guideStartTransitAlt

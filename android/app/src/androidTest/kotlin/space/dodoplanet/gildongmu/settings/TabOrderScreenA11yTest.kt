@@ -14,6 +14,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -69,8 +70,23 @@ class TabOrderScreenA11yTest {
         perform(AppTab.nearby, "맨 위로")
         assertEquals(listOf(AppTab.nearby, AppTab.chat, AppTab.search, AppTab.directions), AppTab.order(store.tabOrderRaw.value, experimental = true))
         rule.waitUntil(3_000) { runCatching { rule.onNodeWithTag("taborder-nearby").assertIsFocused() }.isSuccess } // 비우고 기다린 뒤 다시 착지
-        rule.onNodeWithTag("status").assertTextEquals("1번째로 옮겼습니다")
+        // 통지는 다시 앉힌 뒤에 나간다(재착지의 줄 이름 출력이 통지를 지우지 않게, 한소네 2026-12-05).
+        rule.waitUntil(3_000) { runCatching { rule.onNodeWithTag("status").assertTextEquals("1번째로 옮겼습니다") }.isSuccess }
+        rule.onNodeWithTag("taborder-nearby").assertIsFocused() // 통지가 커서를 옮기지 않는다
         assertEquals(listOf("아래로"), actions(AppTab.nearby)) // 맨 위 줄이 됐다
+    }
+
+    @Test
+    fun movingTheFocusedRowKeepsFocusWithoutReLanding() {
+        // 한소네(2026-12-05): 포커스를 쥔 줄을 다시 앉히면 「비우기」가 커서를 「뒤로」 버튼에 보냈다 오게 해 통지가 지워졌다.
+        // 쥐고 있으면 비우지 않는다 — 옮긴 직후에도 포커스가 그 줄에 있고 통지가 바로 나간다.
+        show()
+        rule.waitForIdle()
+        rule.onNodeWithTag("taborder-nearby").performSemanticsAction(SemanticsActions.RequestFocus)
+        rule.waitForIdle()
+        perform(AppTab.nearby, "맨 위로")
+        rule.onNodeWithTag("taborder-nearby").assertIsFocused()
+        rule.onNodeWithTag("status").assertTextEquals("1번째로 옮겼습니다")
     }
 
     @Test
@@ -95,5 +111,6 @@ class TabOrderScreenA11yTest {
         Thread.sleep(800) // 직전 이동의 재착지 대기(250ms)가 지나도 커서를 탭 줄로 끌어가지 않는다(pending 취소)
         rule.waitForIdle()
         rule.onNodeWithTag("taborder-chat").assertIsNotFocused()
+        rule.onNodeWithTag("status").assertTextEquals("기본 순서로 되돌렸습니다") // 미뤄 둔 이동 통지가 뒤늦게 덮지 않는다
     }
 }
