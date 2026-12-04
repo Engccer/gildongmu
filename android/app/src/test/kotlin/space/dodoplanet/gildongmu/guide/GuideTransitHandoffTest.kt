@@ -213,6 +213,31 @@ class GuideTransitHandoffTest {
         assertEquals(1, w.speaker.texts.count { it.contains(exitLine) }, w.speaker.texts.toString())
     }
 
+    private suspend fun TestScope.handoffWalkUrls(w: GuideTestHarness, t: TransitGuideHarness, accessible: Boolean): List<String> {
+        t.model.start(route(subwayLeg("천호", "여의도")), "여의도역", t.dest, accessible = accessible, aboard = null)
+        settle()
+        t.model.boardAlready(express = null)
+        assertTrue(t.model.advanceIntoWalkHandoff())
+        GuideSession.acceptWalkHandoff()
+        settle()
+        after(610)
+        // 상세 경로 조회는 첫 수용 fix 뒤에 선다.
+        w.walkTo(0.0, seconds = 2.0, accuracy = 5.0)
+        settle()
+        after(100)
+        return w.transport.seenUrls.filter { it.contains("/api/route/walk") }
+    }
+
+    @Test fun `하차 인계 도보는 최단 경로로 조회한다(E95 ⑤)`() = joint { w, t ->
+        val urls = handoffWalkUrls(w, t, accessible = false)
+        assertTrue(urls.isNotEmpty() && urls.all { it.contains("variant=shortest") }, w.transport.seenUrls.toString())
+    }
+
+    @Test fun `계단 회피면 하차 인계 도보는 종전 경로다(E95 ⑤)`() = joint { w, t ->
+        val urls = handoffWalkUrls(w, t, accessible = true)
+        assertTrue(urls.isNotEmpty() && urls.none { it.contains("variant=shortest") }, w.transport.seenUrls.toString())
+    }
+
     @Test fun `하차 인계의 출구 문장은 시작음의 1회 소리 경고와 한 통지로 나간다`() = joint { w, t ->
         val here = w.fix(0.0)
         val via = stops("천호", "강동", "올림픽공원") + TransitLegStop(name = "여의도", lat = here.lat, lng = here.lng)

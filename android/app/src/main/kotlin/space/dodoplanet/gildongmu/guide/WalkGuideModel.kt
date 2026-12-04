@@ -1,5 +1,11 @@
 package space.dodoplanet.gildongmu.guide
 
+import space.dodoplanet.gildongmu.kit.ApproachCrossingVerdict
+import space.dodoplanet.gildongmu.kit.WalkInfraService
+import space.dodoplanet.gildongmu.kit.approachCrossingInfra
+import space.dodoplanet.gildongmu.kit.approachCrossingQueryPoint
+import space.dodoplanet.gildongmu.kit.approachCrossingVerdict
+import space.dodoplanet.gildongmu.kit.toApproachCrossingInfra
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -2061,6 +2067,57 @@ class WalkGuideModel(
         pendingFinalApproachIntro = null
         lastFinalTickAt = null
         resetArrivalWindow()
+        prefetchApproachCrossing(geometry)
+    }
+
+    /** 신호 횡단보도 조회 상태(E95 ⑤, iOS 동형). 「없음」·「모름」(판정)과 「실패」(요청)를 가른다. */
+    private sealed interface ApproachCrossingLookup {
+        data object Pending : ApproachCrossingLookup
+        data class Done(val verdict: ApproachCrossingVerdict) : ApproachCrossingLookup
+        data object Failed : ApproachCrossingLookup
+    }
+
+    private var approachCrossingJob: Job? = null
+    private var approachCrossing: Pair<String, ApproachCrossingLookup>? = null
+
+    /**
+     * 진입 서술이 있을 경로면 신호 횡단보도를 미리 한 번 조회한다(iOS `prefetchApproachCrossing` — 진입 순간에 부르면 종점에서 결과를 기다리는 침묵이
+     * 생긴다). 경로 커밋 자리(`resetFinalApproach`)만 부르고, 종료(`stop` → `resetFinalApproach(null)`)가 잡을 취소한다. 자동차는 진입 서술이 없다.
+     * 경로 끝·목적지가 같으면(소수 5자리) 결과를 잇고 실패만 다시 부른다.
+     */
+    private fun prefetchApproachCrossing(geometry: FinalApproachPayload?) {
+        val end = guideRoute?.polyline?.points?.lastOrNull()
+        val d = dest
+        if (geometry == null || geometry.unavailableReason == BearingUnavailable.tooClose || sessionKind == GuideSessionKind.car || end == null || d == null) {
+            approachCrossingJob?.cancel(); approachCrossingJob = null
+            approachCrossing = null
+            return
+        }
+        val key = String.format(java.util.Locale.ROOT, "%.5f,%.5f|%.5f,%.5f", end.lat, end.lng, d.lat, d.lng)
+        approachCrossing?.let { (prevKey, prevState) -> if (prevKey == key && prevState != ApproachCrossingLookup.Failed) return }
+        approachCrossingJob?.cancel()
+        approachCrossing = key to ApproachCrossingLookup.Pending
+        val destPoint = RoutePoint(d.lat, d.lng)
+        val query = approachCrossingQueryPoint(end, destPoint)
+        val service = WalkInfraService(routes.client)
+        approachCrossingJob = scope.launch {
+            val state = try {
+                val walk = withContext(io) { service.approachCrossingInfra(query.lat, query.lng) }
+                ApproachCrossingLookup.Done(approachCrossingVerdict(walk.toApproachCrossingInfra(), end, destPoint))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                ApproachCrossingLookup.Failed
+            }
+            if (approachCrossing?.first != key) return@launch
+            approachCrossing = key to state
+            val label = when (state) {
+                is ApproachCrossingLookup.Done -> state.verdict.raw
+                ApproachCrossingLookup.Failed -> "failed"
+                ApproachCrossingLookup.Pending -> "pending"
+            }
+            GuideDiag.log("approachCrossing verdict=$label")
+        }
     }
 
     /** 최종 접근 입구 — 경로 종점 도달(첫 번째)과 이탈 중 목적지 직선거리 창(A70 §4, 두 번째). */
@@ -2176,6 +2233,23 @@ class WalkGuideModel(
             finalApproachIntroSpoken = true
             lastFinalTickAt = now
             val spoken = text.finalApproachEnter(destinationLabel, geometry, fix.accuracy)
+            // 신호 횡단보도(E95 ⑤): 판정이 signal이고 앱이 보일 때만 진입 서술과 한 통지로 잇는다. 위치에 묶인 문장이라 상환하지 않는다 —
+            // `deferrable`이라 백그라운드로 밀리면 버려지고, 버려지면 진입 서술만 상환 칸과 화면 줄에 되살린다.
+            val signal = (approachCrossing?.second as? ApproachCrossingLookup.Done)?.verdict == ApproachCrossingVerdict.Signal
+            if (signal && env.isForeground()) {
+                val combined = "$spoken ${strings.get("guide.finalApproachSignalCrossing")}"
+                statusText = combined
+                lastGuidance = combined
+                liveTopText = combined
+                resultHaptic(ResultHapticKind.attention)
+                announce(combined, speechClass = GuideSpeechClass.deferrable) {
+                    pendingFinalApproachIntro = spoken
+                    if (statusText == combined) statusText = spoken
+                    if (lastGuidance == combined) lastGuidance = spoken
+                    if (liveTopText == combined) liveTopText = spoken
+                }
+                return
+            }
             statusText = spoken
             lastGuidance = spoken
             liveTopText = spoken

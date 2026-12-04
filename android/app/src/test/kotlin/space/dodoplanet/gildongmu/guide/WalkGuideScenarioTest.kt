@@ -177,7 +177,7 @@ class WalkGuideScenarioTest {
         settle()
         repeat(5) { h.walkTo(0.0, seconds = 1.0) }
         settle()
-        assertEquals(1, h.transport.seenUrls.size)
+        assertEquals(1, h.transport.seenUrls.count { it.contains("/api/route/walk") })  // 신호 횡단보도 사전 조회(E95 ⑤)는 따로 센다
         assertEquals(GuideMode.detail, h.model.ui.value.mode)
     }
 
@@ -278,6 +278,60 @@ class WalkGuideScenarioTest {
         h.model.setForeground(true)
         advanceTimeBy(5_000); runCurrent()
         assertEquals(before, h.speaker.spoken.size, "들은 도착 문장을 되풀이하지 않는다: ${h.speaker.texts}")
+    }
+
+    // ── E95 ⑤ 최종 접근 신호 횡단보도 ──
+    /** 경로 끝(북 300m)과 목적지 사이 북 310m에 음향신호기 한 점. 두 원천 모두 정상. */
+    private val signalNearbyJson: String get() {
+        val p = north(310.0)
+        return """{"walk":{"audioSignals":{"status":"ok","data":{"deviceCount":1,"sites":[{"distanceMeters":10,"bearing":"n","deviceCount":1,"lat":${p.lat},"lng":${p.lng}}],"baseDate":"2026-05-28"}},"osm":{"status":"ok","data":{"features":[],"totalCount":0,"listedCount":0,"truncated":false,"crossingTotal":0,"tactileTotal":0}}}}"""
+    }
+
+    private fun crossingResponder(nearby: () -> HttpResponse): (String) -> HttpResponse = { url ->
+        if (url.contains("/api/walk/nearby")) nearby() else HttpResponse(200, routeJson(finalSteps, finalApproachJson))
+    }
+
+    @Test fun `E95 ⑤ 신호 판정이고 전경이면 진입 서술과 횡단 문장을 한 통지로 낸다`() = guideTest(dispatcher, crossingResponder { HttpResponse(200, signalNearbyJson) }) { h ->
+        val fixes = (0..20).map { Fix(it * 10.0, it * 15.0, 0.0, 8.0) }
+        val base = startDetail(h, fixes)
+        val nearbyUrl = h.transport.seenUrls.single { it.contains("/api/walk/nearby") }
+        assertTrue(nearbyUrl.contains("coords=1"), nearbyUrl)
+        h.speaker.spoken.clear()
+        feed(h, fixes, base)
+        val intro = h.speaker.texts.last()
+        val crossing = h.catalog.get("guide.finalApproachSignalCrossing")
+        assertTrue(intro.startsWith(h.catalog.get("guide.finalApproachRouteEnd")) && intro.endsWith(" $crossing"), intro)
+        assertEquals(1, h.speaker.texts.count { it.contains(crossing) })
+        // 화면 줄은 원문(낭독만 단위 정정) — 같은 합친 문장이다.
+        assertTrue(h.model.ui.value.statusText.endsWith(" $crossing"), h.model.ui.value.statusText)
+    }
+
+    @Test fun `E95 ⑤ 백그라운드 진입은 횡단 문장 없이 진입 서술만 말한다`() = guideTest(dispatcher, crossingResponder { HttpResponse(200, signalNearbyJson) }) { h ->
+        val fixes = (0..20).map { Fix(it * 10.0, it * 15.0, 0.0, 8.0) }
+        val base = startDetail(h, fixes)
+        h.env.foreground = false
+        h.model.setForeground(false)
+        h.speaker.spoken.clear()
+        feed(h, fixes, base)
+        advanceTimeBy(5_000); runCurrent()
+        val crossing = h.catalog.get("guide.finalApproachSignalCrossing")
+        assertTrue(h.speaker.texts.any { it.startsWith(h.catalog.get("guide.finalApproachRouteEnd")) }, h.speaker.texts.toString())
+        assertTrue(h.speaker.texts.none { it.contains(crossing) }, h.speaker.texts.toString())
+        // 전경으로 돌아와도 갚지 않는다.
+        h.env.foreground = true
+        h.model.setForeground(true)
+        advanceTimeBy(5_000); runCurrent()
+        assertTrue(h.speaker.texts.none { it.contains(crossing) }, h.speaker.texts.toString())
+    }
+
+    @Test fun `E95 ⑤ 조회 실패면 진입 서술만 말한다`() = guideTest(dispatcher, crossingResponder { HttpResponse(503, """{"error":"unavailable"}""") }) { h ->
+        val fixes = (0..20).map { Fix(it * 10.0, it * 15.0, 0.0, 8.0) }
+        val base = startDetail(h, fixes)
+        h.speaker.spoken.clear()
+        feed(h, fixes, base)
+        val intro = h.speaker.texts.last()
+        assertTrue(intro.startsWith(h.catalog.get("guide.finalApproachRouteEnd")), intro)
+        assertFalse(intro.contains(h.catalog.get("guide.finalApproachSignalCrossing")), intro)
     }
 
     /** 확정 뒤 계속 멀어지는 fix(최솟값 + 25m를 3 fix ∧ 2초, E63 `RerouteNeeded` away). */

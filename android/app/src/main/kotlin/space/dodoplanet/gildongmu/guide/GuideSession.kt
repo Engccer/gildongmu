@@ -33,6 +33,7 @@ import space.dodoplanet.gildongmu.audio.handlerPostDelayed
 import space.dodoplanet.gildongmu.audio.toneAudioAttributes
 import space.dodoplanet.gildongmu.i18n.AppLocale
 import space.dodoplanet.gildongmu.nearby.SceneLookup
+import space.dodoplanet.gildongmu.kit.WalkRouteVariant
 import space.dodoplanet.gildongmu.kit.BeaconDest
 import space.dodoplanet.gildongmu.kit.DataLocale
 import space.dodoplanet.gildongmu.kit.JourneyEvent
@@ -705,7 +706,9 @@ object GuideSession {
             // 대중교통 세션엔 경유지가 없다(ODsay 미지원).
             startWalk(
                 WalkStartRequest(
-                    dest = dest, label = label, labelRoman = null, accessible = accessible, variant = null, line = null, alternate = null, waypoint = null,
+                    // 하차 뒤 남은 도보는 최단 경로(E95 ⑤, iOS 동형) — 계단 회피가 켜져 있으면 그 경로가 우선이라 종전대로 둔다.
+                    dest = dest, label = label, labelRoman = null, accessible = accessible,
+                    variant = if (accessible) null else WalkRouteVariant.shortest, line = null, alternate = null, waypoint = null,
                     exitLead = exitLead,
                 ),
             )
