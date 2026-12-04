@@ -765,6 +765,7 @@
     "handoff": "Switching to straight-line guidance to your destination",
     "finalApproachRouteEnd": "The route ends here.",
     "finalApproachToDest": "{dest} is {distance} {direction}.",
+    "finalApproachSignalCrossing": "There is a crosswalk with a traffic light on the way.",
     "finalApproachToDestNoDir": "{dest} is {distance} away.",
     "finalApproachTick": "{distance} {direction}.",
     "finalApproachTickNoDir": "{distance} away.",

@@ -63,17 +63,22 @@ import { dataLocale, prefersEnglish } from "@/lib/data-locale";
 import { formatDistance, joinText } from "@/lib/format";
 import { haversineMeters } from "@/lib/geo";
 import {
+  APPROACH_CROSSING_TIMEOUT_S,
   ARRIVE_M,
   FINAL_INTERVAL_S,
+  approachCrossingQueryPoint,
+  approachCrossingVerdict,
   relativeDirection,
   walkFinalApproachArrived,
+  type ApproachCrossingInfra,
+  type ApproachCrossingVerdict,
   type FinalApproachGeometry,
 } from "@/lib/final-approach";
 import { UNCERTAIN_ACCURACY_M } from "@/lib/route-guide";
 import { awaitRealFix } from "@/lib/effective-location";
 import { claimGuideSession, releaseGuideSession } from "@/lib/guide-session-store";
 import { isOutOfCoverageBody } from "@/lib/out-of-coverage";
-import type { CarJam, CarRouteBriefing, WalkRouteBriefing } from "@/lib/types";
+import type { CarJam, CarRouteBriefing, Coord, WalkRouteBriefing } from "@/lib/types";
 import { newJamsAhead, type KnownJam } from "@/lib/car-traffic-ahead";
 import { carNewJamLine } from "@/lib/car-traffic-text";
 import { walkRouteUrl } from "@/lib/walk-route-url";
@@ -188,6 +193,30 @@ export type GuideRouteFailure =
  * 400(요청 오류)·404(키 없음)는 다시 시작해도 같은 실패라, 재시도 가능으로 위장하면
  * 사용자가 효과 없는 재시작을 반복하고 배포 결함이 강등 뒤에 숨는다.
  */
+/**
+ * 최종 접근 신호 횡단보도 조회(E95 ⑤, spec 2026-12-05 §2.1). 실패·상한 초과·비정상 응답은 전부 `failed`다 —
+ * 「없음」(`none`)·「모름」(`unknown`)과 가른다(3-state). 상한은 iOS와 같은 `APPROACH_CROSSING_TIMEOUT_S`.
+ */
+async function fetchApproachCrossing(
+  end: Coord,
+  dest: Coord,
+  ctrl: AbortController,
+): Promise<ApproachCrossingVerdict | "failed"> {
+  const timer = setTimeout(() => ctrl.abort(), APPROACH_CROSSING_TIMEOUT_S * 1000);
+  try {
+    const q = approachCrossingQueryPoint(end, dest);
+    const res = await fetch(`/api/walk/nearby?lat=${q.lat}&lng=${q.lng}&coords=1`, { signal: ctrl.signal });
+    if (!res.ok) return "failed";
+    const body = (await res.json()) as { walk?: Partial<ApproachCrossingInfra> };
+    if (!body.walk?.audioSignals || !body.walk.osm) return "failed";
+    return approachCrossingVerdict(body.walk as ApproachCrossingInfra, end, dest);
+  } catch {
+    return "failed";
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 function failureOfStatus(status: number): GuideRouteFailure {
   return status >= 500 || status === 408 || status === 429 ? "retryable" : "unavailable";
 }
@@ -734,6 +763,16 @@ export function useRouteGuide(
   const inFinalApproachRef = useRef(false);
   const finalApproachGeoRef = useRef<FinalApproachGeometry | null>(null);
   const finalIntroSpokenRef = useRef(false);
+  /**
+   * 최종 접근 신호 횡단보도 조회(E95 ⑤). 경로를 받을 때 미리 부르고 진입 서술이 읽는다. `startedAt`은 `performance.now()/1000`.
+   * 같은 경로 끝·목적지(`key`)면 다시 부르지 않는다.
+   */
+  const approachCrossingRef = useRef<{
+    key: string;
+    startedAt: number;
+    state: ApproachCrossingVerdict | "failed" | "pending";
+    ctrl: AbortController | null;
+  } | null>(null);
   const lastFinalTickAtRef = useRef<number | null>(null);
   /** 톤 계층 상태(간략·상세 공용 — 모드 차이는 입력 조립에만 있다). */
   const toneStateRef = useRef<ToneLayerState>(INITIAL_TONE_LAYER_STATE);
@@ -1640,12 +1679,39 @@ export function useRouteGuide(
     [t, tWhereAmI, tuning],
   );
 
-  /** 세션의 최종 접근 상태를 새 경로 기준으로 되돌린다(시작·재조회·중지 공용). */
-  const resetFinalApproach = useCallback((geometry: FinalApproachGeometry | null) => {
+  /**
+   * 세션의 최종 접근 상태를 새 경로 기준으로 되돌린다(시작·재조회·중지 공용). 진입 서술이 있을 경로면
+   * 신호 횡단보도를 미리 조회한다(E95 ⑤ — 진입 순간에 부르면 종점에서 결과를 기다리는 침묵이 생긴다).
+   */
+  const resetFinalApproach = useCallback((geometry: FinalApproachGeometry | null, route: GuideRoute | null) => {
     inFinalApproachRef.current = false;
     finalApproachGeoRef.current = geometry;
     finalIntroSpokenRef.current = false;
     lastFinalTickAtRef.current = null;
+    const points = route?.polyline.points ?? [];
+    if (!geometry || geometry.bearingUnavailable === "tooClose" || points.length < 2) {
+      approachCrossingRef.current?.ctrl?.abort();
+      approachCrossingRef.current = null;
+      return;
+    }
+    const end = points[points.length - 1];
+    const dest = destRef.current;
+    const key = `${end.lat.toFixed(5)},${end.lng.toFixed(5)}|${dest.lat.toFixed(5)},${dest.lng.toFixed(5)}`;
+    const prev = approachCrossingRef.current;
+    if (prev && prev.key === key && prev.state !== "failed") return;
+    prev?.ctrl?.abort();
+    const ctrl = new AbortController();
+    const entry: NonNullable<typeof approachCrossingRef.current> = {
+      key,
+      startedAt: performance.now() / 1000,
+      state: "pending",
+      ctrl,
+    };
+    approachCrossingRef.current = entry;
+    void fetchApproachCrossing(end, { lat: dest.lat, lng: dest.lng }, ctrl).then((state) => {
+      entry.state = state;
+      entry.ctrl = null;
+    });
   }, []);
 
   /**
@@ -1758,6 +1824,9 @@ export function useRouteGuide(
       //   증상 그 자체다(독립 리뷰 검출). 도착은 다음 fix(약 1초 뒤)가 낸다.
       const geometry = finalApproachGeoRef.current;
       if (!finalIntroSpokenRef.current && geometry) {
+        // 신호 횡단보도 조회가 아직 진행 중이면 상한까지만 서술을 미룬다(도착도 서술 뒤로 함께 미뤄진다).
+        const crossing = approachCrossingRef.current;
+        if (crossing?.state === "pending" && now - crossing.startedAt < APPROACH_CROSSING_TIMEOUT_S) return;
         finalIntroSpokenRef.current = true;
         lastFinalTickAtRef.current = now;
         const bearing = geometry.relativeBearing;
@@ -1777,7 +1846,9 @@ export function useRouteGuide(
                 dest: destRef.current.name,
                 distance,
               });
-        const text = `${t("finalApproachRouteEnd")} ${approach}`;
+        // 「신호 증거 있음」만 말한다 — 없음·모름·실패는 침묵(spec 2026-12-05 §2.3).
+        const base = `${t("finalApproachRouteEnd")} ${approach}`;
+        const text = crossing?.state === "signal" ? `${base} ${t("finalApproachSignalCrossing")}` : base;
         rememberGuidance(text);
         // 하단 2행 윗줄 = 기존 최종 접근 문형(§4.2 우선순위 2 — 이 층이 행을 소유).
         setLiveRowsIfChanged({ top: text, next: null, crossing: null });
@@ -2176,7 +2247,7 @@ export function useRouteGuide(
     motionStateRef.current = INITIAL_MOTION_STATE;
     startedAtRef.current = null;
     guideRef.current = null;
-    resetFinalApproach(null);
+    resetFinalApproach(null, null);
     routeRef.current = null;
     routeDurationRef.current = null;
     routeViaRef.current = null;
@@ -2333,7 +2404,7 @@ export function useRouteGuide(
         }, CAR_ETA_INTERVAL_MS);
       }
       const now = performance.now() / 1000;
-      resetFinalApproach(fetched.finalApproach);
+      resetFinalApproach(fetched.finalApproach, route);
       const init = initialGuideState(route, now, {
         hasFinalApproachGeometry: fetched.finalApproach !== null,
       });
@@ -2515,7 +2586,7 @@ export function useRouteGuide(
       // 새 경로는 현재 위치에서 출발하므로 진행거리 0에서 다시 시작한다.
       const now = performance.now() / 1000;
       // 새 경로는 새 종점·새 오프셋이다 — 래치·타이머·서술 래치를 전부 초기화한다.
-      resetFinalApproach(fetched.finalApproach);
+      resetFinalApproach(fetched.finalApproach, route);
       const init = initialGuideState(route, now, {
         hasFinalApproachGeometry: fetched.finalApproach !== null,
         // 재조회는 같은 세션의 새 경로다 — 유도기 버퍼를 잇는다(spec §2.9.

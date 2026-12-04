@@ -860,6 +860,7 @@
     <string name="guide_finalApproachNear">目的地の近くです。</string>
     <string name="guide_finalApproachNearDir">目的地の近くです。%1$sです。</string>
     <string name="guide_finalApproachRouteEnd">ルートはここで終わりです。</string>
+    <string name="guide_finalApproachSignalCrossing">途中に信号のある横断歩道があります。</string>
     <string name="guide_finalApproachTick">%1$sに%2$sです。</string>
     <string name="guide_finalApproachTickNoDir">%1$sです。</string>
     <string name="guide_finalApproachToDest">%1$sに%2$s進むと%3$sです。</string>
