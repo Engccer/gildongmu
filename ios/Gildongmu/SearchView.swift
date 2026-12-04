@@ -30,8 +30,6 @@ struct SearchView: View {
     @State private var lastRunQuery = ""
     /// 「다시 시도」로 시작한 검색이 도는 중인가. 그동안만 실패 화면과 버튼을 남긴다(키보드로 낸 새 검색은 종전처럼 진행 표시).
     @State private var retrying = false
-    /// 「다시 시도」가 녹음 중에 0건으로 끝나 사라진 버튼의 마이크 행 착지를 받아쓰기가 끝날 때로 미뤘다(A78 spec §1.3).
-    @State private var retryLandingHeld = false
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -115,7 +113,10 @@ struct SearchView: View {
                     }
                 }
             } trailingOverlay: {
-                if model.failed && (!model.isSearching || retrying) {
+                // 다시 시도가 받아쓰기 중에 끝나면 받아쓰기가 끝날 때까지 이 화면과 「검색 중」 버튼을 남긴다(A78 spec §1.3):
+                // 두 손가락 두 번 탭은 커서를 이 버튼에 둔 채 녹음해, 버튼이 사라지거나 라벨이 바뀌면 녹음 중에 낭독된다.
+                // `retrying`은 결과 도착과 같은 갱신에서 이미 참이라 한 프레임도 버튼이 빠지지 않는다.
+                if (model.failed || retryHeldOpen) && (!model.isSearching || retrying) {
                     // 3-state: "조회 실패"는 "결과 없음"과 다른 화면·문장(뭉개기 금지)
                     // 다시 시도 버튼(감사 2026-12-03 §4.1): 실패 화면에서 상단 줄 「새로고침」을 다시 시도로 알고 누르면
                     // 검색어까지 지워진다. 다시 검색하는 동안에도 이 화면과 버튼을 남긴다 — 버튼이 사라지면 커서가 떨어진다
@@ -128,7 +129,7 @@ struct SearchView: View {
                         } label: {
                             // 이 자리의 버튼은 글자 높이만큼만 눌린다 — 터치 타깃 44pt를 채운다. 크기는 라벨 **안**에 건다
                             // (버튼 바깥의 frame은 칸만 키우고 눌리는 영역은 그대로다).
-                            Text(appLocalized(model.isSearching ? "ios.search.searching" : "ios.transitGuide.recoveryRetry"))
+                            Text(appLocalized(model.isSearching || retryHeldOpen ? "ios.search.searching" : "ios.transitGuide.recoveryRetry"))
                                 .frame(minWidth: 44, minHeight: 44)
                                 .contentShape(Rectangle())
                         }
@@ -190,26 +191,26 @@ struct SearchView: View {
             .onChange(of: speech.phase) { _, phase in
                 guard phase == .idle else { return }
                 model.releaseHeldDelivery()
-                if retryLandingHeld {
-                    retryLandingHeld = false
-                    if !model.failed, model.outcome != nil, firstRow == nil { landEmptyRetry() }
-                }
+                // 받아쓰기 중에 끝난 다시 시도를 이제 마무리한다(아래 isSearching 처리와 같다).
+                if retrying, !model.isSearching { finishRetry() }
             }
-            // 다시 시도가 끝났다. 또 실패면 버튼이 남아 커서도 그대로다. 결과가 있으면 위 첫 행 착지가 맡고,
-            // 0건이면 버튼이 사라지는데 착지할 행이 없으므로 늘 있는 마이크 행으로 보낸다(최근 검색 소멸과 같은 착지점).
+            // 화면이 다시 나타났고 앱 어디에도 받아쓰기가 없다 — 다른 화면의 녹음 때문에 쥔 결과를 낸다(A78 spec §1.1).
+            .onAppear {
+                if speech.phase == .idle, !SpeechService.isAnyActive { model.releaseHeldDelivery() }
+            }
             .onChange(of: model.isSearching) { _, searching in
-                guard !searching, retrying else { return }
-                retrying = false
-                if !model.failed, firstRow == nil {
-                    // 받아쓰기 중이면(두 손가락 두 번 탭은 커서를 이 버튼에 둔 채 녹음한다) 받아쓰기가 끝난 뒤로 미룬다(A78 spec §1.3).
-                    if speech.phase == .idle { landEmptyRetry() } else { retryLandingHeld = true }
-                }
+                // 받아쓰기 중이면 받아쓰기가 대기로 돌아올 때 마무리한다(위 phase 처리, A78 spec §1.3).
+                guard !searching, retrying, speech.phase == .idle else { return }
+                finishRetry()
             }
             // 마이크는 항상 폐기(화면을 떠난 뒤 유령 청취 방지 — 탭 전환·새로고침 재생성 포함).
             // ChatConversationView 동형 teardown: 없으면 오디오 세션·인식 Task가 고아로 남는다.
             .onDisappear {
                 rowFocusTask?.cancel()
                 reorderFocusTask?.cancel()
+                // 떠나며 받아쓰기를 폐기하는 대기 복귀는 「녹음을 마쳤다」가 아니다 — 쥔 통지·착지가 다른 화면에서 나가지 않게
+                // 먼저 버린다(A78, 코드 리뷰 검출). 떠난 뒤 도착한 결과는 다시 나타날 때 낸다(onAppear).
+                model.discardHeldDelivery()
                 Task { await speech.cancel() }
             }
             .alert(speechAlertMessage ?? "", isPresented: speechAlertBinding) {
@@ -271,10 +272,19 @@ struct SearchView: View {
         if !model.query.trimmingCharacters(in: .whitespaces).isEmpty { lastRunQuery = model.query }
         // 새 검색은 다시 시도가 아니다(다시 시도 중 키보드로 새로 검색하면 그 검색이 화면을 소유한다). `retrySearch`가 이 뒤에 세운다.
         retrying = false
-        retryLandingHeld = false  // 받아쓴 말의 새 검색이 화면을 소유한다(옛 다시 시도의 착지는 버린다)
         bucket = nil
         region = nil
         model.submit()
+    }
+
+    /// 다시 시도가 받아쓰기 중에 끝나 마무리를 받아쓰기가 끝날 때로 미뤘다.
+    private var retryHeldOpen: Bool { retrying && !model.isSearching && speech.phase != .idle }
+
+    /// 다시 시도가 끝났다. 또 실패면 버튼이 남아 커서도 그대로다. 결과가 있으면 첫 행 착지가 맡고, 0건이면 버튼이 사라지는데
+    /// 착지할 행이 없으므로 늘 있는 마이크 행으로 보낸다(최근 검색 소멸과 같은 착지점).
+    private func finishRetry() {
+        retrying = false
+        if !model.failed, firstRow == nil { landEmptyRetry() }
     }
 
     /// 다시 시도가 0건으로 끝나 버튼이 사라졌다. 커서가 옮겨 가므로 모델의 기본 우선순위 「결과 없음」 통지는 착지 라벨 낭독에
@@ -291,7 +301,8 @@ struct SearchView: View {
     /// 정렬 토글이 마지막 제출 질의로 재조회하는 것과 같다). 진행 중 재탭은 무시한다(in-flight 가드, `isSearching`은
     /// `submit`이 같은 턴에 세운다).
     private func retrySearch() {
-        guard !model.isSearching, !lastRunQuery.isEmpty else { return }
+        // `retrying`: 받아쓰기 중에 끝나 「검색 중」으로 남은 버튼의 재탭도 무시한다(A78).
+        guard !model.isSearching, !retrying, !lastRunQuery.isEmpty else { return }
         model.query = lastRunQuery
         runSearch()
         // 표식은 검색이 실제로 걸렸을 때만 선다 — 먼저 세우면 검색이 걸리지 않은 경로에서 표식만 남아 화면이 갇힌다.
