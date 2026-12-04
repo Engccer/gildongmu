@@ -112,4 +112,31 @@ class HoldDictationControllerTest {
         assertEquals(listOf("begin", "cancel"), session.calls)
         assertEquals(listOf("press", "haptic:Cancel", "announce:Cancelled"), events)
     }
+
+    @Test fun `누른 채 화면이 떠나면 확정이 아니라 폐기한다`() {
+        val c = controller(chat = true)
+        c.holdBegan()
+        c.holdAbandoned()
+        assertFalse(c.holding)
+        assertEquals(listOf("begin", "cancel"), session.calls)
+        c.holdEnded() // 뒤늦은 놓음은 무시
+        assertEquals(listOf("begin", "cancel"), session.calls)
+    }
+
+    @Test fun `누르는 동안 세션이 스스로 끝났으면 밀기는 잠금·취소를 말하지 않는다`() {
+        val c = controller(chat = true)
+        c.holdBegan()
+        session.phaseNow = DictationPhase.Idle // 60초 상한으로 끝나 전사가 이미 전달됐다
+        c.slid(-100f, 0f, 60f)
+        assertFalse(c.holding)
+        assertEquals(listOf("begin"), session.calls)
+        assertEquals(listOf("press"), events)
+    }
+
+    @Test fun `모델 내려받기 대기 중 짧은 누르기는 탭 방식처럼 대기를 그만둔다`() {
+        session.phaseNow = DictationPhase.Preparing
+        controller().tapped()
+        assertEquals(listOf("toggle"), session.calls)
+        assertTrue(events.isEmpty())
+    }
 }

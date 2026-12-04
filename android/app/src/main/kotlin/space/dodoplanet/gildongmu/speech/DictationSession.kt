@@ -201,9 +201,10 @@ class DictationSession(
 
     /**
      * 홀드 잠금(B22, 채팅의 위로 밀기): 정지하되 전사를 [onPaused]로 넘긴다(받아쓴 말이 없으면 null — 「잠김」 통지는 전사 유무와 무관).
-     * 마이크가 켜지기 전이면 조용히 취소한다(청취가 시작조차 안 된 세션에 「잠김」을 말하지 않는다).
+     * 지원 조회 중이거나 마이크가 켜지기 전이면 조용히 취소한다(청취가 시작조차 안 된 세션에 「잠김」을 말하지 않고, 쥔 사람 없는 녹음을 남기지 않는다).
      */
     override fun pause(onPaused: (String?) -> Unit) {
+        if (_phase.value == DictationPhase.Starting) return cancel()
         if (_phase.value != DictationPhase.Listening || stopping) return
         if (!portStarted) return cancel()
         pauseDelivery = onPaused

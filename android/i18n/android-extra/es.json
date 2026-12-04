@@ -56,7 +56,8 @@
     },
     "voice": {
       "downloadRequested": "Se solicitó preparar el reconocimiento de voz. Vuelve a intentarlo en un momento.",
-      "downloadReady": "El reconocimiento de voz está listo. Vuelve a tocar Iniciar dictado."
+      "downloadReady": "El reconocimiento de voz está listo. Vuelve a tocar Iniciar dictado.",
+      "downloadReadyHold": "El reconocimiento de voz está listo. Mantén pulsado Dictar para hablar."
     },
     "guide": {
       "waypointChange": "{label}, cambiar punto de paso",

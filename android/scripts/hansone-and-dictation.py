@@ -9,7 +9,7 @@
 A78: 받아쓰기를 켠 채 편집창에 「서울역」을 넣어 검색한다(녹음은 끝낼 때까지 이어진다). 녹음 중에는 「검색 결과」 출력이
 없어야 하고, 받아쓰기를 끝내면(말하지 않았으므로 새 검색 없음) 그때 「검색 결과」가 나온다. 실제 받아쓰기 인식은 두 번이다
 (A78 한 번, 바로가기 한 번). A79의 새 소식 창 경로는 앱 데이터를 지워야 해서 다루지 않는다(위원장 실기기 확인 항목).
-`--hold`: 설정 「받아쓰기 방식」을 「누르고 있는 동안 녹음」으로 바꾸고(B22) 검색 탭 「받아쓰기」 버튼에서 잰다. 엔터는 사용법 안내만
+`--hold`: 설정 「받아쓰기 방식」을 「누르고 있는 동안 녹음」으로 바꾸고(B22) 검색 탭 「받아쓰기」 버튼에서 잰다. 엔터는 사용법 안내(힌트 문장)만
 (녹음 없음), 홀드 키(백스페이스-스페이스-2)는 누르는 동안 녹음하고 다시 누르면 끝난다. 녹음 여부는 시스템 녹음 기록
 (`dumpsys audio`의 rec start·stop)으로 판정한다. 끝나면 설정을 탭 방식으로 되돌린다.
 종료 코드: 0 통과, 1 실패, 2 시작 조건 미충족.
@@ -89,7 +89,7 @@ def check_hold() -> None:
     c.record("INFO", "B22 홀드 버튼 줄", c.masked(line)[:90])
     before = len(rec_events())
     out = c.enter(4)
-    guide = next((o for o in out if "누른 채로 말해 주세요" in o), None)
+    guide = next((o for o in out if "누른 채로 말하세요" in o), None)
     c.record("PASS" if guide else "FAIL", "B22 엔터(짧은 누르기)는 사용법 안내", guide or " / ".join(out)[-80:])
     c.record("PASS" if len(rec_events()) == before else "FAIL", "B22 엔터로는 녹음하지 않음")
     since = h7.now()
