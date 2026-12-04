@@ -179,7 +179,7 @@ class WalkGuideModelTest {
         h.model.stopByUser()
         h.transport.seenUrls.clear()
         h.model.restart(); settle(); h.walkTo(0.0); settle()
-        assertFalse(h.transport.seenUrls.single().contains("via="))
+        assertFalse(h.routeUrls.single().contains("via="))
     }
 
     @Test fun `대기 중 미달 fix만 오면 15초에 최선값으로 조회한다`() = guideTest(dispatcher) { h ->
@@ -189,8 +189,8 @@ class WalkGuideModelTest {
         h.walkTo(0.0, accuracy = 45.0)   // 더 나은 최선값
         h.clock.now += 15.0
         advanceTimeBy(16_000)
-        assertEquals(1, h.transport.seenUrls.size)
-        assertEquals("/api/route/walk", pathOf(h.transport.seenUrls.first()))
+        assertEquals(1, h.routeUrls.size)
+        assertEquals("/api/route/walk", pathOf(h.routeUrls.first()))
         assertEquals(GuideMode.detail, h.model.ui.value.mode)
     }
 
@@ -199,7 +199,7 @@ class WalkGuideModelTest {
         settle()
         h.walkTo(0.0)
         settle()
-        val url = h.transport.seenUrls.single()
+        val url = h.routeUrls.single()
         assertEquals("/api/route/walk", pathOf(url))
         assertTrue(url.contains("includeGeometry=1"))
         assertFalse(url.contains("accessible="))
@@ -219,7 +219,7 @@ class WalkGuideModelTest {
         settle()
         h.walkTo(0.0)
         settle()
-        assertTrue(h.transport.seenUrls.single().contains("accessible=true"))
+        assertTrue(h.routeUrls.single().contains("accessible=true"))
         assertTrue(h.model.ui.value.statusText.startsWith("계단 회피 경로를 찾지 못했습니다 "))
     }
 
@@ -479,7 +479,7 @@ class WalkGuideModelTest {
         assertNull(h.model.ui.value.lastStartLine) // 줄 없는 진입(투영 규칙 밖의 축 조합) — 두 축의 재시작 보존만 본다
         h.walkTo(0.0)
         settle()
-        val url = h.transport.seenUrls.single()
+        val url = h.routeUrls.single()
         assertTrue(url.contains("accessible=true") && url.contains("variant=shortest"), url)
         h.model.restart()   // 추적 중 no-op
         assertEquals(1, h.controller.starts)
