@@ -88,12 +88,13 @@ def ask() -> bool:
     typed = " ".join(norm(o) for o in h7.type_text(QUESTION, "ko"))
     if "서울역" not in typed:
         record("WARN", "한글 점자 입력 확인 불가", typed[-60:])
+    sent = h7.now()  # logcat -T는 기기 시각 문자열을 받는다(맥의 epoch 실수가 아니다)
     out = enter(3)  # 편집창 엔터 = 전송
     record("INFO", "전송 직후 출력", " / ".join(out)[-90:])
-    # 답변 완료까지 기다린다(완료 시 질문 헤딩으로 착지한다).
+    # 답변 완료까지 기다린다(완료 시 질문 헤딩으로 착지한다). 전송 줄과 같은 질문 문장이 착지 줄이다.
     for _ in range(30):
         time.sleep(3)
-        lines = [norm(o) for o in h7.lcd(time.time() - 3.5)]
+        lines = [norm(o) for o in h7.lcd(sent)][len(out):]
         if any(QUESTION[:8] in o for o in lines):
             record("PASS", "답변 완료 뒤 질문 헤딩 착지", next(o for o in lines if QUESTION[:8] in o)[:60])
             return True
@@ -101,7 +102,7 @@ def ask() -> bool:
     return True
 
 
-def check_card_order() -> bool:
+def check_card_order() -> str | None:
     """질문 헤딩에서 아래로 훑어 카드 줄을 모은다(「길찾기에서 열기」에서 멈춤)."""
     lines: list[str] = []
     for _ in range(30):
@@ -114,7 +115,7 @@ def check_card_order() -> bool:
     opened = next((i for i, l in enumerate(lines) if OPEN in l), None)
     if start is None or opened is None:
         record("FAIL", "카드 버튼 두 개 도달", f"안내 시작 {start}, 길찾기에서 열기 {opened}")
-        return False
+        return None
     record("PASS" if opened == start + 1 else "FAIL", "「안내 시작」 다음 줄이 「길찾기에서 열기」", f"{start}->{opened}")
     totals = lines[start - 1] if start >= 1 else ""
     title = lines[start - 2] if start >= 2 else ""
@@ -122,17 +123,18 @@ def check_card_order() -> bool:
     record("INFO", "합계 앞 줄(카드 제목 또는 못 찾음 줄)", lab(title)[:70])
     dup = [l for l in lines if doubled(l)]
     record("PASS" if not dup else "FAIL", "카드 줄 중복 출력 없음", " / ".join(lab(d)[:40] for d in dup))
-    return True
+    return lab(title)
 
 
-def check_open_in_directions() -> None:
+def check_open_in_directions(title: str) -> None:
+    """착지 줄은 길찾기 여정 결과의 첫머리 = 카드 제목과 같은 변형 제목이다(카드와 결과는 같은 문장 함수). 입력 칸에 앉으면 실패."""
     line = find(OPEN, first="prev", limit=6)
     if not line:
         return record("FAIL", "「길찾기에서 열기」 다시 찾기")
     out = safe_enter(line, 5)
     landed = current(out) or current(press("space 1-2-3", label="현재 줄 다시 읽기"))
     record("INFO", "「길찾기에서 열기」 뒤 출력", " / ".join(out)[-100:])
-    record("PASS" if "길찾기" not in landed and landed else "WARN", "「길찾기에서 열기」 뒤 착지 줄(여정 결과 첫머리 기대)", lab(landed)[:70])
+    record("PASS" if title and lab(landed).startswith(title) else "FAIL", f"「길찾기에서 열기」 뒤 착지 줄(기대: {title[:30]})", lab(landed)[:70])
 
 
 def check_start() -> None:
@@ -141,12 +143,13 @@ def check_start() -> None:
     line = find(START, limit=40) or find(START, first="prev", limit=40)
     if not line:
         return record("FAIL", "카드 「안내 시작」 다시 찾기")
+    since = h7.now()
     out = safe_enter(line, 1.5)
     busy = [o for o in out if LOCATING in o]
     record("INFO" if busy else "WARN", "측위 중 라벨(「현재 위치를 확인하는 중입니다.」)", " / ".join(busy)[:60] or " / ".join(out)[-80:])
     time.sleep(8)
     smoke.dismiss_system_dialogs()
-    after = [norm(o) for o in h7.lcd(time.time() - 9)]
+    after = [norm(o) for o in h7.lcd(since)]
     record("INFO", "「안내 시작」 뒤 출력", " / ".join(after)[-140:])
     landed = current(press("space 1-2-3", label="현재 줄 다시 읽기"))
     record("PASS" if landed else "FAIL", "「안내 시작」 뒤 커서 착지 줄", lab(landed)[:70])
@@ -155,18 +158,20 @@ def check_start() -> None:
 
 
 def run() -> None:
+    started = h7.now()
     h7.launch(f"{smoke.PACKAGE}/.MainActivity", wait=5)
     if not guard():
         return
-    smoke.close_release_notice(h7.now() - 6)
+    smoke.close_release_notice(started)
     if not go_chat_tab():
         return record("FAIL", "채팅 탭 찾기")
     record("PASS", "채팅 탭 도달")
     if not ask() or not guard():
         return
-    if not check_card_order() or not guard():
+    title = check_card_order()
+    if title is None or not guard():
         return
-    check_open_in_directions()
+    check_open_in_directions(title)
     if guard():
         check_start()
 
