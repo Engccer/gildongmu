@@ -85,7 +85,7 @@ fun EndpointSearchContent(picker: EndpointPicker, p: EndpointSearchState, onBack
     val others = p.otherPlaces
     val dictation = rememberDictation(
         onTranscript = picker::submitVoice,
-        onNotice = { picker.postNotice(dictationNoticeText(res, it)) },
+        onNotice = { picker.postDictationNotice(dictationNoticeText(res, it)) },
     )
 
     // 진입 착지 = 검색 입력(커서가 최상단에 머물면 필드까지 스와이프해 내려가야 한다는 실기기 확인).
@@ -111,6 +111,7 @@ fun EndpointSearchContent(picker: EndpointPicker, p: EndpointSearchState, onBack
             if (selectable.isNotEmpty() || p.stops.isNotEmpty() || others.isNotEmpty() || (!stationsOnlyView && p.addresses.isNotEmpty())) {
                 withFrameNanos { }
                 // 받아쓰기 줄이 서며 작은 화면에서는 첫 후보가 화면 밖이다 — 먼저 스크롤해야 한소네 커서가 포커스를 따른다(검색 화면과 같음).
+                if (DictationActivity.anyActive.value) return@LaunchedEffect // 스크롤도 하지 않는다(검색 화면과 같음)
                 runCatching { firstCandidateBring.bringIntoView() }.onFailure { Log.w("EndpointSearch", "첫 후보 스크롤 실패", it) }
                 // 착지 사이에 받아쓰기가 시작됐으면 그만둔다(A78 — 녹음 중 커서 이동 0).
                 if (DictationActivity.anyActive.value) return@LaunchedEffect

@@ -120,7 +120,7 @@ fun SearchScreen(
     // 포커스는 옮기지 않는다 — 다음 행동(결과 확인)의 목적지는 결과 도착의 첫 결과 착지다(iOS 동형). 게이트 미충족이면 null = 버튼 0.
     val dictation = rememberDictation(
         onTranscript = vm::submitVoice,
-        onNotice = { vm.announce(dictationNoticeText(res, it)) },
+        onNotice = { vm.announceDictationNotice(dictationNoticeText(res, it)) },
     )
     // 바로가기 음성 검색 신호는 이 화면이 처음 설 때 한 번만 읽는다(iOS `.task` 동형): 리셋으로 사라지는 옛 검색 화면은 이미 선 뒤라
     // false를 쥐고 있어 새 화면 하나만 받아쓰기를 시작한다. 받아쓰기 없는 기기면 신호만 버린다.
@@ -154,6 +154,7 @@ fun SearchScreen(
             if (s.totalCount > 0) {
                 withFrameNanos { }
                 s.outcome?.let { firstRowKey(it) }?.let { key ->
+                    if (DictationActivity.anyActive.value) return@LaunchedEffect // 스크롤도 하지 않는다 — 누른 받아쓰기 버튼이 밀려나지 않게
                     runCatching { rowBring[key]?.bringIntoView() }.onFailure { Log.w("SearchScreen", "첫 결과 스크롤 실패", it) }
                     // 착지 사이에 받아쓰기가 시작됐으면 그만둔다(A78 — 녹음 중 커서 이동 0, 손가락·커서는 받아쓰기 버튼에 있다).
                     if (DictationActivity.anyActive.value) return@LaunchedEffect
@@ -165,7 +166,7 @@ fun SearchScreen(
     // 받아쓰기 중에 쥔 결과는 받아쓰기가 끝나면 낸다(A78). 화면이 처음 설 때도 한 번 돈다 — 다른 탭의 녹음 때문에 쥔 칸은 돌아와서 낸다.
     // 받아쓴 말의 새 검색 제출은 세션 종결과 같은 호출 안에서 동기로 칸을 비우고, 이 수집은 다음 메시지에 재개하므로 언제나 그 뒤다.
     LaunchedEffect(vm) { DictationActivity.anyActive.collect { active -> if (!active) vm.releaseHeldDelivery() } }
-    // 떠날 때 칸을 비운다(화면이 서 있는 동안 쥐는 칸은 이 화면의 받아쓰기 때문뿐이다). 구성 변경은 떠나는 것이 아니다 — 세션이 받아쓴 말을 넘기고 새 화면이 낸다.
+    // 떠날 때 칸을 비우고 쥔 문장은 통지 줄 글자로만 남긴다(발화 없음). 구성 변경은 떠나는 것이 아니다 — 세션이 받아쓴 말을 넘기고 새 화면이 낸다.
     val activity = LocalActivity.current
     DisposableEffect(vm) { onDispose { if (activity?.isChangingConfigurations != true) vm.discardHeldDelivery() } }
     // pop 복귀 착지: 상세에서 돌아오면 눌렀던 행으로(spec §3-1). 키는 한 번만 소비된다(결과가 없으면 null).

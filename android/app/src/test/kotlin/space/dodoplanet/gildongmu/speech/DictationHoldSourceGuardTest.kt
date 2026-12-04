@@ -29,15 +29,21 @@ class DictationHoldSourceGuardTest {
         }
     }
 
-    @Test fun `첫 결과 착지는 포커스를 주기 직전에 받아쓰기 중이면 그만둔다`() {
+    @Test fun `첫 결과 착지는 스크롤 앞과 포커스 직전에 받아쓰기 중이면 그만둔다`() {
+        val guardText = "if (DictationActivity.anyActive.value) return@LaunchedEffect"
         for (path in screens) {
             val s = src(path)
-            val guard = s.indexOf("if (DictationActivity.anyActive.value) return@LaunchedEffect")
-            assertTrue(guard > 0, "$path 착지 직전 확인")
-            val bring = s.lastIndexOf("bringIntoView()", guard)
-            val focus = s.indexOf("requestFocus()", guard)
-            assertTrue(bring in 0 until guard && focus > guard, "$path 스크롤 뒤·포커스 앞")
+            val before = s.indexOf(guardText)
+            val bring = s.indexOf("bringIntoView()", before)
+            val after = s.indexOf(guardText, bring)
+            val focus = s.indexOf("requestFocus()", after)
+            assertTrue(before > 0 && bring > before && after > bring && focus > after, "$path 스크롤 앞·스크롤 뒤 포커스 앞")
         }
+    }
+
+    @Test fun `받아쓰기 안내는 쥔 결과와 한 문장으로 합치는 창구로 게시한다`() {
+        assertTrue(src("search/SearchScreen.kt").contains("onNotice = { vm.announceDictationNotice("), "검색 탭")
+        assertTrue(src("directions/EndpointSearchContent.kt").contains("onNotice = { picker.postDictationNotice("), "끝점 검색")
     }
 
     @Test fun `A79 음성 검색 바로가기는 새 소식 창이 떠 있거나 판정 전 미확인이면 리셋 전에 받아쓰기 신호를 내린다`() {

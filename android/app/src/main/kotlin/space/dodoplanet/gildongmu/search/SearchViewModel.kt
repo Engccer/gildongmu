@@ -179,8 +179,23 @@ class SearchViewModel(
         _state.update { it.copy(resultsRevision = it.resultsRevision + 1, notice = next(d.text, d.haptic)) }
     }
 
-    /** 화면을 떠난다(A78) — 쥔 통지가 옮겨 간 화면에서 나가지 않게 버린다. */
-    fun discardHeldDelivery() = hold.discard()
+    /**
+     * 화면을 떠난다(A78): 쥔 문장은 발화·진동 없이 통지 줄 글자로만 남긴다(다시 선 통지 줄은 첫 문장을 말하지 않는다).
+     * 버리면 돌아왔을 때 줄이 끝난 검색의 「검색 중」을 말한다. 착지 세대는 올리지 않는다.
+     */
+    fun discardHeldDelivery() {
+        val d = hold.release() ?: return
+        _state.update { it.copy(notice = next(d.text)) }
+    }
+
+    /**
+     * 받아쓰기 안내(실패·거부·다운로드)를 게시한다(A78): 받아쓰기가 끝났는데 쥔 결과가 남아 있으면 한 문장으로 합친다 — 같은 프레임에
+     * 해제가 뒤따라 게시하면 앞의 안내를 덮는다. 합친 쪽은 착지하지 않는다(안내가 먼저 들려야 한다).
+     */
+    fun announceDictationNotice(text: String) {
+        val held = if (dictating()) null else hold.release()
+        announce(listOfNotNull(text, held?.text).joinToString(" "))
+    }
 
     private fun flip(sort: PlaceSort) = if (sort == PlaceSort.review) PlaceSort.accuracy else PlaceSort.review
 
