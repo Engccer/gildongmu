@@ -173,7 +173,11 @@
       "quickExitElevator": "Get off at {station}, elevator {elevator}",
       "quickExitStairs": "Get off at {station}, stairs {stairs}",
       "quickExitTransfer": "Get off at {station}, quick transfer {transfer}",
-      "notConfigured": "Transit directions are unavailable."
+      "notConfigured": "Transit directions are unavailable.",
+      "quickBoardTransfer": "Quick transfer {transfer}.",
+      "quickBoardBoth": "Elevator {elevator}, stairs {stairs}.",
+      "quickBoardElevator": "Elevator {elevator}.",
+      "quickBoardStairs": "Stairs {stairs}."
     },
     "pedestrian": {
       "heading": "Walk",
@@ -1235,7 +1239,15 @@
     "busNotDeparted": "Not yet departed from the depot.",
     "busTurning": "Waiting at the terminus.",
     "noArrivalInfo": "No arrival information.",
-    "startedAt": "Starting transit guidance to {dest}. {count, plural, one {# ride segment} other {# ride segments}}."
+    "startedAt": "Starting transit guidance to {dest}. {count, plural, one {# ride segment} other {# ride segments}}.",
+    "remainingStops": "{count, plural, one {# stop left} other {# stops left}}",
+    "remainingTransfers": "{count, plural, one {# transfer} other {# transfers}}",
+    "remainingNoTransfers": "No transfers",
+    "remainingMinutes": "About {minutes} min",
+    "remainingArrival": "Arriving at {hour}:{minute}",
+    "remainingWalk": "About {minutes} min walk left",
+    "briefingPast": "Past segment",
+    "briefingCurrent": "Current segment"
   },
   "manualLocation": {
     "gps": "Current location",

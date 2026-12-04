@@ -10,7 +10,7 @@ import Foundation
 ///   (`"{station} 하차, 엘리베이터 {elevator}, 계단 {stairs}"` → station·elevator·stairs).
 ///   어순이 다른 로케일은 변환 스크립트가 인덱스를 재배치하므로 호출부는 이 순서 하나만
 ///   지킨다. 어겨도 컴파일은 통과하고 낭독만 뒤섞인다.
-private func doorPhrase(_ door: QuickExitDoor, lang: String) -> String? {
+func doorPhrase(_ door: QuickExitDoor, lang: String) -> String? {
     if door.kind == "between", door.doors.count >= 2 {
         return kitLocalized("route.transit.quickExitBetween", lang: lang, door.doors[0], door.doors[1])
     }

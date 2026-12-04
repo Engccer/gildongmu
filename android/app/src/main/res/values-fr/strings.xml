@@ -1177,6 +1177,10 @@
     <string name="route_transit_locating">Localisation en cours…</string>
     <string name="route_transit_noRoute">Aucun itinéraire en transports en commun trouvé.</string>
     <string name="route_transit_notConfigured">L\'itinéraire en transports en commun n\'est pas disponible.</string>
+    <string name="route_transit_quickBoardBoth">Ascenseur %1$s, escaliers %2$s.</string>
+    <string name="route_transit_quickBoardElevator">Ascenseur %1$s.</string>
+    <string name="route_transit_quickBoardStairs">Escaliers %1$s.</string>
+    <string name="route_transit_quickBoardTransfer">Correspondance rapide %1$s.</string>
     <string name="route_transit_quickExitBetween">entre les portes %1$s et %2$s</string>
     <string name="route_transit_quickExitBoth">Descente à %1$s, ascenseur %2$s, escaliers %3$s</string>
     <string name="route_transit_quickExitDoor">à la porte %1$s</string>
@@ -1417,6 +1421,8 @@
     <string name="transitGuide_boardingSignalLost">Nous ne trouvons pas le véhicule sélectionné.</string>
     <string name="transitGuide_boardingUpstreamFailed">Le flux temps réel est interrompu.</string>
     <string name="transitGuide_bound">Direction %1$s</string>
+    <string name="transitGuide_briefingCurrent">Section actuelle</string>
+    <string name="transitGuide_briefingPast">Section passée</string>
     <string name="transitGuide_busEtaMin">Arrivée dans environ %1$s min.</string>
     <string name="transitGuide_busEtaMinSec">Arrivée dans %1$s min %2$s s.</string>
     <string name="transitGuide_busEtaSec">Arrivée dans %1$s s.</string>
@@ -1475,8 +1481,14 @@
     <string name="transitGuide_reboardStopCancel">Annuler la sélection d\'arrêt de bus</string>
     <string name="transitGuide_reboardStopPrompt">À quel arrêt de bus êtes-vous maintenant ?</string>
     <string name="transitGuide_refresh">Actualiser</string>
+    <string name="transitGuide_remainingArrival">Arrivée à %1$s h %2$s</string>
     <string name="transitGuide_remainingCount">{1, plural, one {%1$s arrêt restant} other {%1$s arrêts restants}}.</string>
     <string name="transitGuide_remainingCountJoin">{1, plural, one {%1$s arrêt restant} other {%1$s arrêts restants}}</string>
+    <string name="transitGuide_remainingMinutes">Environ %1$s min</string>
+    <string name="transitGuide_remainingNoTransfers">Sans correspondance</string>
+    <string name="transitGuide_remainingStops">{1, plural, one {%1$s arrêt restant} other {%1$s arrêts restants}}</string>
+    <string name="transitGuide_remainingTransfers">{1, plural, one {%1$s correspondance} other {%1$s correspondances}}</string>
+    <string name="transitGuide_remainingWalk">Encore environ %1$s min à pied</string>
     <string name="transitGuide_reselectVehicle">Choisir un autre véhicule</string>
     <string name="transitGuide_resumed">Reprise du guidage.</string>
     <string name="transitGuide_selectBus">%1$s, sélectionner ce bus</string>

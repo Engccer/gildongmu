@@ -1,5 +1,5 @@
 import { joinText } from "./format";
-import { quickExitText } from "./quick-exit-text";
+import { doorPhrase, quickExitText } from "./quick-exit-text";
 import { validExitNo } from "./transit-guide";
 import type { QuickExit, TransitLeg } from "./types";
 
@@ -40,6 +40,24 @@ export function alightLineText(
   if (quick) return joinText(quick, bound);
   if (!bound || !station) return null;
   return joinText(t("alightAt", { station }), bound);
+}
+
+/**
+ * 탈 칸 문장(E95 ①, spec 2026-12-05-e95-transit-progress-design §3) — 「빠른 환승 8-4 문.」, 마지막 구간은
+ * 「엘리베이터 3-3 문, 계단 2-4 문.」. 안내 시작 통지와 대기 국면 상태 문장이 싣는다. 문안의 유일한 자리는
+ * `route.transit.quickBoard*` 네 키다(위원장 TextEdit 확정 때 그 값만 바꾼다). 분기는 `quickExitText`와 같다:
+ * 환승 문이 있으면 그것만(A20). 역 이름을 싣지 않으므로 줄 언어는 세션 언어 그대로다. 값이 없으면 null.
+ */
+export function quickBoardText(t: Translate, quickExit: QuickExit | undefined): string | null {
+  if (!quickExit) return null;
+  const transfer = quickExit.transfer ? doorPhrase(t, quickExit.transfer) : null;
+  if (transfer) return t("quickBoardTransfer", { transfer });
+  const elevator = quickExit.elevator ? doorPhrase(t, quickExit.elevator) : null;
+  const stairs = quickExit.stairs ? doorPhrase(t, quickExit.stairs) : null;
+  if (elevator && stairs) return t("quickBoardBoth", { elevator, stairs });
+  if (elevator) return t("quickBoardElevator", { elevator });
+  if (stairs) return t("quickBoardStairs", { stairs });
+  return null;
 }
 
 /**

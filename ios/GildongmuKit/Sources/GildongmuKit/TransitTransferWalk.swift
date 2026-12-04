@@ -43,7 +43,7 @@ public func withoutWalkBefore(_ route: TransitGuideRoute, legIndex: Int) -> Tran
     let stripped = withoutPrewalk(TransitGuideRoute(legs: [route.legs[legIndex]], walkAfterMinutes: nil)).legs[0]
     var legs = route.legs
     legs[legIndex] = stripped
-    return TransitGuideRoute(legs: legs, walkAfterMinutes: route.walkAfterMinutes)
+    return TransitGuideRoute(legs: legs, walkAfterMinutes: route.walkAfterMinutes, briefing: route.briefing)
 }
 
 /// 구간 `legIndex`의 대기 국면에서 시작하는 새 세션 상태(환승 도보 뒤 재개). 경로 전체를 들어 구간 순번·조망이 이어진다.

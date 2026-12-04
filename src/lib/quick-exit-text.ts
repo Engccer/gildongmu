@@ -16,7 +16,7 @@ import type { QuickExit, QuickExitDoor } from "./types";
  */
 type Translate = (key: string, values?: Record<string, string>) => string;
 
-function doorPhrase(t: Translate, door: QuickExitDoor): string | null {
+export function doorPhrase(t: Translate, door: QuickExitDoor): string | null {
   if (door.kind === "between" && door.doors.length >= 2) {
     return t("quickExitBetween", { first: door.doors[0], second: door.doors[1] });
   }

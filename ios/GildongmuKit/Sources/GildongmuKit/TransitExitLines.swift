@@ -95,3 +95,24 @@ public func transitBriefingLineName(_ leg: TransitRouteLeg, english: Bool) -> St
     }
     return english ? leg.lineNameEn ?? leg.lineName : leg.lineName
 }
+
+/// 탈 칸 문장(E95 ①, 웹 `quickBoardText` 미러) — 「빠른 환승 8-4 문.」, 마지막 구간은 「엘리베이터 3-3 문, 계단 2-4 문.」.
+/// 환승 문이 있으면 그것만(A20). 역 이름을 싣지 않는다. 값이 없으면 nil(3-state).
+public func quickBoardText(_ quickExit: QuickExit?, lang: String) -> String? {
+    guard let quickExit else { return nil }
+    if let transfer = quickExit.transfer.flatMap({ doorPhrase($0, lang: lang) }) {
+        return kitLocalized("route.transit.quickBoardTransfer", lang: lang, transfer)
+    }
+    let elevator = quickExit.elevator.flatMap { doorPhrase($0, lang: lang) }
+    let stairs = quickExit.stairs.flatMap { doorPhrase($0, lang: lang) }
+    switch (elevator, stairs) {
+    case let (elevator?, stairs?):
+        return kitLocalized("route.transit.quickBoardBoth", lang: lang, elevator, stairs)
+    case let (elevator?, nil):
+        return kitLocalized("route.transit.quickBoardElevator", lang: lang, elevator)
+    case let (nil, stairs?):
+        return kitLocalized("route.transit.quickBoardStairs", lang: lang, stairs)
+    case (nil, nil):
+        return nil
+    }
+}

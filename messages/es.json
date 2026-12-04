@@ -173,7 +173,11 @@
       "quickExitElevator": "Bajada en {station}, ascensor {elevator}",
       "quickExitStairs": "Bajada en {station}, escaleras {stairs}",
       "quickExitTransfer": "Bajada en {station}, transbordo rápido {transfer}",
-      "notConfigured": "Las indicaciones de transporte público no están disponibles."
+      "notConfigured": "Las indicaciones de transporte público no están disponibles.",
+      "quickBoardTransfer": "Transbordo rápido {transfer}.",
+      "quickBoardBoth": "Ascensor {elevator}, escaleras {stairs}.",
+      "quickBoardElevator": "Ascensor {elevator}.",
+      "quickBoardStairs": "Escaleras {stairs}."
     },
     "pedestrian": {
       "heading": "A pie",
@@ -1235,7 +1239,15 @@
     "busNotDeparted": "Aún no ha salido de la cochera.",
     "busTurning": "Esperando en la terminal.",
     "noArrivalInfo": "Sin información de llegada.",
-    "startedAt": "Iniciando la guía de transporte público hasta {dest}. {count, plural, one {# tramo} other {# tramos}}."
+    "startedAt": "Iniciando la guía de transporte público hasta {dest}. {count, plural, one {# tramo} other {# tramos}}.",
+    "remainingStops": "{count, plural, one {Queda # parada} other {Quedan # paradas}}",
+    "remainingTransfers": "{count, plural, one {# transbordo} other {# transbordos}}",
+    "remainingNoTransfers": "Sin transbordos",
+    "remainingMinutes": "Unos {minutes} min",
+    "remainingArrival": "Llegada a las {hour}:{minute}",
+    "remainingWalk": "Quedan unos {minutes} min a pie",
+    "briefingPast": "Tramo anterior",
+    "briefingCurrent": "Tramo actual"
   },
   "manualLocation": {
     "gps": "Ubicación actual",

@@ -105,3 +105,20 @@ fun transitBriefingLineName(leg: TransitRouteLeg, english: Boolean): String? {
     }
     return if (english) leg.lineNameEn ?: leg.lineName else leg.lineName
 }
+
+/**
+ * 탈 칸 문장(E95 ①, 웹 `quickBoardText` 미러) — 「빠른 환승 8-4 문.」, 마지막 구간은 「엘리베이터 3-3 문, 계단 2-4 문.」.
+ * 환승 문이 있으면 그것만(A20). 역 이름을 싣지 않는다. 값이 없으면 null(3-state).
+ */
+fun quickBoardText(quickExit: QuickExit?, lang: String): String? {
+    if (quickExit == null) return null
+    quickExit.transfer?.let { doorPhrase(it, lang) }?.let { return kitLocalized("route.transit.quickBoardTransfer", lang, it) }
+    val elevator = quickExit.elevator?.let { doorPhrase(it, lang) }
+    val stairs = quickExit.stairs?.let { doorPhrase(it, lang) }
+    return when {
+        elevator != null && stairs != null -> kitLocalized("route.transit.quickBoardBoth", lang, elevator, stairs)
+        elevator != null -> kitLocalized("route.transit.quickBoardElevator", lang, elevator)
+        stairs != null -> kitLocalized("route.transit.quickBoardStairs", lang, stairs)
+        else -> null
+    }
+}

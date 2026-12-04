@@ -173,7 +173,11 @@
       "quickExitElevator": "{station}で下車、エレベーターは{elevator}",
       "quickExitStairs": "{station}で下車、階段は{stairs}",
       "quickExitTransfer": "{station}で下車、乗り換えは{transfer}",
-      "notConfigured": "公共交通機関の経路案内は利用できません。"
+      "notConfigured": "公共交通機関の経路案内は利用できません。",
+      "quickBoardTransfer": "乗り換えは{transfer}。",
+      "quickBoardBoth": "エレベーターは{elevator}、階段は{stairs}。",
+      "quickBoardElevator": "エレベーターは{elevator}。",
+      "quickBoardStairs": "階段は{stairs}。"
     },
     "pedestrian": {
       "heading": "徒歩",
@@ -1235,7 +1239,15 @@
     "busNotDeparted": "まだ車庫を出発していません。",
     "busTurning": "終点で折り返し待機中。",
     "noArrivalInfo": "到着情報なし。",
-    "startedAt": "{dest}まで公共交通の案内を開始します。乗車区間{count}件。"
+    "startedAt": "{dest}まで公共交通の案内を開始します。乗車区間{count}件。",
+    "remainingStops": "残り{count}駅",
+    "remainingTransfers": "乗り換え{count}回",
+    "remainingNoTransfers": "乗り換えなし",
+    "remainingMinutes": "約{minutes}分",
+    "remainingArrival": "{hour}時{minute}分着",
+    "remainingWalk": "残り徒歩約{minutes}分",
+    "briefingPast": "通過した区間",
+    "briefingCurrent": "現在の区間"
   },
   "manualLocation": {
     "gps": "現在地",

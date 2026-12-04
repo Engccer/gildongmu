@@ -242,6 +242,18 @@
       "note": "TransitOverviewHere·TransitOverviewRow는 kind 판별 sealed class + 커스텀 KSerializer(웹 JSON 모양 — Leg의 stationCount는 null을 명시 인코딩)"
     },
     {
+      "swift": "TransitRemaining.swift",
+      "status": "ported",
+      "kotlin": "android/kit/src/main/kotlin/space/dodoplanet/gildongmu/kit/TransitRemaining.kt",
+      "test": "android/kit/src/test/kotlin/space/dodoplanet/gildongmu/kit/TransitRemainingTest.kt",
+      "note": "E95 ③ 남은 정거장·환승·시간. 공유 fixture transit-remaining-cases.json 전수"
+    },
+    {
+      "swift": "TransitBriefingStatus.swift",
+      "status": "pending",
+      "note": "E95 ④ 진행 상황 조망의 전 과정 브리핑 표식(지난·지금·남은). 안드로이드 진행 상황 조망 배선과 함께 이식한다(spec 2026-12-05-e95-transit-progress-design.md §6)"
+    },
+    {
       "swift": "TransitRidingPosition.swift",
       "status": "ported",
       "kotlin": "android/kit/src/main/kotlin/space/dodoplanet/gildongmu/kit/TransitRidingPosition.kt",

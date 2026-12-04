@@ -454,6 +454,28 @@ public func transitOpenStationLine(isEn: Bool, station: TransitLabel) -> Transit
     makeLine(isEn, "openStation", [station]) { $0 }
 }
 
+/// 남은 정거장·환승·시간 한 줄(E95 ③, 웹 `remainingLine` 미러). 모르는 조각은 판정이 nil로 넘기고 여기서 빠진다.
+/// 분은 두 자리로 채운다(영어 「14:05」와 같은 인자).
+public func transitRemainingLine(isEn: Bool, _ r: TransitRemaining?) -> TransitTextLine {
+    guard let r else { return omitLine }
+    let lang = isEn ? "en" : "ko"
+    func at(_ c: TransitClock) -> TransitTextPart {
+        .key("remainingArrival", [String(c.hour), c.minute < 10 ? "0\(c.minute)" : String(c.minute)])
+    }
+    switch r {
+    case let .walk(minutes, arrival):
+        return TransitTextLine(parts: [.key("remainingWalk", [String(minutes)]), at(arrival)], lang: lang)
+    case let .ride(stops, transfers, minutes, arrival):
+        var parts: [TransitTextPart] = []
+        if let stops { parts.append(.key("remainingStops", [String(stops)])) }
+        // 0은 「환승 없음」 키로 가른다(복수 변환기는 one·other만 받는다).
+        parts.append(transfers == 0 ? .key("remainingNoTransfers") : .key("remainingTransfers", [String(transfers)]))
+        if let minutes { parts.append(.key("remainingMinutes", [String(minutes)])) }
+        if let arrival { parts.append(at(arrival)) }
+        return TransitTextLine(parts: parts, lang: lang)
+    }
+}
+
 /// descriptor가 낼 수 있는 전체 키 — 앱 리터럴 `switch` 망라성 대조 축(spec §5.2).
 public let transitTextKeys: [String] = [
     "waitContext", "waitContextBus", "waitContextWalk", "waitContextWalkBus",
@@ -471,4 +493,6 @@ public let transitTextKeys: [String] = [
     "viaBoard", "viaAlight", "viaCurrent", "overviewLeg",
     "prewalkStart", "prewalkArrived", "prewalkArrivedButton",
     "openStation",
+    "remainingStops", "remainingTransfers", "remainingNoTransfers", "remainingMinutes",
+    "remainingArrival", "remainingWalk",
 ]
