@@ -1,6 +1,7 @@
 package space.dodoplanet.gildongmu.guide.ui
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
@@ -162,7 +163,7 @@ private fun ViaStopStationRow(
         .landingTarget(c.returnFocus.requesterFor(key))
     Text(
         text,
-        (if (openable) base.clickable(role = Role.Button) { c.openStation(stop, lineName, "via", key) } else base)
+        (if (openable) base.clickable(role = Role.Button) { c.openStation(stop, lineName, "via", key) } else base.focusable()) // 누르지 않는 줄도 키보드 순회에 남는다(StaticLine과 같다)
             .testTag(key)
             .semantics(mergeDescendants = true) { customActions = listOf(call) }
             .padding(vertical = 12.dp),
