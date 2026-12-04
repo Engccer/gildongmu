@@ -4,6 +4,7 @@ import space.dodoplanet.gildongmu.kit.Fixtures
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /** 앱 층 구조 가드(spec §8): 위치는 한 곳에서만, 백그라운드 위치·GMS 의존 0. */
@@ -194,8 +195,24 @@ class AppSourceGuardTest {
 
     /** spec §14-5 — 실험판 게이트 배선(debug 변형은 EXPERIMENTAL=false라 ATF가 그 행을 렌더하지 않는다 — 소스로 잠근다). */
     @Test fun `설정 화면은 settingsRows를 실험판 플래그로 부른다`() {
-        assertTrue(android.resolve("app/src/main/kotlin/space/dodoplanet/gildongmu/settings/SettingsScreen.kt").readText().contains("settingsRows(AppConfig.resultHapticsSettingEnabled)"))
-        assertTrue(android.resolve("app/src/main/kotlin/space/dodoplanet/gildongmu/AppConfig.kt").readText().contains("val resultHapticsSettingEnabled: Boolean = BuildConfig.EXPERIMENTAL"))
+        assertTrue(android.resolve("app/src/main/kotlin/space/dodoplanet/gildongmu/settings/SettingsScreen.kt").readText().contains("settingsRows(AppConfig.resultHapticsSettingEnabled, AppConfig.experimentalTabOrderEnabled)"))
+        val config = android.resolve("app/src/main/kotlin/space/dodoplanet/gildongmu/AppConfig.kt").readText()
+        assertTrue(config.contains("val resultHapticsSettingEnabled: Boolean = BuildConfig.EXPERIMENTAL"))
+        assertTrue(config.contains("val experimentalTabOrderEnabled: Boolean = BuildConfig.EXPERIMENTAL"))
+    }
+
+    /**
+     * E68 spec 2026-12-05-and-tab-order-design.md §2.3 — 그래프 시작 탭은 프로세스 동안 고정(`rememberSaveable`)이다. 저장 순서를 따라 바뀌면
+     * `NavHost`가 그래프를 새로 세워 설정 화면에서 쫓겨나고, 리셋이 그 값 아닌 탭을 바닥에 두면 `popUpTo(시작 탭)`이 무시돼 화면이 쌓인다.
+     */
+    @Test fun `AppRoot 그래프 시작 탭은 고정 값이고 리셋은 그 값을 바닥으로 쓴다`() {
+        val root = android.resolve("app/src/main/kotlin/space/dodoplanet/gildongmu/nav/AppRoot.kt").readText()
+        assertTrue(Regex("""val startTab = rememberSaveable""").containsMatchIn(root), "시작 탭 rememberSaveable")
+        assertTrue(root.contains("startDestination = startTab.route()"), "startDestination = startTab")
+        val resets = Regex("""resetAllTabs\(([^)]*)\)""").findAll(root).map { it.groupValues[1] }.toList()
+        assertEquals(2, resets.size, "리셋 호출 자리(바로가기·유휴)")
+        for (args in resets) assertTrue(args.split(",")[1].trim() == "startTab", "리셋의 바닥 탭은 startTab: $args")
+        assertFalse(root.contains("AppTab.initial"), "옛 시작 탭 함수 재등장")
     }
 
     /** M4 인계 — 받아쓰기가 안내 음성을 억제한다(`GuideSession.setOutputSuppressed`, 시작/모든 종료 경로 = `setPhase` 한 자리). */

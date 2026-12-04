@@ -78,6 +78,7 @@ import space.dodoplanet.gildongmu.nav.tryStartActivity
 fun SettingsScreen(
     onBack: () -> Unit,
     onOpenDataSources: () -> Unit,
+    onOpenTabOrder: () -> Unit,
     takeReturnFocus: () -> String?,
     store: SettingsStore = AppConfig.settings,
     focusRow: SettingsRow? = null,
@@ -103,7 +104,7 @@ fun SettingsScreen(
     var notice by remember { mutableStateOf(Notice(0, "")) }
     val titleFocus = remember { FocusRequester() }
     val rowFocus = remember { mutableMapOf<SettingsRow, FocusRequester>() }
-    val rows = remember { settingsRows(AppConfig.resultHapticsSettingEnabled) }
+    val rows = remember { settingsRows(AppConfig.resultHapticsSettingEnabled, AppConfig.experimentalTabOrderEnabled) }
     val noApp = stringResource(R.string.android_common_noAppToOpen)
     val systemLabel = stringResource(R.string.android_settings_themeSystem)
     val tapLabel = stringResource(R.string.android_settings_dictationTap)
@@ -170,6 +171,7 @@ fun SettingsScreen(
                             }
                         }
                         SettingsRow.Language -> ValueRow(joinText(stringResource(R.string.android_settings_language), languageValue), "settings-language", focus) { dialog = row }
+                        SettingsRow.TabOrder -> ValueRow(stringResource(R.string.android_settings_tabOrder), "settings-taborder", focus, onOpenTabOrder)
                         SettingsRow.Dictation -> ValueRow(joinText(stringResource(R.string.android_settings_dictationStyle), dictationValue), "settings-dictation", focus) { dialog = row }
                         // 백그라운드 음성 안내(E53) — 설명은 체중처럼 행 뒤 한 줄(헤딩 묶음 안, 한 줄 = 한 객체).
                         SettingsRow.BackgroundSpeech -> {

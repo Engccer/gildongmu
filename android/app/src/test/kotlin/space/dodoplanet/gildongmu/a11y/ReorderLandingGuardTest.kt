@@ -15,7 +15,7 @@ class ReorderLandingGuardTest {
     @Test fun `순서 바꾸기 작업 메뉴를 다는 화면은 옮긴 행을 다시 착지시킨다`() {
         val users = app.walkTopDown().filter { it.isFile && it.extension == "kt" && it.name != "ReorderActions.kt" }
             .filter { it.readText().contains("reorderCustomActions(") }.toList()
-        assertEquals(setOf("SearchScreen.kt", "DirectionsScreen.kt", "EndpointSearchContent.kt"), users.map { it.name }.toSet())
+        assertEquals(setOf("SearchScreen.kt", "DirectionsScreen.kt", "EndpointSearchContent.kt", "TabOrderScreen.kt"), users.map { it.name }.toSet())
         for (f in users) {
             val code = f.readText()
             assertTrue(code.contains("rememberMovedRowLanding {"), "${f.name}: 착지 도우미")
