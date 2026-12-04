@@ -109,7 +109,7 @@
       "status": "ported",
       "kotlin": "android/kit/src/main/kotlin/space/dodoplanet/gildongmu/kit/models/ChatModels.kt",
       "test": "android/kit/src/test/kotlin/space/dodoplanet/gildongmu/kit/ChatModelsTest.kt",
-      "note": "커스텀 디코딩(`ChatRenderPayloadSerializer`·`ChatStreamEventSerializer`). 줄 디코딩 `decodeChatEventLine`은 CORE ChatService"
+      "note": "커스텀 디코딩(`ChatRenderPayloadSerializer`·`ChatStreamEventSerializer`). 줄 디코딩 `decodeChatEventLine`은 CORE ChatService. 여정 카드(`journey`, B29)는 이식됨(깨진 카드는 Unsupported로 접음), `route-start`는 비목표라 계속 Unsupported. 요청 body의 `capabilities`·`userLocationManual`은 null이면 키 생략; 테스트는 `JourneyChatDecodeTest`"
     },
     {
       "swift": "Models/NearbyModels.swift",
