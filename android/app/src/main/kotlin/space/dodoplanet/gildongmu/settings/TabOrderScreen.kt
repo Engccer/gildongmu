@@ -93,7 +93,6 @@ fun TabOrderScreen(store: SettingsStore = AppConfig.settings, onBack: () -> Unit
         val moved = Reorder.moved(order, index, move)
         store.setTabOrderRaw(AppTab.storedValue(moved))
         val text = appLocalized(res, R.string.android_reorder_moved, moved.indexOf(tab) + 1)
-        Log.i("TabOrder", "move ${tab.rawValue} $move rowFocused=${focusedTab == tab}")
         if (focusedTab == tab) {
             scope.launch {
                 withFrameNanos { } // 새 자리에 배치된 뒤
