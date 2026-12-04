@@ -326,9 +326,36 @@ class SearchViewModelTest {
         m.queryState.setTextAndPlaceCursorAtEnd("강동")
         m.submit()
         dispatcher.scheduler.advanceUntilIdle()
+        val seq = m.state.value.notice.seq
         m.discardHeldDelivery()
         m.releaseHeldDelivery()
-        assertEquals(0, m.state.value.resultsRevision)
+        assertEquals(0, m.state.value.resultsRevision) // 착지 없음
+        // 통지 줄 글자에는 건수가 남는다(끝난 검색의 「검색 중」이 남지 않게), 진동 없음
+        assertEquals(seq + 1, m.state.value.notice.seq); assertEquals("결과 1 건", m.state.value.notice.text)
+        assertEquals(null, m.state.value.notice.haptic)
+    }
+
+    @Test fun `A78 받아쓰기 실패 안내는 쥔 결과와 한 문장으로 나가고 해제는 다시 내지 않는다`() = runTest(dispatcher) {
+        var dictating = true
+        val m = vm(placesOk, dictating = { dictating })
+        m.queryState.setTextAndPlaceCursorAtEnd("강동")
+        m.submit()
+        dispatcher.scheduler.advanceUntilIdle()
+        dictating = false
+        m.announceDictationNotice("받아쓰기를 시작하지 못했습니다.")
+        assertEquals("받아쓰기를 시작하지 못했습니다. 결과 1 건", m.state.value.notice.text)
+        val seq = m.state.value.notice.seq
+        m.releaseHeldDelivery()
+        assertEquals(seq, m.state.value.notice.seq); assertEquals(0, m.state.value.resultsRevision)
+    }
+
+    @Test fun `A78 녹음 중 받아쓰기 안내는 쥔 결과를 꺼내지 않는다`() = runTest(dispatcher) {
+        val m = vm(placesOk, dictating = { true })
+        m.queryState.setTextAndPlaceCursorAtEnd("강동")
+        m.submit()
+        dispatcher.scheduler.advanceUntilIdle()
+        m.announceDictationNotice("안내")
+        assertEquals("안내", m.state.value.notice.text)
     }
 
     @Test fun `A78 정렬 재조회의 쥔 결과는 해제 때 통지만 하고 착지하지 않는다`() = runTest(dispatcher) {

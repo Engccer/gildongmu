@@ -370,6 +370,12 @@ class EndpointPicker(
     private fun deliveredNotice(picker: EndpointSearchState, d: Delivery): Notice =
         next(picker, d.message).let { n -> if (d.haptic != null) n.copy(haptic = d.haptic) else n }
 
+    /** 받아쓰기 안내를 게시한다(A78, 검색 탭 `announceDictationNotice`와 같다): 끝난 뒤 쥔 후보가 남아 있으면 한 문장으로 합친다. */
+    fun postDictationNotice(text: String) {
+        val held = if (dictating()) null else hold.release()
+        postNotice(listOfNotNull(text, held?.message).joinToString(" "))
+    }
+
     /** 진행 통지 등 호스트가 이 화면의 단일 창구로 흘리는 문장(수동 지정의 "현재 위치 확인 중"). */
     fun postNotice(text: String) = update { it.copy(notice = next(it, text)) }
 

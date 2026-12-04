@@ -198,4 +198,17 @@ class EndpointPickerTest {
         p.releaseHeldDelivery()
         assertEquals(0, p.state.value!!.candidateRevision)
     }
+
+    @Test fun `A78 받아쓰기 안내는 쥔 후보와 한 문장으로 나간다`() = runTest(dispatcher) {
+        var dictating = true
+        val p = picker(this, dictating = { dictating })
+        p.open(DirectionsFieldTarget.to); testScheduler.advanceUntilIdle()
+        p.state.value!!.queryState.setTextAndPlaceCursorAtEnd("강동")
+        p.submitCandidates(); testScheduler.advanceUntilIdle()
+        dictating = false
+        p.postDictationNotice("받아쓰기를 시작하지 못했습니다.")
+        assertEquals("받아쓰기를 시작하지 못했습니다. 검색 결과 1건을 찾았습니다.", p.state.value!!.notice.text)
+        p.releaseHeldDelivery()
+        assertEquals(0, p.state.value!!.candidateRevision)
+    }
 }
