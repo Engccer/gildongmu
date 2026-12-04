@@ -63,6 +63,9 @@ struct GildongmuApp: App {
     /// 2.0 공지(spec 2026-10-01-release-2.0-graduation-design.md §1). 저장은 확인 버튼만 — 시스템 닫기
     /// (드래그·VoiceOver 탈출)는 저장하지 않아 다음 실행에 다시 뜬다.
     @State private var releaseNoticePresented = false
+    /// 이번 실행의 공지 표시 판정(`.task`)을 마쳤는가. 콜드 런치에서 단축어 `onChange`가 그 판정보다 먼저 돌 수 있어,
+    /// 판정 전이면 「미확인 = 곧 뜬다」로 읽는다(A79 `releaseNoticeShowing`).
+    @State private var releaseNoticeDecided = false
     @AppStorage("themePreference") private var themeRaw = ThemePreference.system.rawValue
     /// 언어 선택 값. 바뀌면 `languageEpoch`를 올려 전환 즉시 탭 트리를 재생성한다.
     /// 재생성이 필요한 이유: 표시 문자열은 `appLocalized`가 매번 조회하지만
@@ -244,11 +247,13 @@ struct GildongmuApp: App {
                 // 2026-08-01 무음 통지 판정이 그 사각에 막혔던 실측).
                 installChatFocusObserverOnce()
                 #endif
-                consumeLaunchAction()
                 // 2.0 공지(미확인이면). 앱 수명 1회 판정 — `.id` 재생성 밖이라 언어 전환·세션 리셋에 다시 돌지 않는다.
+                // 단축어 소비보다 먼저 정한다: 「음성 검색」 소비가 공지가 떠 있는지를 읽는다(A79, `releaseNoticeShowing`).
                 if !ReleaseNotice.confirmed {
                     releaseNoticePresented = true
                 }
+                releaseNoticeDecided = true
+                consumeLaunchAction()
                 // 수동 위치 자동 해제 통지 채널. 사용자가 요청하지 않은 상태 변경이라
                 // polite로 낸다. ⚠ 이 통지가 없으면 해제가 조용한 실패가 된다 —
                 // VoiceOver는 포커스 밖 텍스트 변경을 읽지 않으므로 "표시줄이 말한다"는
@@ -384,6 +389,11 @@ struct GildongmuApp: App {
     /// 단축어 진입 라우팅. 두 액션 모두 초기 화면 리셋 후 목적 탭으로
     /// (딥 내비게이션에 머물던 화면 위에 탭만 바뀌는 어정쩡함 방지).
     /// voiceSearch는 마이크 시작을 재생성된 SearchView에 플래그로 위임.
+    /// 새 소식 창이 지금 떠 있다(또는 이번 실행의 판정 전이라 곧 뜬다).
+    private var releaseNoticeShowing: Bool {
+        releaseNoticePresented || (!releaseNoticeDecided && !ReleaseNotice.confirmed)
+    }
+
     private func consumeLaunchAction() {
         guard let action = launchStore.pending else { return }
         launchStore.pending = nil
@@ -398,7 +408,10 @@ struct GildongmuApp: App {
         switch action {
         case .voiceSearch:
             selectedTab = .search
-            launchStore.voiceStartRequested = true
+            // 새 소식 창이 지금 떠 있으면 받아쓰기를 저절로 시작하지 않는다 — 녹음 중에 창 제목이 낭독되고 중지 버튼이 창
+            // 뒤에 갇힌다. 창을 닫은 뒤에도 시작하지 않고 사용자가 버튼을 직접 누른다(A79 위원장 판정 2026-12-05).
+            // 판정은 「확인하지 않았다」가 아니라 「지금 떠 있다」다: 쓸어 닫은 뒤 같은 실행의 바로가기는 창 없이 들어온다.
+            launchStore.voiceStartRequested = !releaseNoticeShowing
         case .nearby:
             selectedTab = .nearby
         }
