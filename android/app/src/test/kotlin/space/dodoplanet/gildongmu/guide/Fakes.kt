@@ -253,6 +253,8 @@ class GuideTestHarness(
     val coordinator = GuideSessionCoordinator()
     val store = InMemoryKeyValueStore()
     val transport = StubTransport(walkResponder).also { tones.clock = clock.read }
+    /** 경로 조회 요청만(최종 접근 신호 횡단보도 사전 조회 `/api/walk/nearby`, E95 ⑤는 따로 센다). */
+    val routeUrls: List<String> get() = transport.seenUrls.filter { it.contains("/api/route/") }
     /** 모델 스코프의 잡 — 워치독이 무한 루프라 테스트가 끝나면 `close()`로 끊는다(runTest 종료 대기 차단). */
     val job = SupervisorJob()
     val model = WalkGuideModel(
