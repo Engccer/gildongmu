@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { transitRemaining } from "@/lib/transit-remaining";
+import { quickBoardText } from "@/lib/transit-exit-lines";
 import { validExitNo } from "@/lib/transit-guide";
 import {
   buildTransitGuideRoute,
@@ -66,6 +68,7 @@ import {
   boardConfirmLapsedLine,
   vehicleSelectedLine,
   waitContextLine,
+  remainingLine,
   type TransitTextLine,
   type TransitStatusPhase,
 } from "@/lib/transit-guide-text";
@@ -250,6 +253,8 @@ export function useTransitGuide(
     onRideCompletedRef.current = options.onRideCompleted;
   });
   const t = useTranslations("transitGuide");
+  /** 탈 칸 문장(E95 ①)의 문안은 `route.transit.quickBoard*` 한 자리다(Kit 카탈로그와 같은 이름공간). */
+  const tRoute = useTranslations("route.transit");
   const locale = useLocale();
 
   const guideRoute = useMemo(
@@ -562,6 +567,15 @@ export function useTransitGuide(
   );
 
   /**
+   * 탈 칸 문장(E95 ①) — 「빠른 환승 8-4 문.」. 시작 통지와 대기 국면 상태 문장이 대기 문맥 뒤에 싣는다(위원장 판정
+   * 2026-12-04: 둘 다). 역 이름이 없어 한국어 폴백이 없다. 없으면 빈 조각(부재 문구를 만들지 않는다).
+   */
+  const quickBoardPiece = useCallback(
+    (leg: TransitGuideLeg) => ({ text: quickBoardText(tRoute, leg.quickExit) ?? "", ko: false }),
+    [tRoute],
+  );
+
+  /**
    * 노선·하차 전문 문맥(§6.1 M1 개정) — 추적 시작·진행 상황·상시 표시가 담당. `lock`은 기본값 없는 인자다(E76 후속 ⓕ):
    * 근사 잠금 ∧ 노선 여럿이면 번호 없는 문장이라, 생략이 통과하면 모르는 번호를 말한다.
    */
@@ -698,6 +712,8 @@ export function useTransitGuide(
           : boarding
             ? boardingContextPiece(leg)
             : contextPiece(leg, s.lock),
+        // 탈 칸(E95 ①): 대기 국면만 — 승차 대기·승차 중은 하차 준비 줄이 같은 문을 말한다.
+        s.phase === "waiting" ? quickBoardPiece(leg) : ui(""),
         // 신호 문구(E39 위원장 판정): 대기 국면의 `notYetVisible`은 그 국면 내내 고정이라 정보가
         // 0이고(목록 자리가 0건 사유를 3-state로 말한다), 추적 중은 도착 조각이 그 사실을 이미
         // 말한다. 추적 중인데 도착 조각이 비면 그것이 정보다 — "차량이 없다"가 아니라 "언제
@@ -779,6 +795,7 @@ export function useTransitGuide(
       contextPiece,
       isEn,
       piece,
+      quickBoardPiece,
       selectedDescription,
       signalText,
       t,
@@ -1420,6 +1437,7 @@ export function useTransitGuide(
           ? t("startedAt", { dest: destinationLabel, count: route.legs.length })
           : t("started", { count: route.legs.length }),
         context.text,
+        quickBoardPiece(first).text,
       ];
       if (!first.trackMode) parts.push(t("untrackable"));
       if (prefix) parts.unshift(prefix);
@@ -1429,7 +1447,7 @@ export function useTransitGuide(
       announce(parts.filter(Boolean).join(" "), context.ko || destKo ? "ko" : undefined);
       requestImmediatePoll();
     },
-    [announce, clearBusStop, commit, destinationLabel, requestImmediatePoll, stopSession, t, waitContextPiece],
+    [announce, clearBusStop, commit, destinationLabel, quickBoardPiece, requestImmediatePoll, stopSession, t, waitContextPiece],
   );
 
   const start = useCallback(() => {
@@ -1910,13 +1928,28 @@ export function useTransitGuide(
     const s = stateRef.current;
     const r = routeRef.current;
     const leg = s && r ? r.legs[s.legIndex] : null;
-    if (!s || !leg) return;
+    if (!s || !r || !leg) return;
     // 렌더 밖 판정이라 지금 시각으로 창을 본다. 화면 시계도 같은 틱에 앞당겨 화면 줄과 답이 어긋나지 않게(검증 리뷰 n4).
     const now = Date.now();
     setPositionClock(now);
     const status = buildStatus(s, leg, positionRef.current, now);
-    announce(status.text, status.lang);
-  }, [announce, buildStatus]);
+    // 남은 정거장·시간(E95 ③)을 끝에 붙인다 — 웹은 조망 화면이 없어 이 통지가 진행 상황 자리다.
+    const remainingText = renderText(
+      remainingLine(
+        isEn,
+        transitRemaining({
+          route: r,
+          legIndex: s.legIndex,
+          phase: s.phase,
+          remaining: s.remaining,
+          hereStopIndex: viaStopHereIndexWithBusStop(s, leg, positionRef.current, busStopMark, now),
+          lastMessage: s.lastMessage,
+          nowMs: now,
+        }),
+      ),
+    );
+    announce([status.text, remainingText].filter(Boolean).join(" "), status.lang);
+  }, [announce, buildStatus, busStopMark, isEn, renderText]);
 
   /** 상시 표시 문자열(§12.3) — 패널이 그대로 렌더한다(별도 조립 금지). */
   const activeRoute = sessionRoute ?? guideRoute;
@@ -1985,6 +2018,37 @@ export function useTransitGuide(
     return state && leg ? buildStatus(state, leg, ridingPosition, positionClock) : { text: "" };
   }, [activeRoute, buildStatus, state, ridingPosition, positionClock]);
 
+  /**
+   * 남은 정거장·시간 줄의 "지금"(E95 ③) — 도착 시각이 흐르는 시간을 따라가도록 세션 중 30초마다 굳힌다(렌더 중
+   * `Date.now()` 금지). 세션 밖에서는 멈춘다.
+   */
+  const [remainingClock, setRemainingClock] = useState(() => Date.now());
+  const sessionLive = state != null;
+  useEffect(() => {
+    if (!sessionLive) return;
+    const id = window.setInterval(() => setRemainingClock(Date.now()), 30_000);
+    return () => window.clearInterval(id);
+  }, [sessionLive]);
+  const remaining = useMemo(() => {
+    const leg = state && activeRoute ? activeRoute.legs[state.legIndex] : null;
+    if (!state || !activeRoute || !leg) return "";
+    return renderText(
+      remainingLine(
+        isEn,
+        transitRemaining({
+          route: activeRoute,
+          legIndex: state.legIndex,
+          phase: state.phase,
+          remaining: state.remaining,
+          hereStopIndex: viaStopHereIndexWithBusStop(state, leg, ridingPosition, busStopMark, positionClock),
+          lastMessage: state.lastMessage,
+          // 조회 시점과 30초 시계 중 늦은 쪽 — 진행 상황을 누른 직후 화면 줄이 통지와 어긋나지 않게.
+          nowMs: Math.max(remainingClock, positionClock),
+        }),
+      ),
+    );
+  }, [activeRoute, busStopMark, isEn, positionClock, remainingClock, renderText, ridingPosition, state]);
+
   return {
     startable: guideRoute !== null,
     /** 세션 중엔 실제로 도는 경로(승차 전 도보를 지운 것일 수 있다), 아니면 props 파생. */
@@ -2000,6 +2064,8 @@ export function useTransitGuide(
         ? viaStopHereIndexWithBusStop(state, activeRoute.legs[state.legIndex], ridingPosition, busStopMark, positionClock)
         : null,
     statusText: status.text,
+    /** 남은 정거장·환승·시간 한 줄(E95 ③). 비면 줄이 없다. 세션 언어 그대로라 `lang` 태그가 없다. */
+    remainingText: remaining,
     /** 상시 표시 줄의 `lang`(한국어 폴백일 때만 "ko"). */
     statusLang: status.lang,
     liveMessage,

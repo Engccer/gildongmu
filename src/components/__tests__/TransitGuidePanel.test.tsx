@@ -1713,33 +1713,26 @@ describe("빠른하차 — 대기 국면 발견 경로", () => {
     ],
   };
 
-  it("열차 목록 앞에 나온다(포커스 착지점 다음 자리)", async () => {
-    stubWaiting();
-    const { container } = render(
-      <TransitGuidePanelHost route={withQuickExit} triggerLabel="시작" walkAccessible={false} />,
-    );
-    fireEvent.click(screen.getByRole("button", { name: "시작" }));
-    await waitFor(() => {
-      expect(screen.getByRole("button", { name: /selectTrain/ })).toBeTruthy();
-    });
-    const line = screen.getByText(/quickExitBoth/);
-    const list = container.querySelector("ul")!;
-    // compareDocumentPosition: 문장이 목록보다 앞이면 FOLLOWING 비트가 선다.
-    expect(line.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    // 착지점(waitingLabel)보다는 뒤여야 앞으로 스와이프해서 만난다.
-    const label = screen.getByText("transitGuide.waitingLabel");
-    expect(label.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  });
-
-  it("통지를 만들지 않는다(정적 정보라 상태 변화가 없다)", async () => {
+  // E95 ①: 문 번호는 대기 목록 안 한 줄이 아니라 상태 문장(대기 문맥 뒤)과 시작 통지가 싣는다.
+  it("대기 국면 상태 문장이 탈 칸을 싣고, 목록 안 빠른하차 줄은 없다", async () => {
     stubWaiting();
     render(<TransitGuidePanelHost route={withQuickExit} triggerLabel="시작" walkAccessible={false} />);
     fireEvent.click(screen.getByRole("button", { name: "시작" }));
     await waitFor(() => {
       expect(screen.getByRole("button", { name: /selectTrain/ })).toBeTruthy();
     });
-    expect(screen.getByText(/quickExitBoth/).closest("[aria-live]")).toBeNull();
-    expect(screen.getByRole("status").textContent).not.toContain("quickExit");
+    const status = screen.getAllByText(/transitGuide\.waitContext/).find((el) => el.tagName === "P")!;
+    expect(status.textContent).toContain("quickBoardBoth");
+    expect(screen.queryByText(/quickExitBoth/)).toBeNull();
+  });
+
+  it("시작 통지가 탈 칸을 말한다", async () => {
+    stubWaiting();
+    render(<TransitGuidePanelHost route={withQuickExit} triggerLabel="시작" walkAccessible={false} />);
+    fireEvent.click(screen.getByRole("button", { name: "시작" }));
+    await waitFor(() => {
+      expect(screen.getByRole("status").textContent).toContain("quickBoardBoth");
+    });
   });
 
   it("값이 없으면 자리 자체가 없다", async () => {
@@ -2430,5 +2423,29 @@ describe("TransitGuidePanel — 국면 전이 즉폴 (A49) · 사용자 전이 �
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe("남은 정거장·시간 줄(E95 ③)", () => {
+  it("상태 문장 바로 다음 줄에 남은 정거장·환승·분을 싣는다", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({
+        ok: true,
+        json: async () => ({ mode: "subway", status: "ok", items: [trackItem({})] }),
+      })) as unknown as typeof fetch,
+    );
+    render(<TransitGuidePanelHost route={ROUTE} triggerLabel="시작" walkAccessible={false} />);
+    fireEvent.click(screen.getByRole("button", { name: "시작" }));
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: /selectTrain/ })).toBeTruthy();
+    });
+    const line = screen.getByText(/transitGuide\.remainingStops:8/);
+    expect(line.textContent).toContain("transitGuide.remainingNoTransfers");
+    expect(line.textContent).toContain("transitGuide.remainingMinutes:");
+    // 상태 문장(착지점) 바로 다음 형제 — 착지 뒤 한 번 밀면 닿는다.
+    const status = screen.getAllByText(/transitGuide\.waitContext/).find((el) => el.tagName === "P")!;
+    expect(status.nextElementSibling).toBe(line);
+    expect(line.closest("[aria-live]")).toBeNull();
   });
 });
