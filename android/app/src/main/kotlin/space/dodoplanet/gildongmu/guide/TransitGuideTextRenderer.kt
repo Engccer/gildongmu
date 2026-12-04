@@ -89,6 +89,12 @@ class TransitGuideTextRenderer(private val strings: Strings, private val isEn: (
             "prewalkArrived" -> strings.get("transitGuide.prewalkArrived", *args)
             "prewalkArrivedButton" -> strings.get("transitGuide.prewalkArrivedButton", *args)
             "openStation" -> strings.get("transitGuide.openStation", *args)
+            "remainingStops" -> strings.get("transitGuide.remainingStops", *args)
+            "remainingTransfers" -> strings.get("transitGuide.remainingTransfers", *args)
+            "remainingNoTransfers" -> strings.get("transitGuide.remainingNoTransfers", *args)
+            "remainingMinutes" -> strings.get("transitGuide.remainingMinutes", *args)
+            "remainingArrival" -> strings.get("transitGuide.remainingArrival", *args)
+            "remainingWalk" -> strings.get("transitGuide.remainingWalk", *args)
             else -> {
                 // Kit이 키를 늘렸는데 여기 분기가 빠진 것 — 디버그에서 즉시 드러내고, 릴리스는 키를 그대로 노출해 침묵을 피한다.
                 check(!BuildConfig.DEBUG) { "TransitGuideText 키 미매핑: $key" }

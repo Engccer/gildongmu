@@ -33,6 +33,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -50,6 +51,7 @@ import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import space.dodoplanet.gildongmu.AppConfig
 import space.dodoplanet.gildongmu.a11y.LocalModalOpen
@@ -461,6 +463,7 @@ private fun TransitTrackingContent(ui: TransitGuideUiState, strings: Strings, na
                     modifier = Modifier.fillMaxWidth().tapTarget().landingTarget(progressFocus).testTag("guide-progress"),
                 ) { Text(strings.get("guide.progressButton")) }
                 StatusRows(ui, model, renderer, strings, isEn, targets, onOpenStation = { stop, lineName -> openStationDetail(stop, lineName, "status", TransitSheetControl.status.tag) })
+                RemainingRow(ui, model)
                 val rows = TransitRowsCtx(
                     ui = ui, model = model, strings = strings, renderer = renderer, isEn = isEn, targets = targets, landing = landing, returnFocus = returnFocus, returnBring = returnBring, exists = exists,
                     viaExpanded = viaExpanded, setViaExpanded = { viaExpanded = it },
@@ -554,6 +557,32 @@ private fun StatusRows(
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
 }
+
+/**
+ * 남은 정거장·환승·시간 한 줄(E95 ③, iOS `remainingRow`) — 상태 문장 바로 다음. 도착 시각이 흐르는 시간을 따라가도록 30초마다 다시 센다(줄 종류는 늘 같은
+ * `Text`라 커서가 얹혀 있어도 튀지 않는다). 조회형 정보라 통지하지 않는다. 줄이 있는지는 시각과 무관하므로(국면·남은 도보만 가른다) 빈 줄이 생기지 않는다.
+ */
+@Composable
+private fun RemainingRow(ui: TransitGuideUiState, model: TransitGuideModel) {
+    var wallNow by remember { mutableDoubleStateOf(System.currentTimeMillis().toDouble()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(REMAINING_REFRESH_MS)
+            wallNow = System.currentTimeMillis().toDouble()
+        }
+    }
+    // `ui`를 읽어 상태가 바뀔 때마다 다시 센다(모델 값은 같은 스냅숏에서 온다).
+    if (ui.state == null) return
+    val text = model.remainingText(now = maxOf(wallNow, ui.positionClock)) ?: return
+    Text(
+        text,
+        Modifier.fillMaxWidth().mergedRow("transit-remaining").padding(vertical = 8.dp),
+        style = MaterialTheme.typography.bodyLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+private const val REMAINING_REFRESH_MS = 30_000L
 
 /**
  * 목적지 검색 페이지(iOS `DirectionsEndpointSearchView(target: .to)`, 스펙 2026-08-12 §4.1 1단): 고른 장소는 아직 아무것도 확정하지 않는다 — 모델이 후보
