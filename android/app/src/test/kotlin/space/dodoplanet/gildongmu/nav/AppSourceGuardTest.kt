@@ -202,16 +202,17 @@ class AppSourceGuardTest {
     }
 
     /**
-     * E68 spec 2026-12-05-and-tab-order-design.md §2.3 — 그래프 시작 탭은 프로세스 동안 고정(`rememberSaveable`)이다. 저장 순서를 따라 바뀌면
+     * E68 spec 2026-12-05-and-tab-order-design.md §2.3 — 그래프 시작 탭은 액티비티 저장 상태 동안 고정(`rememberSaveable`)이다. 저장 순서를 따라 바뀌면
      * `NavHost`가 그래프를 새로 세워 설정 화면에서 쫓겨나고, 리셋이 그 값 아닌 탭을 바닥에 두면 `popUpTo(시작 탭)`이 무시돼 화면이 쌓인다.
      */
     @Test fun `AppRoot 그래프 시작 탭은 고정 값이고 리셋은 그 값을 바닥으로 쓴다`() {
         val root = android.resolve("app/src/main/kotlin/space/dodoplanet/gildongmu/nav/AppRoot.kt").readText()
-        assertTrue(Regex("""val startTab = rememberSaveable""").containsMatchIn(root), "시작 탭 rememberSaveable")
+        assertTrue(root.contains("val startTab = rememberSaveable { tabs[0] }"), "시작 탭은 입력 없는 rememberSaveable(입력을 받으면 순서 변경에 다시 계산된다)")
         assertTrue(root.contains("startDestination = startTab.route()"), "startDestination = startTab")
         val resets = Regex("""resetAllTabs\(([^)]*)\)""").findAll(root).map { it.groupValues[1] }.toList()
         assertEquals(2, resets.size, "리셋 호출 자리(바로가기·유휴)")
         for (args in resets) assertTrue(args.split(",")[1].trim() == "startTab", "리셋의 바닥 탭은 startTab: $args")
+        assertTrue(root.contains("resetAllTabs(currentTabs, startTab, currentTabs[0])"), "유휴 리셋의 목적 탭은 지금 순서의 맨 앞(iOS `initial`)")
         assertFalse(root.contains("AppTab.initial"), "옛 시작 탭 함수 재등장")
     }
 
