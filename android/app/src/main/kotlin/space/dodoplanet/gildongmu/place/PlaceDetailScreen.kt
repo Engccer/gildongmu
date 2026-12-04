@@ -96,6 +96,7 @@ fun PlaceDetailScreen(
     val barrierFree by vm.barrierFree.collectAsState()
     val notice by vm.notice.collectAsState()
     val titleFocus = remember { FocusRequester() }
+    val scroll = rememberScrollState()
     val chatFocus = remember { FocusRequester() }
     val anchorFocus = remember { mutableMapOf<NearbyKind, FocusRequester>() }
     val title = bilingualName(lang, place.name, en = null, roman = place.nameRoman)
@@ -111,6 +112,9 @@ fun PlaceDetailScreen(
         withFrameNanos { }
         val kind = key?.removePrefix("anchor-")?.let { k -> NearbyKind.entries.firstOrNull { it.name == k } }
         val target = if (key == CHAT_RETURN_KEY) chatFocus else kind?.let { anchorFocus[it] } ?: titleFocus
+        // 제목에 앉힐 땐 본문을 맨 위로(A81): 탭 전환 복원은 스크롤을 중간에 되살리는데, 한소네는 화면 위로 잘린 줄에 「다음」으로 닿지 못해
+        // 제목 다음이 이름 없는 「버튼」이나 화면 중간 줄이 되고 그 사이 줄을 건너뛰었다.
+        if (target === titleFocus) scroll.scrollTo(0)
         runCatching { target.requestFocus() }.onFailure { Log.w("Place", "진입/복귀 착지 실패 $key", it) }
     }
 
@@ -121,7 +125,7 @@ fun PlaceDetailScreen(
 
     AppScreenScaffold(title.primary, nav.onBack, titleFocus) { padding ->
         Column(
-            Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)
+            Modifier.fillMaxSize().padding(padding).verticalScroll(scroll).padding(horizontal = 16.dp)
                 .semantics { testTagsAsResourceId = true },
         ) {
             StatusLine(notice, Modifier.padding(vertical = 8.dp))
