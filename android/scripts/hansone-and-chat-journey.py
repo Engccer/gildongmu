@@ -102,7 +102,7 @@ def ask() -> bool:
     return True
 
 
-def check_card_order() -> str | None:
+def check_card_order() -> list[str] | None:
     """질문 헤딩에서 아래로 훑어 카드 줄을 모은다(「길찾기에서 열기」에서 멈춤)."""
     lines: list[str] = []
     for _ in range(30):
@@ -123,18 +123,18 @@ def check_card_order() -> str | None:
     record("INFO", "합계 앞 줄(카드 제목 또는 못 찾음 줄)", lab(title)[:70])
     dup = [l for l in lines if doubled(l)]
     record("PASS" if not dup else "FAIL", "카드 줄 중복 출력 없음", " / ".join(lab(d)[:40] for d in dup))
-    return lab(title)
+    return [lab(l) for l in lines[:start] if lab(l)]
 
 
-def check_open_in_directions(title: str) -> None:
-    """착지 줄은 길찾기 여정 결과의 첫머리 = 카드 제목과 같은 변형 제목이다(카드와 결과는 같은 문장 함수). 입력 칸에 앉으면 실패."""
+def check_open_in_directions(card: list[str]) -> None:
+    """착지 줄은 길찾기 여정 결과의 첫머리다. 변형이 하나면 제목 없이 못 찾음 줄이나 합계라, 카드의 「안내 시작」 앞 줄 가운데 하나로 시작하면 통과(카드와 결과는 같은 문장 함수). 입력 칸에 앉으면 실패."""
     line = find(OPEN, first="prev", limit=6)
     if not line:
         return record("FAIL", "「길찾기에서 열기」 다시 찾기")
     out = safe_enter(line, 5)
     landed = current(out) or current(press("space 1-2-3", label="현재 줄 다시 읽기"))
     record("INFO", "「길찾기에서 열기」 뒤 출력", " / ".join(out)[-100:])
-    record("PASS" if title and lab(landed).startswith(title) else "FAIL", f"「길찾기에서 열기」 뒤 착지 줄(기대: {title[:30]})", lab(landed)[:70])
+    record("PASS" if any(lab(landed).startswith(c) for c in card) else "FAIL", "「길찾기에서 열기」 뒤 착지 줄(기대: 카드의 결과 줄)", lab(landed)[:70])
 
 
 def check_start() -> None:
@@ -168,10 +168,10 @@ def run() -> None:
     record("PASS", "채팅 탭 도달")
     if not ask() or not guard():
         return
-    title = check_card_order()
-    if title is None or not guard():
+    card = check_card_order()
+    if card is None or not guard():
         return
-    check_open_in_directions(title)
+    check_open_in_directions(card)
     if guard():
         check_start()
 

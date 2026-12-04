@@ -108,7 +108,7 @@ class TabOrderScreenA11yTest {
         rule.waitForIdle()
         assertEquals("", store.tabOrderRaw.value) // 기본 순서 = 미지정
         rule.onNodeWithTag("status").assertTextEquals("기본 순서로 되돌렸습니다")
-        Thread.sleep(800) // 직전 이동의 재착지 대기(250ms)가 지나도 커서를 탭 줄로 끌어가지 않는다(pending 취소)
+        rule.mainClock.advanceTimeBy(800) // 가상 시계(컴포지션 delay는 Thread.sleep으로 흐르지 않는다). 직전 이동의 재착지 대기(250ms)가 지나도 커서를 탭 줄로 끌어가지 않는다(pending 취소)
         rule.waitForIdle()
         rule.onNodeWithTag("taborder-chat").assertIsNotFocused()
         rule.onNodeWithTag("status").assertTextEquals("기본 순서로 되돌렸습니다") // 미뤄 둔 이동 통지가 뒤늦게 덮지 않는다
