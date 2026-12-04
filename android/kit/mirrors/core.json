@@ -77,6 +77,11 @@
       "note": "E82 판정 10 화면을 겨냥하지 않는 받아쓰기 시작·끝(iOS 실험판 선행: VoiceOver Magic Tap). TalkBack에는 Magic Tap 대응 제스처가 없어 안드로이드 동작 판정 전 이식 보류"
     },
     {
+      "swift": "DictationDeliveryHold.swift",
+      "status": "pending",
+      "note": "A78 받아쓰기 중 검색 결과의 통지·진동·착지를 쥐는 칸 하나(spec 2026-12-05-dictation-search-hold-design.md §1.2·§3). 안드로이드 A78은 다음 웨이브 세션이 같은 판정으로 옮긴다"
+    },
+    {
       "swift": "DeviceSpeechQueue.swift",
       "status": "ported",
       "kotlin": "android/kit/src/main/kotlin/space/dodoplanet/gildongmu/kit/DeviceSpeechQueue.kt",
