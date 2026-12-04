@@ -41,3 +41,4 @@ Claude Code는 위 `paths`에 맞는 파일을 읽을 때 이 파일을 자동�
 - ⚠ **누른 버튼이 사라지거나 대화상자가 닫힌 뒤의 착지는 비우고 간격을 둔 뒤 준다**: 누르는 순간 준 포커스는 한소네 커서를 옮기지 못하고(계측은 초록), 대화상자는 창이 돌아오고 1초 뒤에 앉힌다. → PATTERNS
 - ⚠ **`MutableStateFlow`는 `equals`가 같은 값을 버린다**: 동일성으로 가르는 표식은 data class 아닌 감싸개로 싣는다. → PATTERNS
 - ⚠ **누른 버튼이 사라지는 전이에서는 TalkBack이 커서를 옮기고 그 이동이 접근성 초점 이벤트 두 번으로 오기도 한다**: 착지 대기는 그 묶음을 사용자 이동으로 세지 않는다(`TransitSheetLanding` `expectsSystemPlacement`). → PATTERNS
+- ⚠ **한소네의 홀드 키(백스페이스-스페이스-2)는 실제 터치 다운·업이고 엔터는 접근성 누르기다**: 누르는 동안 동작하는 버튼은 `pointerInput`을 `Initial` 단계에서 받아 소비하고, 접근성 누르기는 짧은 누르기로 처리한다(B22 `holdGestures`). → PATTERNS

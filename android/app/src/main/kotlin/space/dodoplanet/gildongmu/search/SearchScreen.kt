@@ -225,6 +225,7 @@ fun SearchScreen(
                         focus = dictationFocus,
                         autoStart = voiceStart,
                         onAutoStartConsumed = { AppSession.voiceStartRequested.value = false },
+                        announce = { vm.announce(it) },
                     )
                 }
 

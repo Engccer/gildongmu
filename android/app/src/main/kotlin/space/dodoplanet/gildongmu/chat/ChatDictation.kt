@@ -6,6 +6,28 @@ import android.content.res.Resources
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import android.os.SystemClock
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.input.pointer.AwaitPointerEventScope
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerId
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.delay
+import space.dodoplanet.gildongmu.AppConfig
+import space.dodoplanet.gildongmu.settings.SettingsStore
+import space.dodoplanet.gildongmu.speech.HoldAnnouncement
+import space.dodoplanet.gildongmu.speech.HoldDictationController
+import space.dodoplanet.gildongmu.speech.HoldHaptic
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,6 +44,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import space.dodoplanet.gildongmu.R
+import space.dodoplanet.gildongmu.a11y.holdGestureHaptic
 import space.dodoplanet.gildongmu.a11y.landingTarget
 import space.dodoplanet.gildongmu.a11y.tapTarget
 import space.dodoplanet.gildongmu.i18n.AppLocale
@@ -59,7 +82,10 @@ fun rememberDictation(onTranscript: (String) -> Unit, onNotice: (DictationNotice
 }
 
 /**
- * 받아쓰기 버튼(탭 토글, 헌장 §6 ⓐ — 라벨 전환이 상태 신호, `enabled = false` 금지) + 거부 상태에서만 설정 열기.
+ * 받아쓰기 버튼 + 거부 상태에서만 설정 열기. 방식은 설정 「받아쓰기 방식」(`SettingsStore.dictationStyle`)이 정한다.
+ * - 탭 토글(기본, 헌장 §6 ⓐ — 라벨 전환이 상태 신호, `enabled = false` 금지).
+ * - 길게 누르기(B22, iOS `HoldDictationButton`): 누르는 동안 녹음, 놓으면 확정. 라벨은 세션 내내 「받아쓰기」로 같고, 짧은 누르기는
+ *   사용법 안내(`announce`)와 3초 가시 안내다. [onPause]가 있는 화면(채팅)만 위로 밀어 잠금·왼쪽으로 밀어 취소. 판정은 [HoldDictationController].
  * 권한은 비활성 세션에서 누를 때 묻는다(허용 → 시작, 거부 → Denied 통지). 채팅·검색 탭·끝점 검색이 같은 버튼을 쓴다(`tag`로 가른다).
  * `autoStart`는 앱 바로가기 「음성 검색」 진입(iOS `voiceStartRequested`): 버튼에 먼저 착지한 뒤 누른 것과 같은 경로로 시작한다 —
  * 착지 낭독은 청취 시작의 스크린 리더 끊기(`DictationSession`)가 삼킨다. 소비는 [onAutoStartConsumed]로 한 번만.
@@ -73,15 +99,34 @@ fun DictationControls(
     focus: FocusRequester? = null,
     autoStart: Boolean = false,
     onAutoStartConsumed: () -> Unit = {},
+    /** 화면의 단일 통지 창구(홀드 방식의 사용법·취소 안내). 버튼은 자기 통지 줄을 두지 않는다. */
+    announce: (String) -> Unit,
+    /** 홀드 잠금의 전사 전달처(채팅만, null이면 밀기 없음). */
+    onPause: ((String?) -> Unit)? = null,
 ) {
     val context = LocalContext.current
+    val view = LocalView.current
     val phase by session.phase.collectAsState()
+    val style by AppConfig.settings.dictationStyle.collectAsState()
+    val holdStyle = style == SettingsStore.DICTATION_HOLD
+    val guideText = stringResource(R.string.android_voice_holdGuide)
+    val cancelledText = stringResource(R.string.voice_cancelled)
+    val latestAnnounce by rememberUpdatedState(announce)
+    val latestPress by rememberUpdatedState(onPress)
+    val latestPause by rememberUpdatedState(onPause)
+    // 권한 창을 연 것이 탭(시작하려던 것)인가, 홀드(누름이 끊겼다)인가 — 홀드는 허용 뒤 다시 누르라고만 말한다
+    var permissionForTap by remember { mutableStateOf(true) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) session.toggle() else session.markDenied()
+        when {
+            !granted -> session.markDenied()
+            permissionForTap -> session.toggle()
+            else -> latestAnnounce(guideText)
+        }
     }
-    val label = when (phase) {
-        DictationPhase.Preparing -> stringResource(R.string.android_voice_preparing)
-        DictationPhase.Listening -> stringResource(R.string.voice_stop)
+    val label = when {
+        holdStyle -> stringResource(R.string.android_voice_hold) // 세션 내내 같다(녹음 중 라벨 변화 낭독 0)
+        phase == DictationPhase.Preparing -> stringResource(R.string.android_voice_preparing)
+        phase == DictationPhase.Listening -> stringResource(R.string.voice_stop)
         else -> stringResource(R.string.android_voice_start)
     }
     fun press() {
@@ -90,8 +135,23 @@ fun DictationControls(
         if (!idle || context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
             session.toggle()
         } else {
+            permissionForTap = true
             launcher.launch(Manifest.permission.RECORD_AUDIO)
         }
+    }
+    var hintShows by remember { mutableIntStateOf(0) }
+    val hasPause = onPause != null
+    val controller = remember(session, hasPause) {
+        HoldDictationController(
+            session = session,
+            hasMicPermission = { context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED },
+            requestMicPermission = { permissionForTap = false; launcher.launch(Manifest.permission.RECORD_AUDIO) },
+            onPress = { latestPress() },
+            announce = { latestAnnounce(if (it == HoldAnnouncement.Guide) guideText else cancelledText) },
+            haptic = { view.holdGestureHaptic(lock = it == HoldHaptic.Lock) },
+            showVisibleHint = { hintShows += 1 },
+            onPause = if (hasPause) ({ t -> latestPause?.invoke(t) }) else null,
+        )
     }
     // 신호는 착지·시작 뒤에 내린다 — 먼저 내리면 그 재구성이 이 효과를 프레임 대기 중에 취소해 착지·시작이 영영 오지 않는다.
     LaunchedEffect(autoStart) {
@@ -101,15 +161,80 @@ fun DictationControls(
         if (session.phase.value == DictationPhase.Idle || session.phase.value == DictationPhase.Denied) press()
         onAutoStartConsumed()
     }
-    OutlinedButton(
-        onClick = ::press,
-        modifier = Modifier.tapTarget().testTag(tag).let { m -> if (focus != null) m.landingTarget(focus) else m },
-    ) { Text(label) }
+    if (holdStyle) {
+        val hint = stringResource(if (hasPause) R.string.android_voice_holdHintChat else R.string.android_voice_holdHintSearch)
+        // 손가락 누름이 끝난 시각 — 버튼 자체의 누르기가 같은 누름을 한 번 더 받으면 거른다(접근성 누르기는 터치가 없어 통과).
+        var lastGestureEnd by remember { mutableLongStateOf(0L) }
+        OutlinedButton(
+            onClick = { if (SystemClock.uptimeMillis() - lastGestureEnd > GESTURE_CLICK_GRACE_MS) controller.tapped() },
+            modifier = Modifier.tapTarget().testTag(tag).let { m -> if (focus != null) m.landingTarget(focus) else m }
+                .semantics { stateDescription = hint } // iOS accessibilityHint 문장(안드로이드엔 힌트 칸이 없다)
+                .holdGestures(controller) { lastGestureEnd = SystemClock.uptimeMillis() },
+        ) { Text(label) }
+        var visibleHint by remember { mutableStateOf(false) }
+        LaunchedEffect(hintShows) {
+            if (hintShows == 0) return@LaunchedEffect
+            visibleHint = true
+            delay(VISIBLE_HINT_MS)
+            visibleHint = false
+        }
+        // 비-스크린 리더 사용자용(짧게 눌러도 반응이 보이게 — iOS App Store 반려 원인). 스크린 리더는 통지로 듣는다.
+        if (visibleHint) Text(stringResource(R.string.android_voice_holdHintVisible), Modifier.clearAndSetSemantics { })
+    } else {
+        OutlinedButton(
+            onClick = ::press,
+            modifier = Modifier.tapTarget().testTag(tag).let { m -> if (focus != null) m.landingTarget(focus) else m },
+        ) { Text(label) }
+    }
     if (phase == DictationPhase.Denied) {
         OutlinedButton(
             onClick = { if (!context.tryStartActivity(appDetailsSettingsIntent(context))) onNoApp() },
             modifier = Modifier.tapTarget().testTag("$tag-settings"),
         ) { Text(stringResource(R.string.android_common_openSettings)) }
+    }
+}
+
+private const val GESTURE_CLICK_GRACE_MS = 600L
+private const val VISIBLE_HINT_MS = 3_000L
+
+/**
+ * 홀드 제스처(B22): 처음 단계(`Initial`)에서 누름을 가로채 소비한다 — 버튼 자체의 누르기가 길게 누른 뒤 놓음을 탭으로 오인하지 않게.
+ * [HoldDictationController.HOLD_THRESHOLD_MS] 안에 놓으면 짧은 누르기, 넘으면 홀드 시작, 놓거나 누름이 끊기면(취소·화면 이탈) 홀드 끝.
+ */
+private fun Modifier.holdGestures(controller: HoldDictationController, onGestureEnd: () -> Unit): Modifier = pointerInput(controller) {
+    val slide = HoldDictationController.SLIDE_THRESHOLD_DP.dp.toPx()
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+        down.consume()
+        var began = false
+        try {
+            val early = withTimeoutOrNull(HoldDictationController.HOLD_THRESHOLD_MS) { awaitRelease(down.id) }
+            if (early != null) {
+                if (early) controller.tapped()
+                return@awaitEachGesture
+            }
+            began = true
+            controller.holdBegan()
+            while (true) {
+                val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id } ?: break
+                change.consume()
+                if (!change.pressed) break
+                val d = change.position - down.position
+                controller.slid(d.x, d.y, slide)
+            }
+        } finally {
+            if (began) controller.holdEnded()
+            onGestureEnd()
+        }
+    }
+}
+
+/** 그 누름이 놓이면 참, 다른 이유로 사라지면 거짓. */
+private suspend fun AwaitPointerEventScope.awaitRelease(id: PointerId): Boolean {
+    while (true) {
+        val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == id } ?: return false
+        change.consume()
+        if (!change.pressed) return true
     }
 }
 

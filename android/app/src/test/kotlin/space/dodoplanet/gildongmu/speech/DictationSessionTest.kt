@@ -429,4 +429,56 @@ class DictationSessionTest {
         assertEquals(1, effects.releases)
         assertTrue(effects.timers.isEmpty())
     }
+
+    @Test fun `B22 홀드 시작은 대기·거부에서만, 놓음은 듣는 중이면 정지·전달`() {
+        assertTrue(session.beginHold())
+        assertFalse(session.beginHold()) // 지원 조회 중 재시작 없음
+        port.support!!(RecognizerSupport.Installed)
+        effects.fire(INTERRUPT_SETTLE_MS)
+        port.listener.onReady()
+        port.listener.onSegment("서울역")
+        session.release()
+        assertEquals(1, port.stops)
+        port.listener.onEnd(null)
+        assertEquals(listOf("서울역"), transcripts)
+        assertEquals(DictationPhase.Idle, session.phase.value)
+    }
+
+    @Test fun `B22 마이크가 켜지기 전에 놓으면 조용히 취소한다(놓은 뒤 유령 녹음 없음)`() {
+        session.beginHold()
+        session.release()
+        assertEquals(DictationPhase.Idle, session.phase.value)
+        port.support!!(RecognizerSupport.Installed) // 늦은 지원 결과는 버려진다
+        assertEquals(0, port.starts)
+        assertTrue(transcripts.isEmpty() && notices.isEmpty())
+    }
+
+    @Test fun `B22 잠금은 전사를 잠금 전달처로 넘기고(빈 전사도), 전사 채널은 쓰지 않는다`() {
+        val paused = ArrayList<String?>()
+        listen()
+        port.listener.onSegment("서울역 가는 길")
+        session.pause { paused += it }
+        port.listener.onEnd(null)
+        assertEquals(listOf<String?>("서울역 가는 길"), paused)
+        assertTrue(transcripts.isEmpty())
+        listen()
+        session.pause { paused += it }
+        port.listener.onEnd(null)
+        assertEquals(listOf<String?>("서울역 가는 길", null), paused)
+        // 다음 일반 세션은 전사 채널로 돌아간다
+        listen()
+        port.listener.onSegment("시청")
+        session.toggle()
+        port.listener.onEnd(null)
+        assertEquals(listOf("시청"), transcripts)
+    }
+
+    @Test fun `B22 마이크가 켜지기 전 잠금은 조용히 취소한다`() {
+        val paused = ArrayList<String?>()
+        session.beginHold()
+        port.support!!(RecognizerSupport.Installed) // Listening, 마이크는 아직(정착 대기)
+        session.pause { paused += it }
+        assertEquals(DictationPhase.Idle, session.phase.value)
+        assertTrue(paused.isEmpty() && notices.isEmpty())
+    }
 }

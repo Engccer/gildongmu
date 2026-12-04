@@ -149,9 +149,10 @@ class DictationSession(
     private val onNotice: (DictationNotice) -> Unit,
     /** 활성(지원 조회·청취) 전이 — 안내 음성 억제 훅(M4 `GuideSession.setOutputSuppressed`, 시작/모든 종료 경로가 `setPhase`를 지난다). */
     private val onActiveChanged: (Boolean) -> Unit = {},
-) {
+) : HoldSession {
     private val _phase = MutableStateFlow<DictationPhase>(DictationPhase.Idle)
     val phase: StateFlow<DictationPhase> = _phase.asStateFlow()
+    override val phaseNow: DictationPhase get() = _phase.value
 
     private val _isActive = MutableStateFlow(false)
 
@@ -166,9 +167,11 @@ class DictationSession(
     private var releaseWhenIdle = false
     private val segments = ArrayList<String>()
     private val timers = ArrayList<() -> Unit>()
+    /** 홀드 잠금(B22)의 전달처 — 있으면 이번 종결의 전사를 [onTranscript] 대신 여기로 넘긴다(빈 전사도). 마이크가 켜진 세션에만 선다. */
+    private var pauseDelivery: ((String?) -> Unit)? = null
 
     /** 버튼 한 번. 청취 중이면 정지(정지 중이면 무시), 다운로드 대기면 취소, 지원 조회 중이면 무시, 그 밖이면 시작. */
-    fun toggle() {
+    override fun toggle() {
         when (_phase.value) {
             DictationPhase.Listening -> stop()
             DictationPhase.Preparing -> cancel()
@@ -177,8 +180,38 @@ class DictationSession(
         }
     }
 
+    /** 홀드 시작(B22): 대기·거부일 때만 시작한다. 시작했으면 참. */
+    override fun beginHold(): Boolean {
+        if (_phase.value != DictationPhase.Idle && _phase.value != DictationPhase.Denied) return false
+        start()
+        return true
+    }
+
+    /**
+     * 홀드를 놓았다(B22, 놓음 = 확정): 듣는 중이면 정지·전달. 지원 조회 중(마이크가 켜지기 전)이면 받은 것이 없어 조용히 취소한다 —
+     * 놓은 뒤에 청취가 시작되는 유령 녹음을 막는다. 다운로드 대기는 그대로 둔다(세션이 안내로 끝난다).
+     */
+    override fun release() {
+        when (_phase.value) {
+            DictationPhase.Listening -> stop()
+            DictationPhase.Starting -> cancel()
+            else -> Unit
+        }
+    }
+
+    /**
+     * 홀드 잠금(B22, 채팅의 위로 밀기): 정지하되 전사를 [onPaused]로 넘긴다(받아쓴 말이 없으면 null — 「잠김」 통지는 전사 유무와 무관).
+     * 마이크가 켜지기 전이면 조용히 취소한다(청취가 시작조차 안 된 세션에 「잠김」을 말하지 않는다).
+     */
+    override fun pause(onPaused: (String?) -> Unit) {
+        if (_phase.value != DictationPhase.Listening || stopping) return
+        if (!portStarted) return cancel()
+        pauseDelivery = onPaused
+        stop()
+    }
+
     /** 결과 없이 폐기(화면 이탈 등). 전달·통지·소리 없음. */
-    fun cancel() {
+    override fun cancel() {
         generation += 1
         clearTimers()
         port.cancel() // 지원 조회만 했던 인식기도 해제한다(없으면 어댑터가 무시)
@@ -307,10 +340,11 @@ class DictationSession(
                 }
                 is DictationErrorOutcome.Fail -> {
                     val text = accumulated(null)
+                    val paused = pauseDelivery
                     teardown()
                     setPhase(DictationPhase.Idle)
                     // 받아쓴 것이 있으면 오류 하나로 잃지 않는다 — 전사 통지가 결과이고 소리가 끝 신호다
-                    if (!deliver(text)) onNotice(DictationNotice.Failure(outcome.kind))
+                    if (paused != null) paused(speechContent(text)) else if (!deliver(text)) onNotice(DictationNotice.Failure(outcome.kind))
                 }
             }
         }
@@ -318,9 +352,10 @@ class DictationSession(
 
     /** 종결은 한 곳: 끝소리 1회(마이크가 켜졌던 세션만) → 인식기 해제 → Idle → 발화가 담긴 전사만 전달. */
     private fun finish(text: String?) {
+        val paused = pauseDelivery
         teardown()
         setPhase(DictationPhase.Idle)
-        deliver(text)
+        if (paused != null) paused(speechContent(text)) else deliver(text)
     }
 
     private fun teardown() {
@@ -333,11 +368,11 @@ class DictationSession(
     }
 
     private fun deliver(text: String?): Boolean {
-        val trimmed = text?.trim().orEmpty()
-        if (!hasSpeechContent(trimmed)) return false
-        onTranscript(trimmed)
+        onTranscript(speechContent(text) ?: return false)
         return true
     }
+
+    private fun speechContent(text: String?): String? = text?.trim().orEmpty().takeIf { hasSpeechContent(it) }
 
     private fun endWithNotice(notice: DictationNotice) {
         generation += 1
@@ -368,6 +403,7 @@ class DictationSession(
         stopping = false
         stopTonePlayed = false
         segments.clear()
+        pauseDelivery = null
     }
 
     private fun setPhase(phase: DictationPhase) {

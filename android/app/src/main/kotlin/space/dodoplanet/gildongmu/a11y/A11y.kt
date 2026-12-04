@@ -1,5 +1,7 @@
 package space.dodoplanet.gildongmu.a11y
 
+import android.view.HapticFeedbackConstants
+import android.view.View
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.material3.Text
@@ -151,3 +153,11 @@ val LocalResultHaptics = compositionLocalOf { false }
 
 /** `StatusLine`의 발화 단위 — 세대(단조)·표시/낭독 문장·집은 앱 통지. */
 private class SpokenUnit(val rev: Int, val text: Notice, val app: Notice?)
+
+/**
+ * 홀드 받아쓰기의 잠금·취소 제스처 확인 진동(B22, iOS `HoldDictationButton`의 제너레이터 직접 생성 미러). 녹음 중이라 소리 대신 쓴다.
+ * 결과 진동(`StatusLine`, 설정 스위치 뒤)이 아니라 손가락 아래의 조작 확인이라 스위치를 보지 않는다.
+ */
+fun View.holdGestureHaptic(lock: Boolean) {
+    performHapticFeedback(if (lock) HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.REJECT)
+}

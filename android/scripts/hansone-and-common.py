@@ -184,14 +184,12 @@ def check_refresh() -> None:
 
 
 def check_settings_and_sources() -> None:
-    """설정에 「받아쓰기 방식」이 없고(B22 ③), 정보 출처에 걸음·칼로리 고지가 있다(B27 ④)."""
+    """설정에 「받아쓰기 방식」이 있고(B22, 2026-12-05 「길게 누르기」 구현으로 되살림), 정보 출처에 걸음·칼로리 고지가 있다(B27 ④)."""
     if not find("설정", first="prev", limit=20):
         return record("FAIL", "설정 버튼 찾기")
     enter(4)
-    if find("받아쓰기 방식", limit=14):
-        record("FAIL", "설정에 「받아쓰기 방식」이 남아 있음")
-    else:
-        record("PASS", "설정에 「받아쓰기 방식」 없음")
+    line = find("받아쓰기 방식", limit=14)
+    record("PASS" if line else "FAIL", "설정에 「받아쓰기 방식」 있음", line or "")
     if not find("정보 출처", limit=20):
         esc()
         return record("FAIL", "설정의 「정보 출처」 찾기")
