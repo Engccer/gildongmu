@@ -41,6 +41,7 @@ import space.dodoplanet.gildongmu.kit.TransitExpressVerdict
 import space.dodoplanet.gildongmu.kit.transitUnreachableReason
 import space.dodoplanet.gildongmu.kit.transitLaneForItem
 import space.dodoplanet.gildongmu.kit.transitLegWithLane
+import space.dodoplanet.gildongmu.kit.quickBoardText
 import space.dodoplanet.gildongmu.kit.transitReboardStopPickable
 import space.dodoplanet.gildongmu.kit.transitTransferWalkTarget
 import space.dodoplanet.gildongmu.kit.transitTransferWalkMeters
@@ -201,6 +202,11 @@ class TransitGuideModel(
     private val position: TransitPositionService,
     internal val strings: Strings,
     private val dataLocale: () -> DataLocale,
+    /**
+     * 화면 언어(:kit 카탈로그 조회 축, iOS `AppLanguage.current`) — 탈 칸 문장(E95 ①)이 `route.transit.quickBoard*`를 이 언어로 읽는다. 데이터 언어
+     * (`dataLocale`)와 다른 축이다. 기본값 없음(세션은 `AppLocale.current`, 테스트는 리터럴).
+     */
+    private val appLang: () -> String,
     private val controller: GuideForegroundController,
     private val permissions: GuidePermissions,
     internal val tones: GuideTones,
@@ -674,13 +680,18 @@ class TransitGuideModel(
         // E40: 시작 통지가 목적지를 말한다 — 시트 진입 착지는 상태 문장이라(E38) 목적지를 만날 채널이 없다. 환승 도보 뒤 재개(E73 spec D5)는 이미 돌던
         // 안내라 「안내를 시작합니다. 탑승 구간 N개.」를 다시 말하지 않는다 — 걷기 전 `legAdvanced`가 냈을 대기 문맥(도보를 뺀 것)만 낸다.
         val parts = mutableListOf<String>()
+        // E95 ①: 대기 문맥 뒤에 탈 칸(「빠른 환승 8-4 문.」)을 잇는다 — 대기 문맥을 말하는 갈래만(지금 탄 열차 시작은 이미 탔다).
         if (startLeg > 0) {
             parts += waitContextText(first, isCurrentLeg = true)
+            quickBoardLine(first)?.let { parts += it }
         } else {
             parts += spokenDestinationName?.let { strings.get("transitGuide.startedAt", it, guideRoute.legs.size) }
                 ?: strings.get("transitGuide.started", guideRoute.legs.size)
             // E71 R8: 지금 탄 열차에서 시작하면 대기 문맥(「{역}에서 {노선} 탑승.」)은 승차 중인 사람에게 거짓이라 뺀다.
-            if (!aboardStarted) parts += waitContextText(first, isCurrentLeg = true)
+            if (!aboardStarted) {
+                parts += waitContextText(first, isCurrentLeg = true)
+                quickBoardLine(first)?.let { parts += it }
+            }
         }
         if (first.trackMode == null) parts += strings.get("transitGuide.untrackable")
         announce(parts.joinToString(" "), speechClass = GuideSpeechClass.actionable)
@@ -2088,6 +2099,7 @@ class TransitGuideModel(
             strings.get("transitGuide.started", guideRoute.legs.size),
             waitContextText(first, isCurrentLeg = true),
         )
+        quickBoardLine(first)?.let { parts += it }  // E95 ① — 새 경로의 시작 통지도 같다
         if (first.trackMode == null) parts += strings.get("transitGuide.untrackable")
         // 활성화 응답(후보 버튼이 사라지는 전이) — .high(헌장 §6).
         announceNow(parts.joinToString(" "), highPriority = true)
@@ -2123,7 +2135,8 @@ class TransitGuideModel(
         val live = (boarding || riding) && !unobserved
         val parts = mutableListOf<String>()
         parts += when (state.phase) {
-            TransitPhase.waiting -> waitContextText(leg, isCurrentLeg = true)
+            // E95 ①: 대기 국면은 탈 칸을 대기 문맥 뒤에 싣는다(승차 대기·승차 중은 하차 준비 줄이 같은 문을 말한다).
+            TransitPhase.waiting -> listOfNotNull(waitContextText(leg, isCurrentLeg = true), quickBoardLine(leg)).joinToString(" ")
             TransitPhase.boarding -> boardingContextText(leg)
             else -> contextText(leg, lock = state.lock)
         }
@@ -2885,6 +2898,12 @@ class TransitGuideModel(
      * `isCurrentLeg`: 이 문맥이 **지금 안내 중인 구간**을 설명하는가. ⚠ 기본값을 두지 않는 이유: 다음 구간 안내(`nextLeg`·`legAdvanced`)가 이전 구간에서 고른 역을
      * 말하면 안 되는데, 생략이 컴파일을 통과하면 그 결함이 조용히 들어온다([[no-default-for-safety-parameters]]).
      */
+    /**
+     * 탈 칸 문장(E95 ①, iOS `quickBoardLine`) — 「빠른 환승 8-4 문.」, 마지막 구간은 「엘리베이터 3-3 문, 계단 2-4 문.」. 문안은 :kit 카탈로그
+     * `route.transit.quickBoard*` 한 자리다. 역 이름이 없어 데이터 언어 폴백이 없다. 값이 없으면 null(부재 문구 없음).
+     */
+    fun quickBoardLine(leg: TransitGuideLeg): String? = quickBoardText(leg.quickExit, appLang())
+
     fun waitContextText(leg: TransitGuideLeg, isCurrentLeg: Boolean): String = renderer.render(
         transitWaitContextLine(isEn = transitGuideIsEn, leg = displayLeg(leg, useOverride = isCurrentLeg), isCurrentLeg = isCurrentLeg),
     )

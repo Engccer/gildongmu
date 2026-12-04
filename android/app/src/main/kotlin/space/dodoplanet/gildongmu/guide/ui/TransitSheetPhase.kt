@@ -19,7 +19,6 @@ import space.dodoplanet.gildongmu.kit.alightLineText
 import space.dodoplanet.gildongmu.kit.classifyTransitBoardingCandidates
 import space.dodoplanet.gildongmu.kit.isApproxTransitLock
 import space.dodoplanet.gildongmu.kit.joinText
-import space.dodoplanet.gildongmu.kit.quickExitText
 import space.dodoplanet.gildongmu.kit.transitCandidateDescLine
 import space.dodoplanet.gildongmu.kit.transitDisplayItem
 import space.dodoplanet.gildongmu.kit.transitExpressSkipsAlightLine
@@ -178,17 +177,13 @@ fun transitVehicleDescLabel(strings: Strings, item: TransitDisplayItem): Transit
 fun transitRawHasCandidates(ui: TransitGuideUiState, leg: TransitGuideLeg, aboardPicking: Boolean): Boolean =
     aboardPicking && classifyTransitBoardingCandidates(ui.waitingLive + ui.waitingDeparted.map { it.item }, leg).candidates.isNotEmpty()
 
-/** 하차역 표시 라벨(iOS `alightStationLabel`) — 빠른 하차 줄과 하차 준비 줄이 같은 이름을 쓴다(조인 필드를 문장에 넣지 않는다, E27). */
+/** 하차역 표시 라벨(iOS `alightStationLabel`) — 하차 준비 줄이 쓴다(조인 필드를 문장에 넣지 않는다, E27). */
 fun transitAlightStationLabel(display: TransitDisplayLeg, isEn: Boolean): String =
     if (isEn) (display.alight.en ?: display.alight.ko) else display.alight.ko
 
-/** 대기 국면 빠른 하차 줄(iOS `quickExitLine`). 값이 없으면 null — 부재 문구를 만들지 않는다(3-state). */
-fun transitQuickExitLine(leg: TransitGuideLeg, display: TransitDisplayLeg, isEn: Boolean, lang: String): String? =
-    quickExitText(leg.quickExit, transitAlightStationLabel(display, isEn), lang)
-
 /**
  * 하차 준비 줄(E84, iOS `alightPrepRow`): 승차 대기·승차 중에만, 내릴 문과 나갈 출구를 한 줄로. 길찾기 결과의 하차 줄과 같은 함수·같은 문장이다.
- * 문 위치도 출구도 없으면 null(줄 없음). 대기 국면은 열차 목록 앞 빠른 하차 줄이 있고 도착 국면은 통지가 출구를 말한다.
+ * 문 위치도 출구도 없으면 null(줄 없음). 대기 국면은 상태 문장이 탈 칸을 말하고(E95 ①) 도착 국면은 통지가 출구를 말한다.
  * `lang`은 앱 UI 언어(:kit 카탈로그 조회 축), 역명은 데이터 언어 — 다른 축이다.
  */
 fun transitAlightPrepText(ui: TransitGuideUiState, display: TransitDisplayLeg, isEn: Boolean, lang: String, strings: Strings): String? {
