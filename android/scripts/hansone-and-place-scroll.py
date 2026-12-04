@@ -33,8 +33,12 @@ SHOTS = os.environ.get("H7_SHOTS")
 
 def shot(name: str) -> None:
     if SHOTS:
-        with open(os.path.join(SHOTS, f"{name}.png"), "wb") as f:
-            subprocess.run(["adb", "exec-out", "screencap", "-p"], stdout=f, timeout=20)
+        try:
+            os.makedirs(SHOTS, exist_ok=True)
+            with open(os.path.join(SHOTS, f"{name}.png"), "wb") as f:
+                subprocess.run(["adb", "exec-out", "screencap", "-p"], stdout=f, timeout=20, check=True)
+        except (OSError, subprocess.SubprocessError) as e:
+            record("WARN", f"화면을 찍지 못함({name})", str(e))
 
 
 def walk(n: int, label: str) -> list[str]:

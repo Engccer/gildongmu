@@ -36,9 +36,13 @@ def _current_with_shot(out: list[str]) -> str:
     line = _current(out)
     if SHOTS and re.match(r"^BT (버튼 )?활성화", line):
         name = os.path.join(SHOTS, f"nameless-{time.strftime('%H%M%S')}.png")
-        with open(name, "wb") as f:
-            subprocess.run(["adb", "exec-out", "screencap", "-p"], stdout=f, timeout=20)
-        record("INFO", "이름 없는 줄의 화면", name)
+        try:  # 찍기 실패로 대본이 죽으면 드물게 나오는 그 화면 뒤 판정을 다 잃는다
+            os.makedirs(SHOTS, exist_ok=True)
+            with open(name, "wb") as f:
+                subprocess.run(["adb", "exec-out", "screencap", "-p"], stdout=f, timeout=20, check=True)
+            record("INFO", "이름 없는 줄의 화면", name)
+        except (OSError, subprocess.SubprocessError) as e:
+            record("WARN", "이름 없는 줄의 화면을 찍지 못함", str(e))
     return line
 
 
