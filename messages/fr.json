@@ -1240,11 +1240,11 @@
     "busTurning": "En attente au terminus.",
     "noArrivalInfo": "Pas d'information d'arrivée.",
     "startedAt": "Démarrage du guidage en transports vers {dest}. {count, plural, one {# segment} other {# segments}}.",
-    "remainingStops": "{count, plural, one {# arrêt restant} other {# arrêts restants}}",
+    "remainingStops": "{count, plural, one {# arrêt jusqu'à destination} other {# arrêts jusqu'à destination}}",
     "remainingTransfers": "{count, plural, one {# correspondance} other {# correspondances}}",
     "remainingNoTransfers": "Sans correspondance",
     "remainingMinutes": "Environ {minutes} min",
-    "remainingArrival": "Arrivée à {hour} h {minute}",
+    "remainingArrival": "Arrivée prévue à {hour} h {minute}",
     "remainingWalk": "Encore environ {minutes} min à pied",
     "briefingPast": "Section passée",
     "briefingCurrent": "Section actuelle"

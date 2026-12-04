@@ -1566,12 +1566,12 @@
     <string name="transitGuide_reboardStopCancel">정류장 선택 취소</string>
     <string name="transitGuide_reboardStopPrompt">지금 어느 정류장에 계신가요?</string>
     <string name="transitGuide_refresh">새로고침</string>
-    <string name="transitGuide_remainingArrival">%1$s시 %2$s분 도착</string>
+    <string name="transitGuide_remainingArrival">%1$s시 %2$s분 도착 예상</string>
     <string name="transitGuide_remainingCount">남은 정거장 %1$s개.</string>
     <string name="transitGuide_remainingCountJoin">남은 정거장 %1$s개</string>
     <string name="transitGuide_remainingMinutes">약 %1$s분</string>
     <string name="transitGuide_remainingNoTransfers">환승 없음</string>
-    <string name="transitGuide_remainingStops">남은 정거장 %1$s개</string>
+    <string name="transitGuide_remainingStops">목적지까지 정거장 %1$s개</string>
     <string name="transitGuide_remainingTransfers">환승 %1$s번</string>
     <string name="transitGuide_remainingWalk">남은 도보 약 %1$s분</string>
     <string name="transitGuide_reselectVehicle">다른 차량 선택</string>

@@ -1240,11 +1240,11 @@
     "busTurning": "終点で折り返し待機中。",
     "noArrivalInfo": "到着情報なし。",
     "startedAt": "{dest}まで公共交通の案内を開始します。乗車区間{count}件。",
-    "remainingStops": "残り{count}駅",
+    "remainingStops": "目的地まで{count}駅",
     "remainingTransfers": "乗り換え{count}回",
     "remainingNoTransfers": "乗り換えなし",
     "remainingMinutes": "約{minutes}分",
-    "remainingArrival": "{hour}時{minute}分着",
+    "remainingArrival": "{hour}時{minute}分着予定",
     "remainingWalk": "残り徒歩約{minutes}分",
     "briefingPast": "通過した区間",
     "briefingCurrent": "現在の区間"

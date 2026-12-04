@@ -1481,12 +1481,12 @@
     <string name="transitGuide_reboardStopCancel">Annuler la sélection d\'arrêt de bus</string>
     <string name="transitGuide_reboardStopPrompt">À quel arrêt de bus êtes-vous maintenant ?</string>
     <string name="transitGuide_refresh">Actualiser</string>
-    <string name="transitGuide_remainingArrival">Arrivée à %1$s h %2$s</string>
+    <string name="transitGuide_remainingArrival">Arrivée prévue à %1$s h %2$s</string>
     <string name="transitGuide_remainingCount">{1, plural, one {%1$s arrêt restant} other {%1$s arrêts restants}}.</string>
     <string name="transitGuide_remainingCountJoin">{1, plural, one {%1$s arrêt restant} other {%1$s arrêts restants}}</string>
     <string name="transitGuide_remainingMinutes">Environ %1$s min</string>
     <string name="transitGuide_remainingNoTransfers">Sans correspondance</string>
-    <string name="transitGuide_remainingStops">{1, plural, one {%1$s arrêt restant} other {%1$s arrêts restants}}</string>
+    <string name="transitGuide_remainingStops">{1, plural, one {%1$s arrêt jusqu\'à destination} other {%1$s arrêts jusqu\'à destination}}</string>
     <string name="transitGuide_remainingTransfers">{1, plural, one {%1$s correspondance} other {%1$s correspondances}}</string>
     <string name="transitGuide_remainingWalk">Encore environ %1$s min à pied</string>
     <string name="transitGuide_reselectVehicle">Choisir un autre véhicule</string>

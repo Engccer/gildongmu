@@ -1240,11 +1240,11 @@
     "busTurning": "Esperando en la terminal.",
     "noArrivalInfo": "Sin información de llegada.",
     "startedAt": "Iniciando la guía de transporte público hasta {dest}. {count, plural, one {# tramo} other {# tramos}}.",
-    "remainingStops": "{count, plural, one {Queda # parada} other {Quedan # paradas}}",
+    "remainingStops": "{count, plural, one {# parada hasta el destino} other {# paradas hasta el destino}}",
     "remainingTransfers": "{count, plural, one {# transbordo} other {# transbordos}}",
     "remainingNoTransfers": "Sin transbordos",
     "remainingMinutes": "Unos {minutes} min",
-    "remainingArrival": "Llegada a las {hour}:{minute}",
+    "remainingArrival": "Llegada estimada a las {hour}:{minute}",
     "remainingWalk": "Quedan unos {minutes} min a pie",
     "briefingPast": "Tramo anterior",
     "briefingCurrent": "Tramo actual"
