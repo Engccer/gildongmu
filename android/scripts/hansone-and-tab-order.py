@@ -20,6 +20,7 @@
 """
 import importlib.util
 import os
+import re
 import subprocess
 import sys
 import time
@@ -62,7 +63,7 @@ def launch(action: str | None = None) -> list[str]:
 
 
 def dismiss_notice(out: list[str]) -> None:
-    if any("길동무가 업데이트" in o for o in out) or find("길동무가 업데이트", first="prev", limit=8):
+    if any(t in o for o in out for t in smoke.NOTICE_TITLES) or find(smoke.NOTICE_TITLES[0], first="prev", limit=8):
         if find("닫기 버튼", limit=16):
             enter(3)
         record("INFO", "새 소식 창 닫기")
@@ -74,7 +75,8 @@ def tab_bar() -> list[str]:
     seen_last = ""
     for _ in range(60):
         line = current(press("space 4", label="탭 줄 훑기"))
-        name = next((n for n in NAMES if line.startswith(n) and "탭" in line and "순서" not in line), None)
+        # 탭 줄은 「채팅 탭 …」 꼴이다. 「채팅 탭에서는 …」 같은 본문 줄(새 소식 창)을 탭으로 세지 않는다.
+        name = next((n for n in NAMES if re.match(rf"(BT\s+|선택됨\s+)?{n}\s+탭(\s|$)", line)), None)
         if name and name not in tabs:
             tabs.append(name)
             if len(tabs) == 4:
@@ -120,7 +122,7 @@ def open_tab_order() -> bool:
     if not line:
         record("FAIL", "설정에 「탭 순서」 줄 없음")
         return False
-    record("PASS" if line == "탭 순서" or line.startswith("탭 순서") else "WARN", "설정 「탭 순서」 줄 출력", line)
+    record("PASS" if re.match(r"(BT\s+)?탭 순서(\s+활성화하려면|$)", line) else "WARN", "설정 「탭 순서」 줄 출력", line)
     out = enter(4)
     record("INFO", "탭 순서 화면 진입 출력", " / ".join(out)[-80:])
     return True
@@ -167,7 +169,10 @@ def check() -> None:
         press("space 1", label="되돌아옴")  # 다시 「내 주변」 줄로
 
     out = press("f4", wait=4, label="ESC")
-    record("PASS" if any(o.startswith("탭 순서") for o in out) else "WARN", "뒤로 가면 설정 「탭 순서」 줄에 앉음", " / ".join(out)[-60:])
+    if not any(re.match(r"(BT\s+)?탭 순서", o) for o in out):
+        time.sleep(1.5)  # 복귀 착지는 화면 전환이 끝난 뒤 앉는다 — 늦게 온 출력까지 본다
+        out = out + [smoke.norm(o) for o in h7.lcd(time.time() - 3)]
+    record("PASS" if any(re.match(r"(BT\s+)?탭 순서", o) for o in out) else "FAIL", "뒤로 가면 설정 「탭 순서」 줄에 앉음", " / ".join(out)[-80:])
     moved = ["내 주변", "채팅", "검색", "길찾기"]
     bar = tab_bar()
     record("PASS" if bar == moved else "FAIL", "옮긴 뒤 탭 줄", " → ".join(bar))
@@ -191,7 +196,7 @@ def check() -> None:
     out = enter(4)
     record("PASS" if any("기본 순서로 되돌렸습니다" in o for o in out) else "FAIL", "되돌리기 통지", " / ".join(out)[-60:])
     line = current(press("space 1", label="이전 줄"))
-    record("PASS" if line == "길찾기" else "FAIL", "되돌리기 뒤 커서가 버튼에 남음(이전 줄 길찾기)", line)
+    record("PASS" if line == DEFAULT[-1] else "FAIL", f"되돌리기 뒤 커서가 버튼에 남음(이전 줄 {DEFAULT[-1]})", line)
     press("f4", wait=4, label="ESC")
     bar = tab_bar()
     record("PASS" if bar == DEFAULT else "FAIL", "되돌린 뒤 탭 줄", " → ".join(bar))

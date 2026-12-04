@@ -20,6 +20,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.withStateAtLeast
+import kotlinx.coroutines.delay
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.text.input.KeyboardType
 import space.dodoplanet.gildongmu.i18n.appLocalized
@@ -131,12 +136,21 @@ fun SettingsScreen(
     }
     DisposableEffect(Unit) { onDispose { commitWeight() } }
 
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val focusManager = LocalFocusManager.current
     // 진입·재생성·pop 복귀 착지(한 프레임 뒤): 정보 출처에서 돌아오면 그 행, 첫 진입의 `focusRow`면 그 행, 그 밖(push 진입·언어 변경 재생성)은 제목 헤딩.
     LaunchedEffect(Unit) {
         val key = takeReturnFocus()
         val row = settingsEntryTarget(key, focusRow, focusRowConsumed)
         focusRowConsumed = true
         withFrameNanos { }
+        if (key != null) {
+            // pop 복귀(정보 출처·탭 순서): 전환 중에 준 포커스는 한소네 커서가 따르지 않고 전환이 끝나면 「뒤로」 버튼에 앉는다(2026-12-05 실측).
+            // 전환이 끝나(엔트리 RESUMED) 커서가 놓인 뒤 비우고, 비운 상태가 한 번 나갈 만큼 기다린 뒤 준다(`MovedRowLanding`과 같은 간격).
+            lifecycle.withStateAtLeast(Lifecycle.State.RESUMED) { }
+            focusManager.clearFocus()
+            delay(POP_RETURN_FOCUS_GAP_MS)
+        }
         val target = row?.let { rowFocus[it] } ?: titleFocus
         runCatching { target.requestFocus() }.onFailure { Log.w("Settings", "착지 실패 $key", it) }
     }
@@ -319,3 +333,6 @@ private fun Context.findActivity(): Activity? = when (this) {
 }
 
 private const val SYSTEM_LANGUAGE = "system"
+
+/** pop 복귀 착지에서 포커스를 비운 뒤 다시 줄 때까지의 간격(접근성 이벤트 묶음 간격, `MovedRowLanding`과 같다). */
+private const val POP_RETURN_FOCUS_GAP_MS = 250L

@@ -127,7 +127,7 @@ def run(query: str) -> None:
     h7.launch(f"{PACKAGE}/.MainActivity", wait=5)
     if PACKAGE not in focus():
         return record("FAIL", "앱 실행", focus())
-    if any("길동무가 업데이트" in norm(o) for o in h7.lcd(started)) or find("길동무가 업데이트", first="prev", limit=12):
+    if any(t in norm(o) for o in h7.lcd(started) for t in ("설치해 주셔서 감사합니다", "길동무가 업데이트")) or find("설치해 주셔서 감사합니다", first="prev", limit=12):
         if find("닫기 버튼", limit=16):
             enter(3)
         record("INFO", "새 소식 창 닫기")

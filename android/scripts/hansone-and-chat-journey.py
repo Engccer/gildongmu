@@ -158,8 +158,7 @@ def run() -> None:
     h7.launch(f"{smoke.PACKAGE}/.MainActivity", wait=5)
     if not guard():
         return
-    if find("길동무가 업데이트", first="prev", limit=12) and find("닫기 버튼", limit=16):
-        enter(3)
+    smoke.close_release_notice(h7.now() - 6)
     if not go_chat_tab():
         return record("FAIL", "채팅 탭 찾기")
     record("PASS", "채팅 탭 도달")

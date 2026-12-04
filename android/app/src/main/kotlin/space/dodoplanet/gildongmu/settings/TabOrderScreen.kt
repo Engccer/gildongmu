@@ -18,10 +18,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -29,6 +31,8 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import space.dodoplanet.gildongmu.AppConfig
 import space.dodoplanet.gildongmu.R
 import space.dodoplanet.gildongmu.a11y.AppScreenScaffold
@@ -63,6 +67,19 @@ fun TabOrderScreen(store: SettingsStore = AppConfig.settings, onBack: () -> Unit
     val rowFocus = remember { mutableMapOf<AppTab, FocusRequester>() }
     val labels = reorderLabels()
     val movedTab = rememberMovedRowLanding { rowFocus[it as AppTab] }
+    // 옮긴 줄이 입력 포커스를 그대로 쥐고 있으면(같은 `key` 노드라 보통 그렇다) 다시 앉히지 않는다: 다시 앉히기의 「비우기」가 한소네
+    // 커서를 「뒤로」 버튼에 한 번 보냈다 오게 해 그 줄이 출력되고 이동 통지가 지워졌다(2026-12-05 실측). 쥐고 있으면 화면 안으로 들이고
+    // 통지를 바로 낸다. 포커스를 잃었을 때만 종전대로 다시 앉히고, 통지는 앉힌 뒤에 낸다(줄 이름 출력이 통지를 지우지 않게).
+    var focusedTab by remember { mutableStateOf<AppTab?>(null) }
+    val scope = rememberCoroutineScope()
+    var movedNotice by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(movedTab.pending, movedNotice) {
+        val text = movedNotice ?: return@LaunchedEffect
+        if (movedTab.pending != null) return@LaunchedEffect // 다시 앉히는 중
+        delay(MOVED_NOTICE_DELAY_MS) // 줄 이름 출력이 먼저 나가게
+        notice = Notice(notice.seq + 1, text)
+        movedNotice = null // 일을 마친 뒤 끈다
+    }
 
     // push 진입 착지 = 제목(정보 출처와 같다)
     LaunchedEffect(Unit) {
@@ -75,8 +92,18 @@ fun TabOrderScreen(store: SettingsStore = AppConfig.settings, onBack: () -> Unit
         if (index < 0) return
         val moved = Reorder.moved(order, index, move)
         store.setTabOrderRaw(AppTab.storedValue(moved))
-        notice = Notice(notice.seq + 1, appLocalized(res, R.string.android_reorder_moved, moved.indexOf(tab) + 1))
-        movedTab.pending = tab
+        val text = appLocalized(res, R.string.android_reorder_moved, moved.indexOf(tab) + 1)
+        Log.i("TabOrder", "move ${tab.rawValue} $move rowFocused=${focusedTab == tab}")
+        if (focusedTab == tab) {
+            scope.launch {
+                withFrameNanos { } // 새 자리에 배치된 뒤
+                runCatching { movedTab.bringFor(tab).bringIntoView() }.onFailure { Log.w("TabOrder", "옮긴 줄 스크롤 실패", it) }
+            }
+            notice = Notice(notice.seq + 1, text)
+        } else {
+            movedTab.pending = tab
+            movedNotice = text
+        }
     }
 
     AppScreenScaffold(stringResource(R.string.android_settings_tabOrder), onBack = onBack, titleFocus = titleFocus) { padding ->
@@ -93,6 +120,7 @@ fun TabOrderScreen(store: SettingsStore = AppConfig.settings, onBack: () -> Unit
                     Modifier
                         .fillMaxWidth()
                         .bringIntoViewRequester(movedTab.bringFor(tab))
+                        .onFocusChanged { if (it.isFocused) focusedTab = tab else if (focusedTab == tab) focusedTab = null }
                         .mergedRow("taborder-${tab.rawValue}", focus = rowFocus.requesterFor(tab))
                         .semantics { customActions = actions }
                         .padding(vertical = 12.dp),
@@ -100,6 +128,7 @@ fun TabOrderScreen(store: SettingsStore = AppConfig.settings, onBack: () -> Unit
             }
             Button(
                 onClick = {
+                    movedNotice = null
                     movedTab.pending = null // 직전 이동의 재착지가 커서를 버튼에서 탭 줄로 끌어가 이 통지를 끊지 않게(iOS `focusTask?.cancel()`)
                     store.setTabOrderRaw(AppTab.storedValue(AppTab.defaultOrder))
                     notice = Notice(notice.seq + 1, appLocalized(res, R.string.android_settings_tabOrderResetDone))
@@ -110,3 +139,6 @@ fun TabOrderScreen(store: SettingsStore = AppConfig.settings, onBack: () -> Unit
         }
     }
 }
+
+/** 옮긴 줄에 다시 앉힌 뒤 이동 통지까지의 간격(줄 이름 출력이 먼저 나가게, 접근성 이벤트 묶음 간격과 같다). */
+private const val MOVED_NOTICE_DELAY_MS = 250L
