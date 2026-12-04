@@ -1,0 +1,134 @@
+/**
+ * 대중교통 안내의 남은 정거장·환승·시간(E95 ③, spec 2026-12-05-e95-transit-progress-design §2) — 순수, I/O 비의존.
+ * Kit 미러 `TransitRemaining.swift`, `:kit` 미러 `TransitRemaining.kt`. 공유 fixture
+ * `src/lib/__tests__/fixtures/transit-remaining-cases.json`이 세 벌의 동조를 잠근다.
+ *
+ * 거리 자리를 정거장 수가 대신한다(위원장 판정 2026-12-04): 탑승 구간의 거리는 서버가 싣지 않고, 실어도 지하철에서는
+ * 정거장 단위로 뚝뚝 줄어든다. **값을 모르는 조각은 null이고 문장에서 빠진다** — 모르는 수를 0이나 계획값으로 채우면
+ * "0정거장 남음"과 "모름"이 한 문장으로 뭉개진다(3-state 불변식). 남은 분은 차량을 기다리는 시간을 세지 않는다
+ * (길찾기 결과의 총 소요 시간과 같은 기준이라 문장이 「약」으로 말한다).
+ */
+import { parseBusArrmsg } from "./bus-arrival-en";
+import type { TransitGuideRoute, TransitPhase } from "./transit-guide";
+
+export interface TransitRemainingInput {
+  route: TransitGuideRoute;
+  legIndex: number;
+  phase: TransitPhase;
+  /** 실시간 잔여 정거장(`state.remaining`, 하차역 도착 피드). null = 못 받음. */
+  remaining: number | null;
+  /** 승차 중 현재역의 정차역 순번(E35 위치·조망 `here`). null = 모름. */
+  hereStopIndex: number | null;
+  /** 잠금 항목의 도착 완성 문장(`state.lastMessage`) — 서울버스 「N분 M초후」만 분으로 읽는다. */
+  lastMessage: string | null;
+  nowMs: number;
+}
+
+/** 한국 표준시 24시간제 시·분. */
+export interface TransitClock {
+  hour: number;
+  minute: number;
+}
+
+export type TransitRemaining =
+  | {
+      kind: "ride";
+      stops: number | null;
+      transfers: number;
+      minutes: number | null;
+      arrival: TransitClock | null;
+    }
+  | { kind: "walk"; minutes: number; arrival: TransitClock };
+
+const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
+
+/** 기기 시각대와 무관하게 한국 표준시(UTC+9, 일광 절약 없음)로 굳힌다 — fixture가 결정적이다. */
+export function kstClock(epochMs: number): TransitClock {
+  const d = new Date(epochMs + KST_OFFSET_MS);
+  return { hour: d.getUTCHours(), minute: d.getUTCMinutes() };
+}
+
+/**
+ * 승차 중 하차역까지 실시간 분 — 서울버스 도착 문장만 시간을 준다(지하철 `arvlMsg2`는 역 단위 서술).
+ * 「곧 도착」은 0분, 초는 올림. 그 밖(대기·회차·미지 모양)은 null.
+ */
+export function ridingEtaMinutes(mode: "bus" | "subway", message: string | null): number | null {
+  if (mode !== "bus" || !message) return null;
+  const parsed = parseBusArrmsg(message);
+  if (parsed.kind === "soon") return 0;
+  if (parsed.kind !== "eta") return null;
+  const total = (parsed.minutes ?? 0) * 60 + (parsed.seconds ?? 0);
+  return Math.ceil(total / 60);
+}
+
+function sumOrNull(values: (number | null | undefined)[]): number | null {
+  let total = 0;
+  for (const v of values) {
+    if (v == null) return null;
+    total += v;
+  }
+  return total;
+}
+
+export function transitRemaining(input: TransitRemainingInput): TransitRemaining | null {
+  const { route, phase } = input;
+  if (phase === "done" || route.legs.length === 0) return null;
+  const index = Math.min(Math.max(input.legIndex, 0), route.legs.length - 1);
+  const leg = route.legs[index];
+  const later = route.legs.slice(index + 1);
+  const isLast = index === route.legs.length - 1;
+  const walkAfter = route.walkAfterMinutes ?? 0;
+
+  // 마지막 구간 도착 = 마지막 도보 구간(도보 인계 직전). 남은 도보가 없으면 줄이 없다.
+  if (phase === "arrived" && isLast) {
+    if (walkAfter <= 0) return null;
+    return { kind: "walk", minutes: walkAfter, arrival: kstClock(input.nowMs + walkAfter * 60_000) };
+  }
+
+  const count = leg.stationCount;
+  let currentStops: number | null;
+  let currentMinutes: number | null;
+  switch (phase) {
+    case "waiting":
+      currentStops = count;
+      currentMinutes = leg.minutes == null ? null : (leg.walkBeforeMinutes ?? 0) + leg.minutes;
+      break;
+    case "boarding":
+      currentStops = count;
+      currentMinutes = leg.minutes ?? null;
+      break;
+    case "riding": {
+      const viaLast = leg.viaStops.length - 1;
+      const raw =
+        input.remaining ??
+        (input.hereStopIndex != null && viaLast > 0 && input.hereStopIndex <= viaLast
+          ? viaLast - input.hereStopIndex
+          : null);
+      currentStops = raw == null ? null : count != null ? Math.min(Math.max(raw, 0), count) : Math.max(raw, 0);
+      const eta = ridingEtaMinutes(leg.mode, input.lastMessage);
+      currentMinutes =
+        eta ??
+        (currentStops != null && count != null && count > 0 && leg.minutes != null
+          ? Math.round((leg.minutes * currentStops) / count)
+          : null);
+      break;
+    }
+    case "arrived":
+      currentStops = 0;
+      currentMinutes = 0;
+      break;
+  }
+
+  const laterStops = sumOrNull(later.map((l) => l.stationCount));
+  const laterMinutes = sumOrNull(later.map((l) => (l.minutes == null ? null : (l.walkBeforeMinutes ?? 0) + l.minutes)));
+  const stops = currentStops == null || laterStops == null ? null : currentStops + laterStops;
+  const minutes =
+    currentMinutes == null || laterMinutes == null ? null : currentMinutes + laterMinutes + walkAfter;
+  return {
+    kind: "ride",
+    stops,
+    transfers: later.length,
+    minutes,
+    arrival: minutes == null ? null : kstClock(input.nowMs + minutes * 60_000),
+  };
+}

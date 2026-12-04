@@ -173,7 +173,11 @@
       "quickExitElevator": "{station} 하차, 엘리베이터 {elevator}",
       "quickExitStairs": "{station} 하차, 계단 {stairs}",
       "quickExitTransfer": "{station} 하차, 빠른 환승 {transfer}",
-      "notConfigured": "대중교통 길찾기를 사용할 수 없습니다."
+      "notConfigured": "대중교통 길찾기를 사용할 수 없습니다.",
+      "quickBoardTransfer": "빠른 환승 {transfer}.",
+      "quickBoardBoth": "엘리베이터 {elevator}, 계단 {stairs}.",
+      "quickBoardElevator": "엘리베이터 {elevator}.",
+      "quickBoardStairs": "계단 {stairs}."
     },
     "pedestrian": {
       "heading": "도보",
@@ -1235,7 +1239,15 @@
     "busNotDeparted": "아직 차고지에서 출발하지 않음.",
     "busTurning": "종점에서 회차 대기 중.",
     "noArrivalInfo": "도착 정보 없음.",
-    "startedAt": "{dest}까지 대중교통 안내를 시작합니다. 탑승 구간 {count}개."
+    "startedAt": "{dest}까지 대중교통 안내를 시작합니다. 탑승 구간 {count}개.",
+    "remainingStops": "남은 정거장 {count}개",
+    "remainingTransfers": "환승 {count}번",
+    "remainingNoTransfers": "환승 없음",
+    "remainingMinutes": "약 {minutes}분",
+    "remainingArrival": "{hour}시 {minute}분 도착",
+    "remainingWalk": "남은 도보 약 {minutes}분",
+    "briefingPast": "지난 구간",
+    "briefingCurrent": "지금 구간"
   },
   "manualLocation": {
     "gps": "현재 위치",

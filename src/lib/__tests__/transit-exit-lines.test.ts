@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { alightLineText, boardExitAfterWalk, boardExitOnBoardLine } from "../transit-exit-lines";
+import { alightLineText, boardExitAfterWalk, boardExitOnBoardLine, quickBoardText } from "../transit-exit-lines";
 import type { TransitLeg } from "../types";
 import en from "../../../messages/en.json";
 import es from "../../../messages/es.json";
@@ -162,5 +162,30 @@ describe("iOS 배선 — 뷰 계층은 테스트 레인이 없어 소스로 잠�
     expect(swift).toContain("guard transitLegUsesEnglish(leg, lang: AppLanguage.dataLocaleValue)");
     // 종전 인라인 판정이 되살아나면 두 자리가 다시 갈린다.
     expect(swift).not.toContain('AppLanguage.dataLocale == "en"');
+  });
+});
+
+describe("quickBoardText — 탈 칸 문장(E95 ①)", () => {
+  it("환승 문은 번호만 짧게", () => {
+    expect(quickBoardText(t, { transfer: door("8-4") })).toBe("빠른 환승 8-4 문.");
+  });
+  it("마지막 구간은 엘리베이터·계단", () => {
+    expect(quickBoardText(t, { elevator: door("3-3"), stairs: door("2-4") })).toBe("엘리베이터 3-3 문, 계단 2-4 문.");
+    expect(quickBoardText(t, { stairs: door("2-4") })).toBe("계단 2-4 문.");
+  });
+  it("환승 문이 있으면 그것만(A20)", () => {
+    expect(quickBoardText(t, { transfer: door("8-4"), stairs: door("2-4") })).toBe("빠른 환승 8-4 문.");
+  });
+  it("사이 문은 사이 문구", () => {
+    expect(quickBoardText(t, { transfer: { kind: "between", doors: ["3-2", "3-3"] } })).toBe(
+      "빠른 환승 3-2 문과 3-3 문 사이.",
+    );
+  });
+  it("값이 없으면 null(3-state)", () => {
+    expect(quickBoardText(t, undefined)).toBeNull();
+    expect(quickBoardText(t, {})).toBeNull();
+  });
+  it("영어", () => {
+    expect(quickBoardText(tEn, { transfer: door("8-4") })).toBe("Quick transfer at door 8-4.");
   });
 });

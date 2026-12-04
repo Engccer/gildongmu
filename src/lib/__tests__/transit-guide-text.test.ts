@@ -16,6 +16,7 @@ import {
   overviewLegLine,
   prewalkArrivedButtonLine,
   openStationLine,
+  remainingLine,
   prewalkArrivedLine,
   prewalkStartLine,
   selectedVehicleLine,
@@ -256,6 +257,12 @@ const CASES: {
     fn: openStationLine, name: "openStationLine",
     run: (e) => openStationLine(e, LEG.board),
     en: { parts: [{ key: "openStation", args: ["Cheonho"] }], lang: "en" },
+  },
+  // 판정·조각 대조는 `transit-remaining.test.ts`의 공유 fixture가 맡는다 — 여기서는 등록과 줄 언어만.
+  {
+    fn: remainingLine, name: "remainingLine",
+    run: (e) => remainingLine(e, { kind: "walk", minutes: 7, arrival: { hour: 9, minute: 5 } }),
+    en: { parts: [{ key: "remainingWalk", args: ["7"] }, { key: "remainingArrival", args: ["9", "05"] }], lang: "en" },
   },
 ];
 

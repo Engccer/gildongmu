@@ -1246,6 +1246,19 @@
     "name",
     "minutes"
   ],
+  "route.transit.quickBoardBoth": [
+    "elevator",
+    "stairs"
+  ],
+  "route.transit.quickBoardElevator": [
+    "elevator"
+  ],
+  "route.transit.quickBoardStairs": [
+    "stairs"
+  ],
+  "route.transit.quickBoardTransfer": [
+    "transfer"
+  ],
   "route.transit.quickExitBetween": [
     "first",
     "second"
@@ -1538,11 +1551,27 @@
     "station",
     "minutes"
   ],
+  "transitGuide.remainingArrival": [
+    "hour",
+    "minute"
+  ],
   "transitGuide.remainingCount": [
     "count"
   ],
   "transitGuide.remainingCountJoin": [
     "count"
+  ],
+  "transitGuide.remainingMinutes": [
+    "minutes"
+  ],
+  "transitGuide.remainingStops": [
+    "count"
+  ],
+  "transitGuide.remainingTransfers": [
+    "count"
+  ],
+  "transitGuide.remainingWalk": [
+    "minutes"
   ],
   "transitGuide.selectBus": [
     "desc"

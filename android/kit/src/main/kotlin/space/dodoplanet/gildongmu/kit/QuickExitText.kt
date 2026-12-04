@@ -13,7 +13,7 @@ import space.dodoplanet.gildongmu.kit.models.QuickExitDoor
 //   (`"{station} 하차, 엘리베이터 {elevator}, 계단 {stairs}"` → station·elevator·stairs).
 //   어겨도 컴파일은 통과하고 낭독만 뒤섞인다.
 
-private fun doorPhrase(door: QuickExitDoor, lang: String): String? {
+internal fun doorPhrase(door: QuickExitDoor, lang: String): String? {
     if (door.kind == "between" && door.doors.size >= 2) {
         return kitLocalized("route.transit.quickExitBetween", lang, door.doors[0], door.doors[1])
     }

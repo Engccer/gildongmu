@@ -1,0 +1,945 @@
+{
+  "cases": [
+    {
+      "name": "대기 국면 첫 구간: 앞 도보까지 더한다",
+      "route": {
+        "legs": [
+          {
+            "mode": "subway",
+            "stationCount": 6,
+            "minutes": 12,
+            "walkBeforeMinutes": 5,
+            "viaStopCount": 7
+          },
+          {
+            "mode": "subway",
+            "stationCount": 4,
+            "minutes": 8,
+            "walkBeforeMinutes": 3,
+            "viaStopCount": 5
+          }
+        ],
+        "walkAfterMinutes": 7
+      },
+      "legIndex": 0,
+      "phase": "waiting",
+      "remaining": null,
+      "hereStopIndex": null,
+      "lastMessage": null,
+      "nowMs": 1796446800000,
+      "expected": {
+        "kind": "ride",
+        "stops": 10,
+        "transfers": 1,
+        "minutes": 35,
+        "arrival": {
+          "hour": 14,
+          "minute": 35
+        }
+      },
+      "lineParts": [
+        {
+          "key": "remainingStops",
+          "args": [
+            "10"
+          ]
+        },
+        {
+          "key": "remainingTransfers",
+          "args": [
+            "1"
+          ]
+        },
+        {
+          "key": "remainingMinutes",
+          "args": [
+            "35"
+          ]
+        },
+        {
+          "key": "remainingArrival",
+          "args": [
+            "14",
+            "35"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "승차 대기 국면: 앞 도보는 지났다",
+      "route": {
+        "legs": [
+          {
+            "mode": "subway",
+            "stationCount": 6,
+            "minutes": 12,
+            "walkBeforeMinutes": 5,
+            "viaStopCount": 7
+          },
+          {
+            "mode": "subway",
+            "stationCount": 4,
+            "minutes": 8,
+            "walkBeforeMinutes": 3,
+            "viaStopCount": 5
+          }
+        ],
+        "walkAfterMinutes": 7
+      },
+      "legIndex": 0,
+      "phase": "boarding",
+      "remaining": null,
+      "hereStopIndex": null,
+      "lastMessage": null,
+      "nowMs": 1796446800000,
+      "expected": {
+        "kind": "ride",
+        "stops": 10,
+        "transfers": 1,
+        "minutes": 30,
+        "arrival": {
+          "hour": 14,
+          "minute": 30
+        }
+      },
+      "lineParts": [
+        {
+          "key": "remainingStops",
+          "args": [
+            "10"
+          ]
+        },
+        {
+          "key": "remainingTransfers",
+          "args": [
+            "1"
+          ]
+        },
+        {
+          "key": "remainingMinutes",
+          "args": [
+            "30"
+          ]
+        },
+        {
+          "key": "remainingArrival",
+          "args": [
+            "14",
+            "30"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "승차 중 실시간 잔여: 계획 분을 남은 정거장 비율로",
+      "route": {
+        "legs": [
+          {
+            "mode": "subway",
+            "stationCount": 6,
+            "minutes": 12,
+            "walkBeforeMinutes": 5,
+            "viaStopCount": 7
+          },
+          {
+            "mode": "subway",
+            "stationCount": 4,
+            "minutes": 8,
+            "walkBeforeMinutes": 3,
+            "viaStopCount": 5
+          }
+        ],
+        "walkAfterMinutes": 7
+      },
+      "legIndex": 0,
+      "phase": "riding",
+      "remaining": 3,
+      "hereStopIndex": null,
+      "lastMessage": null,
+      "nowMs": 1796446800000,
+      "expected": {
+        "kind": "ride",
+        "stops": 7,
+        "transfers": 1,
+        "minutes": 24,
+        "arrival": {
+          "hour": 14,
+          "minute": 24
+        }
+      },
+      "lineParts": [
+        {
+          "key": "remainingStops",
+          "args": [
+            "7"
+          ]
+        },
+        {
+          "key": "remainingTransfers",
+          "args": [
+            "1"
+          ]
+        },
+        {
+          "key": "remainingMinutes",
+          "args": [
+            "24"
+          ]
+        },
+        {
+          "key": "remainingArrival",
+          "args": [
+            "14",
+            "24"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "승차 중 잔여가 없으면 현재역 순번으로 센다",
+      "route": {
+        "legs": [
+          {
+            "mode": "subway",
+            "stationCount": 6,
+            "minutes": 12,
+            "walkBeforeMinutes": 5,
+            "viaStopCount": 7
+          },
+          {
+            "mode": "subway",
+            "stationCount": 4,
+            "minutes": 8,
+            "walkBeforeMinutes": 3,
+            "viaStopCount": 5
+          }
+        ],
+        "walkAfterMinutes": 7
+      },
+      "legIndex": 0,
+      "phase": "riding",
+      "remaining": null,
+      "hereStopIndex": 2,
+      "lastMessage": null,
+      "nowMs": 1796446800000,
+      "expected": {
+        "kind": "ride",
+        "stops": 8,
+        "transfers": 1,
+        "minutes": 26,
+        "arrival": {
+          "hour": 14,
+          "minute": 26
+        }
+      },
+      "lineParts": [
+        {
+          "key": "remainingStops",
+          "args": [
+            "8"
+          ]
+        },
+        {
+          "key": "remainingTransfers",
+          "args": [
+            "1"
+          ]
+        },
+        {
+          "key": "remainingMinutes",
+          "args": [
+            "26"
+          ]
+        },
+        {
+          "key": "remainingArrival",
+          "args": [
+            "14",
+            "26"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "승차 중 어디인지 모르면 정거장·분·시각을 빼고 환승만",
+      "route": {
+        "legs": [
+          {
+            "mode": "subway",
+            "stationCount": 6,
+            "minutes": 12,
+            "walkBeforeMinutes": 5,
+            "viaStopCount": 7
+          },
+          {
+            "mode": "subway",
+            "stationCount": 4,
+            "minutes": 8,
+            "walkBeforeMinutes": 3,
+            "viaStopCount": 5
+          }
+        ],
+        "walkAfterMinutes": 7
+      },
+      "legIndex": 0,
+      "phase": "riding",
+      "remaining": null,
+      "hereStopIndex": null,
+      "lastMessage": null,
+      "nowMs": 1796446800000,
+      "expected": {
+        "kind": "ride",
+        "stops": null,
+        "transfers": 1,
+        "minutes": null,
+        "arrival": null
+      },
+      "lineParts": [
+        {
+          "key": "remainingTransfers",
+          "args": [
+            "1"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "잔여가 현재역보다 앞선다",
+      "route": {
+        "legs": [
+          {
+            "mode": "subway",
+            "stationCount": 6,
+            "minutes": 12,
+            "walkBeforeMinutes": 5,
+            "viaStopCount": 7
+          },
+          {
+            "mode": "subway",
+            "stationCount": 4,
+            "minutes": 8,
+            "walkBeforeMinutes": 3,
+            "viaStopCount": 5
+          }
+        ],
+        "walkAfterMinutes": 7
+      },
+      "legIndex": 0,
+      "phase": "riding",
+      "remaining": 1,
+      "hereStopIndex": 2,
+      "lastMessage": null,
+      "nowMs": 1796446800000,
+      "expected": {
+        "kind": "ride",
+        "stops": 5,
+        "transfers": 1,
+        "minutes": 20,
+        "arrival": {
+          "hour": 14,
+          "minute": 20
+        }
+      },
+      "lineParts": [
+        {
+          "key": "remainingStops",
+          "args": [
+            "5"
+          ]
+        },
+        {
+          "key": "remainingTransfers",
+          "args": [
+            "1"
+          ]
+        },
+        {
+          "key": "remainingMinutes",
+          "args": [
+            "20"
+          ]
+        },
+        {
+          "key": "remainingArrival",
+          "args": [
+            "14",
+            "20"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "마지막 구간 승차 중: 환승 없음",
+      "route": {
+        "legs": [
+          {
+            "mode": "subway",
+            "stationCount": 6,
+            "minutes": 12,
+            "walkBeforeMinutes": 5,
+            "viaStopCount": 7
+          },
+          {
+            "mode": "subway",
+            "stationCount": 4,
+            "minutes": 8,
+            "walkBeforeMinutes": 3,
+            "viaStopCount": 5
+          }
+        ],
+        "walkAfterMinutes": 7
+      },
+      "legIndex": 1,
+      "phase": "riding",
+      "remaining": 2,
+      "hereStopIndex": null,
+      "lastMessage": null,
+      "nowMs": 1796446800000,
+      "expected": {
+        "kind": "ride",
+        "stops": 2,
+        "transfers": 0,
+        "minutes": 11,
+        "arrival": {
+          "hour": 14,
+          "minute": 11
+        }
+      },
+      "lineParts": [
+        {
+          "key": "remainingStops",
+          "args": [
+            "2"
+          ]
+        },
+        {
+          "key": "remainingNoTransfers",
+          "args": []
+        },
+        {
+          "key": "remainingMinutes",
+          "args": [
+            "11"
+          ]
+        },
+        {
+          "key": "remainingArrival",
+          "args": [
+            "14",
+            "11"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "환승역 도착: 다음 구간부터",
+      "route": {
+        "legs": [
+          {
+            "mode": "subway",
+            "stationCount": 6,
+            "minutes": 12,
+            "walkBeforeMinutes": 5,
+            "viaStopCount": 7
+          },
+          {
+            "mode": "subway",
+            "stationCount": 4,
+            "minutes": 8,
+            "walkBeforeMinutes": 3,
+            "viaStopCount": 5
+          }
+        ],
+        "walkAfterMinutes": 7
+      },
+      "legIndex": 0,
+      "phase": "arrived",
+      "remaining": null,
+      "hereStopIndex": null,
+      "lastMessage": null,
+      "nowMs": 1796446800000,
+      "expected": {
+        "kind": "ride",
+        "stops": 4,
+        "transfers": 1,
+        "minutes": 18,
+        "arrival": {
+          "hour": 14,
+          "minute": 18
+        }
+      },
+      "lineParts": [
+        {
+          "key": "remainingStops",
+          "args": [
+            "4"
+          ]
+        },
+        {
+          "key": "remainingTransfers",
+          "args": [
+            "1"
+          ]
+        },
+        {
+          "key": "remainingMinutes",
+          "args": [
+            "18"
+          ]
+        },
+        {
+          "key": "remainingArrival",
+          "args": [
+            "14",
+            "18"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "마지막 구간 도착: 남은 도보",
+      "route": {
+        "legs": [
+          {
+            "mode": "subway",
+            "stationCount": 6,
+            "minutes": 12,
+            "walkBeforeMinutes": 5,
+            "viaStopCount": 7
+          },
+          {
+            "mode": "subway",
+            "stationCount": 4,
+            "minutes": 8,
+            "walkBeforeMinutes": 3,
+            "viaStopCount": 5
+          }
+        ],
+        "walkAfterMinutes": 7
+      },
+      "legIndex": 1,
+      "phase": "arrived",
+      "remaining": null,
+      "hereStopIndex": null,
+      "lastMessage": null,
+      "nowMs": 1796446800000,
+      "expected": {
+        "kind": "walk",
+        "minutes": 7,
+        "arrival": {
+          "hour": 14,
+          "minute": 7
+        }
+      },
+      "lineParts": [
+        {
+          "key": "remainingWalk",
+          "args": [
+            "7"
+          ]
+        },
+        {
+          "key": "remainingArrival",
+          "args": [
+            "14",
+            "07"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "마지막 도보가 없으면 도착 뒤 줄이 없다",
+      "route": {
+        "legs": [
+          {
+            "mode": "subway",
+            "stationCount": 4,
+            "minutes": 8,
+            "walkBeforeMinutes": null,
+            "viaStopCount": 5
+          }
+        ],
+        "walkAfterMinutes": null
+      },
+      "legIndex": 0,
+      "phase": "arrived",
+      "remaining": null,
+      "hereStopIndex": null,
+      "lastMessage": null,
+      "nowMs": 1796446800000,
+      "expected": null,
+      "lineParts": []
+    },
+    {
+      "name": "안내가 끝나면 줄이 없다",
+      "route": {
+        "legs": [
+          {
+            "mode": "subway",
+            "stationCount": 6,
+            "minutes": 12,
+            "walkBeforeMinutes": 5,
+            "viaStopCount": 7
+          },
+          {
+            "mode": "subway",
+            "stationCount": 4,
+            "minutes": 8,
+            "walkBeforeMinutes": 3,
+            "viaStopCount": 5
+          }
+        ],
+        "walkAfterMinutes": 7
+      },
+      "legIndex": 1,
+      "phase": "done",
+      "remaining": null,
+      "hereStopIndex": null,
+      "lastMessage": null,
+      "nowMs": 1796446800000,
+      "expected": null,
+      "lineParts": []
+    },
+    {
+      "name": "버스 승차 중: 하차 정류소 도착 문장의 분·초를 올림",
+      "route": {
+        "legs": [
+          {
+            "mode": "bus",
+            "stationCount": 8,
+            "minutes": 20,
+            "walkBeforeMinutes": null,
+            "viaStopCount": 9
+          }
+        ],
+        "walkAfterMinutes": 4
+      },
+      "legIndex": 0,
+      "phase": "riding",
+      "remaining": 3,
+      "hereStopIndex": null,
+      "lastMessage": "3분12초후[3번째 전]",
+      "nowMs": 1796446800000,
+      "expected": {
+        "kind": "ride",
+        "stops": 3,
+        "transfers": 0,
+        "minutes": 8,
+        "arrival": {
+          "hour": 14,
+          "minute": 8
+        }
+      },
+      "lineParts": [
+        {
+          "key": "remainingStops",
+          "args": [
+            "3"
+          ]
+        },
+        {
+          "key": "remainingNoTransfers",
+          "args": []
+        },
+        {
+          "key": "remainingMinutes",
+          "args": [
+            "8"
+          ]
+        },
+        {
+          "key": "remainingArrival",
+          "args": [
+            "14",
+            "08"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "버스 곧 도착은 0분",
+      "route": {
+        "legs": [
+          {
+            "mode": "bus",
+            "stationCount": 8,
+            "minutes": 20,
+            "walkBeforeMinutes": null,
+            "viaStopCount": 9
+          }
+        ],
+        "walkAfterMinutes": 4
+      },
+      "legIndex": 0,
+      "phase": "riding",
+      "remaining": 0,
+      "hereStopIndex": null,
+      "lastMessage": "곧 도착",
+      "nowMs": 1796446800000,
+      "expected": {
+        "kind": "ride",
+        "stops": 0,
+        "transfers": 0,
+        "minutes": 4,
+        "arrival": {
+          "hour": 14,
+          "minute": 4
+        }
+      },
+      "lineParts": [
+        {
+          "key": "remainingStops",
+          "args": [
+            "0"
+          ]
+        },
+        {
+          "key": "remainingNoTransfers",
+          "args": []
+        },
+        {
+          "key": "remainingMinutes",
+          "args": [
+            "4"
+          ]
+        },
+        {
+          "key": "remainingArrival",
+          "args": [
+            "14",
+            "04"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "지하철 도착 문장은 분으로 읽지 않는다",
+      "route": {
+        "legs": [
+          {
+            "mode": "subway",
+            "stationCount": 6,
+            "minutes": 12,
+            "walkBeforeMinutes": null,
+            "viaStopCount": 7
+          }
+        ],
+        "walkAfterMinutes": null
+      },
+      "legIndex": 0,
+      "phase": "riding",
+      "remaining": 3,
+      "hereStopIndex": null,
+      "lastMessage": "3분12초후",
+      "nowMs": 1796446800000,
+      "expected": {
+        "kind": "ride",
+        "stops": 3,
+        "transfers": 0,
+        "minutes": 6,
+        "arrival": {
+          "hour": 14,
+          "minute": 6
+        }
+      },
+      "lineParts": [
+        {
+          "key": "remainingStops",
+          "args": [
+            "3"
+          ]
+        },
+        {
+          "key": "remainingNoTransfers",
+          "args": []
+        },
+        {
+          "key": "remainingMinutes",
+          "args": [
+            "6"
+          ]
+        },
+        {
+          "key": "remainingArrival",
+          "args": [
+            "14",
+            "06"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "뒤 구간 정거장 수를 모르면 정거장만 뺀다",
+      "route": {
+        "legs": [
+          {
+            "mode": "subway",
+            "stationCount": 6,
+            "minutes": 12,
+            "walkBeforeMinutes": null,
+            "viaStopCount": 7
+          },
+          {
+            "mode": "bus",
+            "stationCount": null,
+            "minutes": 10,
+            "walkBeforeMinutes": 2,
+            "viaStopCount": 0
+          }
+        ],
+        "walkAfterMinutes": 3
+      },
+      "legIndex": 0,
+      "phase": "waiting",
+      "remaining": null,
+      "hereStopIndex": null,
+      "lastMessage": null,
+      "nowMs": 1796446800000,
+      "expected": {
+        "kind": "ride",
+        "stops": null,
+        "transfers": 1,
+        "minutes": 27,
+        "arrival": {
+          "hour": 14,
+          "minute": 27
+        }
+      },
+      "lineParts": [
+        {
+          "key": "remainingTransfers",
+          "args": [
+            "1"
+          ]
+        },
+        {
+          "key": "remainingMinutes",
+          "args": [
+            "27"
+          ]
+        },
+        {
+          "key": "remainingArrival",
+          "args": [
+            "14",
+            "27"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "구간 분을 모르면 분과 시각을 뺀다",
+      "route": {
+        "legs": [
+          {
+            "mode": "subway",
+            "stationCount": 6,
+            "minutes": null,
+            "walkBeforeMinutes": null,
+            "viaStopCount": 7
+          },
+          {
+            "mode": "subway",
+            "stationCount": 4,
+            "minutes": 8,
+            "walkBeforeMinutes": null,
+            "viaStopCount": 5
+          }
+        ],
+        "walkAfterMinutes": null
+      },
+      "legIndex": 0,
+      "phase": "waiting",
+      "remaining": null,
+      "hereStopIndex": null,
+      "lastMessage": null,
+      "nowMs": 1796446800000,
+      "expected": {
+        "kind": "ride",
+        "stops": 10,
+        "transfers": 1,
+        "minutes": null,
+        "arrival": null
+      },
+      "lineParts": [
+        {
+          "key": "remainingStops",
+          "args": [
+            "10"
+          ]
+        },
+        {
+          "key": "remainingTransfers",
+          "args": [
+            "1"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "자정을 넘기면 0시",
+      "route": {
+        "legs": [
+          {
+            "mode": "subway",
+            "stationCount": 6,
+            "minutes": 12,
+            "walkBeforeMinutes": 5,
+            "viaStopCount": 7
+          },
+          {
+            "mode": "subway",
+            "stationCount": 4,
+            "minutes": 8,
+            "walkBeforeMinutes": 3,
+            "viaStopCount": 5
+          }
+        ],
+        "walkAfterMinutes": 7
+      },
+      "legIndex": 0,
+      "phase": "waiting",
+      "remaining": null,
+      "hereStopIndex": null,
+      "lastMessage": null,
+      "nowMs": 1796482500000,
+      "expected": {
+        "kind": "ride",
+        "stops": 10,
+        "transfers": 1,
+        "minutes": 35,
+        "arrival": {
+          "hour": 0,
+          "minute": 30
+        }
+      },
+      "lineParts": [
+        {
+          "key": "remainingStops",
+          "args": [
+            "10"
+          ]
+        },
+        {
+          "key": "remainingTransfers",
+          "args": [
+            "1"
+          ]
+        },
+        {
+          "key": "remainingMinutes",
+          "args": [
+            "35"
+          ]
+        },
+        {
+          "key": "remainingArrival",
+          "args": [
+            "0",
+            "30"
+          ]
+        }
+      ]
+    }
+  ]
+}

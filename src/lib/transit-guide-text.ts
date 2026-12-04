@@ -16,6 +16,7 @@ import { parseBusArrmsg } from "./bus-arrival-en";
 import { ARRMSG_REMAINING_TAIL } from "./providers/seoul-bus";
 import type { TransitDisplayItem, TransitDisplayLeg, TransitLabel } from "./transit-display";
 import { subwayRidingMessage, type ExpressVerdict } from "./transit-guide";
+import type { TransitClock, TransitRemaining } from "./transit-remaining";
 
 /** 한 조각: i18n 키(+위치 인자) 또는 완성 문장 원문(서버가 준 그대로 병치). */
 export type TransitTextPart = { key: string; args: string[] } | { text: string };
@@ -508,6 +509,34 @@ export function openStationLine(isEn: boolean, station: TransitLabel): TransitTe
   return line(isEn, "openStation", [station], (v) => v);
 }
 
+// === 남은 정거장·시간(E95 ③) ===
+
+/**
+ * 남은 정거장·환승·시간 한 줄(spec 2026-12-05-e95-transit-progress-design §2). 모르는 조각은 판정(`transitRemaining`)이
+ * null로 넘기고 여기서 빠진다 — 부재 문구를 만들지 않는다. 라벨 값이 없어 줄 언어는 세션 언어 그대로다.
+ * 분은 두 자리로 채운다(영어 「14:05」와 같은 인자를 쓴다).
+ */
+export function remainingLine(isEn: boolean, r: TransitRemaining | null): TransitTextLine {
+  if (!r) return OMIT;
+  const lang = isEn ? "en" : "ko";
+  const at = (c: TransitClock): TransitTextPart => ({
+    key: "remainingArrival",
+    args: [String(c.hour), String(c.minute).padStart(2, "0")],
+  });
+  if (r.kind === "walk") {
+    return { parts: [{ key: "remainingWalk", args: [String(r.minutes)] }, at(r.arrival)], lang };
+  }
+  const parts: TransitTextPart[] = [];
+  if (r.stops != null) parts.push({ key: "remainingStops", args: [String(r.stops)] });
+  // 0은 「환승 없음」 키로 가른다(복수 변환기는 one·other만 받는다, `=0` 분기 불가).
+  parts.push(
+    r.transfers === 0 ? { key: "remainingNoTransfers", args: [] } : { key: "remainingTransfers", args: [String(r.transfers)] },
+  );
+  if (r.minutes != null) parts.push({ key: "remainingMinutes", args: [String(r.minutes)] });
+  if (r.arrival) parts.push(at(r.arrival));
+  return { parts, lang };
+}
+
 /** descriptor가 낼 수 있는 전체 키(iOS 리터럴 switch 망라성 대조 축, spec §5.2). */
 export const TRANSIT_TEXT_KEYS = [
   "waitContext",
@@ -566,4 +595,10 @@ export const TRANSIT_TEXT_KEYS = [
   "prewalkArrived",
   "prewalkArrivedButton",
   "openStation",
+  "remainingStops",
+  "remainingTransfers",
+  "remainingNoTransfers",
+  "remainingMinutes",
+  "remainingArrival",
+  "remainingWalk",
 ] as const;

@@ -392,6 +392,28 @@ fun transitPrewalkArrivedButtonLine(isEn: Boolean, station: TransitLabel): Trans
 fun transitOpenStationLine(isEn: Boolean, station: TransitLabel): TransitTextLine =
     makeLine(isEn, "openStation", listOf(station)) { it }
 
+/**
+ * 남은 정거장·환승·시간 한 줄(E95 ③, 웹 `remainingLine` 미러). 모르는 조각은 판정이 null로 넘기고 여기서 빠진다.
+ * 분은 두 자리로 채운다(영어 「14:05」와 같은 인자).
+ */
+fun transitRemainingLine(isEn: Boolean, r: TransitRemaining?): TransitTextLine {
+    if (r == null) return omitLine
+    val lang = if (isEn) "en" else "ko"
+    fun at(c: TransitClock) = TransitTextPart.key("remainingArrival", listOf(c.hour.toString(), c.minute.toString().padStart(2, '0')))
+    return when (r) {
+        is TransitRemaining.Walk -> TransitTextLine(listOf(TransitTextPart.key("remainingWalk", listOf(r.minutes.toString())), at(r.arrival)), lang)
+        is TransitRemaining.Ride -> {
+            val parts = mutableListOf<TransitTextPart>()
+            r.stops?.let { parts += TransitTextPart.key("remainingStops", listOf(it.toString())) }
+            // 0은 「환승 없음」 키로 가른다(복수 변환기는 one·other만 받는다).
+            parts += if (r.transfers == 0) TransitTextPart.key("remainingNoTransfers") else TransitTextPart.key("remainingTransfers", listOf(r.transfers.toString()))
+            r.minutes?.let { parts += TransitTextPart.key("remainingMinutes", listOf(it.toString())) }
+            r.arrival?.let { parts += at(it) }
+            TransitTextLine(parts, lang)
+        }
+    }
+}
+
 /** descriptor가 낼 수 있는 전체 키 — 앱 리터럴 분기 망라성 대조 축(spec §5.2). */
 val transitTextKeys: List<String> = listOf(
     "waitContext", "waitContextBus", "waitContextWalk", "waitContextWalkBus",
@@ -408,4 +430,6 @@ val transitTextKeys: List<String> = listOf(
     "viaBoard", "viaAlight", "viaCurrent", "overviewLeg",
     "prewalkStart", "prewalkArrived", "prewalkArrivedButton",
     "openStation",
+    "remainingStops", "remainingTransfers", "remainingNoTransfers", "remainingMinutes",
+    "remainingArrival", "remainingWalk",
 )

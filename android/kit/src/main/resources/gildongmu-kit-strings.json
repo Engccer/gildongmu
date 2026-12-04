@@ -673,6 +673,38 @@
       "it": "Le indicazioni con i mezzi pubblici non sono disponibili.",
       "ja": "公共交通機関の経路案内は利用できません。"
     },
+    "route.transit.quickBoardBoth": {
+      "ko": "엘리베이터 %1$s, 계단 %2$s.",
+      "en": "Elevator %1$s, stairs %2$s.",
+      "es": "Ascensor %1$s, escaleras %2$s.",
+      "fr": "Ascenseur %1$s, escaliers %2$s.",
+      "it": "Ascensore %1$s, scale %2$s.",
+      "ja": "エレベーターは%1$s、階段は%2$s。"
+    },
+    "route.transit.quickBoardElevator": {
+      "ko": "엘리베이터 %1$s.",
+      "en": "Elevator %1$s.",
+      "es": "Ascensor %1$s.",
+      "fr": "Ascenseur %1$s.",
+      "it": "Ascensore %1$s.",
+      "ja": "エレベーターは%1$s。"
+    },
+    "route.transit.quickBoardStairs": {
+      "ko": "계단 %1$s.",
+      "en": "Stairs %1$s.",
+      "es": "Escaleras %1$s.",
+      "fr": "Escaliers %1$s.",
+      "it": "Scale %1$s.",
+      "ja": "階段は%1$s。"
+    },
+    "route.transit.quickBoardTransfer": {
+      "ko": "빠른 환승 %1$s.",
+      "en": "Quick transfer %1$s.",
+      "es": "Transbordo rápido %1$s.",
+      "fr": "Correspondance rapide %1$s.",
+      "it": "Cambio rapido %1$s.",
+      "ja": "乗り換えは%1$s。"
+    },
     "route.transit.quickExitBetween": {
       "ko": "%1$s 문과 %2$s 문 사이",
       "en": "between doors %1$s and %2$s",

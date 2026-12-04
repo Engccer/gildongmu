@@ -84,6 +84,12 @@ enum TransitGuideTextRenderer {
         case "prewalkArrived": return appLocalized("transitGuide.prewalkArrived", arguments: args)
         case "prewalkArrivedButton": return appLocalized("transitGuide.prewalkArrivedButton", arguments: args)
         case "openStation": return appLocalized("transitGuide.openStation", arguments: args)
+        case "remainingStops": return appLocalized("transitGuide.remainingStops", arguments: args)
+        case "remainingTransfers": return appLocalized("transitGuide.remainingTransfers", arguments: args)
+        case "remainingNoTransfers": return appLocalized("transitGuide.remainingNoTransfers", arguments: args)
+        case "remainingMinutes": return appLocalized("transitGuide.remainingMinutes", arguments: args)
+        case "remainingArrival": return appLocalized("transitGuide.remainingArrival", arguments: args)
+        case "remainingWalk": return appLocalized("transitGuide.remainingWalk", arguments: args)
         default:
             // Kit이 키를 늘렸는데 여기 case가 빠진 것 — 문자열 switch라 컴파일러가 못 잡으므로
             // 디버그에서 즉시 드러내고, 릴리스는 키를 그대로 노출해 침묵을 피한다.

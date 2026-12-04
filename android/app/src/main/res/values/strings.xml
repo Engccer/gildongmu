@@ -1262,6 +1262,10 @@
     <string name="route_transit_locating">현재 위치를 확인하는 중입니다.</string>
     <string name="route_transit_noRoute">대중교통 경로를 찾지 못했습니다.</string>
     <string name="route_transit_notConfigured">대중교통 길찾기를 사용할 수 없습니다.</string>
+    <string name="route_transit_quickBoardBoth">엘리베이터 %1$s, 계단 %2$s.</string>
+    <string name="route_transit_quickBoardElevator">엘리베이터 %1$s.</string>
+    <string name="route_transit_quickBoardStairs">계단 %1$s.</string>
+    <string name="route_transit_quickBoardTransfer">빠른 환승 %1$s.</string>
     <string name="route_transit_quickExitBetween">%1$s 문과 %2$s 문 사이</string>
     <string name="route_transit_quickExitBoth">%1$s 하차, 엘리베이터 %2$s, 계단 %3$s</string>
     <string name="route_transit_quickExitDoor">%1$s 문</string>
@@ -1502,6 +1506,8 @@
     <string name="transitGuide_boardingSignalLost">선택한 차량을 찾지 못하고 있습니다.</string>
     <string name="transitGuide_boardingUpstreamFailed">실시간 신호가 끊겼습니다.</string>
     <string name="transitGuide_bound">%1$s행</string>
+    <string name="transitGuide_briefingCurrent">지금 구간</string>
+    <string name="transitGuide_briefingPast">지난 구간</string>
     <string name="transitGuide_busEtaMin">약 %1$s분 후 도착.</string>
     <string name="transitGuide_busEtaMinSec">%1$s분 %2$s초 후 도착.</string>
     <string name="transitGuide_busEtaSec">%1$s초 후 도착.</string>
@@ -1560,8 +1566,14 @@
     <string name="transitGuide_reboardStopCancel">정류장 선택 취소</string>
     <string name="transitGuide_reboardStopPrompt">지금 어느 정류장에 계신가요?</string>
     <string name="transitGuide_refresh">새로고침</string>
+    <string name="transitGuide_remainingArrival">%1$s시 %2$s분 도착</string>
     <string name="transitGuide_remainingCount">남은 정거장 %1$s개.</string>
     <string name="transitGuide_remainingCountJoin">남은 정거장 %1$s개</string>
+    <string name="transitGuide_remainingMinutes">약 %1$s분</string>
+    <string name="transitGuide_remainingNoTransfers">환승 없음</string>
+    <string name="transitGuide_remainingStops">남은 정거장 %1$s개</string>
+    <string name="transitGuide_remainingTransfers">환승 %1$s번</string>
+    <string name="transitGuide_remainingWalk">남은 도보 약 %1$s분</string>
     <string name="transitGuide_reselectVehicle">다른 차량 선택</string>
     <string name="transitGuide_resumed">안내를 재개합니다.</string>
     <string name="transitGuide_selectBus">%1$s, 이 버스 선택</string>

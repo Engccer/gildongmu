@@ -212,10 +212,14 @@ public struct TransitGuideRoute: Codable, Sendable {
     public let legs: [TransitGuideLeg]
     /// 마지막 하차 뒤 목적지까지 도보(분) — 완료 문구 분기(§4.1).
     public let walkAfterMinutes: Int?
+    /// 원래 경로(E95 ④ 진행 상황 전 과정 브리핑용). 인계를 지나도 남도록 경로를 다시 만드는 자리마다 옮겨 싣는다.
+    /// 디코드 시 없으면 nil.
+    public let briefing: TransitRoute?
 
-    public init(legs: [TransitGuideLeg], walkAfterMinutes: Int?) {
+    public init(legs: [TransitGuideLeg], walkAfterMinutes: Int?, briefing: TransitRoute? = nil) {
         self.legs = legs
         self.walkAfterMinutes = walkAfterMinutes
+        self.briefing = briefing
     }
 }
 
@@ -581,7 +585,7 @@ public func buildTransitGuideRoute(_ route: TransitRoute) -> TransitGuideRoute? 
         pendingWalk = nil
     }
     if legs.isEmpty { return nil }
-    return TransitGuideRoute(legs: legs, walkAfterMinutes: pendingWalk)
+    return TransitGuideRoute(legs: legs, walkAfterMinutes: pendingWalk, briefing: route)
 }
 
 // === 승차 전 도보 핸드오프 판정 (A25, spec 2026-08-30 §3) — 순수, 웹 미러 ===
@@ -632,7 +636,8 @@ public func withoutPrewalk(_ route: TransitGuideRoute) -> TransitGuideRoute {
         lineNameEn: first.lineNameEn, boardNameEn: first.boardNameEn, alightNameEn: first.alightNameEn,
         expressStops: first.expressStops, expressStopIds: first.expressStopIds, exitAlight: first.exitAlight,
         minutes: first.minutes, lanes: first.lanes, lanesPending: first.lanesPending)
-    return TransitGuideRoute(legs: [stripped] + route.legs.dropFirst(), walkAfterMinutes: route.walkAfterMinutes)
+    return TransitGuideRoute(
+        legs: [stripped] + route.legs.dropFirst(), walkAfterMinutes: route.walkAfterMinutes, briefing: route.briefing)
 }
 
 // === 열차 선택 목록 필터 (§5.1) — 순수 판정, 시트가 소비 ===
