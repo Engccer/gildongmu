@@ -1170,6 +1170,47 @@ describe("TransitGuidePanel — 승차 대기·탑승·도착 여정", () => {
     expect(screen.queryByText(/transitGuide\.viaCurrent/)).toBeNull();
   });
 
+  it.each([
+    [false, "shortest"],
+    [true, null],
+  ])("내린 뒤 도보 인계는 최단 경로를 부른다(E95 ⑤ 판정, 계단 회피 %s → variant %s)", async (walkAccessible, variant) => {
+    Object.defineProperty(navigator, "geolocation", {
+      value: {
+        getCurrentPosition: vi.fn((ok: PositionCallback) =>
+          ok({ coords: { latitude: 37.5215, longitude: 126.9241, accuracy: 5 }, timestamp: Date.now() } as GeolocationPosition),
+        ),
+        watchPosition: vi.fn(() => 1),
+        clearWatch: vi.fn(),
+      },
+      configurable: true,
+    });
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      const item = url.includes("station=" + encodeURIComponent("천호"))
+        ? trackItem({})
+        : trackItem({ message: "여의도 도착", remainingStops: 0, arrivalCode: "1" });
+      return { ok: true, json: async () => ({ mode: "subway", status: "ok", rawCount: 1, items: [item] }) } as Response;
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    render(
+      <TransitGuidePanelHost
+        route={{ ...ROUTE, legs: [...ROUTE.legs, { mode: "walk", minutes: 5 }] }}
+        triggerLabel="시작"
+        dest={{ lat: 37.5216, lng: 126.924, name: "여의도" }}
+        walkAccessible={walkAccessible}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "시작" }));
+    await boardTrainAndTrack();
+    fireEvent.click(await screen.findByRole("button", { name: "transitGuide.walkHandoffStart" }));
+    const walkUrl = await waitFor(() => {
+      const hit = fetchMock.mock.calls.map(([u]) => String(u)).find((u) => u.includes("/api/route/walk"));
+      expect(hit).toBeTruthy();
+      return hit!;
+    });
+    expect(new URL(walkUrl, "http://x").searchParams.get("variant")).toBe(variant);
+  });
+
   it("도보 인계 단일 버튼(E34, 2026-09-11): 마지막 leg 도착 뒤 버튼은 '남은 도보 안내 시작' 하나, 한 번 누르면 도보 세션이 시작된다", async () => {
     // DistanceBeacon은 geolocation 미지원이면 렌더하지 않으므로 스텁이 전제다(watchPosition이 id를 돌려주면 추적 상태).
     Object.defineProperty(navigator, "geolocation", {

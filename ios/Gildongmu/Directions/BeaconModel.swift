@@ -2854,14 +2854,22 @@ final class BeaconModel {
             // 진입 fix가 마지막 usable fix일 수 있다).
             // 전경 전용(위원장 판정 2026-12-04): 합본은 행동 문장으로 두지 않는다. 전경 채널은 분류와 무관하게 VoiceOver다.
             // 게시 전에 백그라운드로 내려가 버려지면 진입 서술만 갚는다 — 이 문장은 진입 순간에만 참이라(지나간 횡단보도를
-            // 「주변에 있다」고 늦게 말하지 않는다) 상환하지 않는다(spec §2.4). 백그라운드 진입이면 처음부터 싣지 않는다.
+            // 「앞에 있다」고 늦게 말하지 않는다) 상환하지 않는다(spec §2.4). 백그라운드 진입이면 처음부터 싣지 않는다.
             if case .done(.signal)? = approachCrossing?.state, GuideSpeechOutput.isForeground {
                 let text = "\(intro) \(appLocalized("guide.finalApproachSignalCrossing"))"
                 statusText = text
                 lastGuidance = text
                 liveTopText = text
                 resultHaptic(.attention)
-                announce(text, speechClass: .deferrable) { [weak self] in self?.pendingFinalApproachIntro = intro }
+                // 버려지면 화면 줄도 진입 서술로 되돌린다 — 상환은 `statusText == intro`로 중복을 거르므로, 합본이 남으면
+                // 서술이 두 번 읽히고 횡단 문장이 `.actionable` 상환 꼬리로 실린다(a11y 감사 W1).
+                announce(text, speechClass: .deferrable) { [weak self] in
+                    guard let self else { return }
+                    self.pendingFinalApproachIntro = intro
+                    if self.statusText == text { self.statusText = intro }
+                    if self.liveTopText == text { self.liveTopText = intro }
+                    if self.lastGuidance == text { self.lastGuidance = intro }
+                }
                 return
             }
             let text = intro
