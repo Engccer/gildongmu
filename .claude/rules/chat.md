@@ -45,6 +45,7 @@ Claude Code는 위 `paths`에 맞는 파일을 읽을 때 이 파일을 자동�
   - **화면을 겨냥하지 않는 받아쓰기 시작(VoiceOver 두 손가락 두 번 탭, E82 판정 10, 3.0 정식판)은 `HoldDictationButton`이 스스로 등록하는 등록부가 맨 위 화면의 버튼 하나를 고른다**: 새 받아쓰기 버튼은 `HoldDictationButton`을 쓰면 자동 포함이고 별도 등록을 만들지 않는다. ⚠ SwiftUI App은 `NSPrincipalClass`를 무시하니 `accessibilityMagicTapBlock`으로 받는다. → PATTERNS §받아쓰기 시작 동작은 등록부가 맨 위 화면의 버튼 하나를 고른다
   - **받아쓰기 엔진은 OS 버전이 정하고 둘 다 온디바이스다**(`SpeechEngine`: iOS 26+ `AnalyzerSpeechEngine`, 그 아래 `LegacySpeechEngine`+`requiresOnDeviceRecognition = true`, 이 한 줄이 개인정보 3자 일치의 근거). 상태 전이·취소 세대·VO 차단·통지는 `SpeechService`에 남긴다. → PATTERNS
   - 단축어 "음성 검색" 세션은 진입 시 VO 커서를 마이크 행에 선점한다(`SearchView.task`의 `micRowFocused`, `speech.start()` 전 + 완료 후 1회 재확정). 정지 수단이 그 행 탭인데 커서가 최상단이면 스와이프로 찾아가야 하기 때문이다.
+  - **받아쓰기 중에 도착한 검색 결과의 통지·진동·착지는 Kit `DictationDeliveryHold` 칸에 쥐고 대기 복귀에서 낸다**(A78, 검색 탭·끝점 검색): 판정은 도착 순간에 그 화면 ∨ 앱 전체(`SpeechService.isAnyActive`)를 읽고, 새 검색 제출이 칸을 비운다. 단축어 「음성 검색」은 새 소식 창이 떠 있으면 받아쓰기 요청을 세우지 않는다(A79). → PATTERNS §받아쓰기 중에 도착한 검색 결과는 통지·착지를 칸에 쥐었다가 녹음이 끝나면 낸다
   - 채팅 입력 필드의 지우기 버튼(`ios.chat.clear`)은 초안이 있을 때만 나타나고, 누르면 자신이 사라지므로 포커스를 입력 필드로 선점 이동한다.
   - **채팅 산문 블록은 언제나 한 접근성 객체이고, 장소 언급이 있으면 이름 링크 + 로터다**(E72: 언급 수와 무관, 블록 버튼 갈래 폐기). 새 nearby 도구에 렌더를 달면 `places` 투영(`nearby-place.ts` ↔ `PlaceProjection.swift`)도 싣는다. → PATTERNS
 
