@@ -22,6 +22,11 @@ final class SearchModel {
     /// `placesProvider`("merged"·"naver-local")가 네이버 키 보유의 유일한 관측 채널이다.
     private var naverBackedSeen = false
     private var searchTask: Task<Void, Never>?
+    /// 받아쓰기 중인가 — 뷰가 받아쓰기 상태를 읽는 클로저로 채운다. 결과가 도착한 그 순간에 읽는다(A78 spec §1.1:
+    /// 상태 변화를 관찰해 세운 거울 값은 다음 화면 갱신에야 서서, 받아쓰기를 누른 직후 도착한 결과가 그 틈으로 샌다).
+    var isDictating: () -> Bool = { false }
+    /// 받아쓰기 중에 도착한 결과의 「낼 것」(첫 결과 착지 여부). 통지 문장·진동은 내는 순간의 결과로 정한다.
+    private var deliveryHold = DictationDeliveryHold<Bool>()
 
     private let service = SearchService(
         client: APIClient(baseURL: AppConfig.apiBaseURL)
@@ -58,6 +63,8 @@ final class SearchModel {
         let trimmed = query.trimmingCharacters(in: .whitespaces)
         guard !trimmed.isEmpty else { return }
         searchTask?.cancel()   // 진행 중 검색 폐기: stale 응답 차단
+        // 새 검색이 화면을 소유한다 — 받아쓰기 중에 쥔 옛 결과의 통지·착지는 버린다(A78 spec §1.2).
+        deliveryHold.discard()
         lastSubmittedQuery = trimmed
         let requestedSort = sort
         isSearching = true
@@ -83,9 +90,21 @@ final class SearchModel {
             if let provider = result.placesProvider, provider == "merged" || provider == "naver-local" {
                 naverBackedSeen = true
             }
-            if landFocus { resultsRevision += 1 }
-            announce()
+            // 결과 목록은 지금 그리고, 통지·진동·첫 결과 착지는 받아쓰기가 끝날 때까지 쥔다(A78, 녹음 중 발화·커서 이동 0).
+            if let land = deliveryHold.arrive(landFocus, dictating: isDictating()) {
+                deliver(landFocus: land)
+            }
         }
+    }
+
+    /// 받아쓰기가 대기로 돌아왔다 — 쥔 결과를 한 번 낸다(받아쓴 말이 있었으면 그 말의 새 검색이 먼저 칸을 비웠다).
+    func releaseHeldDelivery() {
+        if let land = deliveryHold.release() { deliver(landFocus: land) }
+    }
+
+    private func deliver(landFocus: Bool) {
+        if landFocus { resultsRevision += 1 }
+        announce()
     }
 
     /// 단일 통지 채널(웹 combinedLiveMessage의 iOS 문법). 실패는 "없음"과 다른 문장으로.

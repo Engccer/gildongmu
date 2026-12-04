@@ -20,6 +20,10 @@ final class EndpointSearchModel {
     /// 후보 도착 세대. 뷰가 첫 후보로 포커스를 옮기는 신호(웹 candidateRevision 동형).
     private(set) var resultsRevision = 0
     private var searchTask: Task<Void, Never>?
+    /// 받아쓰기 중인가 — 뷰가 받아쓰기 상태를 읽는 클로저로 채운다(결과 도착 순간에 읽는다, A78 spec §1.1).
+    var isDictating: () -> Bool = { false }
+    /// 받아쓰기 중에 도착한 후보의 「낼 것」(통지 문장·진동). 착지 세대 증가도 낼 때 함께 한다(A78).
+    private var deliveryHold = DictationDeliveryHold<(message: String, haptic: ResultHaptic.Kind)>()
     /// 지오코딩 재진입 가드(웹 geocodeRef 미러)
     private var isGeocodingInFlight = false
     /// 역 칸(E70) — 주소 후보를 담지 않는다. 건수 통지·0건 판정·첫 후보 착지가 보이는 후보 기준이 된다.
@@ -58,6 +62,7 @@ final class EndpointSearchModel {
         guard !trimmed.isEmpty else { return }
         hasSearched = true   // 검색 시작 시점(진행 중에도 최근 섹션 숨김, SearchView !isSearching 배제 동형)
         searchTask?.cancel()   // 진행 중 검색 폐기: stale 응답 차단
+        deliveryHold.discard()  // 새 검색이 화면을 소유한다 — 받아쓰기 중에 쥔 옛 후보의 통지·착지는 버린다(A78)
         isSearching = true
         searchTask = Task {
             // 허용된 세션이면 좌표를 실어 근접 블렌딩(SearchModel 동형, 팝업 없음).
@@ -75,7 +80,6 @@ final class EndpointSearchModel {
             stopsFailed = stopResult?.failed ?? false
             stopsTruncated = stopResult?.truncated ?? false
             isSearching = false
-            resultsRevision += 1
             let count = places.count + addresses.count + stops.count
             showsNoBusData = count == 0 && (stopResult?.unsearched ?? false)
             // 역 칸·입구 검색은 역이 장소 트랙에서만 오므로 그 성패를 본다(주소 성공이 장소 실패를 가리지 않는다).
@@ -109,9 +113,22 @@ final class EndpointSearchModel {
                 if stopsFailed { message += " " + appLocalized("ios.journey.stopSearchFailed") }
             }
             if showsNoBusData { message += " " + appLocalized("ios.common.unavailableHere.noBusData") }
-            ResultHaptic.fire(haptic)
-            AccessibilityNotification.Announcement(message).post()
+            // 후보 목록은 지금 그리고, 통지·진동·첫 후보 착지는 받아쓰기가 끝날 때까지 쥔다(A78, 녹음 중 발화·커서 이동 0).
+            if let delivery = deliveryHold.arrive((message, haptic), dictating: isDictating()) {
+                deliver(delivery)
+            }
         }
+    }
+
+    /// 받아쓰기가 대기로 돌아왔다 — 쥔 후보 통지를 한 번 낸다(받아쓴 말이 있었으면 그 말의 새 검색이 먼저 칸을 비웠다).
+    func releaseHeldDelivery() {
+        if let delivery = deliveryHold.release() { deliver(delivery) }
+    }
+
+    private func deliver(_ delivery: (message: String, haptic: ResultHaptic.Kind)) {
+        resultsRevision += 1
+        ResultHaptic.fire(delivery.haptic)
+        AccessibilityNotification.Announcement(delivery.message).post()
     }
 
     func cancel() {
@@ -122,6 +139,7 @@ final class EndpointSearchModel {
     /// 이 모드의 계약(지하철역만, 정류장 검색 없음)과 맞지 않아 비운다.
     func startAboardSearch() {
         searchTask?.cancel()
+        deliveryHold.discard()  // 앞선 후보는 아래에서 비운다 — 그 건수를 뒤늦게 알리지 않는다
         query = ""
         places = []
         addresses = []
@@ -463,6 +481,10 @@ struct DirectionsEndpointSearchView: View {
             .navigationTitle(sheetTitle)
             .navigationBarTitleDisplayMode(.inline)
             .onChange(of: model.resultsRevision) { landFirstCandidateFocus(proxy) }
+            // 받아쓰기가 대기로 돌아오면 녹음 중에 쥔 후보 통지·착지를 낸다(A78, SearchView 동형).
+            .onChange(of: speech.phase) { _, phase in
+                if phase == .idle { model.releaseHeldDelivery() }
+            }
             // 상단 고정(.always 포함): iOS 26 시트 기본값은 하단 배치라 검색 탭과
             // 해부 구조(필드→마이크→최근→결과)가 어긋나고, 시트 안에서도 마이크 행
             // (상단)과 필드(하단)가 분리된다 — 검색 탭과 동일한 상단 드로어로 통일
@@ -492,6 +514,9 @@ struct DirectionsEndpointSearchView: View {
                 Button(appLocalized("ios.common.ok")) {}
             }
             .task {
+                let speech = speech
+                // 다른 화면의 녹음도 센다(SearchView 동형, A78).
+                model.isDictating = { speech.phase != .idle || SpeechService.isAnyActive }
                 model.stationsOnly = isStationTarget
                 if recoveryMode { model.startAboardSearch() }
                 model.searchesStops = isStationTarget || isTransferTarget
@@ -555,7 +580,8 @@ struct DirectionsEndpointSearchView: View {
             // 첫 후보로 가는 쪽이 낫다 — 건수는 부가 정보이고 목록이 목적이다.
             // 지연은 스크롤·AX 트리 정착에 필요한 최소치만 남긴다.
             try? await Task.sleep(for: .milliseconds(400))
-            guard !Task.isCancelled else { return }
+            // 착지가 걸린 뒤 받아쓰기를 시작했으면 그만둔다 — 녹음 중 커서 이동 0(A78 spec §1.3).
+            guard !Task.isCancelled, speech.phase == .idle else { return }
             applyCandidateFocus(first.focus)
             #if DEBUG
             chatFocusLog("[endpoint-search] assigned first candidate=\(first.focus)")
@@ -570,7 +596,7 @@ struct DirectionsEndpointSearchView: View {
             #endif
             proxy.scrollTo(first.scroll, anchor: .top)
             try? await Task.sleep(for: .milliseconds(300))
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled, speech.phase == .idle else { return }
             applyCandidateFocus(first.focus)
         }
     }

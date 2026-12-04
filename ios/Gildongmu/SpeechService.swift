@@ -22,8 +22,8 @@ private let speechLog = Logger(subsystem: "app.gildongmu", category: "speech")
 /// (웹 detect_language 교훈과 동형). 시작·정지는 소리+햅틱 이중 채널로 통지.
 @Observable @MainActor
 final class SpeechService {
-    /// 살아 있는 인스턴스(약한 참조). 화면을 겨냥하지 않는 받아쓰기 동작이 「버튼은 화면에 없지만 녹음 중」을 가리는 데만 쓴다
-    /// (`DictationTriggerRegistry`, E82 판정 10).
+    /// 살아 있는 인스턴스(약한 참조). 「버튼은 화면에 없지만 녹음 중」을 가리는 데만 쓴다: 화면을 겨냥하지 않는 받아쓰기 동작
+    /// (`DictationTriggerRegistry`, E82 판정 10)과 다른 화면의 녹음 중에 도착한 검색 결과의 보류(A78, 재생성으로 버려진 검색 화면 포함).
     @ObservationIgnored private static let live = NSHashTable<SpeechService>.weakObjects()
     /// 앱 어디서든 받아쓰기가 진행 중인가(녹음 중이거나 시작 준비 중).
     static var isAnyActive: Bool { live.allObjects.contains { $0.isListening || $0.isStarting } }
