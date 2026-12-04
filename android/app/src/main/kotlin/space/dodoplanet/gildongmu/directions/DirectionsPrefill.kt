@@ -5,6 +5,10 @@ import androidx.navigation.NavGraph.Companion.findStartDestination
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import space.dodoplanet.gildongmu.kit.NearbyCoord
+import space.dodoplanet.gildongmu.kit.RecentStation
+import space.dodoplanet.gildongmu.kit.models.JourneyResult
+import space.dodoplanet.gildongmu.location.LocationException
 import space.dodoplanet.gildongmu.nav.DirectionsRoute
 
 /**
@@ -20,7 +24,31 @@ data class DirectionsPrefill(
     val lng: Double,
     /** `Place.nameRoman`(E28 병기). 없으면 null. */
     val labelRoman: String? = null,
+    /** 채팅 여정 카드(B29)가 넘기는 갈아탈 역·결과. null이면 종전 프리필이다(이때 `role`은 늘 `to`다). */
+    val journey: DirectionsJourneyPrefill? = null,
 )
+
+/**
+ * 채팅 여정 카드가 길찾기 탭에 넘기는 재료(iOS `JourneyPrefill`, E70-b D14·D16). `result`가 있으면 재조회 없이 그 결과를 세우고(「길찾기에서 열기」),
+ * null이면 같은 여정을 [realOrigin]에서 다시 조회한다(낡은 카드·수동 위치 카드의 「안내 시작」).
+ */
+data class DirectionsJourneyPrefill(
+    val board: RecentStation?,
+    val alight: RecentStation?,
+    val result: JourneyResult?,
+    /** 카드의 조회가 수동 지정 위치에서였는가 — 결과를 그대로 세울 때 안내 시작 고지의 근거(`resultsOriginNeedsStartNotice`). */
+    val manualOrigin: Boolean,
+    /** 다시 조회할 때 「현재 위치」를 풀 기기 측위 결과(카드가 방금 쟀다, 수동 위치를 지나지 않는다). `result`가 있으면 null. */
+    val realOrigin: CardOriginFix?,
+    /** 다시 조회 사유(「위치가 바뀌어 경로를 다시 찾습니다.」) — 조회를 시작할 때 한 번 말한다. */
+    val requeryNotice: String?,
+)
+
+/** 카드가 잰 기기 위치(E70-b2 ③). 실패했으면 그 사유 — 길찾기는 다시 측위하지 않고 그 사유의 국면으로 간다. */
+sealed class CardOriginFix {
+    data class Fix(val coord: NearbyCoord) : CardOriginFix()
+    data class Failed(val kind: LocationException.Kind) : CardOriginFix()
+}
 
 /**
  * 1회 소비 스토어(iOS `DirectionsPrefillStore` 동형). 라우트 인자가 아닌 이유는 spec §5 — 탭 루트 `DirectionsRoute`는

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -62,6 +63,7 @@ import space.dodoplanet.gildongmu.a11y.rememberWideLowWindow
 import space.dodoplanet.gildongmu.a11y.headingText
 import space.dodoplanet.gildongmu.a11y.requesterFor
 import space.dodoplanet.gildongmu.a11y.tapTarget
+import space.dodoplanet.gildongmu.guide.ui.landRevealed
 import space.dodoplanet.gildongmu.i18n.AppLocale
 import space.dodoplanet.gildongmu.kit.models.TransitLegStop
 import space.dodoplanet.gildongmu.kit.DataLocale
@@ -158,6 +160,8 @@ class FormUiState(
     val addAlightFocus = FocusRequester()
     val aboardStepFocus = FocusRequester()
     val journeyFocus = FocusRequester()
+    /** 여정 결과 묶음 들이기(채팅 카드 「길찾기에서 열기」 착지가 화면 밖 결과로 갈 때 먼저 스크롤한다). */
+    val journeyBring = BringIntoViewRequester()
     /** 스크린 리더 커서가 앉은 줄의 표식(`ObserveA11yFocus`, 관찰이 안 되면 null) — 방면 조회가 끝났을 때 단계 줄을 다시 읽힐지 가른다. */
     var a11yCursorTag: String? = null
     /** 직전 방면 상태 — 조회 중에서 끝으로 넘어온 전이를 잡는다. null = 아직 본 적 없음(첫 관찰은 전이가 아니다). */
@@ -329,6 +333,11 @@ private fun DirectionsForm(
                     ui.requester(inputLandingRow(t.field, directionsInputRows(vm.state.value, journeyEnabled)))
             }
             LandingTarget.AboardStep -> ui.aboardStepFocus
+            // 결과는 입력 칸 아래라 화면 밖일 수 있다 — 들인 뒤 앉힌다(화면 밖 행의 포커스 이동은 한소네 커서가 따르지 않는다).
+            LandingTarget.JourneyResult -> {
+                landRevealed(ui.journeyBring, ui.journeyFocus, "채팅 카드 여정 결과")
+                null
+            }
             LandingTarget.Submit -> ui.submitFocus
             is LandingTarget.RecentRoute -> ui.recentFocus[t.id]
             is LandingTarget.RequeriedRoute -> ui.requeryFocus[requeryRouteFocusKey(t.routeKey)]
@@ -502,6 +511,7 @@ private fun DirectionsForm(
 
             // 여정 결과(찾음만 줄을 그린다 — 경로 없음·조회 실패는 위 상태 줄이 말한다). 섹션 머리 없음.
             (s.journeyOutcome as? JourneyQueryOutcome.Found)?.let { found ->
+                Column(Modifier.bringIntoViewRequester(ui.journeyBring)) {
                 JourneyResultRows(
                     result = found.result, board = s.boardStation, alight = s.alightStation, aboardOrigin = s.aboardOrigin,
                     variantIndex = s.journeyVariantIndex, egressIndex = s.journeyEgressIndex,
@@ -510,6 +520,7 @@ private fun DirectionsForm(
                     lang = lang, dataLocale = dataLocale, strings = strings, stationEntry = stationEntry, landingFocus = ui.journeyFocus,
                     onStart = { vm.announceGuideStartIfManualOrigin(GuideSession.isActive) },
                 )
+                }
             }
 
             val results = s.results

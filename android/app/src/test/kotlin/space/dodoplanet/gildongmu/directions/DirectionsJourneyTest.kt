@@ -4,7 +4,9 @@ import androidx.lifecycle.SavedStateHandle
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.extension.RegisterExtension
 import space.dodoplanet.gildongmu.MainDispatcherExtension
@@ -17,6 +19,10 @@ import space.dodoplanet.gildongmu.kit.HttpTransport
 import space.dodoplanet.gildongmu.kit.InMemoryKeyValueStore
 import space.dodoplanet.gildongmu.kit.JourneyAboardDirection
 import space.dodoplanet.gildongmu.kit.JourneyStationKind
+import space.dodoplanet.gildongmu.kit.KitJson
+import space.dodoplanet.gildongmu.kit.ManualFix
+import space.dodoplanet.gildongmu.kit.ManualLocation
+import space.dodoplanet.gildongmu.kit.models.JourneyResult
 import space.dodoplanet.gildongmu.kit.NearbyCoord
 import space.dodoplanet.gildongmu.kit.PlacePhoneBook
 import space.dodoplanet.gildongmu.kit.RecentEndpoint
@@ -110,6 +116,8 @@ class DirectionsJourneyTest {
         stale: StaleFix? = null,
         failLocation: Boolean = false,
         saved: SavedStateHandle = SavedStateHandle(),
+        prefill: MutableStateFlow<DirectionsPrefill?> = MutableStateFlow(null),
+        manual: ManualLocation? = null,
     ): DirectionsViewModel {
         val client = APIClient("https://example.test", net)
         val locator = object : EndpointLocator {
@@ -126,7 +134,7 @@ class DirectionsJourneyTest {
         return DirectionsViewModel(
             RouteService(client), SearchService(client), StationService(client), store, locator, { lang }, ko, saved,
             PlacePhoneBook(InMemoryKeyValueStore()),
-            prefill = MutableStateFlow(null), takePrefill = { false }, io = dispatcher,
+            prefill = prefill, takePrefill = { prefill.compareAndSet(it, null) }, io = dispatcher, manual = { manual },
             guideFormPending = MutableStateFlow(null),
             takeGuideDestination = { null }, takeGuideWaypoint = { null },
         )
@@ -135,6 +143,70 @@ class DirectionsJourneyTest {
     private fun run(m: DirectionsViewModel) {
         m.runQuery()
         dispatcher.scheduler.advanceUntilIdle()
+    }
+
+    // ── 채팅 여정 카드 프리필(B29) ───────────────────────────────────────────
+
+    private val manualSpot = ManualLocation(1, "서울시청", null, 37.5663, 126.9779, ManualFix(37.5663, 126.9779, 20.0, 1.0), 1.0)
+
+    private fun cardPrefill(result: JourneyResult?, realOrigin: CardOriginFix?, notice: String?, manualOrigin: Boolean = false) =
+        DirectionsPrefill(
+            DirectionsPrefillRole.to, "잠실역", 37.5133, 127.1001, null,
+            journey = DirectionsJourneyPrefill(ga, da, result, manualOrigin, realOrigin, notice),
+        )
+
+    @Test fun `카드 결과 프리필은 조회 없이 결과를 세우고 결과 첫머리에 착지하며 성공 진동 한 번(길찾기에서 열기)`() = runTest(dispatcher) {
+        val n = net()
+        val store = RecentSearchStore(InMemoryKeyValueStore())
+        val result = KitJson.decodeFromString(JourneyResult.serializer(), journeyFound)
+        val m = vm(n, store = store, prefill = MutableStateFlow(cardPrefill(result, realOrigin = null, notice = null, manualOrigin = true)))
+        dispatcher.scheduler.advanceUntilIdle()
+        val s = m.state.value
+        assertEquals(0, n.seen.size, "재조회 없음")
+        assertEquals(DirectionsEndpoint.Current, s.from)
+        assertEquals("잠실역", (s.to as DirectionsEndpoint.Place).label)
+        assertEquals(ga, s.boardStation)
+        assertEquals(da, s.alightStation)
+        assertEquals(result, (s.journeyOutcome as JourneyQueryOutcome.Found).result)
+        assertTrue(s.resultsOriginNeedsStartNotice, "수동 위치 카드의 결과 — 안내 시작 고지 근거")
+        assertEquals(LandingTarget.JourneyResult, s.landing?.target)
+        assertEquals(HapticKind.success, s.notice.haptic)
+        assertEquals("", s.notice.text)
+        assertEquals(ga, store.routes().single().boardStation)
+    }
+
+    @Test fun `카드 재조회 프리필은 수동 위치를 건너뛰고 카드가 잰 기기 위치에서 여정을 조회하며 사유를 먼저 말한다`() = runTest(dispatcher) {
+        val n = net()
+        val device = NearbyCoord(37.5563, 126.9236)
+        val notice = "위치가 바뀌어 경로를 다시 찾습니다."
+        val flow = MutableStateFlow<DirectionsPrefill?>(null)
+        val m = vm(n, prefill = flow, manual = manualSpot)
+        dispatcher.scheduler.advanceUntilIdle()
+        val spoken = ArrayList<String>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { m.state.collect { if (spoken.lastOrNull() != it.notice.text) spoken += it.notice.text } }
+        flow.value = cardPrefill(null, CardOriginFix.Fix(device), notice)
+        dispatcher.scheduler.advanceUntilIdle()
+        // 사유 → 완료 문장 순이고, 측위·불러오기 국면 문장이 사유를 덮지 않는다.
+        val said = spoken.filter { it.isNotEmpty() }
+        assertEquals(notice, said.first())
+        assertFalse(said.contains(ko.get("directions.locating")) || said.contains(ko.get("directions.loading")), said.toString())
+        assertEquals(1, n.count("/api/route/journey"))
+        val p = n.params("/api/route/journey")
+        assertTrue(p.getValue("origin").startsWith(device.lat.toString()), p.getValue("origin"))
+        assertFalse(m.state.value.resultsOriginNeedsStartNotice, "기기 위치로 푼 조회는 수동 출발이 아니다")
+        assertTrue(m.state.value.journeyFound)
+        assertTrue(m.state.value.notice.text.isNotEmpty() && m.state.value.notice.text != notice, "완료 문장은 그대로 나간다")
+        // 다음 조회는 종전대로 유효 위치(여기선 페이크의 seoul)로 푼다 — 카드 좌표가 새지 않는다.
+        run(m)
+        assertTrue(n.params("/api/route/journey").getValue("origin").startsWith(seoul.lat.toString()))
+    }
+
+    @Test fun `카드 측위가 실패했으면 길찾기는 다시 재지 않고 그 사유의 국면으로 간다`() = runTest(dispatcher) {
+        val n = net()
+        val m = vm(n, prefill = MutableStateFlow(cardPrefill(null, CardOriginFix.Failed(LocationException.Kind.Denied), "사유")))
+        dispatcher.scheduler.advanceUntilIdle()
+        assertEquals(DirectionsPhase.GeoDenied, m.state.value.phase)
+        assertEquals(0, n.count("/api/route/journey"))
     }
 
     // ── 배타 규칙 ────────────────────────────────────────────────────────────

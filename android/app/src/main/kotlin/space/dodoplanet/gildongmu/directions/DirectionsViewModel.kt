@@ -98,6 +98,8 @@ sealed class LandingTarget {
     data class RequeryNone(val axis: TransitModeAxis) : LandingTarget()
     /** 지금 탄 열차 역을 고른 뒤 방면·노선 단계 줄(E71, iOS `beginAboardLanding`) — 시트가 닫힌 뒤 화면이 그 줄로 커서를 보낸다. */
     data object AboardStep : LandingTarget()
+    /** 채팅 여정 카드가 넘긴 결과의 첫머리(E70-b2 ④ — 변형 제목, 변형이 하나면 결과의 첫 줄). */
+    data object JourneyResult : LandingTarget()
 }
 
 /** 수단 재조회 한 축의 상태(E50 §4.3, iOS `TransitRequeryState` 미러). 부재 = 아직 누르지 않음(버튼). */
@@ -233,6 +235,10 @@ class DirectionsViewModel(
 
     /** 재진입 가드(웹 in-flight ref) — 진행 중 재탭은 무시한다. */
     private var isInFlight = false
+    /** 채팅 여정 카드의 재조회(B29)가 넘긴 기기 측위 — `runQuery`가 동기로 꺼내 그 조회 하나에만 쓴다. */
+    private var pendingRealOrigin: CardOriginFix? = null
+    /** 재조회 사유 통지를 측위·불러오기 국면 문장이 덮지 않게 잡는다(완료·실패 문장은 그대로 나간다). 다른 국면이 오면 풀린다. */
+    private var holdRequeryNotice = false
     private var addressState = DirectionsAddressState()
     private var addressLanguage = dataLocale()
     private var addressJob: Job? = null
@@ -553,13 +559,15 @@ class DirectionsViewModel(
             return
         }
         isInFlight = true
+        val realOrigin = pendingRealOrigin
+        pendingRealOrigin = null
         _state.update { it.copy(preciseRetryFailed = false) }
         // iOS와 같이 진행 국면에 동기로 들어간다 — 버튼 가드·상태 문장이 첫 디스패치를 기다리지 않는다(M1 판정).
         setPhase(if (from == DirectionsEndpoint.Current || to == DirectionsEndpoint.Current) DirectionsPhase.Locating else DirectionsPhase.Loading)
         val addressRequest = if (from == DirectionsEndpoint.Current || to == DirectionsEndpoint.Current) beginCurrentAddress() else null
         queryJob = viewModelScope.launch {
             try {
-                performQuery(from, to, s.via, addressRequest)
+                performQuery(from, to, s.via, addressRequest, realOrigin)
             } finally {
                 // 취소된(옛) 조회가 새 조회의 가드를 풀지 않도록 — 살아 있을 때만 리셋.
                 if (currentCoroutineContext().isActive) isInFlight = false
@@ -567,7 +575,8 @@ class DirectionsViewModel(
         }
     }
 
-    private suspend fun performQuery(from: DirectionsEndpoint, to: DirectionsEndpoint, via: DirectionsEndpoint.Place?, addressRequest: DirectionsAddressState.Request?) {
+    /** `realOrigin`: 채팅 여정 카드의 재조회만 넘긴다 — 「현재 위치」를 수동 지정 위치가 아니라 카드가 잰 기기 위치로 푼다(iOS `runQuery(realOrigin:)`). */
+    private suspend fun performQuery(from: DirectionsEndpoint, to: DirectionsEndpoint, via: DirectionsEndpoint.Place?, addressRequest: DirectionsAddressState.Request?, realOrigin: CardOriginFix?) {
         cancelRequeries()
         // 여정 결과도 같은 스냅샷 교체(옛 결과의 「안내 시작」이 측위·조회 동안 남지 않게).
         _state.update { it.copy(results = null, journeyOutcome = null, walkLines = emptyList(), walkLinesFailed = emptyList(), promotedDestination = null, resultsOriginNeedsStartNotice = false) }
@@ -579,11 +588,16 @@ class DirectionsViewModel(
         var usedManualOrigin = false
         if (from == DirectionsEndpoint.Current || to == DirectionsEndpoint.Current) {
             val request = requireNotNull(addressRequest)
-            usedManualOrigin = from == DirectionsEndpoint.Current && manual() != null
+            usedManualOrigin = realOrigin == null && from == DirectionsEndpoint.Current && manual() != null
             var handedOff = false
             try {
                 current = try {
-                    locator.currentCoordinate(force = false)
+                    when (realOrigin) {
+                        null -> locator.currentCoordinate(force = false)
+                        is CardOriginFix.Fix -> realOrigin.coord
+                        // 카드의 측위가 실패했으면 같은 사유로 — 아래 실패 갈래(옛 위치 폴백 포함)가 그대로 가른다.
+                        is CardOriginFix.Failed -> throw LocationException(realOrigin.kind)
+                    }
                 } catch (e: LocationException) {
                     currentCoroutineContext().ensureActive()
                     // 취득 실패인데 옛 좌표가 있으면 그 옛 위치로 계속한다(위원장 판정 2026-09-23). 권한 축은 옛 위치로 답하지 않는다.
@@ -1301,6 +1315,7 @@ class DirectionsViewModel(
     // ── 프리필(spec §5) ───────────────────────────────────────────────────────
 
     private fun applyPrefill(prefill: DirectionsPrefill) {
+        prefill.journey?.let { applyJourneyPrefill(prefill, it); return }
         val place = DirectionsEndpoint.Place(prefill.label, prefill.lat, prefill.lng, prefill.labelRoman)
         val from = if (prefill.role == DirectionsPrefillRole.from) place else DirectionsEndpoint.Current
         val to = if (prefill.role == DirectionsPrefillRole.to) place else null
@@ -1314,9 +1329,57 @@ class DirectionsViewModel(
         if (to != null) runQuery() else _state.update { it.copy(landing = landingNext(LandingTarget.Field(DirectionsFieldTarget.to))) }
     }
 
+    /**
+     * 채팅 여정 카드 프리필(B29, iOS `DirectionsModel.init`의 `prefill.journey` 갈래 + `runPrefillQueryIfPending`·`consumeJourneyCardLandingIfPending`).
+     * 출발은 현재 위치, 도착은 카드의 도착지, 역 칸은 카드가 지정한 역이다. 결과가 있으면 조회 없이 결과 상태를 세우고 그 첫머리에 착지하며 성공 진동 한 번
+     * (조회가 없어 완료 통지·진동이 따로 오지 않는다). 없으면 같은 여정을 카드가 잰 기기 위치로 다시 조회하고, 사유를 조회 시작 때 한 번 말한다.
+     */
+    private fun applyJourneyPrefill(prefill: DirectionsPrefill, journey: DirectionsJourneyPrefill) {
+        val place = DirectionsEndpoint.Place(prefill.label, prefill.lat, prefill.lng, prefill.labelRoman)
+        clearAboard()
+        _state.update { it.copy(from = DirectionsEndpoint.Current, to = place, via = null, boardStation = journey.board, alightStation = journey.alight) }
+        recordRecent(place, DirectionsFieldTarget.to)
+        saveFields()
+        clearResults()
+        val result = journey.result
+        if (result != null) {
+            _state.update {
+                it.copy(
+                    journeyOutcome = JourneyQueryOutcome.Found(result), journeyVariantIndex = 0, journeyEgressIndex = 0,
+                    resultsOriginNeedsStartNotice = journey.manualOrigin,
+                    phase = DirectionsPhase.Settled(1), resultsRevision = it.resultsRevision + 1,
+                    landing = landingNext(LandingTarget.JourneyResult),
+                    notice = next("").copy(haptic = HapticKind.success),
+                )
+            }
+            // 카드로 연 여정도 최근 경로에 남긴다(iOS E70-b S5: 출발은 현재 위치라 null 투영, 갈아탈 역 포함). 저장소 첫 로드 뒤에(`performJourney`와 같다).
+            viewModelScope.launch {
+                initJob.join()
+                val recent = store.recordRoute(RecentRoute(null, recentSide(place), null, boardStation = journey.board, alightStation = journey.alight))
+                _state.update { it.copy(recentRoutes = recent) }
+            }
+            return
+        }
+        pendingRealOrigin = journey.realOrigin
+        val notice = journey.requeryNotice
+        if (notice != null && !isInFlight) {
+            _state.update { it.copy(notice = next(notice)) }
+            holdRequeryNotice = true
+        }
+        runQuery()
+        // 진행 중 조회가 흡수했으면 이 재료는 쓰이지 않았다 — 다음 조회로 새지 않게 비운다.
+        pendingRealOrigin = null
+    }
+
     // ── 공용 ──────────────────────────────────────────────────────────────────
 
     private fun setPhase(phase: DirectionsPhase) {
+        val inProgress = phase == DirectionsPhase.Locating || phase == DirectionsPhase.Loading
+        if (holdRequeryNotice && inProgress) {
+            _state.update { it.copy(phase = phase) }
+            return
+        }
+        holdRequeryNotice = false
         _state.update { it.copy(phase = phase, notice = queryNotice(it.notice, phaseText(phase), isFailure = phase.isFailureNotice)) }
     }
 
