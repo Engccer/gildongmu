@@ -277,6 +277,7 @@ final class BeaconModel {
     private(set) var isSwitchingVariant = false
 
     private let routeService = RouteService(client: APIClient(baseURL: AppConfig.apiBaseURL))
+    private let walkInfraService = WalkInfraService(client: APIClient(baseURL: AppConfig.apiBaseURL))
     /// 세션 단일성 토큰(B2 §3.2 — GuideSessionCoordinator claim/release 검증 키).
     private var sessionToken: Int?
 
@@ -517,6 +518,10 @@ final class BeaconModel {
     /// 발화되지 못한 진입 배치 서술(백그라운드 게이트에 걸린 것).
     /// ⚠ 1회뿐인 발화라 다음 주기가 대신 말해 주지 않는다(`pendingStepFreeNotice` 선례).
     private var pendingFinalApproachIntro: String?
+    /// 최종 접근 신호 횡단보도 조회(E95 ⑤, spec 2026-12-05 §2). 경로를 받을 때 미리 부르고 진입 서술이 읽는다.
+    /// `key`는 경로 끝·목적지(소수 5자리) — 같으면 재조회 경로에서도 결과를 잇고 다시 부르지 않는다(실패만 다시 부른다).
+    private var approachCrossing: (key: String, state: ApproachCrossingLookup)?
+    private var approachCrossingTask: Task<Void, Never>?
     /// 마지막 주기 통지 시각(단조). 신뢰 불가 fix에서는 갱신하지 않고 정지·유지한다.
     private var lastFinalTickAt: Double?
 
@@ -2640,6 +2645,54 @@ final class BeaconModel {
         pendingFinalApproachIntro = nil
         lastFinalTickAt = nil
         resetArrivalWindow()
+        prefetchApproachCrossing(geometry: geometry)
+    }
+
+    /// 조회 상태. 「없음」·「모름」(판정)과 「실패」(요청)를 가른다(3-state, spec §2.2).
+    private enum ApproachCrossingLookup {
+        case pending
+        case done(ApproachCrossingVerdict)
+        case failed
+    }
+
+    /// 진입 서술이 있을 경로면 신호 횡단보도를 미리 한 번 조회한다(spec §2.1 — 진입 순간에 부르면 종점에서 결과를
+    /// 기다리는 침묵이 생긴다). 경로 커밋 자리(`resetFinalApproach`)만 부른다. 자동차는 진입 서술이 없다.
+    private func prefetchApproachCrossing(geometry: FinalApproachPayload?) {
+        guard let geometry, geometry.unavailableReason != .tooClose, sessionKind != .car,
+              let end = guideRoute?.polyline.points.last, let dest
+        else {
+            approachCrossingTask?.cancel()
+            approachCrossingTask = nil
+            approachCrossing = nil
+            return
+        }
+        let key = String(format: "%.5f,%.5f|%.5f,%.5f", end.lat, end.lng, dest.lat, dest.lng)
+        if let prev = approachCrossing, prev.key == key {
+            if case .failed = prev.state {} else { return }
+        }
+        approachCrossingTask?.cancel()
+        approachCrossing = (key: key, state: .pending)
+        let destPoint = RoutePoint(lat: dest.lat, lng: dest.lng)
+        let query = approachCrossingQueryPoint(end: end, dest: destPoint)
+        let service = walkInfraService
+        approachCrossingTask = Task { [weak self] in
+            let state: ApproachCrossingLookup
+            do {
+                let walk = try await service.approachCrossingInfra(lat: query.lat, lng: query.lng)
+                state = .done(approachCrossingVerdict(walk: walk, end: end, dest: destPoint))
+            } catch {
+                state = .failed
+            }
+            guard !Task.isCancelled, let self, self.approachCrossing?.key == key else { return }
+            self.approachCrossing?.state = state
+            let label: String
+            switch state {
+            case .done(let verdict): label = verdict.rawValue
+            case .failed: label = "failed"
+            case .pending: label = "pending"
+            }
+            guideDiagLog("approachCrossing verdict=\(label)")
+        }
     }
 
     /// 진입 처리 — 플래그와 거리 축만 바꾸고 **말하지 않는다.** 첫 발화는
@@ -2794,9 +2847,24 @@ final class BeaconModel {
         if !finalApproachIntroSpoken, let geometry = finalApproachGeometry {
             finalApproachIntroSpoken = true
             lastFinalTickAt = now
-            let text = GuideText.finalApproachEnter(
+            let intro = GuideText.finalApproachEnter(
                 destination: destinationLabel, geometry: geometry, accuracy: fix.accuracy
             )
+            // 「신호 증거 있음」만 말한다 — 없음·모름·실패·아직 안 옴은 침묵이고, 결과를 기다리지 않는다(spec §2.1·§2.3 —
+            // 진입 fix가 마지막 usable fix일 수 있다).
+            // 전경 전용(위원장 판정 2026-12-04): 합본은 행동 문장으로 두지 않는다. 전경 채널은 분류와 무관하게 VoiceOver다.
+            // 게시 전에 백그라운드로 내려가 버려지면 진입 서술만 갚는다 — 이 문장은 진입 순간에만 참이라(지나간 횡단보도를
+            // 「주변에 있다」고 늦게 말하지 않는다) 상환하지 않는다(spec §2.4). 백그라운드 진입이면 처음부터 싣지 않는다.
+            if case .done(.signal)? = approachCrossing?.state, GuideSpeechOutput.isForeground {
+                let text = "\(intro) \(appLocalized("guide.finalApproachSignalCrossing"))"
+                statusText = text
+                lastGuidance = text
+                liveTopText = text
+                resultHaptic(.attention)
+                announce(text, speechClass: .deferrable) { [weak self] in self?.pendingFinalApproachIntro = intro }
+                return
+            }
+            let text = intro
             statusText = text
             lastGuidance = text
             liveTopText = text  // 하단 2행 윗줄 = 기존 최종 접근 문형(§4.2 우선순위 2)

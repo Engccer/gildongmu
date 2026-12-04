@@ -283,3 +283,39 @@ func walkFinalApproachArrivedMatchesSharedFixture() throws {
     }
     #expect(uncertainAccuracyMeters == 50)
 }
+
+// E95 ⑤ 최종 접근 신호 횡단보도 — 판정표는 웹·`:kit`과 공유한다.
+private struct ApproachCrossingFile: Decodable {
+    let corridorMeters: Double
+    let timeoutSeconds: Double
+    let cases: [Case]
+    struct Case: Decodable {
+        let name: String
+        let end: RoutePoint
+        let dest: RoutePoint
+        let walk: WalkInfrastructure
+        let verdict: String
+    }
+}
+
+@Test("최종 접근 신호 횡단보도 공유 fixture 동조")
+func approachCrossingVerdictMatchesSharedFixture() throws {
+    var url = URL(fileURLWithPath: #filePath)
+    for _ in 0..<5 { url.deleteLastPathComponent() }
+    url.appendPathComponent("src/lib/__tests__/fixtures/approach-crossing-cases.json")
+    let file = try JSONDecoder().decode(ApproachCrossingFile.self, from: Data(contentsOf: url))
+    #expect(!file.cases.isEmpty)
+    #expect(approachCrossingCorridorMeters == file.corridorMeters)
+    #expect(approachCrossingTimeoutSeconds == file.timeoutSeconds)
+    for c in file.cases {
+        #expect(approachCrossingVerdict(walk: c.walk, end: c.end, dest: c.dest).rawValue == c.verdict, "\(c.name)")
+    }
+}
+
+@Test("최종 접근 신호 횡단보도 조회점은 경로 끝과 목적지의 중점")
+func approachCrossingQueryPointIsMidpoint() {
+    let p = approachCrossingQueryPoint(
+        end: RoutePoint(lat: 37.0, lng: 127.0), dest: RoutePoint(lat: 37.002, lng: 127.004))
+    #expect(abs(p.lat - 37.001) < 1e-12)
+    #expect(abs(p.lng - 127.002) < 1e-12)
+}

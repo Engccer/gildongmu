@@ -254,3 +254,83 @@ public func offRouteArrivalQualifies(distance: Double, accuracy: Double) -> Bool
 public func walkFinalApproachArrived(distance: Double, accuracy: Double) -> Bool {
     accuracy > 0 && accuracy <= uncertainAccuracyMeters && distance <= finalApproachArriveMeters
 }
+
+// MARK: - 최종 접근의 신호 횡단보도 (E95 ⑤)
+// 웹 `final-approach.ts`의 같은 이름 블록 미러. spec `docs/superpowers/specs/2026-12-05-e95-approach-crossing-design.md` §2.2.
+// 공유 판정표 `src/lib/__tests__/fixtures/approach-crossing-cases.json`이 동조를 강제한다.
+
+/// 경로 끝 → 목적지 선분에서 이 거리(m, 같음 포함) 안의 신호 증거만 센다.
+public let approachCrossingCorridorMeters: Double = 15
+/// 보행 인프라 조회 상한(초). 웹·`:kit`과 같은 값.
+public let approachCrossingTimeoutSeconds: Double = 3
+
+/// `signal` = 신호 증거 있음, `none` = 두 원천이 정상인데 증거 없음, `unknown` = 그 밖.
+/// 말하는 것은 `signal`뿐이다(spec §2.3).
+public enum ApproachCrossingVerdict: String, Sendable {
+    case signal
+    case none
+    case unknown
+}
+
+/// 조회점: 경로 끝과 목적지의 중점.
+public func approachCrossingQueryPoint(end: RoutePoint, dest: RoutePoint) -> RoutePoint {
+    RoutePoint(lat: (end.lat + dest.lat) / 2, lng: (end.lng + dest.lng) / 2)
+}
+
+/// 점 → 선분(경로 끝 → 목적지) 거리(m). 경로 끝을 원점으로 한 국소 평면이고 상수는 웹과 같다.
+public func approachCrossingDistance(point p: RoutePoint, end: RoutePoint, dest: RoutePoint) -> Double {
+    let kx = 111320 * cos(end.lat * Double.pi / 180)
+    let ky = 110540.0
+    let px = (p.lng - end.lng) * kx
+    let py = (p.lat - end.lat) * ky
+    let bx = (dest.lng - end.lng) * kx
+    let by = (dest.lat - end.lat) * ky
+    let len2 = bx * bx + by * by
+    let t = len2 > 0 ? max(0, min(1, (px * bx + py * by) / len2)) : 0
+    return hypot(px - t * bx, py - t * by)
+}
+
+/// 신호 증거 판정(spec §2.2). 증거 하나가 원천 오류를 이긴다.
+/// 웹과 다른 점 하나: 좌표 없는 횡단보도 feature가 있으면 `none`을 내지 않는다(보수).
+public func approachCrossingVerdict(
+    walk: WalkInfrastructure, end: RoutePoint, dest: RoutePoint
+) -> ApproachCrossingVerdict {
+    func near(_ lat: Double, _ lng: Double) -> Bool {
+        approachCrossingDistance(point: RoutePoint(lat: lat, lng: lng), end: end, dest: dest)
+            <= approachCrossingCorridorMeters
+    }
+    var audioComplete = false
+    if case .ok(let audio) = walk.audioSignals {
+        audioComplete = true
+        for s in audio.sites {
+            guard let lat = s.lat, let lng = s.lng else {
+                audioComplete = false
+                continue
+            }
+            if near(lat, lng) { return .signal }
+        }
+    }
+    var osmComplete = false
+    if case .ok(let osm) = walk.osm {
+        osmComplete = !osm.truncated
+        for f in osm.features where f.crossing {
+            guard let lat = f.lat, let lng = f.lng else {
+                osmComplete = false
+                continue
+            }
+            if f.crossingSignal == "yes" && near(lat, lng) { return .signal }
+        }
+    }
+    return audioComplete && osmComplete ? .none : .unknown
+}
+
+extension WalkInfraService {
+    /// 최종 접근용 조회: 좌표를 싣는 `coords=1` 옵트인, 상한 `approachCrossingTimeoutSeconds`.
+    public func approachCrossingInfra(lat: Double, lng: Double) async throws -> WalkInfrastructure {
+        let envelope: WalkInfraEnvelope = try await client.get(
+            "/api/walk/nearby",
+            query: coordQuery(lat: lat, lng: lng) + [URLQueryItem(name: "coords", value: "1")],
+            timeout: approachCrossingTimeoutSeconds)
+        return envelope.walk
+    }
+}

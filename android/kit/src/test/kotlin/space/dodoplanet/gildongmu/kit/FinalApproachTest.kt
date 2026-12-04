@@ -173,4 +173,51 @@ class FinalApproachTest {
         for (c in cases) assertEquals(c.arrived, walkFinalApproachArrived(c.distance, c.accuracy), c.name)
         assertEquals(50.0, uncertainAccuracyMeters)
     }
+
+    // E95 ⑤ — 최종 접근 신호 횡단보도 판정표. 웹·Kit과 공유한다.
+    @Serializable
+    private data class CrossingFile(val corridorMeters: Double, val timeoutSeconds: Double, val cases: List<Case>) {
+        @Serializable
+        data class Pt(val lat: Double, val lng: Double)
+        @Serializable
+        data class Site(val lat: Double? = null, val lng: Double? = null)
+        @Serializable
+        data class Feature(val lat: Double? = null, val lng: Double? = null, val crossing: Boolean, val crossingSignal: String)
+        @Serializable
+        data class Audio(val status: String, val data: AudioData? = null)
+        @Serializable
+        data class AudioData(val sites: List<Site>)
+        @Serializable
+        data class Osm(val status: String, val data: OsmData? = null)
+        @Serializable
+        data class OsmData(val truncated: Boolean, val features: List<Feature>)
+        @Serializable
+        data class Walk(val audioSignals: Audio, val osm: Osm)
+        @Serializable
+        data class Case(val name: String, val end: Pt, val dest: Pt, val walk: Walk, val verdict: String)
+    }
+
+    @Test fun `신호 횡단보도 판정 공유 fixture 동조`() {
+        val file = Fixtures.sharedJson("approach-crossing-cases.json", CrossingFile.serializer())
+        assertEquals(file.corridorMeters, approachCrossingCorridorMeters)
+        assertEquals(file.timeoutSeconds, approachCrossingTimeoutSeconds)
+        assertTrue(file.cases.isNotEmpty())
+        for (c in file.cases) {
+            val audio = c.walk.audioSignals.takeIf { it.status == "ok" }?.data?.sites?.map { ApproachCrossingSite(it.lat, it.lng) }
+            val osm = c.walk.osm.takeIf { it.status == "ok" }?.data
+            val infra = ApproachCrossingInfra(
+                audio,
+                osm?.features?.map { ApproachCrossingFeature(it.lat, it.lng, it.crossing, it.crossingSignal) },
+                osm?.truncated ?: false,
+            )
+            val got = approachCrossingVerdict(infra, RoutePoint(c.end.lat, c.end.lng), RoutePoint(c.dest.lat, c.dest.lng))
+            assertEquals(c.verdict, got.raw, c.name)
+        }
+    }
+
+    @Test fun `신호 횡단보도 조회점은 경로 끝과 목적지의 중점이다`() {
+        val q = approachCrossingQueryPoint(RoutePoint(37.5, 127.0), RoutePoint(37.502, 127.004))
+        assertEquals(37.501, q.lat, 1e-9)
+        assertEquals(127.002, q.lng, 1e-9)
+    }
 }
