@@ -27,12 +27,18 @@ def check_hold_during_dictation() -> None:
     if not c.find("받아쓰기 시작", first="prev", limit=20):
         return c.record("FAIL", "A78 받아쓰기 시작 버튼 찾기")
     c.enter(4)
+    # 녹음 중에는 낭독이 없다. 라벨을 다시 읽어 녹음이 시작됐는지 본다(시작 실패면 이 점검은 판정할 수 없다).
+    label = c.current(c.press("space 1", label="라벨 읽기")) + " " + c.current(c.press("space 4", label="라벨 읽기"))
+    if "받아쓰기 중지" not in label:
+        return c.record("BLOCKED", "A78 기기에서 받아쓰기가 시작되지 않음", c.masked(label)[:80])
     if not c.find("장소 검색", first="prev", limit=8):
         return c.record("FAIL", "A78 녹음 중 편집창 찾기")
     c.enter(2.5)
     c.press("8 space", wait=1.5, label="한글 입력")
     h7.type_text("서울역", "ko")
     during = c.enter(8)
+    # 쥔 결과는 착지하지 않으므로 커서가 편집창에 남는다. 편집 상태를 벗어나야 줄 이동이 된다.
+    during += c.press("f4", wait=2, label="편집 끝")
     if not c.find("받아쓰기 중지", first="next", limit=8):
         return c.record("FAIL", "A78 녹음이 이어지지 않음(「받아쓰기 중지」 없음)", " / ".join(during)[-80:])
     leaked = [o for o in during if "검색 결과" in o]
@@ -87,7 +93,7 @@ def main() -> int:
     print("\n결과")
     for status, name, detail in c.results:
         print(f"  {status}  {name}  {detail}")
-    if any(n.startswith("다른 앱이 앞에") for _, n, _ in c.results):
+    if any(n.startswith("다른 앱이 앞에") for _, n, _ in c.results) or any(st == "BLOCKED" for st, _, _ in c.results):
         return 2
     return 1 if any(s == "FAIL" for s, _, _ in c.results) else 0
 
