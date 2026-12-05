@@ -520,7 +520,7 @@ class GuideSessionJourneyTest {
         val actions = listOf<Pair<String, () -> Unit>>(
             "startWalk" to { GuideSession.startWalk(j.w.request) },
             "startCar" to { GuideSession.startCar(CarStartRequest(dest = DEST, label = "가상", labelRoman = null, waypoint = null)) },
-            "startTransit" to { GuideSession.startTransit(TransitStartRequest(transitRoute(), "가상", DEST, accessible = false)) },
+            "startTransit" to { GuideSession.startTransit(TransitStartRequest(transitRoute(), "가상", null, DEST, accessible = false)) },
             "restartBeacon" to { GuideSession.restartBeacon() },
         )
         for ((name, act) in actions) {

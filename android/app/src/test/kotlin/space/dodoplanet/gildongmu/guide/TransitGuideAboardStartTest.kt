@@ -60,7 +60,7 @@ class TransitGuideAboardStartTest {
 
     @Test fun `지하철 첫 leg면 열차 고르기 국면으로 열고 방향을 잠그며 대기 문맥을 말하지 않는다`() = transitTest(dispatcher) { h ->
         h.trackReplies += trackBoth() to 0L
-        h.model.start(subwayRoute(full), "여의도역", h.dest, accessible = false, aboard = aboardDown)
+        h.model.start(subwayRoute(full), "여의도역", null, h.dest, accessible = false, aboard = aboardDown)
         val ui = h.model.ui.value
         assertEquals(TransitAboardStep.pickVehicle, ui.aboardStep)
         assertEquals("하행", ui.aboardDirection)
@@ -74,7 +74,7 @@ class TransitGuideAboardStartTest {
     }
 
     @Test fun `aboard가 없으면 종전 대기 시작이고 대기 문맥을 말한다`() = transitTest(dispatcher) { h ->
-        h.model.start(subwayRoute(full), "여의도역", h.dest, accessible = false, aboard = null)
+        h.model.start(subwayRoute(full), "여의도역", null, h.dest, accessible = false, aboard = null)
         val ui = h.model.ui.value
         assertNull(ui.aboardStep)
         assertNull(ui.aboardDirection)
@@ -85,7 +85,7 @@ class TransitGuideAboardStartTest {
     }
 
     @Test fun `시트 첫 착지 표식은 한 번만 소비된다`() = transitTest(dispatcher) { h ->
-        h.model.start(subwayRoute(full), "여의도역", h.dest, accessible = false, aboard = aboardDown)
+        h.model.start(subwayRoute(full), "여의도역", null, h.dest, accessible = false, aboard = aboardDown)
         assertTrue(h.model.consumeAboardStartLanding())
         assertFalse(h.model.consumeAboardStartLanding())
         assertFalse(h.model.ui.value.aboardStartLandingPending)
@@ -93,7 +93,7 @@ class TransitGuideAboardStartTest {
     }
 
     @Test fun `첫 leg가 추적 불가이면 aboard를 건너뛰고 종전 대기 시작이다`() = transitTest(dispatcher) { h ->
-        h.model.start(h.untrackableRoute(), "나", h.dest, accessible = false, aboard = aboardDown)
+        h.model.start(h.untrackableRoute(), "나", null, h.dest, accessible = false, aboard = aboardDown)
         val ui = h.model.ui.value
         assertNull(ui.aboardStep)
         assertNull(ui.aboardDirection)
@@ -102,7 +102,7 @@ class TransitGuideAboardStartTest {
     }
 
     @Test fun `경유역이 비어 있으면 aboard를 건너뛰고 종전 대기 시작이다`() = transitTest(dispatcher) { h ->
-        h.model.start(subwayRoute(emptyList()), "여의도역", h.dest, accessible = false, aboard = aboardDown)
+        h.model.start(subwayRoute(emptyList()), "여의도역", null, h.dest, accessible = false, aboard = aboardDown)
         val ui = h.model.ui.value
         assertNull(ui.aboardStep)
         assertNull(ui.aboardDirection)
@@ -111,7 +111,7 @@ class TransitGuideAboardStartTest {
 
     @Test fun `승차 전 도보 뒤 시작은 aboard가 없다`() = transitTest(dispatcher) { h ->
         val guideRoute = buildTransitGuideRoute(subwayRoute(full))!!
-        h.model.startAfterPrewalk(guideRoute, startLeg = 0, destinationLabel = "여의도역", dest = h.dest, accessible = false, prewalkCompleted = true)
+        h.model.startAfterPrewalk(guideRoute, startLeg = 0, destinationLabel = "여의도역", destinationRoman = null, dest = h.dest, accessible = false, prewalkCompleted = true)
         val ui = h.model.ui.value
         assertNull(ui.aboardStep)
         assertNull(ui.aboardDirection)
@@ -120,7 +120,7 @@ class TransitGuideAboardStartTest {
 
     @Test fun `열차 후보는 고른 방향만 남는다`() = transitTest(dispatcher) { h ->
         h.trackReplies += trackBoth() to 0L
-        h.model.start(subwayRoute(full), "여의도역", h.dest, accessible = false, aboard = aboardDown)
+        h.model.start(subwayRoute(full), "여의도역", null, h.dest, accessible = false, aboard = aboardDown)
         settle()
         assertEquals(setOf("vDown", "vUp"), h.model.ui.value.waitingLive.map { it.vehicleId }.toSet(), "원 목록엔 두 방향이 있다")
         assertEquals(listOf("vDown"), h.model.waitingCandidatesPool().map { it.vehicleId })
@@ -128,7 +128,7 @@ class TransitGuideAboardStartTest {
 
     @Test fun `이미 탔어요 일반 흐름은 방향 잠금이 없어 두 방향 후보를 모두 본다`() = transitTest(dispatcher) { h ->
         h.trackReplies += trackBoth() to 0L
-        h.model.start(subwayRoute(full), "여의도역", h.dest, accessible = false, aboard = null)
+        h.model.start(subwayRoute(full), "여의도역", null, h.dest, accessible = false, aboard = null)
         settle()
         h.model.beginAboard()
         h.model.pickAboardStation(1)
@@ -139,7 +139,7 @@ class TransitGuideAboardStartTest {
 
     @Test fun `boardAboard는 잠근 방향과 다른 열차를 거부하고 같은 방향은 riding으로 간다`() = transitTest(dispatcher) { h ->
         h.trackReplies += trackBoth() to 0L
-        h.model.start(subwayRoute(full), "여의도역", h.dest, accessible = false, aboard = aboardDown)
+        h.model.start(subwayRoute(full), "여의도역", null, h.dest, accessible = false, aboard = aboardDown)
         settle()
         val up = h.model.ui.value.waitingLive.first { it.vehicleId == "vUp" }
         val down = h.model.ui.value.waitingLive.first { it.vehicleId == "vDown" }
@@ -154,7 +154,7 @@ class TransitGuideAboardStartTest {
     }
 
     @Test fun `stop이 aboard 표식을 푼다`() = transitTest(dispatcher) { h ->
-        h.model.start(subwayRoute(full), "여의도역", h.dest, accessible = false, aboard = aboardDown)
+        h.model.start(subwayRoute(full), "여의도역", null, h.dest, accessible = false, aboard = aboardDown)
         assertNotNull(h.model.ui.value.aboardDirection)
         h.model.stop(playStopTone = false)
         val ui = h.model.ui.value

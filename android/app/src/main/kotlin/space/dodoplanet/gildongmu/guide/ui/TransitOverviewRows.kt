@@ -143,19 +143,20 @@ fun transitOverviewRows(
     if (briefing == null || statuses == null || statuses.size != briefing.legs.size) return remaining + rows
     // 종전 도보·구간 요약 행은 브리핑과 같은 정보라 싣지 않는다. 남는 행(침묵·탈출구·정차역)은 지금 탑승 구간에 붙는다.
     val extras = rows.filterNot { it.id.startsWith("walk-") || it.id.startsWith("leg-") }
-    return remaining + transitBriefingRows(briefing, statuses, extras, ui.destinationLabel, strings, routeStrings, lang, dataLocale)
+    return remaining + transitBriefingRows(briefing, statuses, extras, ui.destinationLabel, ui.destinationRoman, strings, routeStrings, lang, dataLocale)
 }
 
 /**
  * 전 과정 브리핑(E95 ④, iOS `briefingRows`): 안내를 시작할 때 받은 경로 전체를 길찾기 결과와 같은 구간 줄·하차 줄로 다시 들려준다. 지난·지금 구간은 줄 앞에
  * 그 말을 붙인다(한 줄 = 한 객체). 지금 탑승 구간의 남는 행은 그 구간의 하차 줄 바로 뒤, 지금 탑승 구간이 없으면 끝(행이 사라지면 그 위의 포커스가 튄다).
- * 목적지 라틴 표기는 안드로이드 대중교통 세션에 아직 없어 null이다(시작 통지와 같은 처리).
+ * 마지막 도보 줄은 영어 화면에서 목적지 라틴 표기로 이름을 말하고, 라틴 표기가 없으면 이름 없는 문구다(A52, B31 ⓑ).
  */
 private fun transitBriefingRows(
     briefing: TransitRoute,
     statuses: List<TransitBriefingLegStatus>,
     currentExtras: List<TransitOverviewItem>,
     destinationLabel: String,
+    destinationRoman: String?,
     strings: Strings,
     routeStrings: Strings,
     lang: String,
@@ -170,7 +171,7 @@ private fun transitBriefingRows(
             TransitBriefingLegStatus.upcoming -> ""
         }
         // 낭독판(영문만, 병기 없음)을 쓴다 — 조망 행은 글줄 하나라 시각·낭독을 가를 자리가 없다.
-        val line = transitLegLine(briefing.legs, index, destinationLabel.ifEmpty { null }, destinationRoman = null, lang = lang, dataLocale = dataLocale, strings = routeStrings).spoken
+        val line = transitLegLine(briefing.legs, index, destinationLabel.ifEmpty { null }, destinationRoman = destinationRoman, lang = lang, dataLocale = dataLocale, strings = routeStrings).spoken
         rows += TransitOverviewItem.Text("briefing-$index", joinText(prefix, line))
         if (leg.mode == "walk") return@forEachIndexed
         alightLine(leg, lang, dataLocale, routeStrings)?.let { rows += TransitOverviewItem.Text("briefing-alight-$index", it) }
