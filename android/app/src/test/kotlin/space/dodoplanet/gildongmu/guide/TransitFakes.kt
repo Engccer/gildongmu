@@ -36,6 +36,8 @@ class TransitGuideHarness(
     shared: GuideTestHarness? = null,
 ) {
     val catalog = CatalogStrings("ko")
+    /** 데이터 언어 — 영어 화면 시험이 바꾼다(기본 ko). */
+    var dataLocaleValue: DataLocale = DataLocale.ko
     val controller = shared?.controller ?: FakeController()
     val perms = shared?.perms ?: FakePermissions()
     val tones = shared?.tones ?: FakeTones()
@@ -88,7 +90,7 @@ class TransitGuideHarness(
         track = TransitTrackService(client),
         position = TransitPositionService(client),
         strings = catalog,
-        dataLocale = { DataLocale.ko },
+        dataLocale = { dataLocaleValue },
         appLang = { "ko" },
         controller = controller,
         permissions = perms,

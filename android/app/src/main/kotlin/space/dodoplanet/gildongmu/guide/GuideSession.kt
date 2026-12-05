@@ -98,9 +98,9 @@ fun guideScreenKind(walk: WalkGuideUiState?, transit: TransitGuideUiState?, jour
 
 /**
  * 대중교통 안내 시작 요청(M5 §6-6, iOS `startTransit(route:destinationLabel:destinationRoman:dest:accessible:)`의 인자 한 벌). 기본값 없음. 라틴 표기
- * (`destinationRoman`)는 §2-2처럼 세 요청에 함께 더할 때까지 없다.
+ * (`destinationRoman`, E28·B31 ⓑ)는 영어 화면의 마지막 도보 줄과 시작 통지가 목적지 이름을 말하는 재료다 — 모르면 null(이름 없는 문구, A52).
  */
-data class TransitStartRequest(val route: TransitRoute, val destinationLabel: String, val dest: BeaconDest, val accessible: Boolean)
+data class TransitStartRequest(val route: TransitRoute, val destinationLabel: String, val destinationRoman: String?, val dest: BeaconDest, val accessible: Boolean)
 
 /** 대중교통 시작 버튼이 연 경로 표식(`GuideSession.transitStartRoute`). data class가 아니다 — 매 시작이 다른 값이어야 StateFlow가 버리지 않는다. */
 class TransitStartMark(val route: TransitRoute)
@@ -421,6 +421,7 @@ object GuideSession {
         val guideRoute: TransitGuideRoute,
         val startLeg: Int,
         val destinationLabel: String,
+        val destinationRoman: String?,
         val dest: BeaconDest,
         val accessible: Boolean,
         /** 승차역 표시 라벨(ko·en 쌍)과 도보 분 — 도보 세션 표식·시작 문장이 읽는다(재시작이 같은 문장을 다시 낸다, A68). */
@@ -490,7 +491,7 @@ object GuideSession {
         val guideRoute = buildTransitGuideRoute(request.route)
         val target = if (aboard == null) guideRoute?.let { transitPrewalkTarget(it) } else null
         if (guideRoute == null || target == null) {
-            transit.start(request.route, request.destinationLabel, request.dest, request.accessible, aboard = aboard)
+            transit.start(request.route, request.destinationLabel, request.destinationRoman, request.dest, request.accessible, aboard = aboard)
             return
         }
         // 표시 라벨은 ko·en 쌍(E27 잔여 ①). 도보 세션의 목적지 라벨도 통지와 같은 언어의 같은 이름이다 — 한 세션 안에서 같은 역이 두 이름으로 불리면
@@ -498,7 +499,8 @@ object GuideSession {
         val stationLabel = transitPrewalkLabel(target)
         val walkLabel = if (transit.transitGuideIsEn) stationLabel.en ?: stationLabel.ko else stationLabel.ko
         val context = PrewalkContext(
-            id = nextPrewalkId(), guideRoute = guideRoute, startLeg = 0, destinationLabel = request.destinationLabel, dest = request.dest,
+            id = nextPrewalkId(), guideRoute = guideRoute, startLeg = 0, destinationLabel = request.destinationLabel,
+            destinationRoman = request.destinationRoman, dest = request.dest,
             accessible = request.accessible, station = stationLabel, minutes = target.minutes, isTransfer = false, lead = null,
         )
         launchPrewalk(context) {
@@ -523,7 +525,7 @@ object GuideSession {
         val walkLabel = if (transit.transitGuideIsEn) stationLabel.en ?: stationLabel.ko else stationLabel.ko
         val context = PrewalkContext(
             id = nextPrewalkId(), guideRoute = handoff.route, startLeg = handoff.legIndex, destinationLabel = handoff.destinationLabel,
-            dest = handoff.dest, accessible = handoff.accessible, station = stationLabel, minutes = handoff.target.minutes, isTransfer = true,
+            destinationRoman = handoff.destinationRoman, dest = handoff.dest, accessible = handoff.accessible, station = stationLabel, minutes = handoff.target.minutes, isTransfer = true,
             lead = handoff.lead,
         )
         val walkDest = BeaconDest(handoff.target.lat, handoff.target.lng)
@@ -591,7 +593,7 @@ object GuideSession {
                     delay(HANDOFF_GAP_MS)
                     isMinimized = false  // 승차 전 도보 화면이 사라진 틈(iOS 호스트가 `hasScreen` 소실에 최소화를 푼다) — 대중교통 시트를 펼친 채 세운다
                     transit.startAfterPrewalk(
-                        guideRoute = context.guideRoute, startLeg = context.startLeg, destinationLabel = context.destinationLabel, dest = context.dest,
+                        guideRoute = context.guideRoute, startLeg = context.startLeg, destinationLabel = context.destinationLabel, destinationRoman = context.destinationRoman, dest = context.dest,
                         accessible = context.accessible, prewalkCompleted = true,
                     )
                     // 여정의 대중교통 단계인데 세션이 서지 않았으면 세션 없는 running에 남지 않게 실패 시트로.
@@ -635,7 +637,7 @@ object GuideSession {
             GuideDiag.log("prewalk $logLabel ms=$waited")
             isMinimized = false  // 위 도착 갈래와 같은 이유
             transit.startAfterPrewalk(
-                guideRoute = context.guideRoute, startLeg = context.startLeg, destinationLabel = context.destinationLabel, dest = context.dest,
+                guideRoute = context.guideRoute, startLeg = context.startLeg, destinationLabel = context.destinationLabel, destinationRoman = context.destinationRoman, dest = context.dest,
                 accessible = context.accessible, prewalkCompleted = prewalkCompleted,
             )
             // 여정의 대중교통 단계인데 세션이 서지 않았으면(경로 변환 실패) 세션 없는 running에 남지 않게 끝낸다.
@@ -694,6 +696,7 @@ object GuideSession {
         val state = transit.ui.value
         val dest = state.dest ?: return
         val label = state.destinationLabel
+        val labelRoman = state.destinationRoman
         val accessible = state.accessible
         val exitLead = state.pendingWalkHandoff?.let { handoff ->
             transitValidExitNo(handoff.exitAlight)?.let { ExitLead(exit = it, stationLat = handoff.alightLat, stationLng = handoff.alightLng) }
@@ -707,7 +710,7 @@ object GuideSession {
             startWalk(
                 WalkStartRequest(
                     // 하차 뒤 남은 도보는 최단 경로(E95 ⑤, iOS 동형) — 계단 회피가 켜져 있으면 그 경로가 우선이라 종전대로 둔다.
-                    dest = dest, label = label, labelRoman = null, accessible = accessible,
+                    dest = dest, label = label, labelRoman = labelRoman, accessible = accessible,
                     variant = if (accessible) null else WalkRouteVariant.shortest, line = null, alternate = null, waypoint = null,
                     exitLead = exitLead,
                 ),
@@ -909,6 +912,7 @@ object GuideSession {
                     TransitStartRequest(
                         route = plan.variant.transit,
                         destinationLabel = alight?.let { if (alightAtStop) it.name else journeyStationDisplayName(it.name) + "역" } ?: plan.destLabel,
+                        destinationRoman = null,  // 여정은 ko 전용이라 라틴 표기 축이 없다(`JourneyPlan` §2-2)
                         dest = alight?.let { BeaconDest(it.coord.lat, it.coord.lng) } ?: plan.dest,
                         accessible = false,
                     ),

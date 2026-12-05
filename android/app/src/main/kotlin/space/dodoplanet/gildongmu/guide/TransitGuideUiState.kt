@@ -99,6 +99,8 @@ data class TransitGuideUiState(
     val userTransitionSeq: Int = 0,
     val route: TransitGuideRoute? = null,
     val destinationLabel: String = "",
+    /** 목적지 이름의 라틴 표기(E28·B31 ⓑ, iOS `destinationRoman`) — 영어 화면의 마지막 도보 줄·통지가 쓴다. 모르면 null(이름 없는 문구, A52). */
+    val destinationRoman: String? = null,
     /** 목적지 좌표(N1) — `stop()`이 비우지 않는다(하차 인계가 세션 뒤에 읽는다). */
     val dest: BeaconDest? = null,
     /** 세션 시작 시점의 계단 회피 여부 — 도보 인계가 승계한다. */

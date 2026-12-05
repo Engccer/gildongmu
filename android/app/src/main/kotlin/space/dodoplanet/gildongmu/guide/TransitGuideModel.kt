@@ -169,13 +169,14 @@ data class TransitWalkHandoff(
 
 /**
  * 환승 도보 인계(E73 spec D3·D4) — 「다음 구간」이 걷기 안내 대상 도보 앞 구간으로 넘어갈 때 대중교통 모델이 세션 소유자에게 넘기는 한 벌.
- * 경로는 처음 경로 전체이고 `legIndex`는 걸어서 닿을 승차 구간이다. (iOS의 `destinationRoman`은 §2-2처럼 없다.)
+ * 경로는 처음 경로 전체이고 `legIndex`는 걸어서 닿을 승차 구간이다. `destinationRoman`은 승차 뒤 대중교통 재개가 쓴다(iOS 동형).
  */
 data class TransitTransferWalkHandoff(
     val route: TransitGuideRoute,
     val legIndex: Int,
     val target: TransitPrewalkTarget,
     val destinationLabel: String,
+    val destinationRoman: String?,
     val dest: BeaconDest,
     val accessible: Boolean,
     /** 도보 시작 문장 앞에 붙일 한 문장(E78 잘못 내림 복구의 「경로를 바꿨습니다.」). 환승 도보(E73)는 null. */
@@ -250,6 +251,9 @@ class TransitGuideModel(
     private var destinationLabel: String
         get() = _ui.value.destinationLabel
         set(v) = mutate { copy(destinationLabel = v) }
+    private var destinationRoman: String?
+        get() = _ui.value.destinationRoman
+        set(v) = mutate { copy(destinationRoman = v) }
     private var dest: BeaconDest?
         get() = _ui.value.dest
         set(v) = mutate { copy(dest = v) }
@@ -567,9 +571,9 @@ class TransitGuideModel(
     /**
      * 시작. 거부 판정(N1 §2.4)이 route 변환보다 먼저다(설계 리뷰 m2 — 변환 실패가 먼저 조용히 반환하면 요구된 거부 통지조차 없다). `aboard`(E71 지금 탄
      * 열차)가 있으면 첫 leg의 첫 정류소 기준 열차 고르기(A34 둘째 단계)로 열고 목록은 그 방향에 잠긴다. null이면 종전 대기 시작. ⚠ 기본값 없음(안전 인자 — 생략이
-     * 조용히 종전 대기 시작이 된다). `destinationRoman`은 §2-2처럼 세 요청에 함께 더할 때까지 없다(데이터 로케일 ko 전제).
+     * 조용히 종전 대기 시작이 된다). `destinationRoman`은 목적지 이름의 라틴 표기(B31 ⓑ)이고 기본값 없음 — 모르면 null.
      */
-    fun start(route: TransitRoute, destinationLabel: String, dest: BeaconDest, accessible: Boolean, aboard: TransitAboardStart?) {
+    fun start(route: TransitRoute, destinationLabel: String, destinationRoman: String?, dest: BeaconDest, accessible: Boolean, aboard: TransitAboardStart?) {
         val token = claimSession()
         if (token == null) {
             // 거부는 버튼 활성화의 직접 응답이라 받아쓰기 억제를 우회한다(도보 `requestStart` 동형 — 코드 리뷰 m1).
@@ -582,7 +586,8 @@ class TransitGuideModel(
             return
         }
         beginSession(
-            guideRoute = guideRoute, startLeg = 0, token = token, destinationLabel = destinationLabel, dest = dest, accessible = accessible, aboard = aboard,
+            guideRoute = guideRoute, startLeg = 0, token = token, destinationLabel = destinationLabel, destinationRoman = destinationRoman, dest = dest,
+            accessible = accessible, aboard = aboard,
         )
     }
 
@@ -592,7 +597,8 @@ class TransitGuideModel(
      * 다시 말하면 지난 일을 미래형으로 말하는 거짓). 시작 실패로 넘어온 경우는 false — 사용자는 아직 걷지 않았다. ⚠ 기본값 없음(안전 인자).
      */
     fun startAfterPrewalk(
-        guideRoute: TransitGuideRoute, startLeg: Int, destinationLabel: String, dest: BeaconDest, accessible: Boolean, prewalkCompleted: Boolean,
+        guideRoute: TransitGuideRoute, startLeg: Int, destinationLabel: String, destinationRoman: String?, dest: BeaconDest, accessible: Boolean,
+        prewalkCompleted: Boolean,
     ) {
         val token = claimSession()
         if (token == null) {
@@ -606,7 +612,8 @@ class TransitGuideModel(
         }
         beginSession(
             guideRoute = if (prewalkCompleted) withoutWalkBefore(guideRoute, startLeg) else guideRoute,
-            startLeg = startLeg, token = token, destinationLabel = destinationLabel, dest = dest, accessible = accessible, aboard = null,
+            startLeg = startLeg, token = token, destinationLabel = destinationLabel, destinationRoman = destinationRoman, dest = dest, accessible = accessible,
+            aboard = null,
         )
     }
 
@@ -619,7 +626,7 @@ class TransitGuideModel(
      * 시작 통지는 그 구간의 대기 문맥만. `aboard`(E71)는 첫 구간 시작에서만 선다(`startAfterPrewalk`는 언제나 null).
      */
     private fun beginSession(
-        guideRoute: TransitGuideRoute, startLeg: Int, token: Int, destinationLabel: String, dest: BeaconDest, accessible: Boolean,
+        guideRoute: TransitGuideRoute, startLeg: Int, token: Int, destinationLabel: String, destinationRoman: String?, dest: BeaconDest, accessible: Boolean,
         aboard: TransitAboardStart?,
     ) {
         sessionToken = token
@@ -665,6 +672,7 @@ class TransitGuideModel(
                 pendingWalkHandoff = null,
                 route = guideRoute,
                 destinationLabel = destinationLabel,
+                destinationRoman = destinationRoman,
                 dest = dest,
                 accessible = accessible,
                 state = initial,
@@ -702,10 +710,10 @@ class TransitGuideModel(
 
     /**
      * 통지(시작·목적지 변경)에 실을 목적지 이름(A53 iOS 잔여). 조망 도보 줄과 **같은 판정**이다 — 데이터 언어가 en이면 라틴 표기만, 없으면 null(이름 없는
-     * 문구로 떨어진다). 한글 라벨이 영어 문장에 섞이지 않게(E27 한 줄 한 언어). 라틴 표기(`destinationRoman`)는 아직 없어 null을 넘긴다.
+     * 문구로 떨어진다). 한글 라벨이 영어 문장에 섞이지 않게(E27 한 줄 한 언어).
      */
     private val spokenDestinationName: String?
-        get() = TransitWalkLegText.destinationName(label = destinationLabel, roman = null, english = transitGuideIsEn)
+        get() = TransitWalkLegText.destinationName(label = destinationLabel, roman = destinationRoman, english = transitGuideIsEn)
 
     /** ⚠ `playStopTone`은 기본값 없음 — 호출부가 정지음을 낼지 밝힌다. */
     fun stop(playStopTone: Boolean) {
@@ -1221,7 +1229,7 @@ class TransitGuideModel(
                     handoffHook(
                         TransitTransferWalkHandoff(
                             route = r, legIndex = nextIndex, target = target, destinationLabel = destinationLabel,
-                            dest = d, accessible = accessible, lead = null,
+                            destinationRoman = destinationRoman, dest = d, accessible = accessible, lead = null,
                         ),
                     )
                     return
@@ -1817,14 +1825,15 @@ class TransitGuideModel(
             resultHaptic(ResultHapticKind.success)
             handoffHook(
                 TransitTransferWalkHandoff(
-                    route = guideRoute, legIndex = 0, target = target, destinationLabel = destinationLabel, dest = d, accessible = accessible,
+                    route = guideRoute, legIndex = 0, target = target, destinationLabel = destinationLabel, destinationRoman = destinationRoman, dest = d,
+                    accessible = accessible,
                     lead = strings.get("android.transitGuide.routeSwitched"),
                 ),
             )
             return
         }
         val phaseBefore = state?.phase
-        if (!changeRoute(newRoute, destinationLabel = destinationLabel, dest = d, announcement = RouteChangeAnnouncement.routeSwitched)) {
+        if (!changeRoute(newRoute, destinationLabel = destinationLabel, destinationRoman = destinationRoman, dest = d, announcement = RouteChangeAnnouncement.routeSwitched)) {
             recoveryOutcome = RecoveryOutcome.noGuidable
             resultHaptic(ResultHapticKind.attention)
             restartPollLoop(immediate = true)
@@ -2004,7 +2013,7 @@ class TransitGuideModel(
             return AltRouteCommit.refetching
         }
         val d = dest ?: return AltRouteCommit.sessionEnded
-        if (!changeRoute(route, destinationLabel = destinationLabel, dest = d, announcement = RouteChangeAnnouncement.routeSwitched)) {
+        if (!changeRoute(route, destinationLabel = destinationLabel, destinationRoman = destinationRoman, dest = d, announcement = RouteChangeAnnouncement.routeSwitched)) {
             return AltRouteCommit.invalidCandidate
         }
         altRoutesToken += 1
@@ -2027,7 +2036,7 @@ class TransitGuideModel(
             scope.launch { fetchDestChangeCandidates(token = token) }
             return false
         }
-        if (!changeRoute(route, destinationLabel = pending.label, dest = pending.dest, announcement = RouteChangeAnnouncement.destinationChanged)) return false
+        if (!changeRoute(route, destinationLabel = pending.label, destinationRoman = pending.labelRoman, dest = pending.dest, announcement = RouteChangeAnnouncement.destinationChanged)) return false
         pendingDestChange = null
         return true
     }
@@ -2045,7 +2054,8 @@ class TransitGuideModel(
      * 세션 연속 경로 교체(§4.3). `pollJob` 취소가 곧 세대 경계다 — 루프의 취소·`state` 재조회 가드가 옛 응답 커밋을 이미 막는다(별도 세대 카운터 불요, 스펙 「최소 보강」).
      * `state`는 이 동기 함수 안에서만 갈아끼워 null을 스치지 않는다(시트 presentation이 `state != null`에 묶여 있다).
      */
-    private fun changeRoute(transitRoute: TransitRoute, destinationLabel: String, dest: BeaconDest, announcement: RouteChangeAnnouncement): Boolean {
+    private fun changeRoute(
+        transitRoute: TransitRoute, destinationLabel: String, destinationRoman: String?, dest: BeaconDest, announcement: RouteChangeAnnouncement): Boolean {
         val guideRoute = buildTransitGuideRoute(transitRoute) ?: return false
         invalidateRecovery()  // 경쟁 커밋(목적지 바꾸기·다른 경로 전환)이 복구를 이긴다 — 폴은 아래 `restartPollLoop`가 다시 세운다(§8-4)
         routeGen += 1
@@ -2064,6 +2074,7 @@ class TransitGuideModel(
         pendingDestChange = null
         this.route = guideRoute
         this.destinationLabel = destinationLabel
+        this.destinationRoman = destinationRoman
         this.dest = dest
         seq = 0
         retained.clear()

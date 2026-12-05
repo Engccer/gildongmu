@@ -48,7 +48,7 @@ class TransitGuideE95Test {
     private val lastLeg = QuickExit(elevator = QuickExitDoor("single", listOf("3-3")), stairs = QuickExitDoor("single", listOf("2-4")))
 
     @Test fun `시작 통지는 대기 문맥 뒤에 빠른 환승 문을 한 번 말한다`() = transitTest(dispatcher) { h ->
-        h.model.start(quickRoute(transfer), "시청", h.dest, accessible = false, aboard = null)
+        h.model.start(quickRoute(transfer), "시청", null, h.dest, accessible = false, aboard = null)
         settle()
         val start = h.speaker.texts.first()
         assertTrue(start.endsWith("빠른 환승 8-4 문."), start)
@@ -56,7 +56,7 @@ class TransitGuideE95Test {
     }
 
     @Test fun `대기 국면 상태 문장은 탈 칸을 싣고 마지막 구간은 엘리베이터와 계단을 말한다`() = transitTest(dispatcher) { h ->
-        h.model.start(quickRoute(lastLeg), "시청", h.dest, accessible = false, aboard = null)
+        h.model.start(quickRoute(lastLeg), "시청", null, h.dest, accessible = false, aboard = null)
         settle()
         val ui = h.model.ui.value
         val state = assertNotNull(ui.state)
@@ -70,7 +70,7 @@ class TransitGuideE95Test {
     }
 
     @Test fun `문 정보가 없으면 탈 칸 조각이 없다`() = transitTest(dispatcher) { h ->
-        h.model.start(quickRoute(null), "시청", h.dest, accessible = false, aboard = null)
+        h.model.start(quickRoute(null), "시청", null, h.dest, accessible = false, aboard = null)
         settle()
         assertFalse(h.speaker.texts.first().contains("문."), h.speaker.texts.toString())
         assertEquals(null, h.model.quickBoardLine(assertNotNull(h.model.currentLeg)))
@@ -79,7 +79,7 @@ class TransitGuideE95Test {
     // ── E95 ③ 남은 정거장·환승·시간 ──
 
     @Test fun `대기 중 남은 줄은 목적지까지 정거장·환승·분을 말하고 도착 시각은 뺀다`() = transitTest(dispatcher) { h ->
-        h.model.start(h.subwayRoute(), "여의도역", h.dest, accessible = false, aboard = null)
+        h.model.start(h.subwayRoute(), "여의도역", null, h.dest, accessible = false, aboard = null)
         settle()
         val now = h.model.ui.value.positionClock
         // 앞 도보 3분 + 탑승 20분 + 마지막 도보 5분. 차를 고르기 전이라 기다리는 시간을 몰라 시각을 말하지 않는다(2026-12-05 판정).
@@ -87,7 +87,7 @@ class TransitGuideE95Test {
     }
 
     @Test fun `조망 첫 행은 남은 줄이다`() = transitTest(dispatcher) { h ->
-        h.model.start(h.subwayRoute(), "여의도역", h.dest, accessible = false, aboard = null)
+        h.model.start(h.subwayRoute(), "여의도역", null, h.dest, accessible = false, aboard = null)
         settle()
         val ui = h.model.ui.value
         val rows = space.dodoplanet.gildongmu.guide.ui.transitOverviewRows(

@@ -33,7 +33,7 @@ import space.dodoplanet.gildongmu.kit.models.TransitRoute
  * (그 행의 [정확한 위치 허용]은 `restartBeacon`이 연결을 다시 건다 — A68).
  */
 @Composable
-fun TransitGuideStartButton(route: TransitRoute, name: String, dest: BeaconDest, label: String) {
+fun TransitGuideStartButton(route: TransitRoute, name: String, dest: BeaconDest, label: String, labelRoman: String?) {
     val res = LocalContext.current.resources
     val strings = remember(res) { guideStrings(res) }
     val ui by GuideSession.walk.ui.collectAsState()
@@ -41,7 +41,7 @@ fun TransitGuideStartButton(route: TransitRoute, name: String, dest: BeaconDest,
     Column(Modifier.fillMaxWidth()) {
         Button(
             // 승차 전 도보의 계단 회피 출처였던 토글이 E42로 사라졌다(iOS 같은 자리, `accessible: false`).
-            onClick = { GuideSession.startTransit(TransitStartRequest(route, label, dest, accessible = false)) },
+            onClick = { GuideSession.startTransit(TransitStartRequest(route, label, labelRoman, dest, accessible = false)) },
             modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).tapTarget().testTag("guide-start-transit-${route.routeKey}"),
         ) { Text(strings.get("beacon.guideStartTransitAlt", name)) }
         if (transitStartFailureShown(ui, started, route)) GuideStartFailureRow(ui, strings)
@@ -60,5 +60,7 @@ fun transitGuideStartSlot(s: DirectionsUiState): (@Composable (route: TransitRou
     val (label, dest) = s.promotedDestination?.let { it.label to BeaconDest(it.lat, it.lng) }
         ?: (s.to as? DirectionsEndpoint.Place)?.let { it.label to BeaconDest(it.lat, it.lng) }
         ?: return null
-    return { route, name -> if (buildTransitGuideRoute(route) != null) TransitGuideStartButton(route, name, dest, label) }
+    // 승격본(출구, A11)은 ko 데이터 로케일에서만 서므로 라틴 표기가 없다(iOS `destinationPlaceRoman`, 도보 슬롯과 같은 규칙).
+    val labelRoman = if (s.promotedDestination == null) (s.to as? DirectionsEndpoint.Place)?.labelRoman else null
+    return { route, name -> if (buildTransitGuideRoute(route) != null) TransitGuideStartButton(route, name, dest, label, labelRoman) }
 }
