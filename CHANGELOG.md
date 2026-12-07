@@ -9,6 +9,10 @@
 
 ---
 
+## 2026-12-08
+
+- **지하철 승차·하차 출구 번호를 실제 도보 경로로 고른다(A85, 서버)**: 대중교통 응답의 출구 번호가 ODsay 값(끝점에 직선으로 가까운 출구, 큰길 건너편이 나왔다) 대신 ① 카카오 역 출발 도보 경로가 말하는 출구, ② 말하지 않으면 출구별 도보 거리로 가장 짧은 출구, 둘 다 안 되면 ODsay 값이다. `/api/route/transit`의 `includeStops=1`과 채팅 안내 시작 카드에만 걸리고 응답 모양은 그대로다(여정은 범위 밖). 실호출 게이트 `scripts/verify-transit-exit-choice.mjs` 7/8 통과(구의 승차 표본은 응답에 구의 승차가 없어 재지 못했다). spec [`2026-12-08-a85-subway-exit-choice-design.md`](docs/superpowers/specs/2026-12-08-a85-subway-exit-choice-design.md)
+
 ## 2026-12-05
 
 - **cross-spawn 7.1.2 보안 갱신(잠금 파일만)**: `@modelcontextprotocol/sdk`·`eslint`가 끌어오는 `cross-spawn`을 7.0.6에서 7.1.2로 올려 GitHub 보안 알림 2건(Windows 명령 주입 critical, 인수 주입 high)을 없앴다. 7.1.x가 나온 지 7일이 안 돼 이 명령에만 `--min-release-age=0`을 줬다. `npm audit`에는 개발 의존성 `minimatch` low 1건이 남는다.
