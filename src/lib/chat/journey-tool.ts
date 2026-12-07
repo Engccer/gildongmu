@@ -309,7 +309,7 @@ export async function executePlanJourney(args: Record<string, unknown>, ctx: Exe
     if (askMode) {
       const side = args.transfer_side === "board" || args.transfer_side === "alight" ? args.transfer_side : undefined;
       // 정류 좌표(`stops`)가 있어야 걸어갈 거리의 역을 후보에서 뺄 수 있다 — 좌표는 옵트인 응답에만 실린다.
-      const transit = await getTransitRoute({ origin, dest, includeStops: true });
+      const transit = await getTransitRoute({ origin, dest, includeStops: true, exitChoice: false });
       const candidates = journeyStationCandidates(transit?.recommended ?? null, side, { origin, dest });
       keep = true;
       // 직행 노선(E70-b2 ②): 확정 문안이 「어느 역까지 자동차로」라 자동차를 먼저 타는 쪽에만 싣는다(내리는 쪽만 물은 호출은 일반 되묻기).

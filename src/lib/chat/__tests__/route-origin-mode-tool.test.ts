@@ -236,7 +236,7 @@ describe("출발지를 말하지 않으면 응답이 종전과 같다(A1)", () =
     const r = await executeFunction("get_transit_route", { destination: "경복궁" }, legacyCtx);
     expect(JSON.stringify(r.data)).toBe(JSON.stringify({ destination: "경복궁", route: TRANSIT }));
     expect(r.render).toEqual({ type: "transit-route", dest: { lat: GYEONGBOK.lat, lng: GYEONGBOK.lng, name: "경복궁" } });
-    expect(mockTransit.mock.calls[0][0]).toEqual({ origin: GILDONG, dest: { lat: GYEONGBOK.lat, lng: GYEONGBOK.lng } });
+    expect(mockTransit.mock.calls[0][0]).toEqual({ origin: GILDONG, dest: { lat: GYEONGBOK.lat, lng: GYEONGBOK.lng }, exitChoice: false });
   });
 
   it("대중교통: 경로 없음은 route:null뿐이다(수단 한정 표식이 붙지 않는다)", async () => {
@@ -253,6 +253,7 @@ describe("대중교통 수단 한정(A2)", () => {
       origin: GILDONG,
       dest: { lat: GYEONGBOK.lat, lng: GYEONGBOK.lng },
       modeAxis: "subwayOnly",
+      exitChoice: false,
     });
     expect(r.data).toEqual({ destination: "경복궁", mode: "subway", route: SUBWAY_ONLY });
   });
@@ -302,6 +303,7 @@ describe("대중교통 수단 한정(A2)", () => {
       origin: { lat: SEOUL_STATION.lat, lng: SEOUL_STATION.lng },
       dest: { lat: GYEONGBOK.lat, lng: GYEONGBOK.lng },
       modeAxis: "subwayOnly",
+      exitChoice: false,
     });
     expect(r.data).toEqual({ destination: "경복궁", origin: ORIGIN_LABEL, guideStart: NO_START_BUTTON, mode: "subway", route: SUBWAY_ONLY });
     expect(r.render).toBeUndefined();

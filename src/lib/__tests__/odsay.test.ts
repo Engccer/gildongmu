@@ -264,6 +264,7 @@ describe("getTransitRoute", () => {
     await getTransitRoute({
       origin: { lat: 37.5385, lng: 127.1368 },
       dest: { lat: 37.4979, lng: 127.0276 },
+      exitChoice: false,
     });
     const init = spy.mock.calls[0][1] as RequestInit;
     expect(init.headers).toMatchObject({

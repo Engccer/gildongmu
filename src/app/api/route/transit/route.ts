@@ -84,6 +84,8 @@ export async function GET(request: NextRequest) {
       includeStops: parsed.data.includeStops === "1",
       includeLanes: parsed.data.lanes === "1",
       lang: parsed.data.lang,
+      // 출구 번호를 낭독하는 소비자(웹·iOS·안드로이드 길찾기)만 `includeStops=1`을 보낸다(A85).
+      exitChoice: parsed.data.includeStops === "1",
       ...(parsed.data.pathType ? { modeAxis: parsed.data.pathType } : {}),
     });
     // null = 경로 없음(graceful). 컴포넌트가 "찾지 못함"으로 표시.

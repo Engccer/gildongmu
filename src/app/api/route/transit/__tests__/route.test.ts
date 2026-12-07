@@ -98,7 +98,7 @@ describe("GET /api/route/transit", () => {
     const res = await GET(makeRequest("37.5,127.0", "37.6,127.1"));
     expect(res.status).toBe(200);
     expect(getTransitRoute).toHaveBeenCalledWith(
-      expect.objectContaining({ includeStops: false }),
+      expect.objectContaining({ includeStops: false, exitChoice: false }),
     );
   });
 
@@ -106,7 +106,7 @@ describe("GET /api/route/transit", () => {
     const res = await GET(makeRequest("37.5,127.0", "37.6,127.1", "1"));
     expect(res.status).toBe(200);
     expect(getTransitRoute).toHaveBeenCalledWith(
-      expect.objectContaining({ includeStops: true }),
+      expect.objectContaining({ includeStops: true, exitChoice: true }),
     );
   });
 

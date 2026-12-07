@@ -812,7 +812,7 @@ export async function executeFunction(
       const gated = originCoverageGate(named, origin);
       if (gated) return gated;
       // ⚠ 과금: 수단을 한정한 조회는 URL에 `SearchPathType`이 붙어 한정 없는 조회와 캐시 항목이 따로다(ODsay 호출 1회).
-      const route = await getTransitRoute({ origin, dest: { lat: p.lat, lng: p.lng }, ...modeAxis });
+      const route = await getTransitRoute({ origin, dest: { lat: p.lat, lng: p.lng }, ...modeAxis, exitChoice: false });
       const blocked = spokenOriginBlocksStart(named, ctx);
       const data = {
         destination: p.name,
@@ -838,6 +838,8 @@ export async function executeFunction(
           includeStops: true,
           includeLanes: true,
           lang: ctx.dataLocale,
+          // 카드가 여는 안내가 출구 번호를 낭독한다(A85) — 길찾기 화면과 같은 값.
+          exitChoice: true,
           // 수단을 한정한 답이면 카드도 같은 수단의 경로를 싣는다(답과 카드가 같은 경로).
           ...modeAxis,
         });

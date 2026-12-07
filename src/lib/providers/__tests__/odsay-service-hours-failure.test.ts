@@ -77,7 +77,7 @@ describe("운행시간 조회 실패 격리", () => {
   for (const mode of ["reject", "500", "badJson"] as const) {
     it(`${mode}: 경로 3건이 원순서 그대로 반환되고 전부 unknown이다`, async () => {
       stubFetch(mode);
-      const result = await getTransitRoute({ origin: ORIGIN, dest: DEST });
+      const result = await getTransitRoute({ origin: ORIGIN, dest: DEST, exitChoice: false });
 
       expect(result).not.toBeNull();
       const routes = [result!.recommended, ...result!.alternatives];
@@ -99,6 +99,6 @@ describe("운행시간 조회 실패 격리", () => {
       "fetch",
       vi.fn(async () => new Response("odsay down", { status: 500 })),
     );
-    await expect(getTransitRoute({ origin: ORIGIN, dest: DEST })).rejects.toThrow();
+    await expect(getTransitRoute({ origin: ORIGIN, dest: DEST, exitChoice: false })).rejects.toThrow();
   });
 });

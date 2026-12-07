@@ -248,7 +248,7 @@ describe("plan_journey 실행 — 후보(D4)", () => {
     expect(r.render).toBeUndefined();
     expect(r.source).toEqual([{ label: "source.odsay" }]);
     expect(mockQuery).not.toHaveBeenCalled();
-    expect(mockTransit).toHaveBeenCalledWith({ origin: GILDONG, dest: { lat: DEST.lat, lng: DEST.lng }, includeStops: true });
+    expect(mockTransit).toHaveBeenCalledWith({ origin: GILDONG, dest: { lat: DEST.lat, lng: DEST.lng }, includeStops: true, exitChoice: false });
     expect(ctx.journey!.turn.asked).toBe(true);
   });
 

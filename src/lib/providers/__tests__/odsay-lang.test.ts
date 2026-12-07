@@ -134,10 +134,10 @@ describe("getTransitRoute — lang 배선·fail-closed(§3.1)", () => {
 
   it("lang=en은 `lang=1` URL로 부르고 영문 필드를 싣는다; ko는 파라미터가 없다", async () => {
     const calls = stubFetch((url) => (url.includes("lang=1") ? EN : { result: { path: [] } }));
-    const en = await getTransitRoute({ origin: ORIGIN, dest: DEST, lang: "en" });
+    const en = await getTransitRoute({ origin: ORIGIN, dest: DEST, lang: "en", exitChoice: false });
     expect(calls[0]).toContain("&lang=1&");
     expect(en!.recommended.legs[1].lineNameEn).toBe("Line 5");
-    const ko = await getTransitRoute({ origin: ORIGIN, dest: DEST });
+    const ko = await getTransitRoute({ origin: ORIGIN, dest: DEST, exitChoice: false });
     expect(calls[1]).not.toContain("lang=");
     expect(ko).toBeNull(); // 빈 path = 경로 없음(테스트 스텁)
   });
@@ -164,7 +164,7 @@ describe("getTransitRoute — lang 배선·fail-closed(§3.1)", () => {
     });
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const calls = stubFetch((url) => (url.includes("lang=1") ? broken : koData));
-    const r = await getTransitRoute({ origin: ORIGIN, dest: DEST, lang: "en" });
+    const r = await getTransitRoute({ origin: ORIGIN, dest: DEST, lang: "en", exitChoice: false });
     expect(calls).toHaveLength(2);
     expect(calls[0]).toContain("lang=1");
     expect(calls[1]).not.toContain("lang=");
