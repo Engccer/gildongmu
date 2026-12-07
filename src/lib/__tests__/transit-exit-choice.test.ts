@@ -43,6 +43,17 @@ describe("readKakaoExit — 카카오 도보 원문에서 출구 번호 읽기",
     expect(readKakaoExit("alight", "등촌", ["염창역 1번 출구까지 역사 내 이동"])).toBeNull();
     expect(readKakaoExit("alight", "등촌", ["1번 출구까지 역사 내 이동"])).toBeNull();
     expect(readKakaoExit("board", "구의", ["강변역 2번 출구로 진입하여 역사 내 이동"])).toBeNull();
+    // 문장 다른 자리에 그 역 이름이 있어도 번호 바로 앞이 다른 역이면 거절한다.
+    expect(readKakaoExit("alight", "등촌", ["등촌역으로 진입하여 염창역 1번 출구까지 역사 내 이동"])).toBeNull();
+  });
+
+  it("승차는 진입 문장이 둘이면 마지막 것이다", () => {
+    expect(
+      readKakaoExit("board", "구의", [
+        "구의역 4번 출구로 진입하여 구의역 1번 출구까지 역사 내 이동",
+        "구의역 2번 출구로 진입하여 역사 내 이동",
+      ]),
+    ).toBe("2");
   });
 
   it("「역사 내」가 같은 문장에 없는 진입은 읽지 않는다", () => {
@@ -161,13 +172,45 @@ describe("chooseExit — 판정 순서", () => {
       first: briefing(300),
       docs: LINE_DOCS,
       byExit: new Map([
+        // 2번은 자기 좌표로는 210m, 1번 좌표에서 2번으로 나가는 길은 150m다. 3번 180m보다 짧은 것은 150m뿐이다.
         ["1", briefing(150, "등촌역 2번 출구까지 역사 내 이동")],
         ["2", briefing(210)],
-        ["3", briefing(400)],
+        ["3", briefing(180)],
         ["8", briefing(500)],
       ]),
     });
     expect(await chooseExit(target(), deps, OPTS)).toEqual({ exit: "2", source: "distance" });
+  });
+
+  it("닫힌 출구(이름 뒤 「(임시폐쇄)」)는 후보가 아니다", async () => {
+    const closed = { ...exitDoc("2", exitCoord(2), "9호선") };
+    closed.place_name = `${closed.place_name}(임시폐쇄)`;
+    const deps = fakeDeps({
+      first: briefing(300),
+      docs: [LINE_DOCS[0], closed, LINE_DOCS[2], LINE_DOCS[3]],
+      byExit: new Map([
+        ["1", briefing(250)],
+        ["2", briefing(100)],
+        ["3", briefing(400)],
+        ["8", briefing(500)],
+      ]),
+    });
+    expect(await chooseExit(target(), deps, OPTS)).toEqual({ exit: "1", source: "distance" });
+    expect(deps.walk).not.toHaveBeenCalledWith(exitCoord(2), END);
+  });
+
+  it("ODsay 출구가 출구 목록에 없으면 재지 않고 ODsay 값이다", async () => {
+    const deps = fakeDeps({
+      first: briefing(300),
+      docs: LINE_DOCS.slice(0, 3),
+      byExit: new Map([
+        ["1", briefing(150)],
+        ["2", briefing(210)],
+        ["3", briefing(400)],
+      ]),
+    });
+    expect(await chooseExit(target(), deps, OPTS)).toEqual({ exit: "8", source: "odsay", reason: "odsayUnmeasured" });
+    expect(deps.walk).toHaveBeenCalledTimes(1);
   });
 
   it("동률은 ODsay 출구, 그다음 번호가 작은 쪽", async () => {

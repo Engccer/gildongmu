@@ -56,10 +56,11 @@ export interface ExitChoice {
   exit: string;
   source: ExitSource;
   /** ODsay 값으로 남은 이유(로그·실호출 게이트용). */
-  reason?: "walkFailed" | "noRoute" | "exitsFailed" | "noExits" | "candidateFailed" | "timeout";
+  reason?: "walkFailed" | "noRoute" | "exitsFailed" | "noExits" | "odsayUnmeasured" | "candidateFailed" | "timeout";
 }
 
 const EXIT_NO = /^[1-9]\d*(?:-[1-9]\d*)?$/;
+const OPEN_EXIT_NAME = /번\s*출구\s*$/;
 
 // 번호 바로 앞 토큰이 역 이름이다(문장 첫머리가 아니다: 「서울역으로 진입하여 서울역 7번 출구까지 역사 내 이동」).
 const ALIGHT_PHRASE = /(\S*[^\s\d])\s*(\d+(?:-\d+)?)번\s*출구까지\s*역사\s*내/;
@@ -165,11 +166,14 @@ export async function chooseExit(
     return keep("exitsFailed");
   }
   const exits = exitsForLine(
-    docs.flatMap((d) => parseExitDoc(d, query) ?? []),
+    // 이름이 「번출구」로 끝나는 문서만 — 「4번출구(임시폐쇄)」 같은 닫힌 출구가 답이 되지 않게.
+    docs.filter((d) => OPEN_EXIT_NAME.test(d.place_name)).flatMap((d) => parseExitDoc(d, query) ?? []),
     target.lineName,
   );
   if (exits.length === 0) return keep("noExits");
   const candidates = distanceCandidates(exits, target);
+  // ODsay 출구를 재지 못하면(가지 번호 등 목록에 없음) 견줄 수 없으니 바꾸지 않는다.
+  if (!candidates.some((c) => c.label === target.odsayExit)) return keep("odsayUnmeasured");
   const routes = await Promise.all(candidates.map((c) => walk(c.coord)));
   // 일부만 잰 거리로 고르지 않는다.
   if (routes.some((r) => r === TIMEOUT)) return keep("timeout");
