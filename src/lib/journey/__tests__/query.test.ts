@@ -26,6 +26,7 @@ function spyDeps() {
     car: vi.fn(),
     exits: vi.fn(),
     stands: vi.fn(),
+    exitChoice: { walk: vi.fn(), exits: vi.fn() },
   };
   return deps;
 }

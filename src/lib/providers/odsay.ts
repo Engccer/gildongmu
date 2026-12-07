@@ -739,12 +739,14 @@ export async function getTransitCandidates(params: {
   includeLanes?: boolean;
   lang?: OdsayLang;
   modeAxis?: TransitModeAxis;
-}): Promise<{ ranked: TransitRoute[] } | null> {
-  const candidates = await transitCandidates(params);
-  return candidates ? { ranked: candidates.ranked } : null;
+}): Promise<{ ranked: TransitRoute[]; exitTargets: ExitTargetTable } | null> {
+  return transitCandidates(params);
 }
 
-/** `getTransitCandidates` + 출구 판정 표(A85). 여정은 자기 출구 수집이 있어 표를 받지 않는다. */
+/**
+ * 후보와 출구 판정 표(A85). 표는 응답에 싣지 않는다. 복합 경로(`journey/assemble.ts`)는 `getTransitCandidates`로 표를 받아
+ * 고른 경로에 판정을 건다(§10).
+ */
 async function transitCandidates(
   params: Parameters<typeof getTransitCandidates>[0],
 ): Promise<{ ranked: TransitRoute[]; exitTargets: ExitTargetTable } | null> {
@@ -817,8 +819,8 @@ async function transitCandidates(
 }
 
 /** 카카오 도보 조회 하나와 출구 판정 단계 전체의 시간 상한(A85 §3.4). 넘긴 출구는 ODsay 값이다. */
-const EXIT_WALK_TIMEOUT_MS = 2_000;
-const EXIT_STAGE_TIMEOUT_MS = 4_000;
+export const EXIT_WALK_TIMEOUT_MS = 2_000;
+export const EXIT_STAGE_TIMEOUT_MS = 4_000;
 
 type TransitRouteParams = {
   origin: Coord;

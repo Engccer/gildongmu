@@ -29,6 +29,7 @@ function deps(over: Partial<JourneyDeps> = {}) {
     car,
     exits: vi.fn(async () => []),
     stands: vi.fn(async () => []),
+    exitChoice: { walk: vi.fn(async () => null), exits: vi.fn(async () => []) },
   };
   return { ...base, ...over };
 }

@@ -1,15 +1,16 @@
 import { getCarRoute } from "../car-route";
 import { haversineMeters } from "../geo";
-import { getTransitCandidates } from "../providers/odsay";
+import { EXIT_STAGE_TIMEOUT_MS, EXIT_WALK_TIMEOUT_MS, getTransitCandidates } from "../providers/odsay";
 import { selectTransitRoutes } from "../providers/odsay-select";
 import { searchSubwayExitsKakao, searchTaxiStandsKakao, type KakaoLocalDocument } from "../providers/kakao-local";
 import { normalizeStationName } from "../station-match";
+import { applyExitChoice, exitChoiceDeps, type ExitChoiceDeps, type ExitTargetTable } from "../transit-exit-choice";
 import type { CarRouteBriefing, Coord, EgressOption, JourneyResult, JourneyStationInput, JourneyVariant, TransitRoute } from "../types";
 import { planTaxiCalls, type TaxiStart } from "./budget";
 import { boardOppositeOnly, findDesignated, firstVehicle, lastVehicle, legEndStop, missingSide } from "./designated";
 import { exitQueryStationName } from "./display";
 import { chooseFastest, exitsForLine, parseExitDoc, pickStand, type ParsedExit, type StandPick } from "./egress";
-import { trimJourneyTransit } from "./trim";
+import { isTrimmedExit, trimJourneyTransit } from "./trim";
 
 export interface JourneyRequest {
   from: Coord;
@@ -21,10 +22,15 @@ export interface JourneyRequest {
 }
 
 export interface JourneyDeps {
-  candidates: typeof getTransitCandidates;
+  /** 대중교통 후보. `exitTargets`(출구 판정 표, A85)가 없으면 출구를 다시 고르지 않고 ODsay 값 그대로다. */
+  candidates: (
+    params: Parameters<typeof getTransitCandidates>[0],
+  ) => Promise<{ ranked: TransitRoute[]; exitTargets?: ExitTargetTable } | null>;
   car: (origin: Coord, dest: Coord) => Promise<CarRouteBriefing>;
   exits: (stationDisplay: string, coord: Coord) => Promise<KakaoLocalDocument[]>;
   stands: (stationDisplay: string, coord: Coord) => Promise<KakaoLocalDocument[]>;
+  /** 대중교통 출구 판정(A85 §10)의 카카오 도보·출구 조회. */
+  exitChoice: ExitChoiceDeps;
 }
 
 export type JourneyReserve = (cost: number) => "ok" | "rateLimited" | "budgetExhausted";
@@ -42,6 +48,7 @@ export const journeyDeps: JourneyDeps = {
   car: (origin, dest) => getCarRoute({ origin, dest }),
   exits: (stationDisplay, coord) => searchSubwayExitsKakao(stationDisplay, coord),
   stands: (stationDisplay, coord) => searchTaxiStandsKakao(stationDisplay, coord),
+  exitChoice: exitChoiceDeps,
 };
 
 const coordKey = (c: Coord) => `${c.lat.toFixed(4)},${c.lng.toFixed(4)}`;
@@ -55,6 +62,39 @@ function sameItinerary(a: TransitRoute, b: TransitRoute): boolean {
   const sig = (r: TransitRoute) =>
     JSON.stringify(r.legs.filter((l) => l.mode !== "walk").map((l) => [l.mode, l.lineName, l.fromName, l.toName]));
   return sig(a) === sig(b);
+}
+
+/**
+ * 고른 경로의 출구 번호를 실제 도보 경로로 다시 고른다(A85 §10). **떼기 전 경로**에 걸고(판정 표의 자리가 떼기 전
+ * `legs` 번호다) 자르기가 뗄 출구(택시가 대신하는 쪽 끝)는 판정하지 않는다. 어떤 실패에도 throw하지 않고 받은 경로를
+ * 그대로 돌려준다(출구 판정이 복합 경로 조회를 죽이지 않는다).
+ */
+async function chooseJourneyExits(
+  routes: TransitRoute[],
+  table: ExitTargetTable,
+  ends: { origin: Coord; dest: Coord },
+  deps: ExitChoiceDeps,
+  trim: { trimBoard: boolean; trimAlight: boolean },
+): Promise<TransitRoute[]> {
+  if (table.size === 0) return routes;
+  try {
+    const { routes: chosen, stats } = await applyExitChoice(routes, table, ends, deps, {
+      walkTimeoutMs: EXIT_WALK_TIMEOUT_MS,
+      stageTimeoutMs: EXIT_STAGE_TIMEOUT_MS,
+      include: (route, legIndex, side) => !isTrimmedExit(route, legIndex, side, trim),
+    });
+    if (stats.judged > 0) {
+      // 좌표와 역 이름은 적지 않는다.
+      console.info(
+        `[journey-exit] 판정 ${stats.judged} · 카카오 문장 ${stats.kakao} · 도보 비교 ${stats.distance} · ODsay 유지 ${stats.odsay}` +
+          ` · 카카오 도보 ${stats.walkCalls}건 · 출구 수집 ${stats.exitLookups}역 · ${stats.ms}ms`,
+      );
+    }
+    return chosen;
+  } catch {
+    console.warn("[journey-exit] 출구 판정 실패 — ODsay 값 유지");
+    return routes;
+  }
 }
 
 interface AlightGroup {
@@ -82,6 +122,10 @@ export async function getJourney(req: JourneyRequest, deps: JourneyDeps, reserve
   // ①② — 지정 역 경로는 선정이 자르기 전의 전체 후보 위에서 찾는다(선정 밖에 있을 수 있다).
   const all = await deps.candidates({ origin, dest, includeStops: true });
   if (!all || all.ranked.length === 0) return { kind: "ok", result: { variants: [] } };
+  // 출구 판정 표는 풀마다 routeKey 접두가 달라(`p`·`s`·`b`) 합쳐도 겹치지 않는다(A85 §10.2).
+  const exitTargets: ExitTargetTable = new Map();
+  const addExitTargets = (t: ExitTargetTable | undefined) => t?.forEach((v, k) => exitTargets.set(k, v));
+  addExitTargets(all.exitTargets);
   const stops = req.stops === true;
   // 강이 약보다 앞선다 — 풀 사이에서도(spec E70-e §4.3): ① 전체 강 ② 지하철만 강(모든 지정 쪽이 역일 때만)
   // ③ 이미 받은 풀 강·약(호출 없음) ④ 버스만 강·약. 찾으면 멈춘다.
@@ -92,6 +136,7 @@ export async function getJourney(req: JourneyRequest, deps: JourneyDeps, reserve
   if (!designated && allStations) {
     const subway = await deps.candidates({ origin, dest, includeStops: true, modeAxis: "subwayOnly" });
     if (subway) pools.push(subway.ranked);
+    addExitTargets(subway?.exitTargets);
     designated = subway ? findDesignated(subway.ranked, designation) : null;
   }
   if (!designated && stops && !aboard) {
@@ -102,6 +147,7 @@ export async function getJourney(req: JourneyRequest, deps: JourneyDeps, reserve
     if (!designated) {
       const busOnly = await deps.candidates({ origin, dest, includeStops: true, modeAxis: "busOnly" });
       if (busOnly) pools.push(busOnly.ranked);
+      addExitTargets(busOnly?.exitTargets);
       designated = busOnly ? findDesignated(busOnly.ranked, designation, { allowWeak: true }) : null;
     }
   }
@@ -135,9 +181,14 @@ export async function getJourney(req: JourneyRequest, deps: JourneyDeps, reserve
       : [{ kind: "recommended", route: recommended }];
   }
 
+  // 출구 판정(A85 §10) — ODsay 조회의 출발·도착이 끝점이다(택시가 대신하지 않는 쪽은 요청 from·to).
+  //   ⑤~⑦과 나란히 돌고 ⑧ 조립 전에 합친다. throw하지 않는다.
+  const trimOpts = { trimBoard: !!req.board, trimAlight: !!req.alight };
+  const exitChosen = chooseJourneyExits(picked.map((p) => p.route), exitTargets, { origin, dest }, deps.exitChoice, trimOpts);
+
   // ④ 자르기(D3) — 지정한 쪽만.
   const variants = picked.map((p) => {
-    const transit = trimJourneyTransit(p.route, { trimBoard: !!req.board, trimAlight: !!req.alight });
+    const transit = trimJourneyTransit(p.route, trimOpts);
     const first = firstVehicle(transit);
     const last = lastVehicle(transit);
     const boardStop = first ? legEndStop(first, "board") : undefined;
@@ -232,7 +283,10 @@ export async function getJourney(req: JourneyRequest, deps: JourneyDeps, reserve
   const taxiInResults = new Map(plan.taxiIn.map((c, i) => [coordKey(c), inBriefings[i]]));
   const taxiOutResults = new Map([...outStarts.keys()].map((k, i) => [k, outBriefings[i]]));
 
-  // ⑧ 조립.
+  // ⑧ 조립. 출구 판정이 바꾼 경로는 같은 자르기를 다시 거친다(`exit` 값 말고는 같다).
+  const chosenRoutes = await exitChosen;
+  const transitOf = (i: number) =>
+    chosenRoutes[i] === variants[i].route ? variants[i].transit : trimJourneyTransit(chosenRoutes[i], trimOpts);
   const egressFor = (groupIndex: number): JourneyVariant["egress"] => {
     const group = groups[groupIndex];
     const withTimes = plan.groups[groupIndex].starts.flatMap((s: TaxiStart) => {
@@ -264,6 +318,7 @@ export async function getJourney(req: JourneyRequest, deps: JourneyDeps, reserve
 
   const result: JourneyResult = {
     variants: variants.map((v, i): JourneyVariant => {
+      const transit = transitOf(i);
       const taxiIn = req.board && !aboard ? taxiInResults.get(coordKey(v.boardStop)) : undefined;
       const g = groupOf.get(i);
       const egress = g !== undefined ? egressFor(g) : undefined;
@@ -273,12 +328,12 @@ export async function getJourney(req: JourneyRequest, deps: JourneyDeps, reserve
         boardStation: { name: v.boardStop.name, coord: { lat: v.boardStop.lat, lng: v.boardStop.lng } },
         alightStation: { name: v.alightStop.name, coord: { lat: v.alightStop.lat, lng: v.alightStop.lng } },
         ...(taxiIn ? { taxiIn } : {}),
-        transit: v.transit,
+        transit,
         ...(egress ? { egress } : {}),
         totals: {
-          minutes: (taxiIn ? minutesOf(taxiIn) : 0) + v.transit.summary.totalMinutes + (taxiOut ? minutesOf(taxiOut) : 0),
+          minutes: (taxiIn ? minutesOf(taxiIn) : 0) + transit.summary.totalMinutes + (taxiOut ? minutesOf(taxiOut) : 0),
           taxiFare: (taxiIn?.taxiFare ?? 0) + (taxiOut?.taxiFare ?? 0),
-          transitFare: v.transit.summary.fare,
+          transitFare: transit.summary.fare,
         },
       };
     }),

@@ -63,6 +63,12 @@ describe("parseExitDoc", () => {
     expect(parseExitDoc(doc("아현역 택시승강장"), "아현")).toBeNull();
   });
 
+  it("「번출구」 뒤에 꼬리가 붙은 닫힌 출구(「(임시폐쇄)」)는 null(A85 §10.3)", () => {
+    expect(parseExitDoc(doc("여의도역 5호선 4번출구(임시폐쇄)"), "여의도")).toBeNull();
+    expect(parseExitDoc(doc("삼성역 2호선 7번출구 (임시폐쇄)"), "삼성")).toBeNull();
+    expect(parseExitDoc(doc("여의도역 5호선 4번출구"), "여의도")?.label).toBe("4");
+  });
+
   it("좌표가 유한하지 않으면 null", () => {
     expect(parseExitDoc(doc("아현역 3번출구", { x: "", y: "abc" }), "아현")).toBeNull();
   });
