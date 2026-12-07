@@ -129,6 +129,7 @@ node scripts/usage-report.mjs   # API 과금·쿼터·키 만료 상태 (로컬 
 - **외부 API 통합은 실호출(실데이터)을 머지 게이트로 박는다** — fixture green ≠ 실계약 검증(데이터 커버리지 현실은 정적 리뷰가 못 잡음).
 - `package.json` `overrides`의 `postcss-selector-parser`는 보안 덮어쓰기다. `@tailwindcss/typography`가 6.0.10에 고정해 Dependabot 알림이 풀리지 않아 그 밑만 6.1.5 이상으로 올렸다. typography가 고정을 풀면 지운다.
 - 커밋 이메일 `engccer@gmail.com`. 주석·커밋·문서 한국어, 변수/함수명 영어.
+- **용어: 자동차(택시)·대중교통·도보를 잇는 경로(E70, 코드 `journey`)는 「복합 경로」라고 쓴다**(2026-12-08 위원장). 옛 문서·주석의 「여정」은 같은 것이고, 그 글을 고칠 때 바꾼다.
 - a11y 변경 후 `a11y-auditor` 서브에이전트 점검(실브라우저 게이트는 위 명령어 절).
 - **신규 국내 서비스는 대장과 작업 큐가 다른 문서다**: `docs/SPEC.md` §3 "실험 백로그"는 **조사한 서비스의 대장**(존재하는가·쓸 만한가)이고, `docs/BACKLOG.md` E는 **착수 후보 큐**(다음에 뭘 할까)다. 발굴하면 SPEC에 등록하고, 착수를 결정하면 BACKLOG로 올린다. 둘은 중복이 아니라 파이프라인이다.
 - **마일스톤을 닫을 때 문서를 분배한다**(위 §문서 체계). iOS 릴리스는 What's New를 `docs/appstore/release-notes.md`에 남기고 `node scripts/build-release-notes.mjs`로 번들 JSON을 재생성한다(드리프트 테스트). ⚠ 번들은 아카이브 시점에 굳으므로 아카이브 뒤 고쳤으면 빌드 번호를 올린다. → PATTERNS
