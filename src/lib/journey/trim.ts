@@ -60,3 +60,20 @@ export function trimJourneyTransit(
 
   return { ...route, summary, legs };
 }
+
+/**
+ * `trimJourneyTransit`이 떼는 출구인가(순수): 지정한 쪽 끝 탈것의 그쪽 출구. `legIndex`는 떼기 전 `legs` 번호다.
+ * 복합 경로의 출구 판정(A85 §10.2)이 떼일 출구를 다시 고르지 않으려고 쓴다.
+ */
+export function isTrimmedExit(
+  route: TransitRoute,
+  legIndex: number,
+  side: "board" | "alight",
+  opts: { trimBoard: boolean; trimAlight: boolean },
+): boolean {
+  if (side === "board") return opts.trimBoard && legIndex === route.legs.findIndex((l) => l.mode !== "walk");
+  if (!opts.trimAlight) return false;
+  let last = route.legs.length - 1;
+  while (last >= 0 && route.legs[last].mode === "walk") last--;
+  return legIndex === last;
+}

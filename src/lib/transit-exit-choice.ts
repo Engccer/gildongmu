@@ -60,7 +60,6 @@ export interface ExitChoice {
 }
 
 const EXIT_NO = /^[1-9]\d*(?:-[1-9]\d*)?$/;
-const OPEN_EXIT_NAME = /번\s*출구\s*$/;
 
 // 번호 바로 앞 토큰이 역 이름이다(문장 첫머리가 아니다: 「서울역으로 진입하여 서울역 7번 출구까지 역사 내 이동」).
 const ALIGHT_PHRASE = /(\S*[^\s\d])\s*(\d+(?:-\d+)?)번\s*출구까지\s*역사\s*내/;
@@ -165,11 +164,8 @@ export async function chooseExit(
   } catch {
     return keep("exitsFailed");
   }
-  const exits = exitsForLine(
-    // 이름이 「번출구」로 끝나는 문서만 — 「4번출구(임시폐쇄)」 같은 닫힌 출구가 답이 되지 않게.
-    docs.filter((d) => OPEN_EXIT_NAME.test(d.place_name)).flatMap((d) => parseExitDoc(d, query) ?? []),
-    target.lineName,
-  );
+  // 닫힌 출구(「4번출구(임시폐쇄)」)는 `parseExitDoc`이 거른다.
+  const exits = exitsForLine(docs.flatMap((d) => parseExitDoc(d, query) ?? []), target.lineName);
   if (exits.length === 0) return keep("noExits");
   const candidates = distanceCandidates(exits, target);
   // ODsay 출구를 재지 못하면(가지 번호 등 목록에 없음) 견줄 수 없으니 바꾸지 않는다.
@@ -223,13 +219,18 @@ export interface ExitDecision {
 /**
  * 응답에 실리는 경로들의 출구를 다시 고른다. 같은 (승차·하차, 역, 끝점, 노선, ODsay 출구)는 한 번만 판정하고, 판정들은
  * 병렬로 돌며 `stageTimeoutMs` 안에 끝나지 못한 것은 ODsay 값이다. 응답 모양은 그대로고 `exit` 값만 바뀐다.
+ * `include`가 있으면 거기서 참인 출구만 판정한다(복합 경로가 뗄 출구에 카카오 호출을 쓰지 않게, §10.2).
  */
 export async function applyExitChoice(
   routes: TransitRoute[],
   table: ExitTargetTable,
   ends: { origin: Coord; dest: Coord },
   deps: ExitChoiceDeps,
-  opts: { walkTimeoutMs: number; stageTimeoutMs: number },
+  opts: {
+    walkTimeoutMs: number;
+    stageTimeoutMs: number;
+    include?: (route: TransitRoute, legIndex: number, side: ExitSide) => boolean;
+  },
 ): Promise<{ routes: TransitRoute[]; decisions: ExitDecision[]; stats: ExitChoiceStats }> {
   const startedAt = Date.now();
   let walkCalls = 0;
@@ -250,6 +251,7 @@ export async function applyExitChoice(
       for (const draft of table.get(exitTargetKey(route.routeKey, legIndex)) ?? []) {
         // 자리가 어긋났으면 판정하지 않는다(다른 구간의 값을 덮어쓰지 않게).
         if (leg.mode !== "subway" || leg.exit?.[draft.side] !== draft.odsayExit) continue;
+        if (opts.include && !opts.include(route, legIndex, draft.side)) continue;
         const endpoint = draft.endpoint === "origin" ? ends.origin : draft.endpoint === "dest" ? ends.dest : draft.endpoint;
         const target: ExitTarget = { ...draft, endpoint };
         const key = [draft.side, coordKey(draft.station), coordKey(endpoint), draft.lineName ?? "", draft.odsayExit].join("|");
