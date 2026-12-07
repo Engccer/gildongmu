@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { TransitLeg, TransitRoute } from "../../types";
-import { trimJourneyTransit } from "../trim";
+import { isTrimmedExit, trimJourneyTransit } from "../trim";
 
 const sub1: TransitLeg = {
   mode: "subway", lineName: "수도권 2호선", fromName: "아현", toName: "충정로", minutes: 10,
@@ -149,3 +149,25 @@ describe("trimJourneyTransit — 택시가 대신하는 쪽의 ODsay 출구 번�
     expect(route.legs[1].exit).toEqual({ board: "3" }); // 입력 불변
   });
 });
+
+describe("isTrimmedExit — 자르기가 뗄 출구인가(A85 §10.2)", () => {
+  // legs: 0 도보, 1 지하철(아현→충정로), 2 지하철(충정로→광화문), 3 도보.
+  const route = sample();
+  const both = { trimBoard: true, trimAlight: true };
+
+  it("지정한 쪽 끝 탈것의 그쪽 출구만 떼인다", () => {
+    expect(isTrimmedExit(route, 1, "board", both)).toBe(true);
+    expect(isTrimmedExit(route, 2, "alight", both)).toBe(true);
+  });
+
+  it("지정한 쪽과 같은 쪽이어도 가운데 탈것의 출구는 떼이지 않는다", () => {
+    expect(isTrimmedExit(route, 2, "board", both)).toBe(false);
+    expect(isTrimmedExit(route, 1, "alight", both)).toBe(false);
+  });
+
+  it("지정하지 않은 쪽은 떼이지 않는다", () => {
+    expect(isTrimmedExit(route, 1, "board", { trimBoard: false, trimAlight: true })).toBe(false);
+    expect(isTrimmedExit(route, 2, "alight", { trimBoard: true, trimAlight: false })).toBe(false);
+  });
+});
+

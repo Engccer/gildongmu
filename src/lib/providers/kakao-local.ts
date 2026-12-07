@@ -2,7 +2,7 @@ import { roundCoord } from "../coord-round";
 import { env } from "../env";
 import { categoryEnField } from "../kakao-category";
 import type { Place, PlaceSearchParams, PlaceSearchResult } from "../types";
-import { parseExitDoc } from "../journey/egress";
+import { exitNumberInDoc } from "../journey/egress";
 
 /**
  * 카카오 로컬(Local) 키워드 검색 provider.
@@ -182,9 +182,10 @@ const EXIT_MISS_STOP = 3;
 /**
  * 그 번호의 출구 문서가 응답에 있는가 — 해석기(`parseExitDoc`)와 **같은 문법 하나**로 가른다(둘이 다르면 수집기는
  * "발견"으로 계속 묻는데 해석기는 전부 버려 결과가 「출구 없음」이 된다). `11번`은 1번이 아니고 `3-1번`은 3번이다.
+ * 다른 것은 꼬리 하나다: 닫힌 출구(「4번출구(임시폐쇄)」)는 해석기가 버리지만 번호는 있는 것으로 센다(A85).
  */
 function hasExitNumber(docs: KakaoLocalDocument[], stationDisplay: string, n: number): boolean {
-  return docs.some((d) => parseExitDoc(d, stationDisplay)?.label.split("-")[0] === String(n));
+  return docs.some((d) => exitNumberInDoc(d, stationDisplay)?.split("-")[0] === String(n));
 }
 
 /**

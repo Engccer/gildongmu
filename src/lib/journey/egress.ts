@@ -34,6 +34,19 @@ function docCoord(doc: KakaoLocalDocument): Coord | null {
 // 역 이름 뒤 나머지: 공백 + (노선)? + 번호 + 번출구. 노선 토큰은 …선/…철도/GTX-…만 받는다(`서울역사` 같은 이름의 꼬리를 노선으로 읽지 않기 위해 공백도 필수).
 // 이름은 「번출구」로 끝나야 한다 — 「여의도역 5호선 4번출구(임시폐쇄)」 같은 닫힌 출구 문서를 받지 않는다(A85 §10.3).
 const EXIT_TAIL = /^\s+(?:(\S*(?:선|철도)|GTX-\S+)\s+)?(\d+(?:-\d+)?)번\s*출구\s*$/;
+// 번호가 있는가만 볼 때는 꼬리를 묻지 않는다(닫힌 출구도 그 번호는 있다).
+const EXIT_NUMBER = /^\s+(?:(?:\S*(?:선|철도)|GTX-\S+)\s+)?(\d+(?:-\d+)?)번\s*출구/;
+
+/**
+ * 그 문서가 가리키는 출구 번호(닫힌 출구 포함, 순수). 출구 수집기가 「이 번호가 있는가」를 셀 때만 쓴다 —
+ * `parseExitDoc`으로 세면 닫힌 출구가 연달아 있는 역에서 수집이 일찍 멈춰 뒤 번호의 열린 출구를 묻지 않는다.
+ */
+export function exitNumberInDoc(doc: KakaoLocalDocument, stationDisplay: string): string | null {
+  if (!doc.category_name.trim().endsWith("지하철출구")) return null;
+  const prefix = `${stationDisplay}역`;
+  if (!doc.place_name.startsWith(prefix)) return null;
+  return doc.place_name.slice(prefix.length).match(EXIT_NUMBER)?.[1] ?? null;
+}
 
 /**
  * 카카오 키워드 문서 → 출구 후보(순수). 카테고리 끝이 `지하철출구` ∧ 이름이 `${stationDisplay}역`으로 시작해야 하고,
