@@ -487,6 +487,8 @@ export interface TransitLeg {
   expressStopIds?: string[];
   /**
    * 승차·하차 출구 번호(ODsay `startExitNo`/`endExitNo`, E25). 지하철 leg·`includeStops=1`에만.
+   * **값의 출처**: `getTransitRoute`가 `exitChoice`로 켠 응답은 ODsay 값을 카카오 도보 경로로 다시 고른 번호다
+   * (A85: 카카오 문장이 말한 출구 → 출구별 도보 거리 → 실패면 ODsay 값). 끈 응답과 여정은 ODsay 값 그대로.
    * **값 계약**: 서버가 공백을 제거하고 `^[1-9]\d*(?:-[1-9]\d*)?$`를 통과한 것만 싣는다(`"2"`·`"10"`·`"2-1"` —
    * "3번 출구"·"1·2"·0 계열·`"null"`은 부재로 떨어진다. 실호출 관측 문법은 숫자 단독뿐, 2026-09-02).
    * **문맥 계약**: `board`는 역 밖에서 진입하는 승차(첫 탑승·버스 뒤·도보 뒤)에만, `alight`는 역 밖으로
