@@ -43,6 +43,20 @@ beforeEach(() => {
   fetchMock.mockReset();
 });
 
+describe("searchSubwayExitsKakao — 닫힌 출구와 묶음 중단(A85)", () => {
+  it("닫힌 출구도 번호는 있는 것으로 세어 뒤 묶음의 열린 출구를 묻는다", async () => {
+    // 1~5 열림, 6 임시폐쇄, 7·8 없음, 9 열림. 6을 못 찾은 것으로 세면 6·7·8 연속 미발견으로 9를 묻지 않는다.
+    serve({
+      ...Object.fromEntries([1, 2, 3, 4, 5].map((n) => [`가상역 ${n}번출구`, [doc(`e${n}`, `가상역 ${n}번출구`)]])),
+      "가상역 6번출구": [doc("e6", "가상역 6번출구(임시폐쇄)")],
+      "가상역 9번출구": [doc("e9", "가상역 9번출구")],
+    });
+    const docs = await searchSubwayExitsKakao("가상", COORD);
+    expect(queried()).toContain("가상역 9번출구");
+    expect(docs.map((d) => d.place_name)).toContain("가상역 9번출구");
+  });
+});
+
 describe("buildKakaoRadiusSearchUrl", () => {
   it("query·size 15·좌표 4자리·radius를 싣는다", () => {
     const url = buildKakaoRadiusSearchUrl("강남역 1번출구", { lat: 37.497952, lng: 127.027619 }, 800);
