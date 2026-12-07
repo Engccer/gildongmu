@@ -19,6 +19,15 @@ import { fetchSubwayServiceHoursMap, subwayHoursKey } from "./subway-service-hou
 import { fetchOdsayJson } from "./odsay-fetch";
 import { fetchExpressStopsMap } from "./odsay-express-stops";
 import { attachExpressStops, expressLinesIn, type ExpressStopSet } from "../express-stops";
+import {
+  applyExitChoice,
+  exitChoiceDeps,
+  exitTargetKey,
+  type ExitDecision,
+  type ExitChoiceStats,
+  type ExitTargetDraft,
+  type ExitTargetTable,
+} from "../transit-exit-choice";
 import type {
   Coord,
   TransitLane,
@@ -438,22 +447,69 @@ function toLeg(
   };
 }
 
+/**
+ * 실린 출구의 판정 대상(A85). 승차·하차 종류와 앞뒤 좌표는 0m 도보를 지우기 전 원본 `subPath`에서 읽는다.
+ * 끝점이 요청 출발지·도착지인 자리는 표식만 둔다(`getTransitRoute`가 채운다). 좌표가 없으면 판정하지 않는다.
+ */
+function exitTargetsOf(subPath: OdsaySubPath[], index: number, leg: TransitLeg): ExitTargetDraft[] {
+  const sp = subPath[index];
+  const exit = leg.exit;
+  if (!exit) return [];
+  const coordOf = (x: unknown, y: unknown): Coord | null => {
+    const lat = coordNum(y);
+    const lng = coordNum(x);
+    return Number.isFinite(lat) && Number.isFinite(lng) ? { lat, lng } : null;
+  };
+  const vehicleAt = (step: 1 | -1) => {
+    for (let j = index + step; j >= 0 && j < subPath.length; j += step) {
+      if (subPath[j].trafficType !== 3) return subPath[j];
+    }
+    return null;
+  };
+  const out: ExitTargetDraft[] = [];
+  if (exit.board && leg.fromName) {
+    const station = coordOf(sp.startX, sp.startY);
+    const prev = vehicleAt(-1);
+    const endpoint = prev ? coordOf(prev.endX, prev.endY) : "origin";
+    if (station && endpoint) {
+      out.push({ side: "board", stationName: leg.fromName, ...(leg.lineName ? { lineName: leg.lineName } : {}), station, endpoint, odsayExit: exit.board });
+    }
+  }
+  if (exit.alight && leg.toName) {
+    const station = coordOf(sp.endX, sp.endY);
+    const next = vehicleAt(1);
+    const endpoint = next ? coordOf(next.startX, next.startY) : "dest";
+    if (station && endpoint) {
+      out.push({ side: "alight", stationName: leg.toName, ...(leg.lineName ? { lineName: leg.lineName } : {}), station, endpoint, odsayExit: exit.alight });
+    }
+  }
+  return out;
+}
+
 function toTransitRoute(
   path: OdsayPath,
   includeStops: boolean,
   routeKey: string,
   lang: OdsayLang,
   includeLanes: boolean,
+  exitTargets?: ExitTargetTable,
 ): TransitRoute {
   // 거리 0 도보는 역내 환승 통로다(실호출 검증: {trafficType:3, distance:0,
   // sectionTime:1~3}). 환승은 노선 전환·transfers로 이미 표현되므로 leg
   // 리스트에서는 제외해 낭독을 간결히 한다. 단 walkMinutes(총 도보 시간)는
   // 환승 통로 시간도 실제 걷는 시간이라 필터 전 전체 도보 합으로 정직하게 센다.
   // ⚠ 하차 종류는 필터 **전** 원본 인덱스로 판정한다 — 역내 환승 통로(0m 도보)가 판정의 단서다.
-  const legs = path.subPath
-    .map((sp, i) => ({ sp, board: boardKindAt(path.subPath, i), kind: alightKindAt(path.subPath, i) }))
-    .filter(({ sp }) => !(sp.trafficType === 3 && (sp.distance ?? 0) === 0))
-    .map(({ sp, board, kind }) => toLeg(sp, includeStops, board, kind, lang, includeLanes));
+  const kept = path.subPath
+    .map((sp, i) => ({ sp, i, board: boardKindAt(path.subPath, i), kind: alightKindAt(path.subPath, i) }))
+    .filter(({ sp }) => !(sp.trafficType === 3 && (sp.distance ?? 0) === 0));
+  const legs = kept.map(({ sp, board, kind }) => toLeg(sp, includeStops, board, kind, lang, includeLanes));
+  // 출구 판정 표의 자리는 지운 **뒤** 배열의 번호다(환승 통로가 낀 경로에서 원본 번호와 다르다, A85 §3.2).
+  if (exitTargets) {
+    kept.forEach(({ i }, legIndex) => {
+      const targets = exitTargetsOf(path.subPath, i, legs[legIndex]);
+      if (targets.length > 0) exitTargets.set(exitTargetKey(routeKey, legIndex), targets);
+    });
+  }
 
   // 도보 구간의 행선지 유도: 그 뒤 첫 탑승 구간의 fromName.
   // ⚠ 환승 통로 필터 **뒤**의 배열에서 돈다. 필터 전에 돌면 0m 통로가 사이에 끼어
@@ -524,6 +580,15 @@ export function normalizeOdsayRoutes(
   data: OdsayResponse,
   opts?: { includeStops?: boolean; includeLanes?: boolean; lang?: OdsayLang; keyPrefix?: string },
 ): TransitRoute[] | null {
+  return normalizeWithExitTargets(data, opts);
+}
+
+/** `normalizeOdsayRoutes`에 출구 판정 표(A85)를 함께 채운다. 표는 응답에 싣지 않는다. */
+function normalizeWithExitTargets(
+  data: OdsayResponse,
+  opts?: { includeStops?: boolean; includeLanes?: boolean; lang?: OdsayLang; keyPrefix?: string },
+  exitTargets?: ExitTargetTable,
+): TransitRoute[] | null {
   const err = readOdsayError(data.error);
   if (err) {
     // 출·도착 700m 이내 등 "경로 없음"류는 장애가 아니라 graceful(null).
@@ -543,6 +608,7 @@ export function normalizeOdsayRoutes(
       `${opts?.keyPrefix ?? "p"}${i}`,
       opts?.lang ?? "ko",
       opts?.includeLanes === true,
+      exitTargets,
     ),
   );
 }
@@ -674,6 +740,14 @@ export async function getTransitCandidates(params: {
   lang?: OdsayLang;
   modeAxis?: TransitModeAxis;
 }): Promise<{ ranked: TransitRoute[] } | null> {
+  const candidates = await transitCandidates(params);
+  return candidates ? { ranked: candidates.ranked } : null;
+}
+
+/** `getTransitCandidates` + 출구 판정 표(A85). 여정은 자기 출구 수집이 있어 표를 받지 않는다. */
+async function transitCandidates(
+  params: Parameters<typeof getTransitCandidates>[0],
+): Promise<{ ranked: TransitRoute[]; exitTargets: ExitTargetTable } | null> {
   const { origin, dest, modeAxis } = params;
   let lang: OdsayLang = params.lang ?? "ko";
   let data = await fetchOdsay(origin, dest, lang, modeAxis);
@@ -686,12 +760,17 @@ export async function getTransitCandidates(params: {
     }
   }
   // 0단계 정규화(전체). 봉투 3-state는 normalizeOdsayRoutes가 담당한다.
-  const normalized = normalizeOdsayRoutes(data, {
-    includeStops: params.includeStops,
-    includeLanes: params.includeLanes,
-    lang,
-    ...(modeAxis ? { keyPrefix: modeAxis === "busOnly" ? "b" : "s" } : {}),
-  });
+  const exitTargets: ExitTargetTable = new Map();
+  const normalized = normalizeWithExitTargets(
+    data,
+    {
+      includeStops: params.includeStops,
+      includeLanes: params.includeLanes,
+      lang,
+      ...(modeAxis ? { keyPrefix: modeAxis === "busOnly" ? "b" : "s" } : {}),
+    },
+    exitTargets,
+  );
   // 수단 재조회는 ODsay 필터를 믿되 우리 판정(`vehicle`)으로 한 번 더 거른다 — 섞인 경로에 수단 이름을 붙이지 않는다.
   const routes = modeAxis ? filterRoutesByMode(normalized, VEHICLE_OF_AXIS[modeAxis]) : normalized;
   if (!routes || routes.length === 0) return null;
@@ -734,10 +813,14 @@ export async function getTransitCandidates(params: {
     subwayHours,
     kstNowMinutes(new Date()),
   );
-  return { ranked };
+  return { ranked, exitTargets };
 }
 
-export async function getTransitRoute(params: {
+/** 카카오 도보 조회 하나와 출구 판정 단계 전체의 시간 상한(A85 §3.4). 넘긴 출구는 ODsay 값이다. */
+const EXIT_WALK_TIMEOUT_MS = 2_000;
+const EXIT_STAGE_TIMEOUT_MS = 4_000;
+
+type TransitRouteParams = {
   origin: Coord;
   dest: Coord;
   /** 경유 정류장 옵트인(B2 §7) — 응답 팽창 방지 위해 웹·iOS 클라이언트만 요청. */
@@ -759,14 +842,50 @@ export async function getTransitRoute(params: {
    * 웹·iOS 경로 브리핑과 실시간 안내 대기 목록만 요청한다. 미지정 응답은 byte-identical.
    */
   includeLanes?: boolean;
-}): Promise<TransitRouteResult | null> {
-  const candidates = await getTransitCandidates(params);
-  if (!candidates) return null;
-  const { ranked } = candidates;
+  /**
+   * 지하철 출구 번호를 실제 도보 경로로 다시 고른다(A85). ⚠ 기본값 없음 — 켜는 자리는 출구를 낭독하는 둘
+   * (`/api/route/transit`의 `includeStops=1`, 채팅 안내 시작 카드)뿐이고, 켜면 카카오 호출과 최대 4초가 든다.
+   * 참이 아니면 끈 것으로 본다(인자를 넘기지 않는 실호출 스크립트). 꺼진 응답은 종전과 같다.
+   */
+  exitChoice: boolean;
+};
+
+export async function getTransitRoute(params: TransitRouteParams): Promise<TransitRouteResult | null> {
+  return (await getTransitRouteWithExitReport(params)).result;
+}
+
+/** `getTransitRoute`와 같고, 출구 판정을 했으면 그 내역을 함께 돌려준다(실호출 게이트용). */
+export async function getTransitRouteWithExitReport(
+  params: TransitRouteParams,
+): Promise<{ result: TransitRouteResult | null; exitReport: { decisions: ExitDecision[]; stats: ExitChoiceStats } | null }> {
+  const candidates = await transitCandidates(params);
+  if (!candidates) return { result: null, exitReport: null };
+  const { ranked, exitTargets } = candidates;
   const { modeAxis } = params;
 
   // 수단 재조회는 그 수단의 1순위 하나만(강등 뒤 — 운행 중인 경로가 앞선다).
-  if (modeAxis) return { recommended: ranked[0], alternatives: [], totalCandidates: ranked.length };
   // 2단계 선정 → 3단계 라벨. 순서를 바꾸면 축의 기준점이 낡는다.
-  return annotateHighlights(selectTransitRoutes(ranked), ranked);
+  const result: TransitRouteResult = modeAxis
+    ? { recommended: ranked[0], alternatives: [], totalCandidates: ranked.length }
+    : annotateHighlights(selectTransitRoutes(ranked), ranked);
+  if (params.exitChoice !== true || exitTargets.size === 0) return { result, exitReport: null };
+
+  // 출구 판정은 응답에 실리는 경로에만(호출 수).
+  const chosen = await applyExitChoice(
+    [result.recommended, ...result.alternatives],
+    exitTargets,
+    { origin: params.origin, dest: params.dest },
+    exitChoiceDeps,
+    { walkTimeoutMs: EXIT_WALK_TIMEOUT_MS, stageTimeoutMs: EXIT_STAGE_TIMEOUT_MS },
+  );
+  const { stats } = chosen;
+  if (stats.judged > 0) {
+    // 좌표와 역 이름은 적지 않는다.
+    console.info(
+      `[transit-exit] 판정 ${stats.judged} · 카카오 문장 ${stats.kakao} · 도보 비교 ${stats.distance} · ODsay 유지 ${stats.odsay}` +
+        ` · 카카오 도보 ${stats.walkCalls}건 · 출구 수집 ${stats.exitLookups}역 · ${stats.ms}ms`,
+    );
+  }
+  const [recommended, ...alternatives] = chosen.routes;
+  return { result: { ...result, recommended, alternatives }, exitReport: { decisions: chosen.decisions, stats } };
 }

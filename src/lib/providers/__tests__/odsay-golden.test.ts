@@ -77,7 +77,7 @@ describe("getTransitRoute 바이트 동일 골든(E70 후보 진입점 분리가
     for (const includeStops of [false, true]) {
       const name = `${pairName}-${includeStops ? "stops" : "plain"}`;
       it(`${pairName} includeStops=${includeStops}`, async () => {
-        const result = await getTransitRoute({ origin: pair.origin, dest: pair.dest, includeStops });
+        const result = await getTransitRoute({ origin: pair.origin, dest: pair.dest, includeStops, exitChoice: false });
         await expect(dump(result)).toMatchFileSnapshot(snapshotPath(name));
       });
     }
@@ -85,7 +85,7 @@ describe("getTransitRoute 바이트 동일 골든(E70 후보 진입점 분리가
 
   it("아현→광화문 지하철만 재조회", async () => {
     const pair = PAIRS["ahyeon-gwanghwamun"];
-    const result = await getTransitRoute({ origin: pair.origin, dest: pair.dest, modeAxis: "subwayOnly" });
+    const result = await getTransitRoute({ origin: pair.origin, dest: pair.dest, modeAxis: "subwayOnly", exitChoice: false });
     await expect(dump(result)).toMatchFileSnapshot(snapshotPath("ahyeon-gwanghwamun-subwayOnly"));
   });
 });

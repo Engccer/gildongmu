@@ -93,7 +93,7 @@ describe("신고가 없으면 종전과 같다(R2)", () => {
   it("대중교통: 옛 `transit-route` 렌더, 조회는 옵션 없이 한 번", async () => {
     const r = await executeFunction("get_transit_route", { destination: "여의도역" }, legacyCtx);
     expect(r.render).toEqual({ type: "transit-route", dest: { lat: YEOUIDO.lat, lng: YEOUIDO.lng, name: "여의도역" } });
-    expect(mockTransit.mock.calls).toEqual([[{ origin: CITY_HALL, dest: { lat: YEOUIDO.lat, lng: YEOUIDO.lng } }]]);
+    expect(mockTransit.mock.calls).toEqual([[{ origin: CITY_HALL, dest: { lat: YEOUIDO.lat, lng: YEOUIDO.lng }, exitChoice: false }]]);
   });
 
   it("대중교통: 위치가 없어도 옛 렌더는 그대로 간다", async () => {
@@ -184,6 +184,7 @@ describe("신고하면 `route-start`만 낸다", () => {
       includeStops: true,
       includeLanes: true,
       lang: "ko",
+      exitChoice: true,
     });
   });
 

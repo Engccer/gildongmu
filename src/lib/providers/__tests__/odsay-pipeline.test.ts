@@ -66,7 +66,7 @@ function respond(paths: unknown[]) {
   });
 }
 
-const COORDS = { origin: { lat: 37.5, lng: 127.1 }, dest: { lat: 37.55, lng: 126.97 } };
+const COORDS = { origin: { lat: 37.5, lng: 127.1 }, dest: { lat: 37.55, lng: 126.97 }, exitChoice: false };
 
 describe("getTransitRoute 파이프라인", () => {
   it("이유 없는 경로는 번호로 채우지 않고 후보 총수를 보존한다(E50 판정 1)", async () => {
