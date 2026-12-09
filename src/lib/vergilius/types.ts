@@ -14,6 +14,16 @@ export const VERGILIUS_QUESTION_MAX = 500;
 export const VERGILIUS_PLACES_MAX = 30;
 /** 최근 기록 상한(V18: 20건). */
 export const VERGILIUS_LOG_MAX = 20;
+/** 가리킬 수 있는 곳(「지나온 곳」의 가게 + 앞선 답의 장소) 상한(spec 2026-12-09 A4). */
+export const VERGILIUS_POINTABLE_MAX = 60;
+
+/**
+ * 실험판 앱이 신고하는 능력(spec 2026-12-09 A7). 능력이 없는 요청(정식판)은 도구·지침·`done` 모양이 2026-12-09 이전과 같다.
+ * - `place-actions`: 답에 나온 장소(`done.places`)와 말로 하는 동작(`act_on_place` → `done.action`).
+ * - `web-search`: 채팅의 `search_web`(Perplexity)을 열고 `done.webSearch`를 싣는다.
+ */
+export const VERGILIUS_CAPABILITIES = ["place-actions", "web-search"] as const;
+export type VergiliusCapability = (typeof VERGILIUS_CAPABILITIES)[number];
 
 /**
  * 답변 모델 선택지의 식별자. 앱이 설정에 저장하고 화면에 이름을 붙이는 값이라 바꾸지 않는다.
@@ -82,7 +92,35 @@ export const vergiliusAskSchema = z.object({
   nextCrosswalkMeters: z.number().min(0).max(5000).nullable(),
   roadName: line(60).nullable(),
   log: z.array(logSchema).max(VERGILIUS_LOG_MAX),
+  // 실험판만(spec 2026-12-09 A4·A7). 미지 능력 이름은 400이 아니라 버린다(앱이 먼저 배포될 수 있다).
+  capabilities: z.array(z.string()).max(8).optional(),
+  pointable: z.array(z.object({ id: line(64).min(1), name: line(100).min(1) })).max(VERGILIUS_POINTABLE_MAX).optional(),
 });
+
+/** 요청의 능력 신고 → 아는 능력의 집합. */
+export function vergiliusCapabilities(raw: readonly string[] | undefined): Set<VergiliusCapability> {
+  return new Set((raw ?? []).filter((c): c is VergiliusCapability => (VERGILIUS_CAPABILITIES as readonly string[]).includes(c)));
+}
+
+/** 말로 하는 동작(spec 2026-12-09 A2). 밀기 동작과 같은 셋이다(ⓓ). */
+export const VERGILIUS_PLACE_ACTIONS = ["call", "copy_address", "details"] as const;
+export type VergiliusPlaceAction = (typeof VERGILIUS_PLACE_ACTIONS)[number];
+
+/**
+ * 답에 나온 장소 하나(spec 2026-12-09 A6). 요청에서 온 장소는 서버가 아는 id·이름·좌표만 싣고, 장소 검색 결과의 장소는
+ * 전화번호·주소·분류까지 싣는다. 앱은 같은 id를 자기가 쥔 장소와 합친다.
+ */
+export interface VergiliusAnswerPlace {
+  id: string;
+  name: string;
+  nameRoman?: string;
+  /** 가리킬 수 있는 곳(`pointable`)에서 온 장소는 서버가 좌표를 모른다 — 앱이 id로 채운다. */
+  lat?: number;
+  lng?: number;
+  phone?: string;
+  address?: string;
+  category?: string;
+}
 
 export type VergiliusAskRequest = z.infer<typeof vergiliusAskSchema>;
 export type VergiliusPlace = VergiliusAskRequest["places"][number];
@@ -100,8 +138,22 @@ export type VergiliusLogEntry = VergiliusAskRequest["log"][number];
 export type VergiliusStreamEvent =
   | { type: "text"; delta: string; final: boolean }
   | { type: "reset" }
-  | { type: "done"; text: string; renders: RouteStartRenderPayload[]; proposal: { placeId: string } | null }
+  | VergiliusDoneEvent
   | { type: "error"; code: string };
+
+/**
+ * 끝 이벤트. `places`·`action`·`webSearch`는 능력을 신고한 요청에만 붙는다(정식판의 `done` 줄은 키가 넷 그대로다).
+ * `action`이 통과하면 `text`는 비고 `renders`·`places`는 빈 배열이다(앱이 틀 문장을 읽는다).
+ */
+export interface VergiliusDoneEvent {
+  type: "done";
+  text: string;
+  renders: RouteStartRenderPayload[];
+  proposal: { placeId: string } | null;
+  places?: VergiliusAnswerPlace[];
+  action?: { placeId: string; action: VergiliusPlaceAction } | null;
+  webSearch?: boolean;
+}
 
 /**
  * 모델 호출의 실패. 로그에는 `kind`와 `status`만 남긴다 — 회사 응답의 메시지 본문에는 요청 글이 되비칠 수 있다.

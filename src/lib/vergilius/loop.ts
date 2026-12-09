@@ -17,9 +17,24 @@
  */
 import type { ExecutionContext, RenderPayload, RouteStartRenderPayload, ToolResult } from "@/lib/chat/types";
 import { annotateFastestRoute, type RouteMinutesSeen } from "./fastest";
-import { placesNearestFirst, routeStartRendersOnly, validateProposal, withoutCoordinates } from "./guard";
-import { PROPOSE_GUIDE_NAME, withoutClosedArgs } from "./tools";
-import type { VergiliusModelSession, VergiliusStreamEvent, VergiliusToolCall, VergiliusToolOutcome } from "./types";
+import {
+  judgeActions,
+  placesNearestFirst,
+  routeStartRendersOnly,
+  searchPlaceCandidates,
+  validateProposal,
+  webResultForModel,
+  withoutCoordinates,
+  type VergiliusPlaceCandidate,
+} from "./guard";
+import { ACT_ON_PLACE_NAME, PROPOSE_GUIDE_NAME, SEARCH_WEB_NAME, withoutClosedArgs } from "./tools";
+import type {
+  VergiliusModelSession,
+  VergiliusPlaceAction,
+  VergiliusStreamEvent,
+  VergiliusToolCall,
+  VergiliusToolOutcome,
+} from "./types";
 
 /** 한 질문의 도구 왕복 상한(spec §4). */
 export const VERGILIUS_MAX_TOOL_ROUNDS = 2;
@@ -47,6 +62,11 @@ export interface VergiliusLoopOptions {
   /** 요청 목록의 가게 이름(`places[].name`). 경로 도구의 도착지가 이 중 하나면 실행하지 않는다. */
   listedPlaceNames: ReadonlySet<string>;
   emit: (event: VergiliusStreamEvent) => void;
+  /**
+   * 말로 하는 동작이 가리킬 수 있는 곳(spec 2026-12-09 A2·A4). null이면 `place-actions` 능력이 없는 요청이다 —
+   * `act_on_place` 호출은 열지 않은 도구로 거절한다. 기본값 없는 필수 인자다.
+   */
+  actionCandidates: readonly VergiliusPlaceCandidate[] | null;
   maxToolRounds?: number;
 }
 
@@ -54,6 +74,12 @@ export interface VergiliusLoopResult {
   text: string;
   renders: RouteStartRenderPayload[];
   proposal: { placeId: string } | null;
+  /** 통과한 말로 하는 동작(A2). 있으면 `text`·`renders`는 비어 있다. */
+  action: { placeId: string; action: VergiliusPlaceAction } | null;
+  /** 이 질문의 장소 검색 결과(A1의 이름 찾기 후보, 가까운 순 아님 — 받은 순). */
+  searchPlaces: VergiliusPlaceCandidate[];
+  /** `search_web`이 결과를 1건 이상 돌려줬다(A18). */
+  webSearch: boolean;
 }
 
 /** 한 회차의 제안 호출들을 판정한다: 통과한 id 하나, 또는 모델에 돌려줄 거절 사유. */
@@ -84,6 +110,11 @@ export async function runVergiliusLoop(opts: VergiliusLoopOptions): Promise<Verg
   const maxToolRounds = opts.maxToolRounds ?? VERGILIUS_MAX_TOOL_ROUNDS;
   const renders: RenderPayload[] = [];
   const routeMinutesSeen: RouteMinutesSeen = new Map();
+  let webSearch = false;
+  const finish = (
+    text: string,
+    out: Pick<VergiliusLoopResult, "renders" | "proposal" | "action">,
+  ): VergiliusLoopResult => ({ text, ...out, searchPlaces: searchPlaceCandidates(renders), webSearch });
 
   for (let round = 0; ; round++) {
     const toolsOpen = round < maxToolRounds;
@@ -108,7 +139,7 @@ export async function runVergiliusLoop(opts: VergiliusLoopOptions): Promise<Verg
 
     // 도구를 닫은 회차에 호출이 오면(회사 쪽 계약 위반) 무시하고 글로 끝낸다 — 상한을 넘겨 실행하지 않는다.
     if (turn.calls.length === 0 || !toolsOpen) {
-      return { text: stripMarkdownEmphasis(turn.text), renders: routeStartRendersOnly(renders), proposal: null };
+      return finish(stripMarkdownEmphasis(turn.text), { renders: routeStartRendersOnly(renders), proposal: null, action: null });
     }
     // 스트림에서 `onCall`을 못 받은 어댑터여도 같은 결과가 되게 한다.
     if (!sawCall && sentFinal) emit({ type: "reset" });
@@ -118,15 +149,24 @@ export async function runVergiliusLoop(opts: VergiliusLoopOptions): Promise<Verg
     if (proposalCalls.length > 0) {
       const verdict = judgeProposals(proposalCalls, opts.proposableIds);
       // 제안으로 끝나는 답에는 수단 버튼을 싣지 않는다(앞 회차의 경로 조회가 남긴 렌더가 제안 버튼과 겨루지 않게).
-      if ("placeId" in verdict) return { text: "", renders: [], proposal: verdict };
+      if ("placeId" in verdict) return finish("", { renders: [], proposal: verdict, action: null });
       proposalError = verdict.error;
+    }
+
+    const actionCalls = turn.calls.filter((c) => c.name === ACT_ON_PLACE_NAME);
+    let actionError = "";
+    if (actionCalls.length > 0 && opts.actionCandidates !== null) {
+      const verdict = judgeActions(actionCalls, opts.actionCandidates);
+      // 동작으로 끝나는 답에는 수단 버튼도 장소도 싣지 않는다(앱이 틀 문장 하나를 읽는다).
+      if ("placeId" in verdict) return finish("", { renders: [], proposal: null, action: verdict });
+      actionError = verdict.error;
     }
 
     let granted = 0;
     // map의 콜백은 호출 순서대로 동기 실행되므로 `granted`는 앞에서부터 센다.
     const outcomes = await Promise.all(
       turn.calls.map((call): VergiliusToolOutcome | Promise<VergiliusToolOutcome> => {
-        const refusal = refuse(call, proposalError);
+        const refusal = refuse(call, proposalError, actionError);
         if (refusal !== null) return { call, response: { error: refusal } };
         if (granted >= VERGILIUS_MAX_CALLS_PER_ROUND) {
           return { call, response: { error: "한 번에 부를 수 있는 도구 수를 넘었습니다. 받은 결과로 답하세요." } };
@@ -139,9 +179,11 @@ export async function runVergiliusLoop(opts: VergiliusLoopOptions): Promise<Verg
   }
 
   /** 실행하지 않을 호출이면 모델에 돌려줄 사유를, 실행할 호출이면 null을 낸다. */
-  function refuse(call: VergiliusToolCall, proposalError: string): string | null {
+  function refuse(call: VergiliusToolCall, proposalError: string, actionError: string): string | null {
     // 여기 온 제안은 판정에서 떨어진 것이다.
     if (call.name === PROPOSE_GUIDE_NAME) return proposalError;
+    // 동작도 같다. 능력이 없는 요청이면 열지 않은 도구다.
+    if (call.name === ACT_ON_PLACE_NAME) return opts.actionCandidates === null ? "쓸 수 없는 도구입니다." : actionError;
     if (!allowedTools.has(call.name)) return "쓸 수 없는 도구입니다.";
     const destination = call.args.destination;
     if (
@@ -158,8 +200,13 @@ export async function runVergiliusLoop(opts: VergiliusLoopOptions): Promise<Verg
     try {
       const result = await execute(call.name, withoutClosedArgs(call.args), ctx);
       if (result.render) renders.push(result.render);
-      const data = call.name === "search_places" ? placesNearestFirst(result.data) : result.data;
-      return { call, response: withoutCoordinates(data) };
+      let data: unknown = call.name === "search_places" ? placesNearestFirst(result.data) : result.data;
+      if (call.name === SEARCH_WEB_NAME) {
+        const web = webResultForModel(data);
+        data = web.data;
+        if (web.found) webSearch = true;
+      }
+      return { call, response: withoutCoordinates(data) as Record<string, unknown> };
     } catch (e) {
       return { call, response: { error: e instanceof Error ? e.message : String(e) } };
     }

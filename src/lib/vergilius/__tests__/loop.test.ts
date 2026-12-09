@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { ExecutionContext, RenderPayload, ToolResult } from "@/lib/chat/types";
+import type { VergiliusPlaceCandidate } from "../guard";
 import { runVergiliusLoop, VERGILIUS_MAX_CALLS_PER_ROUND, VERGILIUS_MAX_TOOL_ROUNDS } from "../loop";
 import type {
   VergiliusModelSession,
@@ -55,6 +56,7 @@ const text = (delta: string): Step => ({ kind: "text", delta });
 function run(
   rounds: Step[][],
   execute = vi.fn(async (_name: string): Promise<ToolResult> => ({ data: { ok: true } })),
+  actionCandidates: VergiliusPlaceCandidate[] | null = null,
 ) {
   const events: VergiliusStreamEvent[] = [];
   const s = scriptedSession(rounds);
@@ -66,6 +68,7 @@ function run(
     proposableIds: new Set(["k101", "k102"]),
     listedPlaceNames: new Set(["가나카페", "다라약국"]),
     emit: (e) => events.push(e),
+    actionCandidates,
   });
   return { promise, events, execute, ...s };
 }
@@ -73,7 +76,7 @@ function run(
 describe("runVergiliusLoop", () => {
   it("도구 없는 답: 글 조각은 전부 final이고 그 글이 결과다", async () => {
     const r = run([[text("왼쪽 12미터에 "), text("가나카페가 있습니다.")]]);
-    await expect(r.promise).resolves.toEqual({ text: "왼쪽 12미터에 가나카페가 있습니다.", renders: [], proposal: null });
+    await expect(r.promise).resolves.toMatchObject({ text: "왼쪽 12미터에 가나카페가 있습니다.", renders: [], proposal: null });
     expect(r.events).toEqual([
       { type: "text", delta: "왼쪽 12미터에 ", final: true },
       { type: "text", delta: "가나카페가 있습니다.", final: true },
@@ -83,7 +86,7 @@ describe("runVergiliusLoop", () => {
 
   it("마크다운 강조 별표는 조각과 결과에서 걷힌다(조각 경계에서 갈라진 **도, 별표뿐인 조각은 보내지 않는다)", async () => {
     const r = run([[text("**식당은"), text("*"), text("* 왼쪽에 *가나카페*가 있습니다.")]]);
-    await expect(r.promise).resolves.toEqual({ text: "식당은 왼쪽에 가나카페가 있습니다.", renders: [], proposal: null });
+    await expect(r.promise).resolves.toMatchObject({ text: "식당은 왼쪽에 가나카페가 있습니다.", renders: [], proposal: null });
     expect(r.events).toEqual([
       { type: "text", delta: "식당은", final: true },
       { type: "text", delta: " 왼쪽에 가나카페가 있습니다.", final: true },
@@ -123,7 +126,7 @@ describe("runVergiliusLoop", () => {
     expect(r.seen).toEqual([{ tools: true }, { tools: true }, { tools: false }]);
     expect(r.execute).toHaveBeenCalledTimes(VERGILIUS_MAX_TOOL_ROUNDS);
     expect(r.pushed).toHaveLength(VERGILIUS_MAX_TOOL_ROUNDS);
-    expect(result).toEqual({ text: "조회하지 못했습니다.", renders: [], proposal: null });
+    expect(result).toMatchObject({ text: "조회하지 못했습니다.", renders: [], proposal: null });
   });
 
   it(`한 회차에 실행하는 도구는 ${VERGILIUS_MAX_CALLS_PER_ROUND}건까지다: 넘친 호출은 실행하지 않고 오류로 돌려준다`, async () => {
@@ -149,7 +152,7 @@ describe("runVergiliusLoop", () => {
       [call("propose_guide", { placeId: "k101" })],
     ]);
     // get_car_route는 이 테스트의 허용 목록에 없다 — 어느 쪽 사유로든 실행되지 않는다.
-    await expect(r.promise).resolves.toEqual({ text: "", renders: [], proposal: { placeId: "k101" } });
+    await expect(r.promise).resolves.toMatchObject({ text: "", renders: [], proposal: { placeId: "k101" } });
     expect(r.execute).toHaveBeenCalledTimes(1);
     expect(r.execute).toHaveBeenCalledWith("get_walk_route", { destination: "시청" }, ctx);
     expect(String(r.pushed[0][0].response.error)).toContain("propose_guide");
@@ -235,7 +238,7 @@ describe("runVergiliusLoop", () => {
 
   it("제안: 요청에 있던 id면 그 자리에서 끝내고 글은 비운다(같은 회차의 다른 도구는 실행하지 않는다)", async () => {
     const r = run([[call("propose_guide", { placeId: "k101" }), call("get_walk_route", { destination: "가나카페" })]]);
-    await expect(r.promise).resolves.toEqual({ text: "", renders: [], proposal: { placeId: "k101" } });
+    await expect(r.promise).resolves.toMatchObject({ text: "", renders: [], proposal: { placeId: "k101" } });
     expect(r.execute).not.toHaveBeenCalled();
     expect(r.seen).toHaveLength(1);
   });
@@ -249,7 +252,7 @@ describe("runVergiliusLoop", () => {
       },
     }));
     const r = run([[call("get_walk_route", { destination: "시청" })], [call("propose_guide", { placeId: "k101" })]], execute);
-    await expect(r.promise).resolves.toEqual({ text: "", renders: [], proposal: { placeId: "k101" } });
+    await expect(r.promise).resolves.toMatchObject({ text: "", renders: [], proposal: { placeId: "k101" } });
     expect(execute).toHaveBeenCalledTimes(1);
   });
 
@@ -313,6 +316,7 @@ describe("runVergiliusLoop", () => {
       proposableIds: new Set(),
       listedPlaceNames: new Set(),
       emit: () => {},
+      actionCandidates: null,
     });
     const fastest = { modes: ["car"], minutes: 13, compared: ["transit", "car"] };
     expect(s.pushed[0].map((o) => o.response.fastestAmongQueried)).toEqual([fastest, fastest]);
@@ -329,9 +333,75 @@ describe("runVergiliusLoop", () => {
     await expect(
       runVergiliusLoop({
         session, execute: vi.fn(), ctx, allowedTools: new Set(), proposableIds: new Set(), listedPlaceNames: new Set(),
-        emit: (e) => events.push(e),
+        emit: (e) => events.push(e), actionCandidates: null,
       }),
     ).rejects.toThrow("openai responses 500");
     expect(events).toEqual([]);
+  });
+
+  describe("말로 하는 동작·웹 검색(spec 2026-12-09 A2·A18)", () => {
+    const candidates: VergiliusPlaceCandidate[] = [
+      { id: "k101", name: "가나카페", lat: 37.5705, lng: 126.9832 },
+      { id: "p9", name: "서울시청" },
+    ];
+
+    it("act_on_place가 가리킬 수 있는 id를 지목하면 그 자리에서 끝난다(글·렌더 없음)", async () => {
+      const r = run([[call("act_on_place", { placeId: "p9", action: "call" })]], undefined, candidates);
+      await expect(r.promise).resolves.toMatchObject({
+        text: "", renders: [], proposal: null, action: { placeId: "p9", action: "call" },
+      });
+      expect(r.execute).not.toHaveBeenCalled();
+    });
+
+    it("목록에 없는 id는 모델에 오류로 돌려주고 다음 회차의 글로 끝낸다", async () => {
+      const r = run([[call("act_on_place", { placeId: "zzz", action: "call" })], [text("그 장소를 찾지 못했습니다.")]], undefined, candidates);
+      const result = await r.promise;
+      expect(result.action).toBeNull();
+      expect(String(r.pushed[0][0].response.error)).toContain("목록에 없는 id");
+    });
+
+    it("능력이 없는 요청(actionCandidates null)의 act_on_place는 열지 않은 도구다", async () => {
+      const r = run([[call("act_on_place", { placeId: "k101", action: "call" })], [text("답")]]);
+      const result = await r.promise;
+      expect(result.action).toBeNull();
+      expect(r.pushed[0][0].response.error).toBe("쓸 수 없는 도구입니다.");
+    });
+
+    it("search_web 결과가 있으면 webSearch가 참이고 모델에는 url을 주지 않는다", async () => {
+      const execute = vi.fn(async (): Promise<ToolResult> => ({
+        data: { ok: true, query: "q", count: 1, results: [{ title: "t", url: "https://example.com/a", snippet: "s" }] },
+      }));
+      const s2 = scriptedSession([[call("search_web", { query: "q" })], [text("행사가 있습니다.")]]);
+      const result = await runVergiliusLoop({
+        session: s2.session, execute, ctx, allowedTools: new Set(["search_web"]), proposableIds: new Set(),
+        listedPlaceNames: new Set(), emit: () => {}, actionCandidates: null,
+      });
+      expect(result.webSearch).toBe(true);
+      expect(JSON.stringify(s2.pushed[0][0].response)).not.toContain("example.com");
+    });
+
+    it("search_web이 0건이나 오류면 webSearch는 거짓이다(검색 결과로 답한 것이 아니다)", async () => {
+      for (const data of [{ ok: true, query: "q", count: 0, results: [] }, { ok: false, error: "PERPLEXITY_NETWORK_ERROR" }]) {
+        const s2 = scriptedSession([[call("search_web", { query: "q" })], [text("찾지 못했습니다.")]]);
+        const result = await runVergiliusLoop({
+          session: s2.session, execute: vi.fn(async () => ({ data })), ctx, allowedTools: new Set(["search_web"]),
+          proposableIds: new Set(), listedPlaceNames: new Set(), emit: () => {}, actionCandidates: null,
+        });
+        expect(result.webSearch).toBe(false);
+      }
+    });
+
+    it("장소 검색 렌더의 장소는 searchPlaces로 돌려준다(이름 찾기 후보)", async () => {
+      const execute = vi.fn(async (): Promise<ToolResult> => ({
+        data: { count: 1, places: [{ name: "종각약국", distanceMeters: 80 }] },
+        render: { type: "places", places: [{ id: "kakao-1", name: "종각약국", category: "약국", address: "지번", roadAddress: "도로명 1", lat: 37.57, lng: 126.98, phone: "02-000-0000" }] } as unknown as RenderPayload,
+      }));
+      const r = run([[call("search_places", { query: "약국" })], [text("80미터 거리에 종각약국이 있습니다.")]], execute);
+      const result = await r.promise;
+      expect(result.searchPlaces).toEqual([
+        expect.objectContaining({ id: "kakao-1", name: "종각약국", address: "도로명 1", phone: "02-000-0000" }),
+      ]);
+      expect(result.renders).toEqual([]);
+    });
   });
 });

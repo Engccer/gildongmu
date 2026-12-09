@@ -71,7 +71,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   spies.runVergiliusLoop.mockImplementation(async (opts: VergiliusLoopOptions) => {
     opts.emit({ type: "text", delta: "왼쪽 12미터에 가나카페가 있습니다.", final: true });
-    return { text: "왼쪽 12미터에 가나카페가 있습니다.", renders: [], proposal: null };
+    return { text: "왼쪽 12미터에 가나카페가 있습니다.", renders: [], proposal: null, action: null, searchPlaces: [], webSearch: false };
   });
 });
 
@@ -257,14 +257,14 @@ describe("POST /api/vergilius/ask", () => {
   });
 
   it("제안이 통과한 답은 done.text가 빈 문자열이다", async () => {
-    spies.runVergiliusLoop.mockResolvedValueOnce({ text: "", renders: [], proposal: { placeId: "k101" } });
+    spies.runVergiliusLoop.mockResolvedValueOnce({ text: "", renders: [], proposal: { placeId: "k101" }, action: null, searchPlaces: [], webSearch: false });
     expect(await readNdjson(await ask(askFixture()))).toEqual([
       { type: "done", text: "", renders: [], proposal: { placeId: "k101" } },
     ]);
   });
 
   it("3-state: 글도 제안도 없으면 done이 아니라 error(empty_answer), 루프가 던지면 error(vergilius_failed)", async () => {
-    spies.runVergiliusLoop.mockResolvedValueOnce({ text: "  ", renders: [], proposal: null });
+    spies.runVergiliusLoop.mockResolvedValueOnce({ text: "  ", renders: [], proposal: null, action: null, searchPlaces: [], webSearch: false });
     expect(await readNdjson(await ask(askFixture()))).toEqual([{ type: "error", code: "empty_answer" }]);
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     spies.runVergiliusLoop.mockRejectedValueOnce(new Error("openai responses 500"));
@@ -300,10 +300,61 @@ describe("POST /api/vergilius/ask", () => {
 
   it("A44: 줄 구분 문자는 이스케이프되어 한 줄로 나간다", async () => {
     const breaker = String.fromCharCode(0x2028);
-    spies.runVergiliusLoop.mockResolvedValueOnce({ text: `가${breaker}나`, renders: [], proposal: null });
+    spies.runVergiliusLoop.mockResolvedValueOnce({ text: `가${breaker}나`, renders: [], proposal: null, action: null, searchPlaces: [], webSearch: false });
     const raw = await (await ask(askFixture())).text();
     expect(raw.includes(breaker)).toBe(false);
     expect(raw.trim().split("\n")).toHaveLength(1);
     expect((JSON.parse(raw) as { text: string }).text).toBe(`가${breaker}나`);
+  });
+
+  describe("실험판 능력(spec 2026-12-09 A7)", () => {
+    it("능력 없는 요청(정식판)의 done 줄은 키가 넷 그대로이고 지침·도구도 종전 그대로다", async () => {
+      const res = await ask(askFixture());
+      const raw = (await res.text()).trim().split("\n");
+      expect(Object.keys(JSON.parse(raw[raw.length - 1]))).toEqual(["type", "text", "renders", "proposal"]);
+      const opts = spies.createOpenAiSession.mock.calls[0][0] as { tools: { name: string }[] };
+      expect(opts.tools.map((t: { name: string }) => t.name)).not.toContain("act_on_place");
+      expect(opts.tools.map((t: { name: string }) => t.name)).not.toContain("search_web");
+      expect(spies.runVergiliusLoop.mock.calls[0][0].actionCandidates).toBeNull();
+    });
+
+    it("place-actions: done에 답에 나온 장소와 action이 붙는다(앱이 쥔 곳이 앞)", async () => {
+      spies.runVergiliusLoop.mockResolvedValueOnce({
+        text: "왼쪽에 가나카페, 80미터에 종각약국이 있습니다.", renders: [], proposal: null, action: null, webSearch: false,
+        searchPlaces: [{ id: "kakao-1", name: "종각약국", lat: 37.57, lng: 126.98, phone: "02-000-0000", address: "도로명 1" }],
+      });
+      const events = await readNdjson(await ask(askFixture({ capabilities: ["place-actions"] })));
+      expect(events.at(-1)).toEqual({
+        type: "done", text: "왼쪽에 가나카페, 80미터에 종각약국이 있습니다.", renders: [], proposal: null,
+        places: [
+          { id: "k101", name: "가나카페", lat: 37.570533, lng: 126.983288, category: "카페" },
+          { id: "kakao-1", name: "종각약국", lat: 37.57, lng: 126.98, phone: "02-000-0000", address: "도로명 1" },
+        ],
+        action: null,
+      });
+      expect(spies.runVergiliusLoop.mock.calls[0][0].actionCandidates.map((c: { id: string }) => c.id)).toEqual(["k101", "k102", "k103"]);
+    });
+
+    it("통과한 action은 text 없이 done에 실린다(empty_answer가 아니다)", async () => {
+      spies.runVergiliusLoop.mockResolvedValueOnce({
+        text: "", renders: [], proposal: null, action: { placeId: "k101", action: "call" }, searchPlaces: [], webSearch: false,
+      });
+      expect(await readNdjson(await ask(askFixture({ capabilities: ["place-actions", "web-search"] })))).toEqual([
+        { type: "done", text: "", renders: [], proposal: null, places: [], action: { placeId: "k101", action: "call" }, webSearch: false },
+      ]);
+    });
+
+    it("web-search: webSearch 꼬리 표시가 실리고, 모르는 능력 이름은 버린다(400이 아니다)", async () => {
+      spies.runVergiliusLoop.mockResolvedValueOnce({
+        text: "오늘 광장에서 행사가 있습니다.", renders: [], proposal: null, action: null, searchPlaces: [], webSearch: true,
+      });
+      const res = await ask(askFixture({ capabilities: ["web-search", "teleport"] }));
+      expect(res.status).toBe(200);
+      expect((await readNdjson(res)).at(-1)).toEqual({
+        type: "done", text: "오늘 광장에서 행사가 있습니다.", renders: [], proposal: null, webSearch: true,
+      });
+      const names = (spies.createOpenAiSession.mock.calls[0][0] as { tools: { name: string }[] }).tools.map((t: { name: string }) => t.name);
+      expect(names).not.toContain("act_on_place");
+    });
   });
 });
