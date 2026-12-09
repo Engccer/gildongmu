@@ -6,25 +6,25 @@ import type { RoadKey } from "../kakao-address";
 const key: RoadKey = { sigungu: "11110", road: "가상길", underground: false, bon: "48", bu: "0" };
 const shard: ShardMap = {
   "가상길|0|48|0": [
-    ["가상청사", 3, 37.5, 127.0],
-    ["가상청사 별관", 0, 37.5001, 127.0001],
+    ["가상청사", 37.5, 127.0],
+    ["", 37.5, 127.0],
   ],
-  "가상길|1|48|0": [["가상지하상가", 0, 37.5002, 127.0002]],
+  "가상길|1|48|0": [["가상지하상가", 37.5002, 127.0002]],
 };
 
 describe("createNaviBuildingStore", () => {
   it("주소가 맞는 행을 준다", async () => {
     const find = createNaviBuildingStore(async () => shard);
     expect(await find(key)).toEqual([
-      { name: "가상청사", floors: 3, lat: 37.5, lng: 127.0 },
-      { name: "가상청사 별관", floors: 0, lat: 37.5001, lng: 127.0001 },
+      { name: "가상청사", lat: 37.5, lng: 127.0 },
+      { name: "", lat: 37.5, lng: 127.0 },
     ]);
   });
 
   it("지하 주소는 지하 행만", async () => {
     const find = createNaviBuildingStore(async () => shard);
     expect(await find({ ...key, underground: true })).toEqual([
-      { name: "가상지하상가", floors: 0, lat: 37.5002, lng: 127.0002 },
+      { name: "가상지하상가", lat: 37.5002, lng: 127.0002 },
     ]);
   });
 
@@ -50,6 +50,18 @@ describe("createNaviBuildingStore", () => {
     expect(load).toHaveBeenCalledTimes(NAVI_SHARD_CACHE_MAX + 2);
     await find({ ...key, sigungu: String(10000 + NAVI_SHARD_CACHE_MAX) }); // 최근 조각은 남았다
     expect(load).toHaveBeenCalledTimes(NAVI_SHARD_CACHE_MAX + 2);
+  });
+
+  it("같은 시군구를 동시에 물으면 한 번만 읽는다", async () => {
+    let release!: (v: ShardMap) => void;
+    const load = vi.fn(() => new Promise<ShardMap>((r) => (release = r)));
+    const find = createNaviBuildingStore(load);
+    const both = Promise.all([find(key), find({ ...key, bon: "50" })]);
+    release(shard);
+    const [a, b] = await both;
+    expect(load).toHaveBeenCalledTimes(1);
+    expect(a).toHaveLength(2);
+    expect(b).toEqual([]);
   });
 
   it("읽기 실패는 기억하지 않는다", async () => {

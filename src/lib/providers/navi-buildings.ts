@@ -10,12 +10,16 @@ import type { RoadKey } from "./kakao-address";
  * 인스턴스 메모리에만 둔다. ⚠ 좌표를 로그에 남기지 않는다.
  */
 
-/** 조각 한 행: [이름, 지상층수, 위도, 경도]. 키는 `도로명|지하0/1|본번|부번`. */
-export type ShardMap = Record<string, [string, number, number, number][]>;
+/**
+ * 조각 한 행: [시군구용건물명, 위도, 경도]. 키는 `도로명|지하0/1|본번|부번`.
+ * ⚠ 출입구 점은 건물이 아니라 **주소** 단위다 — 같은 키의 행은 같은 점을 갖는다(2026-12-09 실측,
+ * 서울 2행 이상 주소 26,191곳 전부). 행은 건물 이름을 대조하려고 남긴다.
+ */
+export type ShardMap = Record<string, [string, number, number][]>;
 
 export interface BuildingEntranceRow {
+  /** 시군구용건물명(동 이름 없이). 비어 있을 수 있다 */
   name: string;
-  floors: number;
   lat: number;
   lng: number;
 }
@@ -28,7 +32,7 @@ type ShardLoader = (sigungu: string) => Promise<ShardMap | null>;
 
 async function loadShardFromBlob(sigungu: string): Promise<ShardMap | null> {
   try {
-    const result = await get(`navi-buildings/v1/${sigungu}.json`, {
+    const result = await get(`navi-buildings/v2/${sigungu}.json`, {
       access: "private",
       useCache: false,
     });
@@ -51,18 +55,26 @@ function shardKey(key: RoadKey): string {
  */
 export function createNaviBuildingStore(load: ShardLoader) {
   const cache = new Map<string, ShardMap>(); // 삽입 순서 = 최근 사용 순서
+  // 같은 조각을 동시에 묻는 요청은 한 번의 읽기를 함께 기다린다(조각 하나가 수 MB다).
+  const inflight = new Map<string, Promise<ShardMap | null>>();
   return async function find(key: RoadKey): Promise<BuildingEntranceRow[] | null> {
     let shard = cache.get(key.sigungu);
     if (shard) {
       cache.delete(key.sigungu);
     } else {
-      const loaded = await load(key.sigungu);
+      let pending = inflight.get(key.sigungu);
+      if (!pending) {
+        pending = load(key.sigungu).finally(() => inflight.delete(key.sigungu));
+        inflight.set(key.sigungu, pending);
+      }
+      const loaded = await pending;
       if (!loaded) return null; // 실패는 기억하지 않는다
       shard = loaded;
+      cache.delete(key.sigungu);
       if (cache.size >= NAVI_SHARD_CACHE_MAX) cache.delete(cache.keys().next().value!);
     }
     cache.set(key.sigungu, shard);
-    return (shard[shardKey(key)] ?? []).map(([name, floors, lat, lng]) => ({ name, floors, lat, lng }));
+    return (shard[shardKey(key)] ?? []).map(([name, lat, lng]) => ({ name, lat, lng }));
   };
 }
 

@@ -3,7 +3,7 @@
  * E18 건물 주출입구 조각을 Vercel Blob 비공개 저장소(`icn1`)에 올린다(맥 로컬 전용).
  * 설계: docs/superpowers/specs/2026-12-09-e18-building-entrance-design.md §4.
  *
- * 쓰는 법: BLOB_READ_WRITE_TOKEN=... node scripts/upload-navi-buildings.mjs --dir <build>/v1
+ * 쓰는 법: BLOB_READ_WRITE_TOKEN=... node scripts/upload-navi-buildings.mjs --dir <build>/v2
  *
  * ⚠ 보안각서 나항: 클라우드 세션·CI에서 돌리지 않는다. 입력 폴더가 저장소 안이면 거부한다.
  * 출력은 개수만 쓴다.
@@ -41,7 +41,7 @@ let done = 0;
 const queue = [...files];
 async function worker() {
   for (let f = queue.shift(); f; f = queue.shift()) {
-    await put(`navi-buildings/v1/${f}`, readFileSync(join(abs, f)), {
+    await put(`navi-buildings/v2/${f}`, readFileSync(join(abs, f)), {
       access: "private",
       addRandomSuffix: false,
       allowOverwrite: true,
