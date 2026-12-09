@@ -10,7 +10,7 @@
  */
 import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync, realpathSync } from "node:fs";
-import { join, sep } from "node:path";
+import { join } from "node:path";
 import { put } from "@vercel/blob";
 
 const i = process.argv.indexOf("--dir");
@@ -19,23 +19,37 @@ if (!dir) {
   console.error("--dir <조각 폴더>가 필요합니다.");
   process.exit(2);
 }
-const top = realpathSync(execFileSync("git", ["rev-parse", "--show-toplevel"], { encoding: "utf8" }).trim());
 const abs = realpathSync(dir);
-if (abs === top || abs.startsWith(top + sep)) {
-  console.error("조각 폴더가 저장소 안입니다. 저장소 밖 경로를 주세요.");
+// 어느 git 작업 트리 안이든 거부한다(이 저장소·형제 worktree·대소문자 변형 포함).
+let inside = "false";
+try {
+  inside = execFileSync("git", ["-C", abs, "rev-parse", "--is-inside-work-tree"], {
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "ignore"],
+  }).trim();
+} catch {
+  // 저장소 밖이면 git이 실패한다
+}
+if (inside === "true") {
+  console.error("조각 폴더가 git 저장소 안입니다. 저장소 밖 경로를 주세요.");
   process.exit(2);
 }
 
 const files = readdirSync(abs).filter((f) => f.endsWith(".json"));
 let done = 0;
-for (const f of files) {
-  await put(`navi-buildings/v1/${f}`, readFileSync(join(abs, f)), {
-    access: "private",
-    addRandomSuffix: false,
-    allowOverwrite: true,
-    contentType: "application/json",
-  });
-  done++;
-  if (done % 25 === 0) console.log(`${done}/${files.length}`);
+// 조각 하나에 몇 초씩 걸려(1.4MB 약 3.5초) 동시에 넷씩 올린다.
+const queue = [...files];
+async function worker() {
+  for (let f = queue.shift(); f; f = queue.shift()) {
+    await put(`navi-buildings/v1/${f}`, readFileSync(join(abs, f)), {
+      access: "private",
+      addRandomSuffix: false,
+      allowOverwrite: true,
+      contentType: "application/json",
+    });
+    done++;
+    if (done % 10 === 0) console.log(`${done}/${files.length}`);
+  }
 }
+await Promise.all(Array.from({ length: 4 }, worker));
 console.log(`올림 ${done}/${files.length}`);
