@@ -107,6 +107,14 @@ export const env = envSchema.parse({
 });
 
 /** 카카오 로컬 API 사용 가능 여부 */
+/**
+ * E18 건물 주출입구 승격 스위치. 켜는 순간 정식판 세 플랫폼에 닿으므로(서버 판정)
+ * 위원장 확인 뒤에만 production에 `1`로 등록한다. Blob 읽기 자격은 프로젝트 연결이 준다.
+ */
+export function hasNaviEntrances(): boolean {
+  return process.env.NAVI_ENTRANCES === "1";
+}
+
 export function hasKakaoKey(): boolean {
   return Boolean(env.KAKAO_REST_API_KEY);
 }
