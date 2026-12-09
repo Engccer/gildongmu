@@ -76,6 +76,15 @@ export function buildVergiliusMaterial(req: VergiliusAskRequest): string {
   if (req.log.length === 0) lines.push("(아직 말한 것이 없다)");
   else for (const entry of req.log) lines.push(logLine(entry));
 
+  // 실험판 `place-actions`만(spec 2026-12-09 A4). 정식판 요청에는 이 절이 없다(글이 2026-12-09 이전과 같다).
+  if (req.capabilities?.includes("place-actions")) {
+    lines.push("");
+    lines.push("[가리킬 수 있는 곳] 지나온 곳과 앞선 답에 나온 곳. id | 이름");
+    const pointable = req.pointable ?? [];
+    if (pointable.length === 0) lines.push("(없다)");
+    else for (const p of pointable) lines.push(`${p.id} | ${p.name}`);
+  }
+
   lines.push("");
   lines.push("[질문]");
   lines.push(req.question);

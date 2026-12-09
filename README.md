@@ -58,7 +58,7 @@ npm run lint
 실데이터 연동은 `.env.example`을 `.env.local`로 복사한 뒤 필요한 키를 채운다. 장소 검색에는 카카오 또는 네이버 키가 필요하며, 데모는 `PLACES_PROVIDER=mock`으로 실행한다.
 
 ```bash
-node scripts/usage-report.mjs   # API 비용·쿼터·키 만료 상태(ODsay 1건만 과금)
+node scripts/usage-report.mjs   # API 비용·쿼터·키 만료 상태(ODsay 1건과 Gemini 몇 토큰만 과금)
 ```
 
 ## 문서

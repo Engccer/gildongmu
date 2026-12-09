@@ -31,7 +31,7 @@ Claude Code는 위 `paths`에 맞는 파일을 읽을 때 이 파일을 자동�
 - **역 seed는 타 역 좌표 혼입을 의심한다**: `scripts/build-subway-stations.py`의 `COORD_FIXES` + 가드 3축이 빌드를 중단하고, 좌표 이동은 실좌표로 확인한 것만 `ACCEPTED_COORD_SHIFTS`로 받는다. → INTEGRATIONS
 - **좌표는 WGS84 십진 통일.** 변환 함정: 에어코리아 측정소=**TM중부원점 EPSG:2097**(proj4, ⚠ 카카오/네이버의 EPSG:5181 아님, Δ300m+) / 기상청=**격자 nx,ny LCC**(`dfs_xy_conv` 이식) / 네이버 `mapx/mapy`(×10⁷ 정수)는 provider 내부만.
 - **data.go.kr envelope는 공용 파서를 쓴다**(`datagokr-envelope.ts`: `readItems`·`readResultCode`·`fetchDataGoKrJson`, 자체 추출 함수 금지, 정책은 provider). `apis.data.go.kr`은 https만(http는 hang, 가드 `datagokr-https-usage.test.ts`). → INTEGRATIONS
-- **TAGO는 동시 세션 한도를 HTTP 200 + resultCode 99로 준다**(「가용한 세션이 존재하지 않습니다」): 공용 파서가 throw로 읽으니 0건으로 접지 말고, 실호출 게이트 corpus는 resultCode 비"00" 봉투를 저장하지 않는다. → INTEGRATIONS
+- **TAGO는 동시 세션 한도를 HTTP 200 + resultCode 99로 준다**(「가용한 세션이 존재하지 않습니다」): 공용 파서가 throw로 읽으니 0건으로 접지 말고, 실호출 게이트 corpus는 resultCode 비"00" 봉투를 저장하지 않는다. → INTEGRATIONS §여정 조립과 출구 수집
 - **Tmap 응답 본문은 `readTmapJson`으로 읽는다**(`tmap-json.ts`, 보행자·자동차 공용): POI 이름 구분자로 날 NUL이 문자열 안에 와서 `res.json()`이 실패한다(A62). 새 Tmap 호출 자리도 같다. → INTEGRATIONS §봉투·폴백
 - **서울 열린데이터(`openapi.seoul.go.kr`) 본문은 `readSeoulOpenJson`으로 읽는다**(`seoul-open-json.ts` — 무효 키가 200+XML로 온다). 실시간 지하철은 호스트·키가 달라 계약 밖. → INTEGRATIONS
 - **envelope 비표준 주의(공용 파서 스코프 밖 — `response` 래퍼가 없다)**: 서울버스(TOPIS)·서울지하철 실시간·서울 열린데이터는 봉투가 각각 다르다. **봉투가 다르면 파서도 다르다** — 공용 모듈에 넣지 말 것. → INTEGRATIONS
@@ -53,7 +53,7 @@ Claude Code는 위 `paths`에 맞는 파일을 읽을 때 이 파일을 자동�
 | 도메인 | provider / route | 핵심 함정·정본 |
 |---|---|---|
 | 장소 검색 | kakao-local(+naver-local ko 병합) / `/api/places` | **정확도순+좌표 블렌딩**(`sort` 미지정), ko 병합은 재정렬 금지, 리뷰순(`sort=review`)은 네이버 단독·3금지. → INTEGRATIONS |
-| 목적지 출입구 승격 | kakao-local `searchEntranceCandidatesKakao` + `entrance.ts`(순수) / `/api/places/entrance` | 넓은 부지는 정문으로 승격(질의 `"{목적지명} 출입구"`, 잔여 토큰이 비면 후보 아님=멱등). 승격 고지 문장 재도입 금지. → INTEGRATIONS |
+| 목적지 출입구 승격 | kakao-local `searchEntranceCandidatesKakao` + `entrance.ts`(순수) / `/api/places/entrance` | 넓은 부지는 정문으로 승격(질의 `"{목적지명} 출입구"`, 잔여 토큰이 비면 후보 아님=멱등). 승격 고지 문장 재도입 금지. 건물 주출입구(E18, `NAVI_ENTRANCES=1`, Blob `icn1` 조각)는 주소 단위 한 점이라 목적지가 주소 전체일 때만 쓴다. 자료는 저장소·로그에 넣지 않는다(보안각서). → INTEGRATIONS |
 | en 장소 | `searchPlacesMergedEn` | 카카오+TourAPI 병렬 병합, 중복=좌표 4자리. 영문주소 juso→NCP 폴백. ⚠ 커버리지 공백 승격은 ko 전용(en은 늘 발동해 가게가 1위가 된다), en은 `promoteEnglishTitleMatches`만(E94). 로마자 지명·손 별칭 표(`place-query-ko.ts`)는 한글로 카카오에 한 번 더(1.5초 상한, 실패는 영어 결과 그대로) 묻고 이름이 그 지명 자체인 항목만 올린다(한글 결과 통째 앞세우기 금지, e94h-place). 카카오 장소의 영어 이름은 같은 곳 TourAPI 영문 제목(한글 괄호 일치+3km, 식당은 식당끼리, 역 POI 제외, `pairTourEnglishNames`). 서울시 표기사전 이름은 스위치 `SEOUL_PLACE_NAMES_EN=1`+요청 `seoulNames=1`+en일 때만(출처 문장을 그리는 검색 탭만 싣는다, 클라 인자 기본값 금지). → INTEGRATIONS §장소 검색, §카카오 장소의 영어 이름은 같은 곳의 TourAPI 영문 제목이고, 짝은 한글 괄호 일치와 3km다, §서울시 외국어 표기사전 이름은 출처 문장을 그리는 클라이언트가 표시를 실을 때만, 서버 스위치가 켜져 있을 때만 싣는다 |
 | 주소·우편번호 | juso `searchJusoAddresses` / `/api/address/search` | 좌표는 카카오 `/api/geocode` 재사용. `engAddr`는 국가명 미포함 |
 | 역지오코딩(현위치 주소) | kakao-address `coordToAddress`+ncp-geocode `reverseRoadAddress` / `/api/geocode/reverse` | **도로명 보장 3단 체인**(카카오 road → NCP 최근접 도로명 → 지번). 지번 우선 회귀 금지. → INTEGRATIONS |
@@ -70,7 +70,7 @@ Claude Code는 위 `paths`에 맞는 파일을 읽을 때 이 파일을 자동�
 | 소아 야간진료 | night-clinic NMC / `/api/clinic/nearby` | 달빛 명부(20km)+일반 소아과 보완(3km) 병합(`clinics.ts`), `findNightClinicsNow` 진료중 우선 정렬 후 캡 50, 절단 전 수 `total`. 공휴일 `fetchIsHoliday`, 실패는 요일 폴백+`basis`. → INTEGRATIONS |
 | 공기질·날씨 | air-quality + weather → `LocalConditions` / `/api/air-quality/nearby`·`/api/weather/nearby` | 단일 region, 두 fetch 독립(allSettled), 좌표계 TM/격자(위 참조) |
 | 아이 놀 곳 | kids-places / `/api/places/kids` | 카카오 키워드→`category_name` 화이트리스트(키워드 매칭≠키즈), 실내/외 3-state |
-| 둘러보기 | surroundings / `/api/places/around` | 카카오 카테고리(10종)+8방위(`bearing.ts`), ⚠ heading 없어 정면-상대 방향 금지. 나들이만 옵트인 `groups=all`(18종·상한 100, E58), 미지정 응답 불변 |
+| 둘러보기 | surroundings / `/api/places/around` | 카카오 카테고리(10종)+8방위(`bearing.ts`), ⚠ heading 없어 정면-상대 방향 금지. 나들이만 옵트인 `groups=all`(18종·상한 100, E58), 미지정 응답 불변. 나들이 `apartments=1`은 도로명주소 단지 조각(`navi-apartments.ts`, 스위치 `NAVI_APARTMENTS`, 조각은 색인 상자로 고르고 하나라도 실패하면 `error`). → INTEGRATIONS §나들이 아파트 단지는 도로명주소 건물 자료 조각이고 반경에 걸친 조각을 색인 상자로 고른다 |
 | 보행 인프라 | audio-signals(정적 seed)+osm-walk-nodes(정적 seed) → `walk-infra.ts` / `/api/walk/nearby` | 음향신호기 OA-15543(EPSG:5186)+OSM 정적 seed. 두 seed를 한 파일로 합치지 않는다(ODbL). `getWalkInfrastructure()`만 호출. 나들이 옵트인 `nodes=1`은 교차점 seed를 더한다(미지정 응답 불변). → INTEGRATIONS |
 | 카카오 도보 탐침(E58) | kakao-walk 직접 → `walk-probe.ts` / `/api/walk/probe` | 나들이 전용. ⚠ 결과 저장 금지(no-store·세션 메모리·로그는 개수만), `getWalkRoute`를 타지 않는다(Tmap 폴백이 자동차 쿼터를 먹는다), 간격은 앱이 직선 100m. → INTEGRATIONS §보행 인프라 |
 | 현재 위치 정위 | where-am-i / `/api/where-am-i` | 4조각 allSettled 조립, 산문은 결정론 템플릿(LLM 아님), `stripRegionPrefix` 중복제거 |
@@ -87,7 +87,7 @@ Claude Code는 위 `paths`에 맞는 파일을 읽을 때 이 파일을 자동�
 | 대중교통 추적 | `transit-track.ts`(TOPIS·TAGO·서울 지하철) / `/api/transit/track` | 판별 union으로 봉투 차이 흡수, 3-state, `no-store`(라우트 `use cache` 없음), IP 60초 20회. ⚠ 지하철 `arvlCd`는 문장과 맞춘 뒤에만 싣는다(`reconcileArvlCd` — 8호선은 「[N]번째 전역」에 코드 1을 싣는다, A73) |
 | 한눈에 보기 | `nearby-overview.ts` / `/api/nearby/overview` | 주변 6종을 반경 1km로 집계, 키 게이트는 불릿 단위, 조각 실패는 불릿 `failed`로 200(3-state), 옵트인 `places=1`(E65) |
 | 채팅 웹검색 | perplexity-search / `search_web` 도구 + `/api/search/web`(검색창 웹섹션, 1시간 캐시) | `ToolResult{data,render,source}`, 결과 카드+출처 노출 |
-| 베르길리우스 말로 묻기(E82, iOS 3.0 정식판 나들이 안, 정식판은 `openai` 고정) | `vergilius/*` → OpenAI Responses API·Gemini·Anthropic Messages API / `/api/vergilius/ask`(NDJSON)·`/api/vergilius/providers` | 모델에게 주는 글에 좌표를 넣지 않는다(`materials.ts`). 제안은 요청에 있던 가게 id만 통과, 렌더는 `route-start`만, 도구는 채팅 실행부의 여섯 개를 왕복 2회·회차당 3건까지(도착지가 목록의 가게 이름이면 실행하지 않는다), 도구 결과의 좌표는 떼고 준다. 요청 전체 25초. 회사는 키 있는 쪽이 선택지로 선다(OpenAI 둘 `gpt-6.1-terra`·`gpt-6-luna`, Google `gemini-3.8-flash` 생각 낮음(「최소」는 400). E86 판정 2026-11-14로 Google도 연다, Claude는 모델 단위 셋 `claude-opus`·`claude-sonnet`·`claude-haiku`). Claude는 `stop_reason`이 `end_turn`·`tool_use`가 아니면 실패(거절을 다른 모델로 돌리는 서버 `fallbacks` 금지), 도구 부른 회차의 응답 내용은 생각 블록째 그대로 이력에. IP 60초 10회·인스턴스 일 300. 질문 글·재료는 로그 금지. → spec `2026-11-14-e82-vergilius-v1-design.md` §4 |
+| 베르길리우스 말로 묻기(E82, iOS 3.0 정식판 나들이 안, 정식판은 `openai` 고정) | `vergilius/*` → OpenAI Responses API·Gemini·Anthropic Messages API / `/api/vergilius/ask`(NDJSON)·`/api/vergilius/providers` | 모델에게 주는 글에 좌표를 넣지 않는다(`materials.ts`). 제안은 요청에 있던 가게 id만 통과, 렌더는 `route-start`만(능력 신고(3.2 이상 iOS)가 있으면 `done`에 답에 나온 장소·말로 한 동작·웹 검색 표시가 더 붙고 `act_on_place`·`search_web`이 열린다(`search_web`은 Perplexity 키가 있을 때만). 신고 없는 요청(3.1 이하 앱)의 응답·지침은 잠금 테스트가 지킨다), 도구는 채팅 실행부의 여섯 개를 왕복 2회·회차당 3건까지(도착지가 목록의 가게 이름이면 실행하지 않는다), 도구 결과의 좌표는 떼고 준다. 요청 전체 25초. 회사는 키 있는 쪽이 선택지로 선다(OpenAI 둘 `gpt-6.1-terra`·`gpt-6-luna`, Google `gemini-3.8-flash` 생각 낮음(「최소」는 400). E86 판정 2026-11-14로 Google도 연다, Claude는 모델 단위 셋 `claude-opus`·`claude-sonnet`·`claude-haiku`). Claude는 `stop_reason`이 `end_turn`·`tool_use`가 아니면 실패(거절을 다른 모델로 돌리는 서버 `fallbacks` 금지), 도구 부른 회차의 응답 내용은 생각 블록째 그대로 이력에. IP 60초 10회·인스턴스 일 300. 질문 글·재료는 로그 금지. → spec `2026-11-14-e82-vergilius-v1-design.md` §4·`2026-12-09-e82-ask-actions-design.md` §3 |
 | 채팅 답변 모델(E89, iOS 3.0 정식판 E92) | `chat/chat-models.ts`·`openai-chat.ts`·`claude-chat.ts` → OpenAI Responses·Anthropic Messages / `/api/chat`(`chatModel`)·`/api/chat/models` | 다섯 값(`openai`·`openai-luna`·`claude-opus`·`claude-sonnet`·`claude-haiku`)만, 모르는 값은 Gemini 경로. 키 없음 502 `chat_model_unavailable`, 인스턴스 일 150건 503(Terra `openai`는 상한 밖, E92 A5), 실패는 `chat_failed`(폴백·서버 `fallbacks` 금지), 로그는 종류·상태만. 이력은 글자 합 24,000자(오래된 턴부터 덜고 역할은 user·assistant로 접는다). 요청 전체 100초·회차 45초. → spec `2026-11-23-e89-chat-model-choice-design.md` |
 
 ## API 키 현황
@@ -109,11 +109,11 @@ Claude Code는 위 `paths`에 맞는 파일을 읽을 때 이 파일을 자동�
 | `GOOGLE_PLACES_API_KEY` | `hasGooglePlacesKey` | 장소 상세 영업시간(E24). 무료분을 GCP 일일 쿼터로 상한(초과는 429라 과금 0). → INTEGRATIONS |
 | `GILDONGMU_OPENAI_API_KEY` | `hasOpenAiKey` | 길동무 전용 OpenAI 프로젝트 키(앱·eval·usage-report). 공용 `OPENAI_API_KEY`로 폴백하지 않는다. 없으면 `/api/vergilius/providers`·`/api/chat/models`에서 빠진다. → INTEGRATIONS |
 | `ANTHROPIC_API_KEY` | `hasAnthropicKey` | 베르길리우스 말로 묻기의 Claude 셋(Opus 5.5·Sonnet 5.5·Haiku 5.5, 모델은 코드 상수 `CLAUDE_VERGILIUS_MODELS`). 유료, 지출 상한은 Anthropic 콘솔. 실험판 채팅 답변 모델(E89, `CLAUDE_CHAT_SETTINGS`)도 같은 키. 없으면 셋 다 `/api/vergilius/providers`·`/api/chat/models`에서 빠진다 |
-| `PERPLEXITY_API_KEY` | `hasPerplexityKey` | 검색창 웹섹션 + 채팅 `search_web`. 유료($5/1,000req). dodo 공유 |
+| `PERPLEXITY_API_KEY` | `hasPerplexityKey` | 검색창 웹섹션 + 채팅 `search_web` + 베르길리우스 말로 묻기 웹 검색(E82, 능력 `web-search`). 유료($5/1,000req). dodo 공유 |
 | `NAVER_LOCAL_CLIENT_ID/SECRET` | `hasNaverLocalKeys` | 네이버 지역검색(ko 장소 병합 보강). ⚠ 2027-06-30 NAVER API Hub(NCP 키) 이관 데드라인. → INTEGRATIONS |
 | `TMAP_APP_KEY` | `hasTmapKey`(도보 노출 게이트는 `hasWalkRouteKeyFor(lang)`: ko=`hasWalkRouteKey`, 비-ko=`hasTmapKey` / 자동차 노출 게이트는 `hasCarRouteKey`) | 보행자 ko 폴백·비-ko 단독 + 자동차 ko 기본. 일 1,000건 무료를 둘이 공유(길동무 단독), IPS "Any IP allowed" 유지(IP 제한 금지). → INTEGRATIONS |
 
-키가 아닌 env: `PLACES_PROVIDER`(장소 provider 강제 지정, 실험용 — `mock`도 받는다), `NEXT_PUBLIC_APP_IDENTIFIER`(딥링크 appname, 공개 값), `SEOUL_PLACE_NAMES_EN`(`1`이면 서울시 표기사전 영어 이름을 켠다, 2026-12-03 꺼진 채 출하, 3.1 출시 뒤 2026-12-05 켬).
+키가 아닌 env: `PLACES_PROVIDER`(장소 provider 강제 지정, 실험용 — `mock`도 받는다), `NEXT_PUBLIC_APP_IDENTIFIER`(딥링크 appname, 공개 값), `SEOUL_PLACE_NAMES_EN`(`1`이면 서울시 표기사전 영어 이름을 켠다, 2026-12-03 꺼진 채 출하, 3.1 출시 뒤 2026-12-05 켬), `NAVI_ENTRANCES`(`1`이면 E18 건물 주출입구 후보를 켠다, 2026-12-09 켬), `NAVI_APARTMENTS`(`1`이면 E82 나들이(옵트인 `apartments=1`) 아파트 단지 원천을 켠다, 2026-12-09 켬). Blob 자격 `BLOB_READ_WRITE_TOKEN`은 저장소 `gildongmu-navi-buildings`(`icn1`, 비공개)를 프로젝트에 연결할 때 production·development에 붙었다.
 
 상세 키 발급 경로·실호출 검증 이력은 `PROGRESS.md`, API 생태계 조사는 `docs/research/RESEARCH-2026-06-*.md`.
 

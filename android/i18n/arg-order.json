@@ -1635,6 +1635,30 @@
     "name",
     "distance"
   ],
+  "android.outing.askActionCall": [
+    "name"
+  ],
+  "android.outing.askActionCopy": [
+    "name"
+  ],
+  "android.outing.askActionDetails": [
+    "name"
+  ],
+  "android.outing.askCalling": [
+    "name"
+  ],
+  "android.outing.askCopied": [
+    "name"
+  ],
+  "android.outing.askNoAddress": [
+    "name"
+  ],
+  "android.outing.askNoPhone": [
+    "name"
+  ],
+  "android.outing.askOpeningDetails": [
+    "name"
+  ],
   "android.outing.askProposal": [
     "name"
   ],

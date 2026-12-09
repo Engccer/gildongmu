@@ -86,6 +86,12 @@ final class OutingModel {
     /// 지나쳤지만 아직 말하지 못한 가게의 묶음과 「말했다」 표시(E82 V4·V5, Kit `OutingBundle`). 가게는 문장이 아니라 id로
     /// 쥐고, 문장은 채널이 빌 때 그 순간의 위치와 방향으로 만든다(`flushAmbient`).
     private var bundle = OutingBundle()
+    /// 아파트 단지의 모양(E82 아파트, spec 2026-12-09 §3). 이름·기록은 `places`에 함께 두고 여기엔 점들과 큰 단지
+    /// 여부만 쥔다. `relations`의 단지 값은 점들을 합친 관계 하나다.
+    private var apartmentShapes: [String: OutingApartment] = [:]
+    private var apartmentPass = OutingApartmentPassState()
+    /// 아파트 원천 상태. 실패면 윗줄이 「이정표 없음」을 말하지 않는다(`outingLandmarkListStatus`).
+    private var apartmentsStatus: OutingApartmentsStatus = .absent
     /// 「방금 말한 것」 기록(E82 V10) — 끝까지 말한 문장과 말하지 못하고 지나온 가게. 세션 메모리에만 있고 세션이
     /// 끝나면 지운다(가게 이름·좌표가 들어 있다). 시트가 이 값으로 목록을 그린다.
     private(set) var history = OutingHistory()
@@ -106,6 +112,13 @@ final class OutingModel {
         let proposal: OutingHistoryPlace?
     }
     private(set) var askFollowUp: AskFollowUp?
+    /// 답 줄에 나온 장소(답의 기록 순번 → 장소, spec 2026-12-09 A6·A9) — 「물어본 것」 줄의 밀기 동작과 다음 질문의 가리킬 수 있는 곳.
+    /// 기록과 같은 축이라 세션이 끝나면 지운다(기록 순번이 처음으로 돌아간다).
+    private(set) var answerPlaces: [Int: [OutingHistoryPlace]] = [:]
+    /// 나들이 시트 위에 겹쳐 여는 장소 상세(spec 2026-12-09 A10). 시트가 이 값으로 연다.
+    var detailPlace: Place?
+    /// 말로 한 동작 가운데 답 문장이 끝난 뒤 할 일(전화 열기·상세 열기, A13) — 묻고 답하는 구간이 끝날 때 한 번 한다.
+    @ObservationIgnored private var afterAnswer: (() -> Void)?
     /// 질문의 세대(V15) — 거둔 요청의 늦은 이벤트·시한·끝 신호를 버린다.
     private var askEpoch = 0
     @ObservationIgnored private var askTask: Task<Void, Never>?
@@ -386,8 +399,14 @@ final class OutingModel {
         heading = .none
         places = [:]
         relations = [:]
+        apartmentShapes = [:]
+        apartmentPass = OutingApartmentPassState()
+        apartmentsStatus = .absent
         resetAmbient()
         history.clear()
+        answerPlaces = [:]
+        // 지난 나들이의 상세가 새 세션 시트에 뜨지 않게(종료 뒤에는 둘러보기처럼 열린 채 두고 닫을 때 착지한다).
+        detailPlace = nil
         crosswalks = [:]
         audioSignals = []
         crosswalkLedger = OutingCrosswalkLedger()
@@ -468,9 +487,14 @@ final class OutingModel {
         // 읽으므로 종료 즉시 비운다.
         places = [:]
         relations = [:]
+        // 단지의 동 좌표(도로명주소 자료)도 같은 축이다 — 종료 즉시 비운다.
+        apartmentShapes = [:]
+        apartmentPass = OutingApartmentPassState()
+        apartmentsStatus = .absent
         bundle = OutingBundle()
         // 기록도 같은 축이다(가게 이름·좌표) — 세션이 끝나면 지운다(E82 V10).
         history.clear()
+        answerPlaces = [:]
         aheadPick = nil
         aheadLocationLost = false
         guard wasActive else { return }
@@ -763,9 +787,10 @@ final class OutingModel {
         let probeBearing = outingProbeStep(lastProbe: lastProbe, failures: probeFailures, at: point, heading: heading)
         if probeBearing != nil { lastProbe = point }
         queryTask = Task { [weak self, nearby, walkInfra, search] in
-            async let aroundResult: Result<[SurroundingPlace], Error> = {
-                do { return .success(try await nearby.outingSurroundings(lat: point.lat, lng: point.lng)) }
-                catch { return .failure(error) }
+            async let aroundResult: Result<OutingAroundResult, Error> = {
+                do {
+                    return .success(try await nearby.outingSurroundingsWithApartments(lat: point.lat, lng: point.lng))
+                } catch { return .failure(error) }
             }()
             async let walkResult = try? await walkInfra.outingNodes(lat: point.lat, lng: point.lng)
             async let addressResult = try? await search.reverseGeocode(lat: point.lat, lng: point.lng, lang: lang)
@@ -783,15 +808,20 @@ final class OutingModel {
     }
 
     private func commit(
-        around: Result<[SurroundingPlace], Error>, walk: OutingWalkNodes?, probe: Result<OutingProbe, Error>?,
+        around: Result<OutingAroundResult, Error>, walk: OutingWalkNodes?, probe: Result<OutingProbe, Error>?,
         address: ReverseGeocodeResponse?, lang: String, reason: String, at point: RoutePoint
     ) {
         let outcome: OutingQueryOutcome
         var received = 0
         switch around {
-        case .success(let list):
-            for p in list { places[p.id] = p }
-            received = list.count
+        case .success(let result):
+            for p in result.places { places[p.id] = p }
+            received = result.places.count
+            for entry in result.apartments {
+                places[entry.place.id] = entry.place
+                apartmentShapes[entry.place.id] = entry.apartment
+            }
+            apartmentsStatus = result.apartmentsStatus
             outcome = .success
         case .failure(let error):
             if case APIError.outOfCoverage = error { outcome = .outOfCoverage } else { outcome = .failure }
@@ -848,6 +878,7 @@ final class OutingModel {
             "roadName value=\(address == nil ? "fail" : (observed ?? "-")) confirmed=\(road.confirmed ?? "-") pending=\(road.pending ?? "-")")
         guideDiagLog(
             "requery reason=\(reason) got=\(received) n=\(places.count) fail=\(surroundingsFailures) "
+                + "apts=\(apartmentsStatus.rawValue):\(apartmentShapes.count) "
                 + "crosswalks=\(crosswalks.count) junctions=\(junctions.count) probe=\(probeLabel) "
                 + "osmJn=\(walk?.osmJunctions.logLabel ?? "fail") seoul=\(walk?.seoulJunctions.logLabel ?? "fail") "
                 + "road=\(road.confirmed ?? "-")")
@@ -861,7 +892,17 @@ final class OutingModel {
     /// `stopped`(정지 판정)는 기본값이 없다 — 빠뜨리면 서 있는 동안 GPS 흔들림으로 가게가 쏟아진다(E82 V3).
     private func evaluate(fix: LocationService.BeaconFixPayload, stopped: Bool) {
         var next: [String: OutingRelation] = [:]
+        var aptPoints: [String: [OutingRelation]] = [:]
         for (id, p) in places {
+            // 단지는 점마다 관계를 내고, 단지 하나의 관계는 가장 가까운 점에서 좌우만 다시 정한 것이다(spec 2026-12-09 §3.1).
+            if let apt = apartmentShapes[id] {
+                let rels = outingApartmentPointRelations(
+                    apt, fixLat: fix.lat, fixLng: fix.lng, accuracy: fix.accuracy, heading: heading)
+                guard let merged = outingApartmentRelation(rels) else { continue }
+                aptPoints[id] = rels
+                next[id] = merged
+                continue
+            }
             next[id] = outingProject(
                 fixLat: fix.lat, fixLng: fix.lng, accuracy: fix.accuracy,
                 heading: heading, placeLat: p.lat, placeLng: p.lng)
@@ -873,12 +914,18 @@ final class OutingModel {
         // 그 사이의 "앞 → 옆" 전이가 묶음에 남는다.
         if level != .off {
             let candidates = next.compactMap { id, cur -> OutingPassByCandidate? in
-                guard let p = places[id],
-                      level.speaks(outingLandmarkTier(category: p.category, categoryRaw: p.categoryRaw)) else { return nil }
+                guard apartmentShapes[id] == nil, let tier = tier(of: id), level.speaks(tier) else { return nil }
                 return OutingPassByCandidate(id: id, previous: relations[id], current: cur)
             }
             for added in bundle.observe(candidates: candidates, stopped: stopped) {
                 guideDiagLog("bundleAdd id=\(added.id) by=\(added.byApproach ? "approach" : "bearing")")
+            }
+            // 단지는 점 하나라도 지나치면 한 번(spec 2026-12-09 §3.2). 지나옴 거리는 아파트 상수다.
+            let aptCurrent = aptPoints.filter { id, _ in tier(of: id).map(level.speaks) ?? false }
+            let aptStep = outingApartmentPassStep(apartmentPass, current: aptCurrent, stopped: stopped, held: bundle.held)
+            apartmentPass = aptStep.state
+            for id in bundle.enqueue(aptStep.passed, staleMeters: outingApartmentStaleMeters) {
+                guideDiagLog("bundleAdd id=\(id) by=apartment")
             }
         }
         relations = next
@@ -979,9 +1026,11 @@ final class OutingModel {
         guard let line = out.line else { return }
         for id in line.ids {
             guard let p = places[id], let rel = relations[id] else { continue }
-            guideDiagLog(
-                "passBy id=\(id) tier=\(outingLandmarkTier(category: p.category, categoryRaw: p.categoryRaw).rawValue) "
-                    + "s=\(Int(rel.s)) t=\(Int(rel.t)) side=\(rel.side.rawValue) d=\(Int(rel.d))")
+            // 단지 점은 도로명주소 자료라 상대 거리(s·t·d)를 쓰지 않는다 — 같은 로그의 fix 좌표·방위와 합치면 동 좌표가
+            // 복원된다(보안각서 가항, spec 2026-12-09 §2).
+            let relLog = apartmentShapes[id] == nil ? "s=\(Int(rel.s)) t=\(Int(rel.t)) side=\(rel.side.rawValue) d=\(Int(rel.d))"
+                : "side=\(rel.side.rawValue)"
+            guideDiagLog("passBy id=\(id) tier=\((tier(of: p.id) ?? .shop).rawValue) " + relLog)
         }
         let name: (String) -> String? = { [places] id in places[id].map { bilingual($0.name, roman: $0.nameRoman).primary } }
         emitAmbient(
@@ -1060,7 +1109,8 @@ final class OutingModel {
     private func recordPlace(_ id: String, side: OutingSide, passedBy: Bool) {
         guard let p = places[id] else { return }
         recordHistory(.place(
-            OutingHistoryPlace(id: id, name: p.name, nameRoman: p.nameRoman, lat: p.lat, lng: p.lng, phone: p.phone),
+            OutingHistoryPlace(
+                id: id, name: p.name, nameRoman: p.nameRoman, lat: p.lat, lng: p.lng, phone: p.phone, address: p.roadAddress),
             side: side, passedBy: passedBy))
     }
 
@@ -1096,9 +1146,10 @@ final class OutingModel {
     /// `outingAheadPick` 하나이고, 방위가 valid가 아니면 nil이다.
     private func pickAhead(_ rels: [String: OutingRelation], fix: LocationService.BeaconFixPayload) -> OutingAheadPick? {
         guard case .valid = heading else { return nil }
+        // 단지는 합친 관계 하나(가장 가까운 점, spec 2026-12-09 §3.3) — 이미 옆에 있는 단지가 앞쪽 동으로 윗줄에 남지 않는다.
         let candidates = rels.compactMap { id, r -> (id: String, tier: OutingLandmarkTier, relation: OutingRelation)? in
-            guard let p = places[id] else { return nil }
-            return (id: id, tier: outingLandmarkTier(category: p.category, categoryRaw: p.categoryRaw), relation: r)
+            guard let tier = tier(of: id) else { return nil }
+            return (id: id, tier: tier, relation: r)
         }
         let crosswalkRelations = crosswalks.values.map { c in
             outingProject(
@@ -1108,6 +1159,13 @@ final class OutingModel {
             Array(junctions.values), fixLat: fix.lat, fixLng: fix.lng, accuracy: fix.accuracy, heading: heading)
         return outingAheadPick(
             heading: heading, places: candidates, crosswalks: crosswalkRelations, junctions: nearJunctions)
+    }
+
+    /// 장소의 등급. 단지는 큰 단지만 이정표다(spec 2026-12-09 §3.3) — 분류 이름이 아니라 원천이 준 `large`로 가른다.
+    private func tier(of id: String) -> OutingLandmarkTier? {
+        if let apt = apartmentShapes[id] { return outingApartmentTier(large: apt.large) }
+        guard let p = places[id] else { return nil }
+        return outingLandmarkTier(category: p.category, categoryRaw: p.categoryRaw)
     }
 
     func displayName(_ p: SurroundingPlace) -> String {
@@ -1276,7 +1334,8 @@ final class OutingModel {
     ) -> VergiliusAskBody {
         let headingKnown: Bool = if case .valid = heading { true } else { false }
         let sources = places.compactMap { id, p -> VergiliusPlaceSource? in
-            guard let relation = relations[id] else { return nil }
+            // 아파트 단지는 싣지 않는다 — 도로명주소 자료의 이름·거리가 국외 모델로 나간다(보안각서 나항, spec 2026-12-09 §2).
+            guard apartmentShapes[id] == nil, let relation = relations[id] else { return nil }
             // 분류는 카카오 분류 경로의 마지막 마디(「카페」) — 키(`cafe`)보다 모델이 그대로 말하기 좋다.
             let category = p.categoryRaw.split(separator: ">").last.map { String($0) } ?? p.category
             return VergiliusPlaceSource(
@@ -1295,7 +1354,19 @@ final class OutingModel {
             junctionAhead: vergiliusJunctionAhead(junctionRelations),
             nextCrosswalkMeters: vergiliusNextCrosswalkMeters(crosswalks.values.map { project($0.lat, $0.lng) }),
             roadName: road.confirmed,
-            log: vergiliusLog(history.entries, now: Date().timeIntervalSince1970, text: Self.historyText))
+            log: vergiliusLog(askLogEntries, now: Date().timeIntervalSince1970, text: Self.historyText),
+            // 능력을 신고해야 서버가 새 동작을 연다(spec 2026-12-09 A7, 2026-12-10 졸업).
+            capabilities: vergiliusCapabilities,
+            pointable: vergiliusPointable(askLogEntries, answerPlaces: answerPlaces))
+    }
+
+    /// 말로 묻기 기록 재료(`log`·`pointable`): 아파트 단지 줄은 뺀다(재료의 장소 목록과 같은 이유 — 도로명주소 자료의 이름이
+    /// 국외 모델로 나간다).
+    private var askLogEntries: [OutingHistoryEntry] {
+        history.entries.filter { entry in
+            guard case .place(let place, _, _) = entry.content else { return true }
+            return apartmentShapes[place.id] == nil
+        }
     }
 
     /// 로그용 이벤트 이름(글은 쓰지 않는다 — 글자 수만).
@@ -1303,8 +1374,9 @@ final class OutingModel {
         switch event {
         case .text(let delta, let final): "text final=\(final ? 1 : 0) chars=\(delta.count)"
         case .reset: "reset"
-        case .done(let text, let renders, let proposal):
+        case .done(let text, let renders, let proposal, let extras):
             "done chars=\(text.count) renders=\(renders.count) proposal=\(proposal == nil ? 0 : 1)"
+                + " places=\(extras.places.count) action=\(extras.action?.action.rawValue ?? "-") web=\(extras.webSearch ? 1 : 0)"
         case .error(let code): "error code=\(code)"
         case .outOfCoverage: "outOfCoverage"
         case .unknown: "unknown"
@@ -1322,14 +1394,24 @@ final class OutingModel {
             case .discardUnread:
                 // 읽기를 그만둔 뒤의 큐는 「끊겼습니다」 하나뿐이다 — 군말을 버리는 reset이 그것까지 지우면 침묵으로 끝난다.
                 if !answerAbandoned { answerQueue.removeAll() }
-            case .finish(let text, let renders, let proposalPlaceId):
+            case .finish(let text, let renders, let proposalPlaceId, let extras):
                 answerStreamDone = true
                 askTimeoutTask?.cancel()
                 if let proposalPlaceId {
                     finishWithProposal(proposalPlaceId)
-                } else if let entryID = recordAnswer(text) {
-                    let groups = routeStartCardGroups(renders.map { .routeStart($0) })
-                    if !groups.isEmpty { askFollowUp = AskFollowUp(entryID: entryID, routeGroups: groups, proposal: nil) }
+                } else if let action = extras.action {
+                    finishWithAction(action)
+                } else {
+                    // 웹 검색으로 답했으면 줄 끝에 꼬리를 붙이고 기기 음성도 끝에 한 번 말한다(spec 2026-12-09 A18, ⓑ).
+                    let tail = extras.webSearch ? appLocalized("ios.outing.askWebTail") : nil
+                    if let tail, !answerAbandoned { answerQueue.append(tail) }
+                    let line = [text.trimmingCharacters(in: .whitespacesAndNewlines), tail].compactMap { $0 }.filter { !$0.isEmpty }
+                        .joined(separator: " ")
+                    let mentioned = extras.places.compactMap { vergiliusMergeAnswerPlace($0, local: localPlace($0.id)) }
+                    if let entryID = recordAnswer(line, places: mentioned) {
+                        let groups = routeStartCardGroups(renders.map { .routeStart($0) })
+                        if !groups.isEmpty { askFollowUp = AskFollowUp(entryID: entryID, routeGroups: groups, proposal: nil) }
+                    }
                 }
             case .fail(let failure):
                 answerStreamDone = true
@@ -1356,19 +1438,93 @@ final class OutingModel {
         }
         let line = appLocalized("ios.outing.askProposal", bilingual(p.name, roman: p.nameRoman).primary)
         if !answerAbandoned { answerQueue = [line] }  // 그만둔 뒤면 세워 둔 「끊겼습니다」를 남긴다
-        if let entryID = recordAnswer(line) {
-            askFollowUp = AskFollowUp(
-                entryID: entryID, routeGroups: [],
-                proposal: OutingHistoryPlace(id: placeId, name: p.name, nameRoman: p.nameRoman, lat: p.lat, lng: p.lng, phone: p.phone))
+        let place = OutingHistoryPlace(
+            id: placeId, name: p.name, nameRoman: p.nameRoman, lat: p.lat, lng: p.lng, phone: p.phone, address: p.roadAddress)
+        // 제안 줄에도 그 가게의 밀기 동작이 붙는다(spec 2026-12-09 A9 — 답에 나온 장소다).
+        if let entryID = recordAnswer(line, places: [place]) {
+            askFollowUp = AskFollowUp(entryID: entryID, routeGroups: [], proposal: place)
         }
     }
 
-    /// 답을 기록에 적는다(V10 — 답은 끝에서 한 번). 글이 비면 적지 않는다.
-    private func recordAnswer(_ text: String) -> Int? {
+    /// 말로 한 동작(spec 2026-12-09 A12~A14): 모델의 글이 아니라 앱의 틀 문장을 읽는다. 동작 목록은 밀기 동작과 같은 함수
+    /// (`vergiliusPlaceActions`)라 한쪽에만 있는 동작이 없다. 전화와 상세는 문장이 끝난 뒤(구간이 닫힐 때) 연다 — 전화 앱이
+    /// 오디오를 가져가 이름을 말하기 전에 끊지 않게. 주소는 곧바로 붙여넣기 칸에 넣는다. 말로는 안내를 시작하지 않는다(ⓕ).
+    private func finishWithAction(_ request: VergiliusActionRequest) {
+        guard let place = localPlace(request.placeId) else {
+            // 서버는 앱이 보낸 id만 통과시키므로 원래 오지 않는다 — 그래도 침묵으로 끝내지 않는다.
+            let line = appLocalized("ios.outing.askPlaceNotFound")
+            if !answerAbandoned { answerQueue = [line] }
+            _ = recordAnswer(line, places: [])
+            return
+        }
+        let name = bilingual(place.name, roman: place.nameRoman).primary
+        let available = vergiliusPlaceActions(phone: place.phone, address: place.address)
+        let line: String
+        if !available.contains(request.action) {
+            line = request.action == .call
+                ? appLocalized("ios.outing.askNoPhone", name) : appLocalized("ios.outing.askNoAddress", name)
+        } else {
+            switch request.action {
+            case .call:
+                line = appLocalized("ios.outing.askCalling", name)
+                // 이름을 말하지 못하는 갈래(읽기를 그만둔 뒤)에서는 걸지 않는다 — 말이 먼저라야 잘못 알아들었을 때 안다(판정 4).
+                if !answerAbandoned, let url = placeTelURL(place.phone) { afterAnswer = { UIApplication.shared.open(url) } }
+            case .copyAddress:
+                UIPasteboard.general.string = place.address
+                line = appLocalized("ios.outing.askCopied", name)
+            case .details:
+                line = appLocalized("ios.outing.askOpeningDetails", name)
+                afterAnswer = { [weak self] in
+                    // 그사이 세션이 끝났으면 열지 않는다(다음 나들이에 지난 상세가 뜨지 않게).
+                    guard let self, self.isTracking else { return }
+                    self.detailPlace = vergiliusDetailPlace(place)
+                }
+            }
+        }
+        guideDiagLog("askAction action=\(request.action.rawValue) done=\(available.contains(request.action) ? 1 : 0)")
+        if !answerAbandoned { answerQueue = [line] }
+        _ = recordAnswer(line, places: [place])
+    }
+
+    /// 답 줄의 밀기 동작(spec 2026-12-09 A9). 전화는 시트가 바로 연다(기록 줄의 전화 걸기와 같다). 주소 복사는 화면이 바뀌지 않아
+    /// 결과를 한 문장으로 알린다. 상세는 나들이 시트 위에 겹쳐 연다.
+    func copyAnswerPlaceAddress(_ place: OutingHistoryPlace) {
+        guard let address = place.address else { return }
+        UIPasteboard.general.string = address
+        say(
+            appLocalized("ios.outing.askCopied", bilingual(place.name, roman: place.nameRoman).primary),
+            highPriority: true, speechClass: .answer, origin: .response)  // 화면이 바뀌지 않는 활성화 응답(PATTERNS 둘째 판별선)
+    }
+
+    func openAnswerPlaceDetails(_ place: OutingHistoryPlace) {
+        detailPlace = vergiliusDetailPlace(place)
+    }
+
+    /// 앱이 쥔 같은 id의 장소(주변 목록 → 기록의 가게 → 앞선 답의 장소 순). 주변 목록의 가게는 도로명 주소까지 싣는다(A8).
+    private func localPlace(_ id: String) -> OutingHistoryPlace? {
+        if let p = places[id] {
+            return OutingHistoryPlace(
+                id: id, name: p.name, nameRoman: p.nameRoman, lat: p.lat, lng: p.lng, phone: p.phone, address: p.roadAddress)
+        }
+        for entry in history.entries {
+            if case .place(let p, _, _) = entry.content, p.id == id { return p }
+        }
+        for list in answerPlaces.values {
+            if let p = list.first(where: { $0.id == id }) { return p }
+        }
+        return nil
+    }
+
+    /// 답을 기록에 적는다(V10 — 답은 끝에서 한 번). 글이 비면 적지 않는다. `places`는 그 답에 나온 장소다(A9, 정식판은 빈 배열).
+    private func recordAnswer(_ text: String, places mentioned: [OutingHistoryPlace]) -> Int? {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard isTracking, !trimmed.isEmpty else { return nil }
         let entry = history.record(.answer(text: trimmed), at: Date().timeIntervalSince1970)
-        guideDiagLog("history kind=answer \(history.logSummary)")
+        if !mentioned.isEmpty { answerPlaces[entry.id] = mentioned }
+        // 답 묶음의 상한(V12)으로 밀려난 줄의 장소도 함께 버린다.
+        let live = Set(history.entries.map(\.id))
+        answerPlaces = answerPlaces.filter { live.contains($0.key) }
+        guideDiagLog("history kind=answer places=\(mentioned.count) \(history.logSummary)")
         return entry.id
     }
 
@@ -1452,16 +1608,20 @@ final class OutingModel {
         }
     }
 
-    /// 묻고 답하는 구간의 끝 — 쌓인 주변 묶음이 이제 나간다(V28).
+    /// 묻고 답하는 구간의 끝 — 쌓인 주변 묶음이 이제 나간다(V28). 말로 한 동작의 남은 일(전화·상세 열기)을 여기서 한다(A13).
     private func endAskWindow(reason: String = "done") {
         guideDiagLog("askEnd reason=\(reason)")
+        let pending = afterAnswer
+        afterAnswer = nil
         resetAskReading()
         askPhase = .idle
         flushAmbient()
+        pending?()
     }
 
     /// 기다리던 질문을 거둔다(세대를 올려 늦은 이벤트·시한·끝 신호를 버린다).
     private func cancelAsk() {
+        afterAnswer = nil
         askEpoch += 1
         askTask?.cancel()
         askTask = nil
@@ -1554,7 +1714,8 @@ final class OutingModel {
     /// 앞 상황 윗줄(E82 판정 4): 다음 이정표와 거리, 줄 끝에 진행 방위. 방위가 valid가 아니면 방위 문구만이고(「앞」을 말하지
     /// 않는다), 「앞에 이정표 없음」은 받아 둔 목록에서만(준비되지 않은 상태는 아랫줄이 말한다). 거리는 10m 양자화.
     var directionLine: String {
-        switch outingAheadUpper(heading: heading, status: surroundingsStatus, pick: aheadPick, locationLost: aheadLocationLost) {
+        let status = outingLandmarkListStatus(places: surroundingsStatus, apartments: apartmentsStatus)
+        switch outingAheadUpper(heading: heading, status: status, pick: aheadPick, locationLost: aheadLocationLost) {
         case .headingOnly:
             return headingLine
         case .lastHeading:
@@ -1574,8 +1735,9 @@ final class OutingModel {
     /// VoiceOver가 다시 읽는다(spec 리뷰 M9). 글은 실린 곳이 바뀔 때만 바뀐다.
     var nearAheadLine: String {
         let range = formatDistance(Int(outingNearAheadMeters))
+        let nodes = outingLandmarkListStatus(places: nodesStatus, apartments: apartmentsStatus)
         switch outingAheadLower(
-            heading: heading, status: surroundingsStatus, nodes: nodesStatus, pick: aheadPick, locationLost: aheadLocationLost
+            heading: heading, status: surroundingsStatus, nodes: nodes, pick: aheadPick, locationLost: aheadLocationLost
         ) {
         case .noHeading:
             return appLocalized("ios.outing.nearAheadNoHeading")

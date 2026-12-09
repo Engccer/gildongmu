@@ -12,7 +12,15 @@ vi.mock("@/lib/env", async (importOriginal) => {
 
 import type { FunctionDeclaration } from "@google/genai";
 import type { RenderPayload, RouteStartRenderPayload } from "@/lib/chat/types";
-import { proposableIds, routeStartRendersOnly, validateProposal } from "../guard";
+import {
+  findAnswerPlaces,
+  judgeActions,
+  pointableCandidates,
+  proposableIds,
+  routeStartRendersOnly,
+  validateProposal,
+  type VergiliusPlaceCandidate,
+} from "../guard";
 import {
   PROPOSE_GUIDE_NAME,
   PROPOSE_GUIDE_TOOL,
@@ -77,7 +85,7 @@ describe("렌더 필터", () => {
 
 describe("도구 선언 변환층", () => {
   it("여는 도구는 여섯 채팅 도구와 종결 도구뿐이다(여정·웹 검색 등은 열지 않는다)", () => {
-    const names = vergiliusToolSpecs().map((s) => s.name);
+    const names = vergiliusToolSpecs(new Set()).map((s) => s.name);
     expect(names.at(-1)).toBe(PROPOSE_GUIDE_NAME);
     expect([...names].sort()).toEqual(
       ["get_bus_arrivals", "get_bus_route", "get_car_route", "get_transit_route", "get_walk_route", "propose_guide", "search_places"],
@@ -94,7 +102,7 @@ describe("도구 선언 변환층", () => {
       expect((d.parametersJsonSchema as { properties: object }).properties).toHaveProperty("origin");
       expect(d.description).toContain("origin");
     }
-    const specs = vergiliusToolSpecs().filter((s) => routeTools.includes(s.name));
+    const specs = vergiliusToolSpecs(new Set()).filter((s) => routeTools.includes(s.name));
     expect(specs).toHaveLength(3);
     for (const s of specs) {
       const properties = s.parameters.properties as Record<string, unknown>;
@@ -171,7 +179,7 @@ describe("도구 선언 변환층", () => {
       { name: PROPOSE_GUIDE_NAME, description: PROPOSE_GUIDE_TOOL.description, input_schema: PROPOSE_GUIDE_TOOL.parameters },
     ]);
     // 실제로 여는 도구 전부: 이름·순서가 회사 중립 선언과 같고, 스키마 최상위는 object다.
-    const specs = vergiliusToolSpecs();
+    const specs = vergiliusToolSpecs(new Set());
     const tools = toAnthropicTools(specs);
     expect(tools.map((t) => t.name)).toEqual(specs.map((s) => s.name));
     for (const t of tools) {
@@ -180,7 +188,7 @@ describe("도구 선언 변환층", () => {
       expect(t).not.toHaveProperty("eager_input_streaming");
     }
     // 같은 입력이면 같은 출력이다(도구 선언이 캐시 앞부분의 첫 조각).
-    expect(JSON.stringify(toAnthropicTools(vergiliusToolSpecs()))).toBe(JSON.stringify(tools));
+    expect(JSON.stringify(toAnthropicTools(vergiliusToolSpecs(new Set())))).toBe(JSON.stringify(tools));
   });
 
   it("실제 채팅 선언을 바꾼 결과의 타입 표기는 전부 소문자다", () => {
@@ -191,8 +199,68 @@ describe("도구 선언 변환층", () => {
         k === "type" && typeof v === "string" ? [v] : walk(v),
       );
     };
-    const types = toOpenAiTools(vergiliusToolSpecs()).flatMap((t) => walk(t.parameters));
+    const types = toOpenAiTools(vergiliusToolSpecs(new Set())).flatMap((t) => walk(t.parameters));
     expect(types.length).toBeGreaterThan(0);
     for (const t of types) expect(t).toBe(t.toLowerCase());
+  });
+});
+
+describe("답 줄 동작(spec 2026-12-09)", () => {
+  const near: VergiliusPlaceCandidate[] = [
+    { id: "k101", name: "가나카페", lat: 37.5705, lng: 126.9832 },
+    { id: "k102", name: "GS25", lat: 37.5704, lng: 126.9830 },
+    { id: "k103", name: "GS25 종각점", lat: 37.5701, lng: 126.9828 },
+    { id: "p9", name: "서울시청" },
+  ];
+
+  it("나온 순으로 찾고 긴 이름이 먼저 자리를 차지한다", () => {
+    const got = findAnswerPlaces("오른쪽에 GS25 종각점, 왼쪽 12미터에 가나카페가 있습니다.", near).map((p) => p.id);
+    expect(got).toEqual(["k103", "k101"]);
+  });
+
+  it("같은 id는 한 번, 이름이 없으면 빈 목록", () => {
+    expect(findAnswerPlaces("가나카페, 다시 가나카페", near).map((p) => p.id)).toEqual(["k101"]);
+    expect(findAnswerPlaces("근처에 아무것도 없습니다.", near)).toEqual([]);
+  });
+
+  it("같은 이름이 서로 다른 곳 둘에 걸리면 그 이름은 넣지 않는다", () => {
+    const two = [...near, { id: "kakao-9", name: "가나카페", lat: 37.58, lng: 126.99 }];
+    expect(findAnswerPlaces("가나카페가 있습니다.", two)).toEqual([]);
+  });
+
+  it("같은 이름이 30m 안이면 같은 곳으로 보고 앞의 후보(앱이 쥔 곳)가 이긴다", () => {
+    const dup = [...near, { id: "kakao-101", name: "가나카페", lat: 37.57051, lng: 126.98321, phone: "02-1" }];
+    expect(findAnswerPlaces("가나카페", dup).map((p) => p.id)).toEqual(["k101"]);
+  });
+
+  it("좌표를 모르는 후보는 좌표 없이 싣는다(앱이 id로 채운다)", () => {
+    expect(findAnswerPlaces("서울시청 앞입니다.", near)).toEqual([{ id: "p9", name: "서울시청" }]);
+  });
+
+  it("judgeActions: 통과·목록 밖·여러 곳·서로 다른 지목·모르는 동작", () => {
+    expect(judgeActions([{ args: { placeId: "p9", action: "details" } }], near)).toEqual({ placeId: "p9", action: "details" });
+    expect(judgeActions([{ args: { placeId: "zz", action: "call" } }], near)).toHaveProperty("error");
+    expect(judgeActions([{ args: { placeId: "p9", action: "dance" } }], near)).toHaveProperty("error");
+    expect(
+      judgeActions([{ args: { placeId: "p9", action: "call" } }, { args: { placeId: "k101", action: "call" } }], near),
+    ).toHaveProperty("error");
+    const two = [...near, { id: "x2", name: "서울시청" }];
+    expect(judgeActions([{ args: { placeId: "p9", action: "call" } }], two)).toEqual({
+      error: expect.stringContaining("여러 곳"),
+    });
+  });
+
+  it("pointableCandidates: 주변 가게 ∪ pointable, id 중복은 한 번", () => {
+    const req = askFixture({ pointable: [{ id: "k101", name: "가나카페" }, { id: "h1", name: "사아서점" }] });
+    expect(pointableCandidates(req).map((c) => c.id)).toEqual(["k101", "k102", "k103", "h1"]);
+  });
+
+  it("능력이 없으면 정식판 도구 목록 그대로, 있으면 뒤에 붙는다", () => {
+    const base = vergiliusToolSpecs(new Set()).map((s) => s.name);
+    expect(base).not.toContain("act_on_place");
+    expect(base).not.toContain("search_web");
+    const full = vergiliusToolSpecs(new Set(["place-actions", "web-search"]));
+    expect(full.map((s) => s.name)).toEqual([...base, "act_on_place", "search_web"]);
+    expect(full.find((s) => s.name === "search_web")?.description).not.toContain("출처");
   });
 });

@@ -12,9 +12,14 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import type { FunctionDeclaration } from "@google/genai";
 import { availableDeclarations, ORIGIN_NOTE } from "@/lib/chat/declarations";
+import { VERGILIUS_PLACE_ACTIONS, type VergiliusCapability } from "./types";
 
 /** 종결 도구 이름(V22). */
 export const PROPOSE_GUIDE_NAME = "propose_guide";
+/** 말로 하는 동작의 종결 도구 이름(spec 2026-12-09 A2). `place-actions` 능력에만 연다. */
+export const ACT_ON_PLACE_NAME = "act_on_place";
+/** 웹 검색 도구 이름(채팅 선언 그대로, spec 2026-12-09 A16). `web-search` 능력에만 연다. */
+export const SEARCH_WEB_NAME = "search_web";
 
 /** 이 끝점에 여는 채팅 도구(V20): 주변 버스, 버스 노선(E87), 대중교통 경로, 도보 경로, 자동차 경로, 장소 검색. */
 export const VERGILIUS_CHAT_TOOL_NAMES: readonly string[] = [
@@ -72,6 +77,35 @@ export const PROPOSE_GUIDE_TOOL: VergiliusToolSpec = {
   },
 };
 
+export const ACT_ON_PLACE_TOOL: VergiliusToolSpec = {
+  name: ACT_ON_PLACE_NAME,
+  description:
+    "사용자가 [주변 가게]나 [가리킬 수 있는 곳]에 있는 곳에 전화를 걸거나(call), 주소를 복사하거나(copy_address), 장소 상세를 " +
+    "열라고(details) 할 때 앱이 그 동작을 하게 한다. placeId에는 목록에 적힌 id를 그대로 넣는다. 이 도구를 부르면 답이 끝난다" +
+    "(글을 덧붙이지 않는다). 목록에 없는 곳이나 여러 곳에 걸리는 이름에는 쓰지 않는다.",
+  parameters: {
+    type: "object",
+    properties: {
+      placeId: { type: "string", description: "[주변 가게]나 [가리킬 수 있는 곳]에 적힌 id" },
+      action: { type: "string", enum: [...VERGILIUS_PLACE_ACTIONS], description: "call, copy_address, details 중 하나" },
+    },
+    required: ["placeId", "action"],
+  },
+};
+
+/**
+ * 채팅 선언의 「결과의 출처를 답변에 반영하라」를 뗀다(spec 2026-12-09 A16: 출처 대신 앱이 「(웹 검색 결과)」를 붙인다).
+ * 문장이 바뀌어 떼지 못하면 그대로 두지 않고 설명을 이 끝점의 글로 바꾼다 — 출처를 읽으라는 말이 새지 않게.
+ */
+const SOURCE_SENTENCE = "결과의 출처를 답변에 반영하라.";
+function withoutSourceNote(spec: VergiliusToolSpec): VergiliusToolSpec {
+  if (spec.name !== SEARCH_WEB_NAME) return spec;
+  const description = spec.description.includes(SOURCE_SENTENCE)
+    ? spec.description.replace(SOURCE_SENTENCE, "").trim()
+    : "주변 가게 목록과 길찾기 도구로 답할 수 없는 최근 웹 정보를 검색한다.";
+  return { ...spec, description };
+}
+
 const SCHEMA_TYPE_KEYS = new Set(["type"]);
 
 /** Gemini Schema의 대문자 타입(`OBJECT`·`STRING`…)을 표준 JSON Schema의 소문자로 내린다. 그 밖의 키는 그대로 둔다. */
@@ -98,15 +132,25 @@ export function specFromGeminiDeclaration(decl: FunctionDeclaration): VergiliusT
 }
 
 /**
- * 이 요청에 여는 도구 전부(키 게이트를 통과한 채팅 도구 + 종결 도구). 능력 집합은 비워 넘긴다 — 여정 도구는 열지 않는다.
+ * 이 요청에 여는 도구 전부(키 게이트를 통과한 채팅 도구 + 종결 도구). 채팅의 능력 집합은 비워 넘긴다 — 여정 도구는 열지 않는다.
  * `route-start` 렌더는 선언이 아니라 실행 컨텍스트(`ctx.routeStart`)가 연다.
+ *
+ * `capabilities`는 이 요청이 신고한 베르길리우스 능력이고 **기본값 없는 필수 인자**다(빈 집합 = 정식판 = 2026-12-09 이전 목록).
+ * 순서는 기존 도구 → 종결 도구 → 능력 도구다(정식판 목록의 순서와 내용이 그대로여야 Claude 캐시 앞부분도 그대로다).
  */
-export function vergiliusToolSpecs(): VergiliusToolSpec[] {
-  const chat = availableDeclarations(new Set())
+export function vergiliusToolSpecs(capabilities: ReadonlySet<VergiliusCapability>): VergiliusToolSpec[] {
+  const declarations = availableDeclarations(new Set());
+  const chat = declarations
     .filter((d) => d.name !== undefined && VERGILIUS_CHAT_TOOL_NAMES.includes(d.name))
     .map(specFromGeminiDeclaration)
     .map(closeArgs);
-  return [...chat, PROPOSE_GUIDE_TOOL];
+  const extra: VergiliusToolSpec[] = [];
+  if (capabilities.has("place-actions")) extra.push(ACT_ON_PLACE_TOOL);
+  if (capabilities.has("web-search")) {
+    const web = declarations.find((d) => d.name === SEARCH_WEB_NAME);
+    if (web) extra.push(withoutSourceNote(specFromGeminiDeclaration(web)));
+  }
+  return [...chat, PROPOSE_GUIDE_TOOL, ...extra];
 }
 
 /** OpenAI Responses API의 함수 도구. `strict: false` — 채팅 선언은 선택 인자가 많아 strict 스키마 조건을 채우지 않는다. */

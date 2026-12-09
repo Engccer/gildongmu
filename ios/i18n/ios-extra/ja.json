@@ -459,7 +459,17 @@
       "askCutOff": "回答が途中で切れました。",
       "askNoSpeech": "質問を聞き取れませんでした。",
       "askNoLocation": "まだ位置がわからないため質問できません。",
-      "askProposal": "{name}まで案内しますか？"
+      "askProposal": "{name}まで案内しますか？",
+      "askActionCall": "{name}に電話をかける",
+      "askActionCopy": "{name}の住所をコピー",
+      "askActionDetails": "{name}の詳細",
+      "askCalling": "{name}に電話をかけます。",
+      "askCopied": "{name}の住所をコピーしました。",
+      "askOpeningDetails": "{name}の詳細を開きます。",
+      "askNoPhone": "{name}の電話番号がありません。",
+      "askNoAddress": "{name}の住所がありません。",
+      "askPlaceNotFound": "その場所が見つかりませんでした。",
+      "askWebTail": "（ウェブ検索結果）"
     },
     "reorder": {
       "toTop": "一番上へ",

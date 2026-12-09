@@ -114,6 +114,14 @@ export function hasNaviEntrances(): boolean {
   return process.env.NAVI_ENTRANCES === "1";
 }
 
+/**
+ * E82 나들이 아파트 단지 원천(도로명주소 건물 자료 조각, Blob `navi-apartments/v1/`) 스위치. 실험판 나들이의 옵트인
+ * `apartments=1`에만 닿는다. 조각 업로드와 함께 위원장 승인 뒤에만 production에 `1`로 등록한다.
+ */
+export function hasNaviApartments(): boolean {
+  return process.env.NAVI_APARTMENTS === "1";
+}
+
 /** 카카오 로컬 API 사용 가능 여부 */
 export function hasKakaoKey(): boolean {
   return Boolean(env.KAKAO_REST_API_KEY);

@@ -58,7 +58,7 @@ npm run lint
 For live data, copy `.env.example` to `.env.local` and fill in the keys you need. Features without keys stay hidden, so you can develop with only a subset configured.
 
 ```bash
-node scripts/usage-report.mjs   # API cost, quota, and key expiry checks (only the ODsay probe is billed)
+node scripts/usage-report.mjs   # API cost, quota, and key expiry checks (only the ODsay probe and a few Gemini tokens are billed)
 ```
 
 ## Documentation

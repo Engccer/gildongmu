@@ -49,7 +49,7 @@ iOS는 스토어 최신판이, 웹은 `origin/main`이 프로덕션이다. 구�
 | 최근 검색 기록 | 검색 탭 + 길찾기 출발/도착지. iOS 최근 끝점·경로의 라틴 표기 보존과 현재 주소 latest-wins는 스토어 1.18부터 |
 | 길찾기 최근 경로 | 출발·도착 쌍 기록, 결과 없는 화면에 노출·활성화 시 즉시 조회(웹·iOS) |
 | 장소 상세 길찾기 진입 | "여기까지"·"여기부터" 두 방향(웹·iOS, 2026-09-11 E32). 양끝이 다 차는 진입은 채움 + 즉시 조회 한 동작이고(웹은 B10으로 동조), 출발지만 채우는 진입은 도착지 입력에 착지 |
-| 목적지 출입구 승격 | 넓은 부지 목적지를 출입구 POI로 옮겨 도착 판정을 성립시킨다(웹·iOS, ko 전용) (⏳ 실보행 판정) |
+| 목적지 출입구 승격 | 넓은 부지 목적지를 출입구 POI로 옮겨 도착 판정을 성립시킨다(웹·iOS·안드로이드, ko 전용). 카카오 출입구가 없는 건물은 내비게이션용DB 건물 주출입구로(E18, 스위치 `NAVI_ENTRANCES=1` 켬, 자료는 Blob 비공개 `icn1`) (⏳ 실보행 판정) |
 | 최근 목록 고정(pin) | 4목록 항목별 고정/해제, 고정 상단 유지·cap 면제(웹·iOS, 실기기 VO 합격 2026-08-12). iOS 고정 행 순서 바꾸기 로터 액션(E67, 2026-10-05, 스토어 2.2부터, ⏳ 실기기 판정) |
 | 현재 위치 정위 | where-am-i, 결정론 산문 |
 | 장소 영업시간(E24) | Google Places(New) 한 줄, **웹·iOS 정식판**(2026-09-02 승격, iOS는 1.14부터). 어떤 실패도 침묵(`{hours:null}`), VoiceOver만 읽는다(약관 TTS 금지) |
@@ -73,8 +73,8 @@ iOS는 스토어 최신판이, 웹은 `origin/main`이 프로덕션이다. 구�
 | 역 장소 상세(E44) | iOS 역 장소 상세 개편(2026-09-17): 역 정보(전화 줄 맨 위) → 도착·시간표·시설(종류별 접기) → 무장애 → 길찾기 → 주변. 스토어 1.18부터. 웹 동조(2026-09-23, 대표번호 표기·시설 종류 접기). 안드로이드 동조(2026-09-23, 한소네 7 판정 대기). 실기기 판정은 BACKLOG §2 E44 실기기 |
 | 브리핑 역 진입점(E45) | 길찾기 탭 대중교통 브리핑의 지하철 줄에 로터 "{역} 상세 보기"·"{역}에 전화 걸기"(iOS, 2026-09-18). 안드로이드 동조(2026-09-23, TalkBack 작업 메뉴, 한소네 7 판정 대기). 대상 역은 이름 조인, 진입점은 옵트인(안내 조망 제외). 전화 액션은 상태와 무관하게 상시이고 안내 시트 경유역 로터도 같은 계약. 실기기 VoiceOver 잔여 목록은 BACKLOG E45. → E72(2026-10-17, 스토어 2.2부터): 역 이름 링크 + 로터 |
 | 길찾기 섹션 동적 순서(E11·E64) | 성공 앞·비성공 뒤, 도보와 대중교통이 둘 다 성공이면 빠른 쪽 최상단(동률은 도보, 대중교통이 없으면 도보 30분 이하 최상단), settled 스냅샷(웹·iOS·안드로이드, E64 2026-10-05 · iOS는 스토어 2.2부터) |
-| 지하철 빠른하차 | 환승 leg는 ODsay 빠른환승 문(A20), 최종 하차 leg는 1~8호선 방향별 계단·엘리베이터 최근접 칸·문. 탈 칸 문장은 안내 시작 통지와 대기 상태 문장에 싣는다(E95, 웹·iOS 미제출 코드·안드로이드) (⏳ 하차역 실승차 판정) |
-| 출구 번호(E25) | ODsay `startExitNo`/`endExitNo`를 역 밖 진입·하차 구간에만 `exit`로 투영(2026-09-02). **안내 중**: 확정 도착 통지·하차역 행에 "{N}번 출구 방면"(추정 도착 제외, 정식판 2.0부터). **출발 전 브리핑**: 웹·iOS 정식판 + WebMCP 도구 출력에 승차·하차 출구 둘 다(2026-09-13) — 승차는 직전 도보 줄, 없으면 탑승 줄 끝(배타 술어), 하차는 하차 줄 끝 — ⏳ 실승차 판정 §2 E5·B2 ⑫·E25 브리핑 출구 |
+| 지하철 빠른하차 | 환승 leg는 ODsay 빠른환승 문(A20), 최종 하차 leg는 1~8호선 방향별 계단·엘리베이터 최근접 칸·문. 탈 칸 문장은 안내 시작 통지와 대기 상태 문장에 싣고, 남은 정거장·시간, 역 전화, 전 과정 브리핑, 최종 접근 신호 횡단보도 한 문장도 말한다(E95 ①~⑤, 웹은 ①③⑤만·iOS 미제출 코드·안드로이드) (⏳ 하차역 실승차 판정) |
+| 출구 번호(E25) | ODsay `startExitNo`/`endExitNo`를 역 밖 진입·하차 구간에만 `exit`로 투영(2026-09-02). **안내 중**: 확정 도착 통지·하차역 행에 "{N}번 출구 방면"(추정 도착 제외, 정식판 2.0부터). **출발 전 브리핑**: 웹·iOS 정식판 + WebMCP 도구 출력에 승차·하차 출구 둘 다(2026-09-13) — 승차는 직전 도보 줄, 없으면 탑승 줄 끝(배타 술어), 하차는 하차 줄 끝. 응답 경로(`includeStops=1`, 채팅 안내 카드, 복합 경로 포함)의 출구는 카카오 도보 경로가 말하는 출구로 다시 고르고, 실패하면 ODsay 값을 쓴다(A85, 닫힌 출구 제외) — ⏳ 실승차 판정 §2 E5·B2 ⑫·E25 브리핑 출구 |
 
 ### 생활 정보
 | 기능 | 비고 |
@@ -96,16 +96,16 @@ iOS는 스토어 최신판이, 웹은 `origin/main`이 프로덕션이다. 구�
 ### 대화·음성
 | 기능 | 비고 |
 |---|---|
-| 채팅 | 기본 모델 GPT-6.1 Terra(웹·CLI·iOS 3.0, 설정에서 Gemini 3.6 Flash), 도구 27개(여정 `plan_journey`, 2026-11-14 E87 버스 노선 번호 조회 `get_bus_route`, E88 입구 기준 좌우 `get_entrance_sides` 포함, `stationName`·`place`·`via`·`origin` 인자) + Perplexity 웹 검색, 장소 앵커. 한눈에 보기 답변은 장소 카드 동반(계단식 캡 2~4곳, K4 2026-08-24), 답변 뒤 follow-up 칩 3개(웹·iOS·안드로이드, `/api/chat/suggestions`, 생성 예산 서버 15초·클라이언트 20초). 답변 끝 [복사]·[듣기] 버튼(웹 2026-09-24 B12, iOS는 듣기·공유, 안드로이드는 듣기 2026-09-27). → E72(2026-10-17, 스토어 2.2부터): 산문 블록은 언급 수와 무관하게 이름 링크 + 로터, 장소 카드는 같은 넷을 로터로. 영어 대화는 요금을 「1,550 won」으로 적고 도구 결과에 번역표 영문을 싣는다(서버 배포됨) |
+| 채팅 | 기본 모델 GPT-6.1 Terra(웹·CLI·iOS 3.0, 설정에서 Gemini 3.6 Flash), 도구 27개(웹 검색 `search_web`, 여정 `plan_journey`, 2026-11-14 E87 버스 노선 번호 조회 `get_bus_route`, E88 입구 기준 좌우 `get_entrance_sides` 포함, `stationName`·`place`·`via`·`origin` 인자), 장소 앵커. 한눈에 보기 답변은 장소 카드 동반(계단식 캡 2~4곳, K4 2026-08-24), 답변 뒤 follow-up 칩 3개(웹·iOS·안드로이드, `/api/chat/suggestions`, 생성 예산 서버 15초·클라이언트 20초). 답변 끝 [복사]·[듣기] 버튼(웹 2026-09-24 B12, iOS는 듣기·공유, 안드로이드는 듣기 2026-09-27). → E72(2026-10-17, 스토어 2.2부터): 산문 블록은 언급 수와 무관하게 이름 링크 + 로터, 장소 카드는 같은 넷을 로터로. 영어 대화는 요금을 「1,550 won」으로 적고 도구 결과에 번역표 영문을 싣는다(서버 배포됨) |
 | 음성 받아쓰기 | 웹 Deepgram / iOS 온디바이스(26+ SpeechAnalyzer, 18~25 SFSpeechRecognizer 온디바이스 강제 — 26 미만은 ⏳ 실기기 미판정), 탭 토글·홀드 택1 |
 | 답변 듣기 | iOS 온디바이스 정본, Google TTS 폴백 |
-| 베르길리우스 말로 묻기(E82, iOS 3.0 정식판 베타) | 서버 `/api/vergilius/ask`·`/api/vergilius/providers`(키 있는 모델만: GPT-6.1 Terra·GPT-6 Luna·Gemini 3.8 Flash·Claude Opus 5.5·Claude Sonnet 5.5·Claude Haiku 5.5, 실측 `docs/evals/2026-11-14-vergilius-claude.md`·`docs/evals/2026-11-15-vergilius-claude-haiku.md`·`docs/evals/2026-11-15-vergilius-gpt-6-luna.md`). 앱은 나들이 시트 맨 아래 고정 줄 「말로 묻기」로 받아쓴 질문을 보내 답을 기기 음성으로 문장마다 읽고(첫 문장 12초 기준), 답 아래 수단·제안 버튼으로 안내에 넘긴다. 설정 AI 묶음 「나들이 답변 모델」은 GPT-6.1 Terra → GPT-6 Luna → Claude Sonnet → Claude Opus → Claude Haiku → Gemini 3.8 Flash(모델 이름). 전경 VoiceOver에서도 나들이 자동 안내를 기기 음성으로 말하는 설정 스위치(음성 묶음 끝, 기본 켬, `outingForegroundSpeechEnabled`)가 있다. 받아쓰기 시작 동작(VoiceOver 두 손가락 두 번 탭)은 3.0부터 받아쓰기가 있는 모든 화면에 걸린다. 아파트 이정표는 판정만 났고 구현 전이다(BACKLOG E82). ⏳ 마이크·낭독·대기음·2026-11-16 구현 전부 실기기 판정 |
+| 베르길리우스 말로 묻기(E82, iOS 3.0 정식판 베타) | 서버 `/api/vergilius/ask`·`/api/vergilius/providers`(키 있는 모델만: GPT-6.1 Terra·GPT-6 Luna·Gemini 3.8 Flash·Claude Opus 5.5·Claude Sonnet 5.5·Claude Haiku 5.5, 실측 `docs/evals/2026-11-14-vergilius-claude.md`·`docs/evals/2026-11-15-vergilius-claude-haiku.md`·`docs/evals/2026-11-15-vergilius-gpt-6-luna.md`). 앱은 나들이 시트 맨 아래 고정 줄 「말로 묻기」로 받아쓴 질문을 보내 답을 기기 음성으로 문장마다 읽고(첫 문장 12초 기준), 답 아래 수단·제안 버튼으로 안내에 넘긴다. 설정 AI 묶음 「나들이 답변 모델」은 GPT-6.1 Terra → GPT-6 Luna → Claude Sonnet → Claude Opus → Claude Haiku → Gemini 3.8 Flash(모델 이름). 전경 VoiceOver에서도 나들이 자동 안내를 기기 음성으로 말하는 설정 스위치(음성 묶음 끝, 기본 켬, `outingForegroundSpeechEnabled`)가 있다. 받아쓰기 시작 동작(VoiceOver 두 손가락 두 번 탭)은 3.0부터 받아쓰기가 있는 모든 화면에 걸린다. 답 줄 밀기 동작(전화 걸기·주소 복사·장소 상세)·말로 하는 동작·웹 검색(Perplexity, 답 끝 「(웹 검색 결과)」)과 아파트 지나침·이정표(도로명주소 건물 자료 202607판, Blob `navi-apartments/v1/`, `NAVI_APARTMENTS=1`)는 정식판 코드이며 스토어에는 다음 iOS 업데이트(3.2)부터 닿는다. ⏳ 마이크·낭독·대기음·2026-11-16 구현 전부 실기기 판정 |
 
 ### 실시간 길 안내
 | 기능 | 상태 |
 |---|---|
 | **도보 상세 안내** | 웹 prod · **iOS 정식판 출시**(1.7, 2026-08-15 플래그 졸업 + 백그라운드 모드 승격). **전 로케일**(2026-08-23 E16 축3 — 비-ko는 Tmap 단독, 서버가 en 문장 생성). 계단 회피는 ko 전용 |
-| 나들이(도착지 없는 도보 안내, E51) | **iOS 3.0 정식판 베타**(2026-09-27 실험판, 3.0에서 졸업): 상단 줄 왼쪽 「나들이(베타) 시작」·길찾기 탭 거절 자리 버튼으로 시작, 만보계 10m 비프·주변 낭독 세 단계(순환 버튼, 기본 전부)·걸은 거리 1m·앞 상황 두 줄(윗줄 다음 이정표, 아랫줄 앞 30m 안 길가, 병원은 종합병원·대학병원만 이정표)·「둘러보기」(내 주변 둘러보기를 지금 위치로)·기록 「지나온 곳」(20줄씩 더 보기)과 「물어본 것」 두 묶음·종료 화면 출발점으로(도보 안내 인계, E54 2026-09-30)·주변 그물 카카오 18종·재조회 50m·도로명 지번 폴백 거리 확정(E58 ②⑤, 2026-10-02)·교차로 예고와 횡단보도 원천 셋(OSM·서울 도보 네트워크·카카오 탐침, E58 ①③, 2026-10-02). 서버 `/api/walk/nearby?coords=1&nodes=1`·`/api/walk/probe`·`/api/places/around?groups=all` 옵트인에 기대므로 **웹 배포가 앱 릴리스보다 먼저**다. 웹·안드로이드 미이식. ⏳ 실보행 판정(`docs/FIELD-TEST.md` §4-9) |
+| 나들이(도착지 없는 도보 안내, E51) | **iOS 3.0 정식판 베타**(2026-09-27 실험판, 3.0에서 졸업): 상단 줄 왼쪽 「나들이(베타) 시작」·길찾기 탭 거절 자리 버튼으로 시작, 만보계 10m 비프·주변 낭독 세 단계(순환 버튼, 기본 전부)·걸은 거리 1m·앞 상황 두 줄(윗줄 다음 이정표, 아랫줄 앞 30m 안 길가, 병원은 종합병원·대학병원만, 아파트는 큰 단지만 이정표이고 단지는 지나칠 때 한 번 말함)·「둘러보기」(내 주변 둘러보기를 지금 위치로)·기록 「지나온 곳」(20줄씩 더 보기)과 「물어본 것」 두 묶음·종료 화면 출발점으로(도보 안내 인계, E54 2026-09-30)·주변 그물 카카오 18종·재조회 50m·도로명 지번 폴백 거리 확정(E58 ②⑤, 2026-10-02)·교차로 예고와 횡단보도 원천 셋(OSM·서울 도보 네트워크·카카오 탐침, E58 ①③, 2026-10-02). 서버 `/api/walk/nearby?coords=1&nodes=1`·`/api/walk/probe`·`/api/places/around?groups=all` 옵트인에 기대므로 **웹 배포가 앱 릴리스보다 먼저**다. 웹·안드로이드 미이식. ⏳ 실보행 판정(`docs/FIELD-TEST.md` §4-9) |
 | 대중교통 안내 언어 | **웹·iOS 정식판(2.0부터) 모두 비-ko에서 시작 가능**(E27 잔여 ① 2026-09-01 게이트 해제 — 서버 실시간 영문 조각 + 좁은 표시 투영 + 공유 문장 descriptor). ⏳ 실승차 판정(`docs/FIELD-TEST.md` §5-6) |
 | 자동차·대중교통 안내 | 웹 prod(대중교통 국면 전이 즉폴 창구·누른 버튼 착지 A49·A47 2026-09-26, 2026-09-29 배포) · **iOS 정식판 2.0**(2026-10-01 졸업, 2026-10-02 출시 확인). 자동차는 임박 큐·turnType 행동 분류·정차 도착+도보 인계·세션 종료 안전망까지 도보 수준, 시트 하단은 "현재 도로 · 지금 할 일 · 다음 안내" 세 줄(웹도 같다, E56 2026-09-30). 정식판은 동승자 모드 고정이고 운전자 모드(스피커) 피커는 실험판에만(위원장 2026-10-01). 짧은 안내(임박·주기)의 지점·방면과 자동차 GPS 끊김 종료 15분은 E61(웹 배포, iOS는 스토어 2.1부터, ⏳ §2 E61). 백그라운드 음성 안내 토글(E53)도 정식(기본 켬). ⏳ 남은 실주행·실승차 판정(BACKLOG §2)은 출시 뒤 실사용 관찰 |
 | 택시 → 지하철 → 택시 여정(E70) | **웹 ko 공개(E70-f 2026-11-02) · iOS 정식판 코드**(2026-11-14 플래그 졸업, 한국어 데이터 로케일 전용, 2026-10-17 첫 판): 길찾기 「경유지/자동차 환승 추가」 검색칸에서 역 또는 버스 정류장을 고르고 확인 질문에 답해 지정(E77 2026-11-07 — 앱이 출발·도착 중 가까운 쪽을 짐작, 그 밖 장소는 경유지; 정류장 E70-e 2026-10-27, 이름 검색 `/api/route/journey/stops`) → 여정 조회·경로/출구 선택 → 택시(승객)·접근 도보·대중교통·출구 도보·택시를 한 여정으로 이어 안내. 서버 `/api/route/journey`는 iOS 앱과 웹 길찾기(ko, 게이트 `canPlanJourney`)가 부른다(ko 전용, Tmap IP 60초 16회·인스턴스 일 200회 — 메모리 장치 유지 판정 2026-11-02). 출발지 「지금 탄 열차」(E71 2026-10-27, 서울 실시간 지하철만): 역·노선·방면을 고르면 그 열차에서 출발하는 경로만 조회하고(서버 옵트인 `boardKind=aboard`), 안내는 같은 방면 열차 고르기로 시작한다(E71은 iOS만). 채팅 입구(E70-b 2026-11-12): 웹 옴니박스 채팅(ko)과 iOS 채팅 탭에서 여정을 물으면 카드가 붙고 카드에서 안내를 시작한다. 웹은 카드 버튼으로 닫힌 채팅만 대화를 남겨 다시 열면 이어 묻고, 수동 지정 위치 카드의 [안내 시작]은 실제 위치로 다시 조회하며, 한 노선 직행은 노선 이름으로 어느 역까지 자동차로 갈지 묻는다(E70-b2 2026-11-12)(도구 `plan_journey`, 클라이언트 능력 신고 `capabilities: ["journey"]`가 있어야 열린다, 장소 상세 채팅은 제외). 안드로이드 정식 구성 코드 도달(2026-11-21, 한국어 데이터 로케일, 채팅 카드 B29 제외), en 미이식. ⏳ 실차·실보행·실승차 판정은 출시 뒤 실사용 관찰(BACKLOG §2 E70·E70-b·E71 행) |
@@ -155,15 +155,15 @@ iOS는 스토어 최신판이, 웹은 `origin/main`이 프로덕션이다. 구�
 
 OpenAI 앱·평가·사용량 리포트의 키 입력은 길동무 전용 `GILDONGMU_OPENAI_API_KEY`이며 공용 `OPENAI_API_KEY`는 읽지 않는다.
 
-**실측 2026-11-22 (`vercel env ls production`) — 19개 등록**(2026-09-23 `ODSAY_API_KEY` 값을 Flex 앱 `gildongmuflex` 키로 교체):
+**실측 2026-12-10 (`vercel env ls production`) — 23개 등록**(2026-09-23 `ODSAY_API_KEY` 값을 Flex 앱 `gildongmuflex` 키로 교체):
 
-`KAKAO_REST_API_KEY` · `TOUR_API_KEY`(유일하게 Preview·Development 포함) · `DATA_GO_KR_API_KEY`(TOUR_API_KEY와 동일값) · `NCP_MAPS_CLIENT_ID` · `NCP_MAPS_CLIENT_SECRET` · `SEOUL_OPEN_DATA_KEY` · `SEOUL_SUBWAY_REALTIME_KEY` · `JUSO_CONFM_KEY` · `DEEPGRAM_API_KEY` · `PERPLEXITY_API_KEY` · `ODSAY_API_KEY` · `NAVER_LOCAL_CLIENT_ID` · `NAVER_LOCAL_CLIENT_SECRET` · `TMAP_APP_KEY` · `GEMINI_API_KEY` · `GOOGLE_CLOUD_TTS_API_KEY` · `GOOGLE_PLACES_API_KEY`(E24 영업시간, 웹·iOS 정식판 소비) · `GILDONGMU_OPENAI_API_KEY` · `ANTHROPIC_API_KEY`(둘 다 베르길리우스 답변 모델 게이트)
+`KAKAO_REST_API_KEY` · `TOUR_API_KEY`(유일하게 Preview·Development 포함) · `DATA_GO_KR_API_KEY`(TOUR_API_KEY와 동일값) · `NCP_MAPS_CLIENT_ID` · `NCP_MAPS_CLIENT_SECRET` · `SEOUL_OPEN_DATA_KEY` · `SEOUL_SUBWAY_REALTIME_KEY` · `JUSO_CONFM_KEY` · `DEEPGRAM_API_KEY` · `PERPLEXITY_API_KEY` · `ODSAY_API_KEY` · `NAVER_LOCAL_CLIENT_ID` · `NAVER_LOCAL_CLIENT_SECRET` · `TMAP_APP_KEY` · `GEMINI_API_KEY` · `GOOGLE_CLOUD_TTS_API_KEY` · `GOOGLE_PLACES_API_KEY`(E24 영업시간, 웹·iOS 정식판 소비) · `GILDONGMU_OPENAI_API_KEY` · `ANTHROPIC_API_KEY`(둘 다 베르길리우스 답변 모델 게이트) · `SEOUL_PLACE_NAMES_EN` · `NAVI_ENTRANCES` · `NAVI_APARTMENTS`(셋은 켜야 동작하는 스위치) · `BLOB_READ_WRITE_TOKEN`(비공개 Blob `navi-buildings`·`navi-apartments` 읽기)
 
 ⚠ 이 목록은 **명령으로 재확인한다**(`vercel env ls production`). 문서 사본만 믿으면 등록된 키가 빠진 채 낡는다.
 
-⚠ **누락 점검의 술어는 `process\.env\.[A-Z_]+` 스캔이다**(문자열 검색이 아니라). 코드가 읽는 변수 중 위 19개 밖의 것(`PLACES_PROVIDER`·`NEXT_PUBLIC_APP_IDENTIFIER` 등)은 전부 기본값이 있거나 로컬 전용(`scripts/`·`src/__ab__`·`src/__realcall__`·CLI/MCP 사용자 측)이라 prod 등록이 불필요하다(2026-11-07 스캔, 2026-11-22 등록 목록 재실측. 스캔 `grep -rhoE --exclude-dir=node_modules "process\.env\.[A-Z_]+" src packages scripts`로 재대조).
+⚠ **누락 점검의 술어는 `process\.env\.[A-Z_]+` 스캔이다**(문자열 검색이 아니라). 코드가 읽는 변수 중 위 23개 밖의 것(`PLACES_PROVIDER`·`NEXT_PUBLIC_APP_IDENTIFIER` 등)은 전부 기본값이 있거나 로컬 전용(`scripts/`·`src/__ab__`·`src/__realcall__`·CLI/MCP 사용자 측)이라 prod 등록이 불필요하다(2026-11-07 스캔, 2026-12-10 등록 목록 재실측. 스캔 `grep -rhoE --exclude-dir=node_modules "process\.env\.[A-Z_]+" src packages scripts`로 재대조).
 
-⚠ **env 변경 후 반드시 재배포** — 키는 배포 시점에 함수로 주입된다(`vercel deploy --prod --yes` 또는 push). 키만 추가하고 재배포하지 않으면 기존 함수는 옛 env를 본다.
+⚠ **env 변경 후 반드시 재배포** — 키는 배포 시점에 함수로 주입된다(`vercel redeploy <현재 production URL> --target production` 또는 push). 키만 추가하고 재배포하지 않으면 기존 함수는 옛 env를 본다.
 
 ⚠ **prod 키 검증은 `vercel env pull` 길이가 아니라 실호출로** — pull은 Encrypted 값을 복호화하지 않아 정상 키도 빈값으로 내려온다([[vercel-prod-env-pull-redacts-encrypted]]).
 

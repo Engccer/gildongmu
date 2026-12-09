@@ -459,7 +459,17 @@
       "askCutOff": "답이 끊겼습니다.",
       "askNoSpeech": "질문을 듣지 못했습니다.",
       "askNoLocation": "위치를 아직 잡지 못해 물을 수 없습니다.",
-      "askProposal": "{name}까지 안내할까요?"
+      "askProposal": "{name}까지 안내할까요?",
+      "askActionCall": "{name}에 전화 걸기",
+      "askActionCopy": "{name} 주소 복사",
+      "askActionDetails": "{name} 장소 상세",
+      "askCalling": "{name}에 전화를 겁니다.",
+      "askCopied": "{name} 주소를 복사했습니다.",
+      "askOpeningDetails": "{name} 장소 상세를 엽니다.",
+      "askNoPhone": "{name}의 전화번호가 없습니다.",
+      "askNoAddress": "{name}의 주소가 없습니다.",
+      "askPlaceNotFound": "그 장소를 찾지 못했습니다.",
+      "askWebTail": "(웹 검색 결과)"
     },
     "reorder": {
       "toTop": "맨 위로",
