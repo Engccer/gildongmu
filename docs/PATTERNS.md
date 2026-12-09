@@ -316,9 +316,9 @@ E77(2026-11-07, spec `docs/superpowers/specs/2026-11-07-e77-unified-waypoint-inp
 - **목적지 없는 시작 문장도 남긴다**(`transitGuide.started`): 세션 중 경로 교체(`changeRoute`)는 `guide.destChanged`·`transitGuide.routeSwitched`(둘 다 iOS 전용 `ios.` 네임스페이스 — `ios/i18n/ios-extra/*.json`, 공용 `messages/*.json`에는 없다)가 이미 앞에 서므로 목적지를 두 번 말하지 않는다. 웹 패널은 목적지 좌표 없이도 뜨므로 라벨이 없을 때 이 키로 떨어진다. 환승 도보 뒤 재개(E73, `startLeg > 0`)는 그 구간 대기 문맥만 말한다(목적지는 처음 시작에서 이미 말했다).
 - `guide.detailNoLocation`은 대상 밖이다 — 위치를 못 잡은 상태라 목적지를 말해도 행동이 바뀌지 않는다.
 
-### boarding 국면의 선언 버튼은 관측이 끝났을 때만 선다
+### boarding 국면의 선언 버튼은 관측이 끝났거나, 고른 열차가 이미 역에 와 있어 확인을 기다리거나, 그 열차가 떠난 것으로 관측됐을 때만 선다
 
-**boarding 국면의 선언 버튼은 관측이 끝났을 때만 선다**(N3 ① 위원장 판정 2026-09-10, spec `docs/superpowers/specs/2026-09-11-boarding-manual-advance-design.md`). 종전엔 차량을 고르는 순간 [탑승했습니다]가 섰고, 위원장이 두 세션(09-05·09-09)에 걸쳐 같은 혼선을 보고했다 — *"버튼 이름이 비슷한 게 두 개가 계속 나와서"*(대기 국면 [이미 탑승했습니다]와 번갈아 섰다). **설계 전제와 어긋난 것이 아니라 전제의 귀결을 안 따른 것이다**: `boarding`은 "골랐고 승차 정류소 도착을 기다린다"는 국면이고 그 시점엔 차가 아직 오지 않았으므로 탈출구를 세울 이유가 없다.
+**boarding 국면의 선언 버튼은 관측이 끝났을 때만 선다**(A74 뒤 조건은 셋, 아래 술어)(N3 ① 위원장 판정 2026-09-10, spec `docs/superpowers/specs/2026-09-11-boarding-manual-advance-design.md`). 종전엔 차량을 고르는 순간 [탑승했습니다]가 섰고, 위원장이 두 세션(09-05·09-09)에 걸쳐 같은 혼선을 보고했다 — *"버튼 이름이 비슷한 게 두 개가 계속 나와서"*(대기 국면 [이미 탑승했습니다]와 번갈아 섰다). **설계 전제와 어긋난 것이 아니라 전제의 귀결을 안 따른 것이다**: `boarding`은 "골랐고 승차 정류소 도착을 기다린다"는 국면이고 그 시점엔 차가 아직 오지 않았으므로 탈출구를 세울 이유가 없다.
 
 - **조건은 순수 술어 하나**: Kit `transitBoardingDeclareOffered` ↔ 웹 `boardingDeclareOffered(state)` = `boardingObservationLost(signal) ∨ boardConfirmPending ∨ boardDepartedSeen`(뒤의 둘은 A74: 고른 열차가 이미 역에 와 있어 확인을 기다리는 중, 그 열차가 떠난 것으로 관측됨). `boardingObservationLost` = `signalLost ∨ upstreamFailed`. `signalLost`는 연속 미등장과 `vehiclePassed`(잔여 ≤1 소실)가 모이는 자리이고 `upstreamFailed`는 조회 실패(심야·미제공 포함)다. `neverSeen`은 riding 전용 축이라 이 국면에 없다.
 - **래치는 앱 층에 둔다**(`TransitGuideModel.boardingManualAvailable` ↔ 훅의 같은 이름): 신호는 회복한다(`upstreamFailed` → `notYetVisible`, `signalLost` → `tracking`). 래치가 없으면 **폴 한 번에 포커스를 쥔 버튼이 사라진다**(헌장 §5). 관측이 돌아와도 수동 수단이 남는 것은 해롭지 않다 — 실제로 탔다면 여전히 맞는 버튼이다. 리듀서 상태로 올리지 않는 근거는 화면 표시 수명뿐이고 공유 fixture 전량의 상태 모양을 바꾸기 때문이다(`aboardStep`·`reboardPickerActive`와 같은 자리).
