@@ -1,10 +1,11 @@
-import { env } from "../env";
+import { env, hasNaviApartments } from "../env";
 import { bearingDegrees, bearingToCompass8 } from "../geo/bearing";
 import { haversineMeters } from "../geo";
 import type { SurroundingCategory, SurroundingPlace } from "../types";
 import { romanNameOf } from "../romanize";
 import { stationPlaceNameEn } from "../station-name-en";
 import { categoryEnField } from "../kakao-category";
+import { findNaviApartmentsNear, type NaviApartment } from "./navi-apartments";
 
 /**
  * 내 주변 둘러보기(기능 A) provider — 카카오 로컬 **카테고리 검색** 좌표 근접.
@@ -224,8 +225,32 @@ export type ApartmentFinder = (lat: number, lng: number) => Promise<OutingApartm
 
 /**
  * 켜진 단지 원천. 없으면 null — 라우트는 `apartments=1`이어도 필드를 싣지 않는다(앱은 아파트를 모르는 것으로 친다).
- * 원천은 위원장 판정(2026-12-09 판정 요청: 카카오 키워드 대 도로명주소 건물 자료) 뒤에 하나를 잇는다.
+ * 원천은 도로명주소 건물 자료 조각이다(위원장 판정 2026-12-09, 스위치 `NAVI_APARTMENTS`).
  */
 export function outingApartmentFinder(): ApartmentFinder | null {
-  return null;
+  if (!hasNaviApartments()) return null;
+  return async (lat, lng) => (await findNaviApartmentsNear(lat, lng)).map((a) => toOutingApartment(a, lat, lng));
+}
+
+/** 단지 분류 경로. 카카오 장소와 같은 꼴이라 영문 분류(`categoryEn`)도 같은 표에서 온다. */
+const APARTMENT_CATEGORY_RAW = "부동산 > 주거시설 > 아파트";
+
+/** 조각의 단지 → 응답 항목. 거리·방위는 가장 가까운 점, 대표 좌표도 그 점이다. */
+export function toOutingApartment(a: NaviApartment, lat: number, lng: number): OutingApartmentPlace {
+  const [nLat, nLng] = a.nearest;
+  return {
+    id: `apt-${a.id}`,
+    name: a.name,
+    nameRoman: romanNameOf(a.name),
+    category: "apartment",
+    categoryRaw: APARTMENT_CATEGORY_RAW,
+    ...categoryEnField(APARTMENT_CATEGORY_RAW),
+    distanceMeters: Math.round(a.distanceMeters),
+    bearing: bearingToCompass8(bearingDegrees(lat, lng, nLat, nLng)),
+    lat: nLat,
+    lng: nLng,
+    roadAddress: null,
+    points: a.points,
+    large: a.large,
+  };
 }
