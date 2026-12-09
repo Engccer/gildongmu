@@ -101,7 +101,7 @@
 ## 배포
 
 - **대외 정본 도메인**: https://gildongmu.dodoplanet.space (Vercel URL https://gildongmu.vercel.app 도 유효). GitHub `Engccer/gildongmu` 연결 — **push하면 자동 배포**. ⚠ ODsay Referer는 URI 키 묶임이라 `gildongmu.dodoplanet.space`(2026-09-23 Flex 앱 전환 때 교체 — 다시 바꾸려면 ODsay 콘솔 URI 등록 선행). → PATTERNS
-- **env 변경 후 반드시 재배포**(키는 배포 시점 함수 주입). 수동 배포 `vercel deploy --prod --yes`.
+- **env 변경 후 반드시 재배포**(키는 배포 시점 함수 주입). 재배포는 `vercel redeploy <현재 production URL> --target production`(로컬 `vercel deploy --prod`는 업로드 파일 15,000개 한도에 걸려 실패한다).
 - 비대화형 등록 `printf '%s' "$VALUE" | vercel env add <KEY> production`(`vercel@latest` 사용 — 구버전 빈값 버그 [[vercel-env-add-noninteractive-bug]]). Preview는 `git_branch_required` 결함이라 REST API/대시보드.
 - ⚠ **배포 직후 React #418(hydration) transient**는 스테일 SW 캐시 탓이다(코드 결함 아님, 캐시 제거 먼저). → PATTERNS
 

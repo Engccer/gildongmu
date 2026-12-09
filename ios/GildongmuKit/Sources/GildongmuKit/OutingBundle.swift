@@ -47,6 +47,13 @@ public struct OutingApproachState: Sendable, Equatable {
 public func outingApproachStep(
     _ state: OutingApproachState, distances: [String: Double], stopped: Bool, held: Set<String>
 ) -> (state: OutingApproachState, passed: [String]) {
+    outingApproachStep(state, distances: distances, stopped: stopped, held: held, roadsideMeters: outingApproachRoadsideMeters)
+}
+
+/// 길가 거리를 받는 다가옴 판정. 가게는 `outingApproachRoadsideMeters`, 아파트 단지의 점은 `outingApartmentRoadsideMeters`.
+func outingApproachStep(
+    _ state: OutingApproachState, distances: [String: Double], stopped: Bool, held: Set<String>, roadsideMeters: Double
+) -> (state: OutingApproachState, passed: [String]) {
     guard !stopped else { return (state, []) }
     var next = state
     var passed: [(id: String, d: Double)] = []
@@ -55,7 +62,7 @@ public func outingApproachStep(
         let nearest = min(before ?? .infinity, d)
         next.nearest[id] = nearest
         if let before, d < before { next.approached.insert(id) }
-        guard !held.contains(id), next.approached.contains(id), nearest <= outingApproachRoadsideMeters,
+        guard !held.contains(id), next.approached.contains(id), nearest <= roadsideMeters,
               d - nearest >= outingApproachHysteresisMeters
         else { continue }
         passed.append((id, d))
@@ -98,6 +105,8 @@ public struct OutingBundle: Sendable, Equatable {
     public private(set) var passedBy: Set<String> = []
     /// 가게별로 실린 문장이 끊기거나 버려진 횟수.
     private var drops: [String: Int] = [:]
+    /// 「지나옴」 거리를 따로 정한 id(아파트 단지, `enqueue`). 없으면 `outingBundleStaleMeters`.
+    private var staleLimits: [String: Double] = [:]
     private var approach = OutingApproachState()
 
     public init() {}
@@ -126,6 +135,20 @@ public struct OutingBundle: Sendable, Equatable {
         return added
     }
 
+    /// 다른 판정(아파트 단지 `outingApartmentPassStep`)이 지나쳤다고 정한 id를 묶음 뒤에 붙인다. 이미 후보가 아닌 id는 건너뛴다.
+    /// `staleMeters`는 문장이 될 때 이보다 멀어졌으면 말하지 않고 넘기는 거리다(가게의 `outingBundleStaleMeters` 대신).
+    /// 돌려주는 값은 새로 든 id.
+    @discardableResult
+    public mutating func enqueue(_ ids: [String], staleMeters: Double) -> [String] {
+        var added: [String] = []
+        for id in ids where !held.contains(id) {
+            pending.append(id)
+            staleLimits[id] = staleMeters
+            added.append(id)
+        }
+        return added
+    }
+
     /// 묶음을 문장으로 만든다(V6) — 채널이 비었을 때만 부른다. 좌우는 넘겨받은 **지금의** 관계에서 다시 읽는다.
     /// `outingBundleStaleMeters`보다 멀어진 가게(와 관계를 모르는 가게)는 말하지 않고 `passedBy`로 넘긴다.
     /// 문장이 된 가게는 `inFlight`로 옮긴다 — 아직 「말했다」가 아니다. 앞 문장의 끝 신호를 기다리는 중이면 아무것도 하지 않는다.
@@ -136,7 +159,7 @@ public struct OutingBundle: Sendable, Equatable {
         var gone: [String] = []
         var near: [(id: String, relation: OutingRelation)] = []
         for id in pending {
-            if let relation = relations[id], relation.d <= outingBundleStaleMeters {
+            if let relation = relations[id], relation.d <= staleLimits[id, default: outingBundleStaleMeters] {
                 near.append((id, relation))
             } else {
                 gone.append(id)

@@ -49,7 +49,7 @@ struct VergiliusTests {
     func encodesNulls() throws {
         let body = VergiliusAskBody(
             question: "  앞에 뭐 있어?  ", locale: "ko", provider: "openai", lat: 37.5, lng: 127.0, headingKnown: false,
-            places: [], junctionAhead: nil, nextCrosswalkMeters: nil, roadName: nil, log: [])
+            places: [], junctionAhead: nil, nextCrosswalkMeters: nil, roadName: nil, log: [], capabilities: nil, pointable: nil)
         let json = try #require(
             try JSONSerialization.jsonObject(with: JSONEncoder().encode(body)) as? [String: Any])
         #expect(json["question"] as? String == "앞에 뭐 있어?")
@@ -66,7 +66,7 @@ struct VergiliusTests {
             question: "q", locale: "en", provider: "google", lat: 1, lng: 2, headingKnown: true,
             places: vergiliusPlaces([source("a", d: 12.4)], headingKnown: true),
             junctionAhead: VergiliusJunctionAhead(meters: 15, branches: 4), nextCrosswalkMeters: 22,
-            roadName: "가로수길\n", log: [])
+            roadName: "가로수길\n", log: [], capabilities: nil, pointable: nil)
         let json = try #require(
             try JSONSerialization.jsonObject(with: JSONEncoder().encode(body)) as? [String: Any])
         #expect(json["roadName"] as? String == "가로수길")
@@ -81,7 +81,7 @@ struct VergiliusTests {
     func questionCapped() {
         let body = VergiliusAskBody(
             question: String(repeating: "가", count: 600), locale: "ko", provider: "openai", lat: 0, lng: 0,
-            headingKnown: false, places: [], junctionAhead: nil, nextCrosswalkMeters: nil, roadName: nil, log: [])
+            headingKnown: false, places: [], junctionAhead: nil, nextCrosswalkMeters: nil, roadName: nil, log: [], capabilities: nil, pointable: nil)
         #expect(body.question.utf16.count == vergiliusQuestionMax)
     }
 
@@ -172,14 +172,14 @@ struct VergiliusTests {
         if case .reset = try decodeVergiliusEventLine(#"{"type":"reset"}"#) {} else { Issue.record("reset") }
         let done = try decodeVergiliusEventLine(
             #"{"type":"done","text":"","renders":[{"type":"places","places":[]}],"proposal":{"placeId":"k1"}}"#)
-        if case .done(let text, let renders, let proposal) = done {
+        if case .done(let text, let renders, let proposal, _) = done {
             #expect(text == "")
             #expect(renders.isEmpty)
             #expect(proposal == "k1")
         } else {
             Issue.record("done이 아니다")
         }
-        if case .done(_, _, let proposal) = try decodeVergiliusEventLine(
+        if case .done(_, _, let proposal, _) = try decodeVergiliusEventLine(
             #"{"type":"done","text":"끝","renders":[],"proposal":null}"#) {
             #expect(proposal == nil)
         } else {
@@ -228,8 +228,8 @@ struct VergiliusTests {
         #expect(r.receive(.text(delta: "첫 문장. 둘", final: true)) == [.speak("첫 문장.")])
         #expect(r.receive(.reset) == [.discardUnread])
         #expect(r.receive(.text(delta: "새 답입니다. 끝", final: true)) == [.speak("새 답입니다.")])
-        #expect(r.receive(.done(text: "새 답입니다. 끝", renders: [], proposalPlaceId: nil))
-            == [.speak("끝"), .finish(text: "새 답입니다. 끝", renders: [], proposalPlaceId: nil)])
+        #expect(r.receive(.done(text: "새 답입니다. 끝", renders: [], proposalPlaceId: nil, extras: .none))
+            == [.speak("끝"), .finish(text: "새 답입니다. 끝", renders: [], proposalPlaceId: nil, extras: .none)])
         #expect(r.receive(.error(code: "x")) == [])
         #expect(r.timedOut() == [])
     }
@@ -238,8 +238,8 @@ struct VergiliusTests {
     func readerProposal() {
         var r = VergiliusReader()
         _ = r.receive(.text(delta: "안내할게요. 잠", final: true))
-        #expect(r.receive(.done(text: "", renders: [], proposalPlaceId: "k1"))
-            == [.discardUnread, .finish(text: "", renders: [], proposalPlaceId: "k1")])
+        #expect(r.receive(.done(text: "", renders: [], proposalPlaceId: "k1", extras: .none))
+            == [.discardUnread, .finish(text: "", renders: [], proposalPlaceId: "k1", extras: .none)])
     }
 
     @Test("실패 두 갈래: 읽을 문장 전이면 「받지 못함」, 뒤면 「끊김」")
@@ -266,5 +266,91 @@ struct VergiliusTests {
         #expect(e.timedOut() == [])
         _ = e.receive(.reset)
         #expect(e.timedOut() == [.fail(.noAnswer)])
+    }
+
+    // MARK: 답 줄 동작 (spec 2026-12-09)
+
+    @Test("정식판(능력 nil)은 capabilities·pointable 키가 없고, 실험판은 싣는다")
+    func capabilitiesEncoding() throws {
+        func json(_ caps: [String]?, _ pointable: [VergiliusPointableInput]?) throws -> [String: Any] {
+            let body = VergiliusAskBody(
+                question: "q", locale: "ko", provider: "openai", lat: 1, lng: 2, headingKnown: false, places: [],
+                junctionAhead: nil, nextCrosswalkMeters: nil, roadName: nil, log: [], capabilities: caps, pointable: pointable)
+            return try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(body)) as? [String: Any])
+        }
+        let release = try json(nil, nil)
+        #expect(release["capabilities"] == nil)
+        #expect(release["pointable"] == nil)
+        #expect(Set(release.keys) == [
+            "question", "locale", "provider", "location", "headingKnown", "places", "junctionAhead",
+            "nextCrosswalkMeters", "roadName", "log",
+        ])
+        let experimental = try json(vergiliusCapabilities, [VergiliusPointableInput(id: "h1", name: "사아서점")])
+        #expect(experimental["capabilities"] as? [String] == ["place-actions", "web-search"])
+        #expect((experimental["pointable"] as? [[String: String]])?.first == ["id": "h1", "name": "사아서점"])
+    }
+
+    @Test("done의 실험판 필드를 읽고, 모르는 동작은 동작 없음으로 접는다")
+    func decodesExtras() throws {
+        let line = #"{"type":"done","text":"가나카페","renders":[],"proposal":null,"places":[{"id":"k1","name":"가나카페","lat":37.5,"lng":127,"phone":"02-1"},{"id":"h1","name":"사아서점"}],"action":null,"webSearch":true}"#
+        guard case .done(_, _, _, let extras) = try decodeVergiliusEventLine(line) else { Issue.record("done"); return }
+        #expect(extras.places.map(\.id) == ["k1", "h1"])
+        #expect(extras.places[1].lat == nil)
+        #expect(extras.webSearch)
+        let act = #"{"type":"done","text":"","renders":[],"proposal":null,"places":[],"action":{"placeId":"k1","action":"copy_address"},"webSearch":false}"#
+        guard case .done(_, _, _, let e2) = try decodeVergiliusEventLine(act) else { Issue.record("done"); return }
+        #expect(e2.action == VergiliusActionRequest(placeId: "k1", action: .copyAddress))
+        let unknown = #"{"type":"done","text":"답","renders":[],"proposal":null,"action":{"placeId":"k1","action":"dance"}}"#
+        guard case .done(_, _, _, let e3) = try decodeVergiliusEventLine(unknown) else { Issue.record("done"); return }
+        #expect(e3.action == nil)
+        let release = #"{"type":"done","text":"답","renders":[],"proposal":null}"#
+        guard case .done(_, _, _, let e4) = try decodeVergiliusEventLine(release) else { Issue.record("done"); return }
+        #expect(e4 == .none)
+    }
+
+    @Test("말로 한 동작이 오면 모델 글을 읽지 않고 틀 문장 차례다")
+    func readerAction() {
+        var r = VergiliusReader()
+        _ = r.receive(.text(delta: "걸게요. 잠", final: true))
+        let extras = VergiliusDoneExtras(places: [], action: VergiliusActionRequest(placeId: "k1", action: .call), webSearch: false)
+        #expect(r.receive(.done(text: "", renders: [], proposalPlaceId: nil, extras: extras))
+            == [.discardUnread, .finish(text: "", renders: [], proposalPlaceId: nil, extras: extras)])
+    }
+
+    @Test("동작 목록은 가진 자료만, 순서는 전화 → 주소 → 상세")
+    func placeActions() {
+        #expect(vergiliusPlaceActions(phone: "02-1", address: "세종대로 110") == [.call, .copyAddress, .details])
+        #expect(vergiliusPlaceActions(phone: nil, address: "세종대로 110") == [.copyAddress, .details])
+        #expect(vergiliusPlaceActions(phone: " ", address: nil) == [.details])
+    }
+
+    @Test("답 장소 합치기: 앱 값이 이기고, 좌표가 어디에도 없으면 nil")
+    func mergeAnswerPlace() {
+        let server = VergiliusAnswerPlace(id: "k1", name: "서울시청", lat: 37.5663, lng: 126.9779, phone: "02-2", address: "세종대로 110")
+        let local = OutingHistoryPlace(id: "k1", name: "서울시청", nameRoman: nil, lat: 37.5664, lng: 126.978, phone: nil, address: nil)
+        let merged = vergiliusMergeAnswerPlace(server, local: local)
+        #expect(merged?.lat == 37.5664)
+        #expect(merged?.phone == "02-2")
+        #expect(merged?.address == "세종대로 110")
+        #expect(vergiliusMergeAnswerPlace(VergiliusAnswerPlace(id: "h1", name: "사아서점"), local: nil) == nil)
+    }
+
+    @Test("장소 상세의 주소는 도로명 칸에만 싣는다(지번 칸에 같은 값을 두 번 읽지 않게)")
+    func detailPlaceAddress() {
+        let place = vergiliusDetailPlace(OutingHistoryPlace(
+            id: "k1", name: "서울시청", nameRoman: nil, lat: 37.5663, lng: 126.9779, phone: nil, address: "세종대로 110"))
+        #expect(place.roadAddress == "세종대로 110")
+        #expect(place.address == "")
+    }
+
+    @Test("가리킬 수 있는 곳: 기록의 가게와 앞선 답의 장소, 최신부터, id 한 번")
+    func pointable() {
+        var history = OutingHistory()
+        let a = OutingHistoryPlace(id: "k1", name: "가나카페", nameRoman: nil, lat: 1, lng: 1, phone: nil)
+        let b = OutingHistoryPlace(id: "k2", name: "서울역", nameRoman: nil, lat: 2, lng: 2, phone: nil)
+        history.record(.place(a, side: .left, passedBy: true), at: 1)
+        let answer = history.record(.answer(text: "서울역과 가나카페"), at: 2)
+        let got = vergiliusPointable(history.entries, answerPlaces: [answer.id: [b, a]])
+        #expect(got == [VergiliusPointableInput(id: "k2", name: "서울역"), VergiliusPointableInput(id: "k1", name: "가나카페")])
     }
 }

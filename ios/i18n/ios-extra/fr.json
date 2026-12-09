@@ -459,7 +459,17 @@
       "askCutOff": "La réponse a été interrompue.",
       "askNoSpeech": "Aucune question entendue.",
       "askNoLocation": "Impossible de demander pour l’instant : position inconnue.",
-      "askProposal": "Vous guider jusqu’à {name} ?"
+      "askProposal": "Vous guider jusqu’à {name} ?",
+      "askActionCall": "Appeler {name}",
+      "askActionCopy": "Copier l’adresse de {name}",
+      "askActionDetails": "Détails de {name}",
+      "askCalling": "Appel de {name}.",
+      "askCopied": "Adresse de {name} copiée.",
+      "askOpeningDetails": "Ouverture des détails de {name}.",
+      "askNoPhone": "Aucun numéro de téléphone pour {name}.",
+      "askNoAddress": "Aucune adresse pour {name}.",
+      "askPlaceNotFound": "Lieu introuvable.",
+      "askWebTail": "(résultat de recherche web)"
     },
     "reorder": {
       "toTop": "Déplacer en haut",

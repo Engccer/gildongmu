@@ -11,7 +11,7 @@ import type { ExecutionContext } from "@/lib/chat/types";
 import { isInKorea } from "@/lib/coverage";
 import { dataLocale } from "@/lib/data-locale";
 import { checkVergiliusRateLimit, clientIpFromHeaders, reserveVergiliusDaily } from "@/lib/rate-limit";
-import { proposableIds } from "@/lib/vergilius/guard";
+import { findAnswerPlaces, pointableCandidates, proposableIds } from "@/lib/vergilius/guard";
 import { buildVergiliusInstruction } from "@/lib/vergilius/instruction";
 import { runVergiliusLoop } from "@/lib/vergilius/loop";
 import { buildVergiliusMaterial } from "@/lib/vergilius/materials";
@@ -22,8 +22,14 @@ import {
   VERGILIUS_REQUEST_TIMEOUT_MS,
   vergiliusRequestSignal,
 } from "@/lib/vergilius/providers";
-import { PROPOSE_GUIDE_NAME, vergiliusToolSpecs } from "@/lib/vergilius/tools";
-import { VergiliusModelError, vergiliusAskSchema, type VergiliusStreamEvent } from "@/lib/vergilius/types";
+import { ACT_ON_PLACE_NAME, PROPOSE_GUIDE_NAME, SEARCH_WEB_NAME, vergiliusToolSpecs } from "@/lib/vergilius/tools";
+import {
+  VergiliusModelError,
+  vergiliusAskSchema,
+  vergiliusCapabilities,
+  type VergiliusDoneEvent,
+  type VergiliusStreamEvent,
+} from "@/lib/vergilius/types";
 
 export const maxDuration = 60; // 도구 왕복 2회 + 마지막 글 회차
 
@@ -65,10 +71,15 @@ export async function POST(request: Request) {
 
   if (!reserveVergiliusDaily(Date.now())) return json({ error: "daily_budget_exhausted" }, 503);
 
-  const tools = vergiliusToolSpecs();
+  // 실험판 능력(spec 2026-12-09 A7). 없으면(정식판) 도구·지침·재료·`done`이 2026-12-09 이전과 같다.
+  const capabilities = vergiliusCapabilities(body.capabilities);
+  const placeActions = capabilities.has("place-actions");
+  const tools = vergiliusToolSpecs(capabilities);
+  // 웹 검색은 키 게이트를 지난 도구가 있을 때만 능력이다 — 없으면 지침·`done`에서도 뺀다(게이트 패턴: 도구·지침 0).
+  if (!tools.some((t) => t.name === SEARCH_WEB_NAME)) capabilities.delete("web-search");
   const session = createVergiliusSession({
     provider: body.provider,
-    instruction: buildVergiliusInstruction(body.locale),
+    instruction: buildVergiliusInstruction(body.locale, capabilities),
     material: buildVergiliusMaterial(body),
     tools,
     signal: vergiliusRequestSignal(request.signal, VERGILIUS_REQUEST_TIMEOUT_MS),
@@ -81,7 +92,10 @@ export async function POST(request: Request) {
     locale: body.locale,
     dataLocale: dataLocale(body.locale),
   };
-  const allowedTools = new Set(tools.map((t) => t.name).filter((n) => n !== PROPOSE_GUIDE_NAME));
+  const allowedTools = new Set(
+    tools.map((t) => t.name).filter((n) => n !== PROPOSE_GUIDE_NAME && n !== ACT_ON_PLACE_NAME),
+  );
+  const actionCandidates = placeActions ? pointableCandidates(body) : null;
 
   const encoder = new TextEncoder();
   const stream = new ReadableStream({
@@ -96,12 +110,28 @@ export async function POST(request: Request) {
           proposableIds: proposableIds(body),
           listedPlaceNames: new Set(body.places.map((p) => p.name)),
           emit: send,
+          actionCandidates,
         });
-        if (result.proposal === null && result.text.trim() === "") {
+        if (result.proposal === null && result.action === null && result.text.trim() === "") {
           // 글도 제안도 없다. 침묵을 답으로 보내지 않는다(앱이 실패 문장을 읽는다, V17).
           send({ type: "error", code: "empty_answer" });
         } else {
-          send({ type: "done", text: result.text, renders: result.renders, proposal: result.proposal });
+          const done: VergiliusDoneEvent = {
+            type: "done",
+            text: result.text,
+            renders: result.renders,
+            proposal: result.proposal,
+          };
+          if (placeActions) {
+            // 이름 찾기 후보: 앱이 쥔 곳이 먼저다(같은 곳이면 앞의 것이 이긴다), 그다음 이 질문의 검색 결과.
+            done.places =
+              result.proposal === null && result.action === null
+                ? findAnswerPlaces(result.text, [...(actionCandidates ?? []), ...result.searchPlaces])
+                : [];
+            done.action = result.action;
+          }
+          if (capabilities.has("web-search")) done.webSearch = result.webSearch;
+          send(done);
         }
       } catch (e) {
         // 앱이 요청을 거뒀으면(연결 끊김) 받을 곳이 없다 — 오류로 세지 않고 조용히 끝낸다.

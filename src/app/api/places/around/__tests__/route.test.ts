@@ -7,11 +7,17 @@ vi.mock("@/lib/env", () => ({
 vi.mock("@/lib/providers/surroundings", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/providers/surroundings")>()),
   findSurroundingsNear: vi.fn(),
+  outingApartmentFinder: vi.fn(() => null),
 }));
 
 import { GET } from "../route";
 import { hasKakaoKey } from "@/lib/env";
-import { ALL_CATEGORY_GROUPS, findSurroundingsNear } from "@/lib/providers/surroundings";
+import {
+  ALL_CATEGORY_GROUPS,
+  findSurroundingsNear,
+  outingApartmentFinder,
+  type OutingApartmentPlace,
+} from "@/lib/providers/surroundings";
 
 const mockHasKey = vi.mocked(hasKakaoKey);
 const mockFind = vi.mocked(findSurroundingsNear);
@@ -149,5 +155,94 @@ describe("GET /api/places/around (나들이 groups=all 옵트인, E58 ②)", () 
     const res = await GET(makeRequest("?lat=37.7749&lng=-122.4194&groups=all&limit=100"));
     expect(await res.json()).toEqual({ outOfCoverage: true });
     expect(mockFind).not.toHaveBeenCalled();
+  });
+});
+
+describe("GET /api/places/around (E82 아파트 옵트인 apartments=1)", () => {
+  const mockFinder = vi.mocked(outingApartmentFinder);
+  const apt = (id: string, distanceMeters: number) =>
+    ({ id, distanceMeters, category: "apartment", points: [[37.5, 127.1]], large: true }) as unknown as OutingApartmentPlace;
+
+  beforeEach(() => {
+    mockHasKey.mockReset();
+    mockHasKey.mockReturnValue(true);
+    mockFind.mockReset();
+    mockFind.mockResolvedValue(FIFTY as never);
+    mockFinder.mockReset();
+    mockFinder.mockReturnValue(null);
+  });
+
+  it("옵트인 없는 나들이 응답은 원천이 켜져 있어도 바이트 단위로 그대로다(정식판)", async () => {
+    const before = await (await GET(makeRequest("?lat=37.5&lng=127.1&groups=all&limit=100"))).text();
+    const finder = vi.fn(async () => [apt("apt-1", 10)]);
+    mockFinder.mockReturnValue(finder);
+    const after = await (await GET(makeRequest("?lat=37.5&lng=127.1&groups=all&limit=100"))).text();
+    expect(after).toBe(before);
+    expect(after).toBe(JSON.stringify({ places: FIFTY, total: 50 }));
+    expect(finder).not.toHaveBeenCalled();
+  });
+
+  it("apartments=1은 groups=all 없이 400", async () => {
+    const res = await GET(makeRequest("?lat=37.5&lng=127.1&apartments=1"));
+    expect(res.status).toBe(400);
+    expect(mockFind).not.toHaveBeenCalled();
+  });
+
+  it("apartments의 다른 값은 400", async () => {
+    expect((await GET(makeRequest("?lat=37.5&lng=127.1&groups=all&apartments=true"))).status).toBe(400);
+  });
+
+  it("원천이 없으면 apartments=1이어도 필드를 싣지 않는다", async () => {
+    const body = await (await GET(makeRequest("?lat=37.5&lng=127.1&groups=all&limit=100&apartments=1"))).json();
+    expect(body).toEqual({ places: FIFTY, total: 50 });
+  });
+
+  it("원천 성공: 가까운 순 40곳과 ok, 장소 상한과 따로", async () => {
+    const many = Array.from({ length: 45 }, (_, i) => apt(`apt-${i}`, 500 - i));
+    mockFinder.mockReturnValue(async () => many);
+    const body = await (await GET(makeRequest("?lat=37.5&lng=127.1&groups=all&limit=100&apartments=1"))).json();
+    expect(body.places.length).toBe(50);
+    expect(body.apartmentsStatus).toBe("ok");
+    expect(body.apartments.length).toBe(40);
+    expect(body.apartments[0].id).toBe("apt-44");
+  });
+
+  it("원천 성공 0곳은 ok + 빈 배열(「없음」)", async () => {
+    mockFinder.mockReturnValue(async () => []);
+    const body = await (await GET(makeRequest("?lat=37.5&lng=127.1&groups=all&apartments=1"))).json();
+    expect(body.apartments).toEqual([]);
+    expect(body.apartmentsStatus).toBe("ok");
+  });
+
+  it("원천 실패는 장소 응답을 막지 않고 error(「없음」과 뭉개지 않는다)", async () => {
+    mockFinder.mockReturnValue(async () => {
+      throw new Error("upstream");
+    });
+    const res = await GET(makeRequest("?lat=37.5&lng=127.1&groups=all&apartments=1"));
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.places.length).toBe(12);
+    expect(body.apartmentsStatus).toBe("error");
+    expect(body.apartments).toBeUndefined();
+  });
+
+  it("원천이 1.5초 안에 답하지 않으면 error로 싣고 장소는 그대로 준다", async () => {
+    vi.useFakeTimers();
+    try {
+      mockFinder.mockReturnValue(() => new Promise(() => {}));
+      const pending = GET(makeRequest("?lat=37.5&lng=127.1&groups=all&apartments=1"));
+      await vi.advanceTimersByTimeAsync(1500);
+      const body = await (await pending).json();
+      expect(body.places.length).toBe(12);
+      expect(body.apartmentsStatus).toBe("error");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("장소 실패는 여전히 502", async () => {
+    mockFind.mockRejectedValue(new Error("upstream"));
+    mockFinder.mockReturnValue(async () => [apt("apt-1", 10)]);
+    expect((await GET(makeRequest("?lat=37.5&lng=127.1&groups=all&apartments=1"))).status).toBe(502);
   });
 });

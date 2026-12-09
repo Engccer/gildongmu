@@ -40,17 +40,21 @@ public func outingPassByStep(
     candidates: [OutingPassByCandidate], spoken: Set<String>
 ) -> OutingPassByResult {
     let eligible = candidates.filter { c in
-        guard !spoken.contains(c.id),
-              let prev = c.previous,
-              let prevBearing = prev.validBearing,
-              let curBearing = c.current.validBearing,
-              turnDegrees(prevBearing, curBearing) <= outingPassByMaxTurnDegrees
-        else { return false }
-        return prev.zone == .ahead && c.current.zone != .ahead
-            && abs(c.current.t) <= outingPassByLateralMeters
+        !spoken.contains(c.id) && outingPassedByBearing(c, lateralMeters: outingPassByLateralMeters)
     }
     return OutingPassByResult(
         passed: eligible.sorted { ($0.current.d, $0.id) < ($1.current.d, $1.id) }.map(\.id))
+}
+
+/// 진행 방향 판정 한 후보: 두 fix 모두 방위 valid ∧ 회전 45도 이하 ∧ 직전 앞 → 지금 앞이 아님 ∧ 옆 거리 ≤ `lateralMeters`.
+/// 가게는 `outingPassByLateralMeters`, 아파트 단지의 점은 `outingApartmentLateralMeters`로 부른다.
+func outingPassedByBearing(_ c: OutingPassByCandidate, lateralMeters: Double) -> Bool {
+    guard let prev = c.previous,
+          let prevBearing = prev.validBearing,
+          let curBearing = c.current.validBearing,
+          turnDegrees(prevBearing, curBearing) <= outingPassByMaxTurnDegrees
+    else { return false }
+    return prev.zone == .ahead && c.current.zone != .ahead && abs(c.current.t) <= lateralMeters
 }
 
 // MARK: - 도로명 변경

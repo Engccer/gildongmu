@@ -26731,6 +26731,126 @@
         }
       }
     },
+    "ios.outing.askActionCall": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@에 전화 걸기"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Call %1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Llamar a %1$@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Appeler %1$@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chiama %1$@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@に電話をかける"
+          }
+        }
+      }
+    },
+    "ios.outing.askActionCopy": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ 주소 복사"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy address of %1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copiar la dirección de %1$@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copier l’adresse de %1$@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copia l’indirizzo di %1$@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@の住所をコピー"
+          }
+        }
+      }
+    },
+    "ios.outing.askActionDetails": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ 장소 상세"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Details of %1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detalles de %1$@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Détails de %1$@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dettagli di %1$@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@の詳細"
+          }
+        }
+      }
+    },
     "ios.outing.askButton": {
       "localizations": {
         "ko": {
@@ -26767,6 +26887,86 @@
           "stringUnit": {
             "state": "translated",
             "value": "声で質問"
+          }
+        }
+      }
+    },
+    "ios.outing.askCalling": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@에 전화를 겁니다."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calling %1$@."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Llamando a %1$@."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Appel de %1$@."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chiamo %1$@."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@に電話をかけます。"
+          }
+        }
+      }
+    },
+    "ios.outing.askCopied": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ 주소를 복사했습니다."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copied the address of %1$@."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se copió la dirección de %1$@."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adresse de %1$@ copiée."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Indirizzo di %1$@ copiato."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@の住所をコピーしました。"
           }
         }
       }
@@ -26851,6 +27051,46 @@
         }
       }
     },
+    "ios.outing.askNoAddress": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@의 주소가 없습니다."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There's no address for %1$@."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay dirección de %1$@."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune adresse pour %1$@."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nessun indirizzo per %1$@."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@の住所がありません。"
+          }
+        }
+      }
+    },
     "ios.outing.askNoAnswer": {
       "localizations": {
         "ko": {
@@ -26931,6 +27171,46 @@
         }
       }
     },
+    "ios.outing.askNoPhone": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@의 전화번호가 없습니다."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There's no phone number for %1$@."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay número de teléfono de %1$@."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun numéro de téléphone pour %1$@."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nessun numero di telefono per %1$@."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@の電話番号がありません。"
+          }
+        }
+      }
+    },
     "ios.outing.askNoSpeech": {
       "localizations": {
         "ko": {
@@ -26971,6 +27251,86 @@
         }
       }
     },
+    "ios.outing.askOpeningDetails": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ 장소 상세를 엽니다."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opening details of %1$@."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abriendo los detalles de %1$@."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouverture des détails de %1$@."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apro i dettagli di %1$@."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@の詳細を開きます。"
+          }
+        }
+      }
+    },
+    "ios.outing.askPlaceNotFound": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "그 장소를 찾지 못했습니다."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't find that place."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se encontró ese lugar."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lieu introuvable."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Luogo non trovato."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "その場所が見つかりませんでした。"
+          }
+        }
+      }
+    },
     "ios.outing.askProposal": {
       "localizations": {
         "ko": {
@@ -27007,6 +27367,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@まで案内しますか？"
+          }
+        }
+      }
+    },
+    "ios.outing.askWebTail": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "(웹 검색 결과)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "(web search result)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "(resultado de búsqueda web)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "(résultat de recherche web)"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "(risultato di ricerca web)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "（ウェブ検索結果）"
           }
         }
       }
@@ -43016,37 +43416,37 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "AI 채팅에서는 질문과 대화 내용, 함께 보는 장소 정보, 현재 위치가 답변 생성을 위해 설정에 따라 OpenAI 또는 Google Gemini에 전송됩니다. 실험판에서는 Anthropic Claude를 고를 수도 있습니다. 추천 질문을 만들기 위해 마지막 질문과 답변은 Google Gemini에도 전달됩니다. 웹 검색이 필요한 질문은 Perplexity에도 전달됩니다. 길 위에서 말로 묻기 기능에서는 질문 글, 현재 위치, 주변 장소 목록, 방금 안내한 내용이 답변 생성을 위해 OpenAI, Google Gemini 또는 Anthropic Claude에 전송되며, 음성은 기기 밖으로 나가지 않습니다. 답변은 AI가 생성하며 부정확할 수 있습니다."
+            "value": "AI 채팅에서는 질문과 대화 내용, 함께 보는 장소 정보, 현재 위치가 답변 생성을 위해 설정에 따라 OpenAI 또는 Google Gemini에 전송됩니다. 실험판에서는 Anthropic Claude를 고를 수도 있습니다. 추천 질문을 만들기 위해 마지막 질문과 답변은 Google Gemini에도 전달됩니다. 웹 검색이 필요한 질문은 Perplexity에도 전달됩니다. 길 위에서 말로 묻기 기능에서는 질문 글, 현재 위치, 주변 장소 목록, 방금 안내한 내용이 답변 생성을 위해 OpenAI, Google Gemini 또는 Anthropic Claude에 전송되며, 음성은 기기 밖으로 나가지 않습니다. 실험판에서는 말로 물은 질문 가운데 웹 검색이 필요한 질문이 Perplexity에도 전달됩니다. 답변은 AI가 생성하며 부정확할 수 있습니다."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "In AI chat, your questions, the conversation, the place you are viewing, and your current location are sent to OpenAI or Google Gemini, depending on your settings, to generate answers. In the experimental version, Anthropic Claude can also be chosen. Your last question and answer are also sent to Google Gemini to suggest follow-up questions. Questions that need a web search are also sent to Perplexity. When you ask by voice while walking, the text of your question, your current location, the list of nearby places, and what was just announced to you are sent to OpenAI, Google Gemini, or Anthropic Claude to generate answers, and your voice audio never leaves your device. Answers are AI-generated and may be inaccurate."
+            "value": "In AI chat, your questions, the conversation, the place you are viewing, and your current location are sent to OpenAI or Google Gemini, depending on your settings, to generate answers. In the experimental version, Anthropic Claude can also be chosen. Your last question and answer are also sent to Google Gemini to suggest follow-up questions. Questions that need a web search are also sent to Perplexity. When you ask by voice while walking, the text of your question, your current location, the list of nearby places, and what was just announced to you are sent to OpenAI, Google Gemini, or Anthropic Claude to generate answers, and your voice audio never leaves your device. In the experimental version, questions asked by voice that need a web search are also sent to Perplexity. Answers are AI-generated and may be inaccurate."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "En el chat con IA, sus preguntas, la conversación, el lugar que está viendo y su ubicación actual se envían a OpenAI o a Google Gemini, según sus ajustes, para generar respuestas. En la versión experimental también se puede elegir Anthropic Claude. Para sugerir preguntas, su última pregunta y la respuesta también se envían a Google Gemini. Las preguntas que requieren búsqueda web también se envían a Perplexity. Al preguntar por voz mientras camina, el texto de su pregunta, su ubicación actual, la lista de lugares cercanos y lo que se le acaba de anunciar se envían a OpenAI, a Google Gemini o a Anthropic Claude para generar respuestas, y el audio de su voz no sale de su dispositivo. Las respuestas son generadas por IA y pueden ser inexactas."
+            "value": "En el chat con IA, sus preguntas, la conversación, el lugar que está viendo y su ubicación actual se envían a OpenAI o a Google Gemini, según sus ajustes, para generar respuestas. En la versión experimental también se puede elegir Anthropic Claude. Para sugerir preguntas, su última pregunta y la respuesta también se envían a Google Gemini. Las preguntas que requieren búsqueda web también se envían a Perplexity. Al preguntar por voz mientras camina, el texto de su pregunta, su ubicación actual, la lista de lugares cercanos y lo que se le acaba de anunciar se envían a OpenAI, a Google Gemini o a Anthropic Claude para generar respuestas, y el audio de su voz no sale de su dispositivo. En la versión experimental, las preguntas por voz que requieren búsqueda web también se envían a Perplexity. Las respuestas son generadas por IA y pueden ser inexactas."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dans le chat IA, vos questions, la conversation, le lieu consulté et votre position actuelle sont envoyés à OpenAI ou à Google Gemini, selon vos réglages, pour générer les réponses. Dans la version expérimentale, Anthropic Claude peut aussi être choisi. Pour suggérer des questions, votre dernière question et la réponse sont aussi transmises à Google Gemini. Les questions nécessitant une recherche web sont aussi transmises à Perplexity. Lorsque vous posez une question à voix haute en marchant, le texte de votre question, votre position actuelle, la liste des lieux à proximité et ce qui vient de vous être annoncé sont envoyés à OpenAI, à Google Gemini ou à Anthropic Claude pour générer les réponses, et l'audio de votre voix ne quitte pas votre appareil. Les réponses sont générées par IA et peuvent être inexactes."
+            "value": "Dans le chat IA, vos questions, la conversation, le lieu consulté et votre position actuelle sont envoyés à OpenAI ou à Google Gemini, selon vos réglages, pour générer les réponses. Dans la version expérimentale, Anthropic Claude peut aussi être choisi. Pour suggérer des questions, votre dernière question et la réponse sont aussi transmises à Google Gemini. Les questions nécessitant une recherche web sont aussi transmises à Perplexity. Lorsque vous posez une question à voix haute en marchant, le texte de votre question, votre position actuelle, la liste des lieux à proximité et ce qui vient de vous être annoncé sont envoyés à OpenAI, à Google Gemini ou à Anthropic Claude pour générer les réponses, et l'audio de votre voix ne quitte pas votre appareil. Dans la version expérimentale, les questions posées à voix haute qui nécessitent une recherche web sont aussi transmises à Perplexity. Les réponses sont générées par IA et peuvent être inexactes."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nella chat IA, le domande, la conversazione, il luogo visualizzato e la posizione attuale vengono inviati a OpenAI o a Google Gemini, in base alle impostazioni, per generare le risposte. Nella versione sperimentale si può scegliere anche Anthropic Claude. Per suggerire altre domande, l'ultima domanda e la risposta vengono inviate anche a Google Gemini. Le domande che richiedono una ricerca web vengono inviate anche a Perplexity. Quando si pone una domanda a voce mentre si cammina, il testo della domanda, la posizione attuale, l'elenco dei luoghi vicini e quanto appena annunciato vengono inviati a OpenAI, a Google Gemini o ad Anthropic Claude per generare le risposte, e l'audio della voce non lascia il dispositivo. Le risposte sono generate dall'IA e possono essere imprecise."
+            "value": "Nella chat IA, le domande, la conversazione, il luogo visualizzato e la posizione attuale vengono inviati a OpenAI o a Google Gemini, in base alle impostazioni, per generare le risposte. Nella versione sperimentale si può scegliere anche Anthropic Claude. Per suggerire altre domande, l'ultima domanda e la risposta vengono inviate anche a Google Gemini. Le domande che richiedono una ricerca web vengono inviate anche a Perplexity. Quando si pone una domanda a voce mentre si cammina, il testo della domanda, la posizione attuale, l'elenco dei luoghi vicini e quanto appena annunciato vengono inviati a OpenAI, a Google Gemini o ad Anthropic Claude per generare le risposte, e l'audio della voce non lascia il dispositivo. Nella versione sperimentale, le domande a voce che richiedono una ricerca web vengono inviate anche a Perplexity. Le risposte sono generate dall'IA e possono essere imprecise."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "AIチャットでは、質問と会話の内容、一緒に見ている場所の情報、現在地が回答生成のために設定に応じてOpenAIまたはGoogle Geminiに送信されます。実験版ではAnthropic Claudeを選ぶこともできます。おすすめの質問を作るため、最後の質問と回答はGoogle Geminiにも送信されます。ウェブ検索が必要な質問はPerplexityにも送信されます。歩きながら声で質問する機能では、質問のテキスト、現在地、周辺の場所のリスト、直前に案内した内容が回答生成のためにOpenAI、Google GeminiまたはAnthropic Claudeに送信され、音声が端末の外に出ることはありません。回答はAIが生成するため、不正確な場合があります。"
+            "value": "AIチャットでは、質問と会話の内容、一緒に見ている場所の情報、現在地が回答生成のために設定に応じてOpenAIまたはGoogle Geminiに送信されます。実験版ではAnthropic Claudeを選ぶこともできます。おすすめの質問を作るため、最後の質問と回答はGoogle Geminiにも送信されます。ウェブ検索が必要な質問はPerplexityにも送信されます。歩きながら声で質問する機能では、質問のテキスト、現在地、周辺の場所のリスト、直前に案内した内容が回答生成のためにOpenAI、Google GeminiまたはAnthropic Claudeに送信され、音声が端末の外に出ることはありません。実験版では、声で質問したうちウェブ検索が必要な質問はPerplexityにも送信されます。回答はAIが生成するため、不正確な場合があります。"
           }
         }
       }

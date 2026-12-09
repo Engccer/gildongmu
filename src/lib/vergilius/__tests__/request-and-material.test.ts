@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { FASTEST_FIELD } from "../fastest";
 import { buildVergiliusInstruction } from "../instruction";
@@ -68,7 +69,7 @@ describe("요청 검증(vergiliusAskSchema)", () => {
 describe("모델에게 주는 글(buildVergiliusMaterial)", () => {
   it("좌표가 없다: 요청 좌표와 가게 좌표의 숫자열이 지침과 재료 어디에도 없다", () => {
     const req = askFixture();
-    const prompt = buildVergiliusInstruction(req.locale) + "\n" + buildVergiliusMaterial(req);
+    const prompt = buildVergiliusInstruction(req.locale, new Set()) + "\n" + buildVergiliusMaterial(req);
     const coords = [req.location.lat, req.location.lng, ...req.places.flatMap((p) => [p.lat, p.lng])];
     for (const value of coords) {
       const full = String(value);
@@ -110,7 +111,7 @@ describe("모델에게 주는 글(buildVergiliusMaterial)", () => {
 });
 
 describe("지침(buildVergiliusInstruction)", () => {
-  const text = buildVergiliusInstruction("ko");
+  const text = buildVergiliusInstruction("ko", new Set());
 
   it("V19의 답 모양과 금지를 담는다", () => {
     expect(text).toContain("한두 문장");
@@ -132,7 +133,44 @@ describe("지침(buildVergiliusInstruction)", () => {
   });
 
   it("답의 언어는 로케일을 따른다", () => {
-    expect(buildVergiliusInstruction("en")).toContain("영어로 답한다");
-    expect(buildVergiliusInstruction("ja")).toContain("일본어로 답한다");
+    expect(buildVergiliusInstruction("en", new Set())).toContain("영어로 답한다");
+    expect(buildVergiliusInstruction("ja", new Set())).toContain("일본어로 답한다");
+  });
+});
+
+describe("정식판 잠금(spec 2026-12-09 A7)", () => {
+  // 2026-12-09 이전(1906bd8a)의 지침 글 해시. 능력 없는 요청의 지침이 한 글자라도 바뀌면 빨개진다 — 정식판 3.0 나들이의 답이
+  // 바뀌는 변경은 판정을 거친다. 의도한 변경이면 판정 뒤 이 값을 고친다.
+  const LOCKED: Record<string, string> = {
+    ko: "84f5ca8739468f0bf80f1c1b5bbaf497579722e3992d6b284593c27bb8e3b4ee",
+    en: "d4aa56494680f41a4ed089b38bb111054d919cf863a47d404d06f7c717eb5bf7",
+    es: "5eec256cf071339532a0e294e160e418095e1a0dffd6252b3f440a63533bab10",
+    fr: "ab61ab9fd4a3fcdbe9fe89b95c50f18698a12bfaf140d93f3897d8632231fd86",
+    it: "cac23e361c16f719eb78faf1471c4158d2f6a311c80131daccd2dc10bbdd4c20",
+    ja: "b81c2ebd3830c7c8de77459d5d0465c3fafeba0fec03ce93d326157d9b00df26",
+  };
+  it.each(Object.entries(LOCKED))("%s 지침 글이 그대로다", (locale, hash) => {
+    expect(createHash("sha256").update(buildVergiliusInstruction(locale, new Set())).digest("hex")).toBe(hash);
+  });
+
+  it("능력이 있으면 지침이 바뀐다: 웹 검색 예외 줄과 동작 도구 줄", () => {
+    const text = buildVergiliusInstruction("ko", new Set(["place-actions", "web-search"]));
+    expect(text).toContain("단 search_web 결과에 있는 것은 말할 수 있다");
+    expect(text).toContain("act_on_place");
+    expect(text).not.toContain("재료에 없는 가게의 특징(메뉴, 분위기, 영업 여부)을 말하지 않는다.\n");
+  });
+
+  it("재료: pointable 절은 place-actions에만 있고 좌표가 없다", () => {
+    const base = askFixture({ pointable: [{ id: "h1", name: "사아서점" }] });
+    expect(buildVergiliusMaterial(base)).not.toContain("가리킬 수 있는 곳");
+    const withCaps = buildVergiliusMaterial({ ...base, capabilities: ["place-actions"] });
+    expect(withCaps).toContain("[가리킬 수 있는 곳]");
+    expect(withCaps).toContain("h1 | 사아서점");
+  });
+
+  it("스키마: capabilities·pointable은 선택이고 pointable은 60곳까지", () => {
+    const body = { ...askFixture(), capabilities: ["place-actions"], pointable: Array.from({ length: 60 }, (_, i) => ({ id: `h${i}`, name: `곳${i}` })) };
+    expect(vergiliusAskSchema.safeParse(body).success).toBe(true);
+    expect(vergiliusAskSchema.safeParse({ ...body, pointable: [...body.pointable, { id: "x", name: "y" }] }).success).toBe(false);
   });
 });
