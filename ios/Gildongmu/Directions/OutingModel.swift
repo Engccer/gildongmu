@@ -106,6 +106,13 @@ final class OutingModel {
         let proposal: OutingHistoryPlace?
     }
     private(set) var askFollowUp: AskFollowUp?
+    /// 답 줄에 나온 장소(답의 기록 순번 → 장소, spec 2026-12-09 A6·A9) — 「물어본 것」 줄의 밀기 동작과 다음 질문의 가리킬 수 있는 곳.
+    /// 실험판만 채워진다. 기록과 같은 축이라 세션이 끝나면 지운다(기록 순번이 처음으로 돌아간다).
+    private(set) var answerPlaces: [Int: [OutingHistoryPlace]] = [:]
+    /// 나들이 시트 위에 겹쳐 여는 장소 상세(spec 2026-12-09 A10). 시트가 이 값으로 연다.
+    var detailPlace: Place?
+    /// 말로 한 동작 가운데 답 문장이 끝난 뒤 할 일(전화 열기·상세 열기, A13) — 묻고 답하는 구간이 끝날 때 한 번 한다.
+    @ObservationIgnored private var afterAnswer: (() -> Void)?
     /// 질문의 세대(V15) — 거둔 요청의 늦은 이벤트·시한·끝 신호를 버린다.
     private var askEpoch = 0
     @ObservationIgnored private var askTask: Task<Void, Never>?
@@ -388,6 +395,7 @@ final class OutingModel {
         relations = [:]
         resetAmbient()
         history.clear()
+        answerPlaces = [:]
         crosswalks = [:]
         audioSignals = []
         crosswalkLedger = OutingCrosswalkLedger()
@@ -471,6 +479,7 @@ final class OutingModel {
         bundle = OutingBundle()
         // 기록도 같은 축이다(가게 이름·좌표) — 세션이 끝나면 지운다(E82 V10).
         history.clear()
+        answerPlaces = [:]
         aheadPick = nil
         aheadLocationLost = false
         guard wasActive else { return }
@@ -1295,7 +1304,11 @@ final class OutingModel {
             junctionAhead: vergiliusJunctionAhead(junctionRelations),
             nextCrosswalkMeters: vergiliusNextCrosswalkMeters(crosswalks.values.map { project($0.lat, $0.lng) }),
             roadName: road.confirmed,
-            log: vergiliusLog(history.entries, now: Date().timeIntervalSince1970, text: Self.historyText))
+            log: vergiliusLog(history.entries, now: Date().timeIntervalSince1970, text: Self.historyText),
+            // 실험판만 능력을 신고한다(spec 2026-12-09 A7) — 정식판 요청 본문은 키가 없어 종전과 같다.
+            capabilities: AppConfig.experimentalAskActionsEnabled ? vergiliusExperimentalCapabilities : nil,
+            pointable: AppConfig.experimentalAskActionsEnabled
+                ? vergiliusPointable(history.entries, answerPlaces: answerPlaces) : nil)
     }
 
     /// 로그용 이벤트 이름(글은 쓰지 않는다 — 글자 수만).
@@ -1303,8 +1316,9 @@ final class OutingModel {
         switch event {
         case .text(let delta, let final): "text final=\(final ? 1 : 0) chars=\(delta.count)"
         case .reset: "reset"
-        case .done(let text, let renders, let proposal):
+        case .done(let text, let renders, let proposal, let extras):
             "done chars=\(text.count) renders=\(renders.count) proposal=\(proposal == nil ? 0 : 1)"
+                + " places=\(extras.places.count) action=\(extras.action?.action.rawValue ?? "-") web=\(extras.webSearch ? 1 : 0)"
         case .error(let code): "error code=\(code)"
         case .outOfCoverage: "outOfCoverage"
         case .unknown: "unknown"
@@ -1322,14 +1336,24 @@ final class OutingModel {
             case .discardUnread:
                 // 읽기를 그만둔 뒤의 큐는 「끊겼습니다」 하나뿐이다 — 군말을 버리는 reset이 그것까지 지우면 침묵으로 끝난다.
                 if !answerAbandoned { answerQueue.removeAll() }
-            case .finish(let text, let renders, let proposalPlaceId):
+            case .finish(let text, let renders, let proposalPlaceId, let extras):
                 answerStreamDone = true
                 askTimeoutTask?.cancel()
                 if let proposalPlaceId {
                     finishWithProposal(proposalPlaceId)
-                } else if let entryID = recordAnswer(text) {
-                    let groups = routeStartCardGroups(renders.map { .routeStart($0) })
-                    if !groups.isEmpty { askFollowUp = AskFollowUp(entryID: entryID, routeGroups: groups, proposal: nil) }
+                } else if let action = extras.action {
+                    finishWithAction(action)
+                } else {
+                    // 웹 검색으로 답했으면 줄 끝에 꼬리를 붙이고 기기 음성도 끝에 한 번 말한다(spec 2026-12-09 A18, ⓑ).
+                    let tail = extras.webSearch ? appLocalized("ios.outing.askWebTail") : nil
+                    if let tail, !answerAbandoned { answerQueue.append(tail) }
+                    let line = [text.trimmingCharacters(in: .whitespacesAndNewlines), tail].compactMap { $0 }.filter { !$0.isEmpty }
+                        .joined(separator: " ")
+                    let mentioned = extras.places.compactMap { vergiliusMergeAnswerPlace($0, local: localPlace($0.id)) }
+                    if let entryID = recordAnswer(line, places: mentioned) {
+                        let groups = routeStartCardGroups(renders.map { .routeStart($0) })
+                        if !groups.isEmpty { askFollowUp = AskFollowUp(entryID: entryID, routeGroups: groups, proposal: nil) }
+                    }
                 }
             case .fail(let failure):
                 answerStreamDone = true
@@ -1356,19 +1380,89 @@ final class OutingModel {
         }
         let line = appLocalized("ios.outing.askProposal", bilingual(p.name, roman: p.nameRoman).primary)
         if !answerAbandoned { answerQueue = [line] }  // 그만둔 뒤면 세워 둔 「끊겼습니다」를 남긴다
-        if let entryID = recordAnswer(line) {
-            askFollowUp = AskFollowUp(
-                entryID: entryID, routeGroups: [],
-                proposal: OutingHistoryPlace(id: placeId, name: p.name, nameRoman: p.nameRoman, lat: p.lat, lng: p.lng, phone: p.phone))
+        let place = OutingHistoryPlace(
+            id: placeId, name: p.name, nameRoman: p.nameRoman, lat: p.lat, lng: p.lng, phone: p.phone, address: p.roadAddress)
+        // 제안 줄에도 그 가게의 밀기 동작이 붙는다(실험판, spec 2026-12-09 A9 — 답에 나온 장소다).
+        let mentioned = AppConfig.experimentalAskActionsEnabled ? [place] : []
+        if let entryID = recordAnswer(line, places: mentioned) {
+            askFollowUp = AskFollowUp(entryID: entryID, routeGroups: [], proposal: place)
         }
     }
 
-    /// 답을 기록에 적는다(V10 — 답은 끝에서 한 번). 글이 비면 적지 않는다.
-    private func recordAnswer(_ text: String) -> Int? {
+    /// 말로 한 동작(spec 2026-12-09 A12~A14): 모델의 글이 아니라 앱의 틀 문장을 읽는다. 동작 목록은 밀기 동작과 같은 함수
+    /// (`vergiliusPlaceActions`)라 한쪽에만 있는 동작이 없다. 전화와 상세는 문장이 끝난 뒤(구간이 닫힐 때) 연다 — 전화 앱이
+    /// 오디오를 가져가 이름을 말하기 전에 끊지 않게. 주소는 곧바로 붙여넣기 칸에 넣는다. 말로는 안내를 시작하지 않는다(ⓕ).
+    private func finishWithAction(_ request: VergiliusActionRequest) {
+        guard let place = localPlace(request.placeId) else {
+            // 서버는 앱이 보낸 id만 통과시키므로 원래 오지 않는다 — 그래도 침묵으로 끝내지 않는다.
+            let line = appLocalized("ios.outing.askPlaceNotFound")
+            if !answerAbandoned { answerQueue = [line] }
+            _ = recordAnswer(line, places: [])
+            return
+        }
+        let name = bilingual(place.name, roman: place.nameRoman).primary
+        let available = vergiliusPlaceActions(phone: place.phone, address: place.address)
+        let line: String
+        if !available.contains(request.action) {
+            line = request.action == .call
+                ? appLocalized("ios.outing.askNoPhone", name) : appLocalized("ios.outing.askNoAddress", name)
+        } else {
+            switch request.action {
+            case .call:
+                line = appLocalized("ios.outing.askCalling", name)
+                if let url = placeTelURL(place.phone) { afterAnswer = { UIApplication.shared.open(url) } }
+            case .copyAddress:
+                UIPasteboard.general.string = place.address
+                line = appLocalized("ios.outing.askCopied", name)
+            case .details:
+                line = appLocalized("ios.outing.askOpeningDetails", name)
+                afterAnswer = { [weak self] in self?.detailPlace = vergiliusDetailPlace(place) }
+            }
+        }
+        guideDiagLog("askAction action=\(request.action.rawValue) done=\(available.contains(request.action) ? 1 : 0)")
+        if !answerAbandoned { answerQueue = [line] }
+        _ = recordAnswer(line, places: [place])
+    }
+
+    /// 답 줄의 밀기 동작(spec 2026-12-09 A9). 전화는 시트가 바로 연다(기록 줄의 전화 걸기와 같다). 주소 복사는 화면이 바뀌지 않아
+    /// 결과를 한 문장으로 알린다. 상세는 나들이 시트 위에 겹쳐 연다.
+    func copyAnswerPlaceAddress(_ place: OutingHistoryPlace) {
+        guard let address = place.address else { return }
+        UIPasteboard.general.string = address
+        say(
+            appLocalized("ios.outing.askCopied", bilingual(place.name, roman: place.nameRoman).primary),
+            speechClass: .answer, origin: .response)
+    }
+
+    func openAnswerPlaceDetails(_ place: OutingHistoryPlace) {
+        detailPlace = vergiliusDetailPlace(place)
+    }
+
+    /// 앱이 쥔 같은 id의 장소(주변 목록 → 기록의 가게 → 앞선 답의 장소 순). 주변 목록의 가게는 도로명 주소까지 싣는다(A8).
+    private func localPlace(_ id: String) -> OutingHistoryPlace? {
+        if let p = places[id] {
+            return OutingHistoryPlace(
+                id: id, name: p.name, nameRoman: p.nameRoman, lat: p.lat, lng: p.lng, phone: p.phone, address: p.roadAddress)
+        }
+        for entry in history.entries {
+            if case .place(let p, _, _) = entry.content, p.id == id { return p }
+        }
+        for list in answerPlaces.values {
+            if let p = list.first(where: { $0.id == id }) { return p }
+        }
+        return nil
+    }
+
+    /// 답을 기록에 적는다(V10 — 답은 끝에서 한 번). 글이 비면 적지 않는다. `places`는 그 답에 나온 장소다(A9, 정식판은 빈 배열).
+    private func recordAnswer(_ text: String, places mentioned: [OutingHistoryPlace]) -> Int? {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard isTracking, !trimmed.isEmpty else { return nil }
         let entry = history.record(.answer(text: trimmed), at: Date().timeIntervalSince1970)
-        guideDiagLog("history kind=answer \(history.logSummary)")
+        if !mentioned.isEmpty { answerPlaces[entry.id] = mentioned }
+        // 답 묶음의 상한(V12)으로 밀려난 줄의 장소도 함께 버린다.
+        let live = Set(history.entries.map(\.id))
+        answerPlaces = answerPlaces.filter { live.contains($0.key) }
+        guideDiagLog("history kind=answer places=\(mentioned.count) \(history.logSummary)")
         return entry.id
     }
 
@@ -1452,16 +1546,20 @@ final class OutingModel {
         }
     }
 
-    /// 묻고 답하는 구간의 끝 — 쌓인 주변 묶음이 이제 나간다(V28).
+    /// 묻고 답하는 구간의 끝 — 쌓인 주변 묶음이 이제 나간다(V28). 말로 한 동작의 남은 일(전화·상세 열기)을 여기서 한다(A13).
     private func endAskWindow(reason: String = "done") {
         guideDiagLog("askEnd reason=\(reason)")
+        let pending = afterAnswer
+        afterAnswer = nil
         resetAskReading()
         askPhase = .idle
         flushAmbient()
+        pending?()
     }
 
     /// 기다리던 질문을 거둔다(세대를 올려 늦은 이벤트·시한·끝 신호를 버린다).
     private func cancelAsk() {
+        afterAnswer = nil
         askEpoch += 1
         askTask?.cancel()
         askTask = nil

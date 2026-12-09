@@ -99,6 +99,12 @@ struct OutingSheet: View {
             // 이 스택에서 들어가는 장소 상세(주변 역, 역 상세까지)에는 채팅 진입이 없다. 목적지 화면은 스택의 환경을 물려받는다.
             .environment(\.placeChatEntryAllowed, false)
         }
+        // 답 줄의 장소 상세(spec 2026-12-09 A10, ⓐ): 나들이 시트 위에 겹쳐 열고 길찾기 진입과 「물어보기」는 숨긴다(안내 시트의 목적지
+        // 상세와 같은 방식). 말로 한 「장소 상세」도 이 자리로 연다.
+        .sheet(item: Binding(get: { model.detailPlace }, set: { model.detailPlace = $0 })) { place in
+            PlaceDetailSheet(place: place, showsDirectionsEntry: false, showsChatEntry: false)
+                .environment(\.placeChatEntryAllowed, false)
+        }
         .sheet(isPresented: $showsConsent) {
             ChatConsentView {
                 aiConsentGranted = true
@@ -287,8 +293,35 @@ struct OutingSheet: View {
                         onHandOver(destination(place), .guide(.walk(accessible: false, waypoint: nil)))
                     }
                 }
+        } else if case .answer = entry.content, let mentioned = model.answerPlaces[entry.id], !mentioned.isEmpty {
+            // 답 줄(spec 2026-12-09 A9, 판정 1·2): 줄은 하나 그대로이고, 답에 나온 장소 순으로 장소마다 전화 걸기 → 주소 복사 →
+            // 장소 상세를 가진 자료만큼 둔다. 오른쪽 밀기 한 묶음이라 VoiceOver 동작 목록도 이 순서로 들린다(reference E72).
+            // 동작 목록은 말로 하는 동작과 같은 함수다(ⓓ).
+            Text(historyLine(entry, now: now))
+                .swipeActions(edge: .leading, allowsFullSwipe: false) {
+                    ForEach(mentioned, id: \.id) { place in
+                        answerPlaceButtons(place)
+                    }
+                }
         } else {
             Text(historyLine(entry, now: now))
+        }
+    }
+
+    @ViewBuilder
+    private func answerPlaceButtons(_ place: OutingHistoryPlace) -> some View {
+        let name = bilingual(place.name, roman: place.nameRoman).primary
+        ForEach(vergiliusPlaceActions(phone: place.phone, address: place.address), id: \.self) { action in
+            switch action {
+            case .call:
+                if let telURL = placeTelURL(place.phone) {
+                    Button(appLocalized("ios.outing.askActionCall", name)) { openURL(telURL) }
+                }
+            case .copyAddress:
+                Button(appLocalized("ios.outing.askActionCopy", name)) { model.copyAnswerPlaceAddress(place) }
+            case .details:
+                Button(appLocalized("ios.outing.askActionDetails", name)) { model.openAnswerPlaceDetails(place) }
+            }
         }
     }
 

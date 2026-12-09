@@ -34,6 +34,14 @@ enum AppConfig {
     static let experimentalChatModelEnabled = false
     #endif
 
+    /// 나들이 「말로 묻기」 답 줄 동작·말로 하는 동작·웹 검색(E82 위원장 판정 2026-11-19, spec 2026-12-09-e82-ask-actions-design.md).
+    /// 소비자는 `OutingModel`(요청의 능력 신고·가리킬 수 있는 곳, 제안 줄의 장소)이다 — 서버는 능력 신고가 있을 때만 새 동작을 연다.
+    #if EXPERIMENTAL
+    static let experimentalAskActionsEnabled = true
+    #else
+    static let experimentalAskActionsEnabled = false
+    #endif
+
     /// 웹 개인정보 처리방침 URL(현재 앱 언어 로케일). 동의 화면·설정이 공유한다.
     static var privacyPolicyURL: URL {
         apiBaseURL.appending(path: "\(AppLanguage.current)/privacy")
