@@ -206,7 +206,7 @@ export async function findSurroundingsNear(
 
 /**
  * 단지 한 항목: 둘러보기 장소 필드 + 점들 + 큰 단지 여부. `/api/places/around?groups=all&apartments=1`에만 싣는다
- * (CLI·MCP·채팅·둘러보기에는 싣지 않는다 — 카카오 약관 「타인에게 제공」 경계, 조사 3절).
+ * (CLI·MCP·채팅·둘러보기에는 싣지 않는다 — 도로명주소 자료의 보안각서 경계, spec §2).
  * ⚠ iOS 미러: GildongmuKit `OutingApartmentEntry`.
  */
 export interface OutingApartmentPlace extends Omit<SurroundingPlace, "category"> {

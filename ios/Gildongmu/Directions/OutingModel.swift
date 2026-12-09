@@ -487,6 +487,10 @@ final class OutingModel {
         // 읽으므로 종료 즉시 비운다.
         places = [:]
         relations = [:]
+        // 단지의 동 좌표(도로명주소 자료)도 같은 축이다 — 종료 즉시 비운다.
+        apartmentShapes = [:]
+        apartmentPass = OutingApartmentPassState()
+        apartmentsStatus = .absent
         bundle = OutingBundle()
         // 기록도 같은 축이다(가게 이름·좌표) — 세션이 끝나면 지운다(E82 V10).
         history.clear()
@@ -1353,11 +1357,20 @@ final class OutingModel {
             junctionAhead: vergiliusJunctionAhead(junctionRelations),
             nextCrosswalkMeters: vergiliusNextCrosswalkMeters(crosswalks.values.map { project($0.lat, $0.lng) }),
             roadName: road.confirmed,
-            log: vergiliusLog(history.entries, now: Date().timeIntervalSince1970, text: Self.historyText),
+            log: vergiliusLog(askLogEntries, now: Date().timeIntervalSince1970, text: Self.historyText),
             // 실험판만 능력을 신고한다(spec 2026-12-09 A7) — 정식판 요청 본문은 키가 없어 종전과 같다.
             capabilities: AppConfig.experimentalAskActionsEnabled ? vergiliusExperimentalCapabilities : nil,
             pointable: AppConfig.experimentalAskActionsEnabled
-                ? vergiliusPointable(history.entries, answerPlaces: answerPlaces) : nil)
+                ? vergiliusPointable(askLogEntries, answerPlaces: answerPlaces) : nil)
+    }
+
+    /// 말로 묻기 기록 재료(`log`·`pointable`): 아파트 단지 줄은 뺀다(재료의 장소 목록과 같은 이유 — 도로명주소 자료의 이름이
+    /// 국외 모델로 나간다).
+    private var askLogEntries: [OutingHistoryEntry] {
+        history.entries.filter { entry in
+            guard case .place(let place, _, _) = entry.content else { return true }
+            return apartmentShapes[place.id] == nil
+        }
     }
 
     /// 로그용 이벤트 이름(글은 쓰지 않는다 — 글자 수만).
