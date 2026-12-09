@@ -10,7 +10,9 @@
 건물중심점(24·25열, UTM-K EPSG:5179).
 단지: 같은 시군구에서 같은 이름이고 동끼리 `LINK_M` 안으로 이어진 덩어리. 동 이름이 부속 건물(관리동·상가·경비실 …)이면
 점에서 빼고(본동이 하나도 없으면 전부 점), 큰 단지는 본동 3개 이상이거나 최고 지상층수 15 이상.
-이름: 동 꼬리(「602동」, 「(107,108동)」)를 떼고, 비었거나 동 하나뿐이면 싣지 않으며, 「아파트」가 없으면 붙인다(판정 2026-12-09 ㄱ).
+이름: 시군구용건물명 자체가 동 조각(「상계주공아파트 602동」 꼴, 다른 단지의 동이 따로 등록된 것)이면 싣지 않는다(떼어 실으면 서로 다른
+단지의 동이 한 이름으로 들린다, 조사 9.2절). 괄호 속 동 목록(「(107,108동)」)은 떼고, 비었거나 동 하나뿐이면 싣지 않으며,
+「아파트」가 없으면 붙인다(판정 2026-12-09 ㄱ).
 
 출력: <out>/v1/<시군구5>.json = [[이름, 큰 단지 1/0, [[위도, 경도], ...]], ...]
       <out>/v1/index.json = {"<시군구5>": [최소 위도, 최소 경도, 최대 위도, 최대 경도]}  (서버가 반경에 걸친 조각을 고른다)
@@ -99,7 +101,9 @@ def refuse_inside_repo(out: str) -> None:
 
 
 def complex_name(raw: str) -> str | None:
-    name = DONG_TAIL.sub("", DONG_PAREN.sub("", raw.strip())).strip()
+    if DONG_TAIL.search(raw.strip()):
+        return None
+    name = DONG_PAREN.sub("", raw.strip()).strip()
     if not name or DONG_ONLY.match(name):
         return None
     return name if "아파트" in name else name + "아파트"
@@ -194,7 +198,7 @@ def main() -> None:
     with open(os.path.join(out_dir, "manifest.json"), "w", encoding="utf-8") as fp:
         json.dump({"source": source.group(1) if source else None, "shards": len(shards), "complexes": complexes,
                    "points": points_total}, fp)
-    print(f"조각 {len(shards)}개, 단지 {complexes}(큰 단지 {large_total}), 점 {points_total}, 이름 없어 뺀 묶음 {skipped}")
+    print(f"조각 {len(shards)}개, 단지 {complexes}(큰 단지 {large_total}), 점 {points_total}, 이름 없거나 동 조각이라 뺀 묶음 {skipped}")
 
 
 if __name__ == "__main__":

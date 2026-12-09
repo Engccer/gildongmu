@@ -137,27 +137,21 @@ struct OutingApartmentTests {
         #expect(outingApartmentTier(large: nil) == .shop)
     }
 
-    @Test("윗줄: 단지의 점마다 후보로 넣으면 먼저 닿는 점까지 거리")
-    func nextLandmarkPerPoint() {
-        let apt = OutingApartment(id: "a", points: [point(east: 10, north: 120), point(east: 15, north: 60)], large: true)
-        let entries = relations(apt, at: 0).map { (id: apt.id, tier: outingApartmentTier(large: apt.large), relation: $0) }
-        let next = try! #require(outingNextLandmark(entries))
-        #expect(next.id == "a")
-        #expect(next.meters == outingQuantizedMeters(relations(apt, at: 0)[1].d))
-    }
-
-    @Test("앞 상황: 아랫줄에는 단지가 한 번만, 윗줄은 먼저 닿는 점")
-    func aheadPickOnce() {
-        let apt = OutingApartment(
-            id: "a", points: [point(east: 8, north: 12), point(east: 12, north: 20), point(east: 10, north: 90)], large: true)
-        let rels = relations(apt, at: 0)
-        let ahead = OutingApartmentAhead(
-            id: "a", tier: .landmark, points: rels, relation: try! #require(outingApartmentRelation(rels)))
-        let pick = try! #require(
-            outingAheadPick(heading: north, places: [], apartments: [ahead], crosswalks: [], junctions: []))
-        #expect(pick.near == [.place(id: "a", side: .right)])
-        #expect(pick.next?.id == "a")
-        #expect(outingAheadPick(heading: .none, places: [], apartments: [ahead], crosswalks: [], junctions: []) == nil)
+    @Test("점 수가 바뀐 재조회는 다가옴 기록을 지운다(다른 점의 가장 가까운 거리와 견주지 않는다)")
+    func pointCountChangeClearsApproach() {
+        // 길가 점(30m)까지 다가간 뒤 판본이 바뀌어 점이 하나 더 붙고 #0이 단지 가운데(140m)가 된다.
+        let before = OutingApartment(id: "apt-1", points: [point(east: 30, north: 60)], large: true)
+        let after = OutingApartment(
+            id: "apt-1", points: [point(east: 140, north: 60), point(east: 30, north: 60)], large: true)
+        var state = OutingApartmentPassState()
+        for n in [0.0, 20, 40, 55] {
+            state = outingApartmentPassStep(
+                state, current: ["apt-1": relations(before, at: n, heading: OutingHeading.none)], stopped: false, held: []
+            ).state
+        }
+        let step = outingApartmentPassStep(
+            state, current: ["apt-1": relations(after, at: 56, heading: OutingHeading.none)], stopped: false, held: [])
+        #expect(step.passed.isEmpty)
     }
 
     @Test("3-state: 아파트 원천 실패는 「이정표 없음」을 막고, 모르는 앱은 그대로")

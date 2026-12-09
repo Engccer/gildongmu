@@ -135,7 +135,7 @@ describe("나들이 앞 상황 두 줄(E82 판정 4)", () => {
       "let status = outingLandmarkListStatus(places: surroundingsStatus, apartments: apartmentsStatus)\n        switch outingAheadUpper(heading: heading, status: status, pick: aheadPick, locationLost: aheadLocationLost)",
     );
     expect(model).toMatch(
-      /switch outingAheadLower\(\s*heading: heading, status: surroundingsStatus, nodes: nodesStatus, pick: aheadPick, locationLost: aheadLocationLost\s*\)/,
+      /let nodes = outingLandmarkListStatus\(places: nodesStatus, apartments: apartmentsStatus\)\s*switch outingAheadLower\(\s*heading: heading, status: surroundingsStatus, nodes: nodes, pick: aheadPick, locationLost: aheadLocationLost\s*\)/,
     );
     expect(functionBody(model, "pickAhead")).toContain("return outingAheadPick(");
     // 판정 3: 병원 등급은 세부 분류로만 — 모델의 등급 호출은 전부 categoryRaw를 넘긴다(분류 키 단독 판정 금지).

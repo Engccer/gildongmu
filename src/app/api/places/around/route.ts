@@ -51,6 +51,9 @@ const querySchema = z
     message: "apartments=1은 groups=all과 함께",
   });
 
+/** 단지 원천 상한(ms). E18 건물 자료 읽기와 같은 값이다. */
+const APARTMENT_TIMEOUT_MS = 1500;
+
 export async function GET(request: NextRequest) {
   const parsed = querySchema.safeParse({
     lat: request.nextUrl.searchParams.get("lat") ?? "",
@@ -75,8 +78,15 @@ export async function GET(request: NextRequest) {
     const { lat, lng } = parsed.data;
     // 미지정 호출은 인자 둘 그대로 — 둘러보기 기본 응답(10종·상한 50)의 바이트 불변 계약.
     const finder = parsed.data.apartments === "1" ? outingApartmentFinder() : null;
+    // 느린 단지 원천이 장소 응답을 붙잡지 않게 상한을 둔다(넘으면 실패와 같다 — 앱은 재조회를 하나씩만 돈다).
+    let timer: ReturnType<typeof setTimeout> | undefined;
     const apartmentsTask = finder
-      ? finder(lat, lng).then(
+      ? Promise.race([
+          finder(lat, lng),
+          new Promise<never>((_, reject) => {
+            timer = setTimeout(() => reject(new Error("시간 초과")), APARTMENT_TIMEOUT_MS);
+          }),
+        ]).then(
           (list) => ({ ok: true as const, list }),
           (e: unknown) => {
             console.error("[api/places/around] 단지 원천 실패", e instanceof Error ? e.message : "unknown");
@@ -91,6 +101,7 @@ export async function GET(request: NextRequest) {
     const limit = parsed.data.limit ?? DEFAULT_LIMIT;
     if (!apartmentsTask) return NextResponse.json({ places: all.slice(0, limit), total: all.length });
     const apts = await apartmentsTask;
+    clearTimeout(timer);
     return NextResponse.json({
       places: all.slice(0, limit),
       total: all.length,

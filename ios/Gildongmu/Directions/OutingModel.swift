@@ -87,9 +87,8 @@ final class OutingModel {
     /// 쥐고, 문장은 채널이 빌 때 그 순간의 위치와 방향으로 만든다(`flushAmbient`).
     private var bundle = OutingBundle()
     /// 아파트 단지의 모양(E82 아파트, spec 2026-12-09 §3, 실험판 전용). 이름·기록은 `places`에 함께 두고 여기엔 점들과 큰 단지
-    /// 여부만 쥔다. 점별 관계는 지나침 판정의 `previous`이자 윗줄 재료다.
+    /// 여부만 쥔다. `relations`의 단지 값은 점들을 합친 관계 하나다.
     private var apartmentShapes: [String: OutingApartment] = [:]
-    private var apartmentPointRelations: [String: [OutingRelation]] = [:]
     private var apartmentPass = OutingApartmentPassState()
     /// 아파트 원천 상태. 실패면 윗줄이 「이정표 없음」을 말하지 않는다(`outingLandmarkListStatus`).
     private var apartmentsStatus: OutingApartmentsStatus = .absent
@@ -401,7 +400,6 @@ final class OutingModel {
         places = [:]
         relations = [:]
         apartmentShapes = [:]
-        apartmentPointRelations = [:]
         apartmentPass = OutingApartmentPassState()
         apartmentsStatus = .absent
         resetAmbient()
@@ -930,7 +928,6 @@ final class OutingModel {
             }
         }
         relations = next
-        apartmentPointRelations = aptPoints
         // 한 fix에 한 문장, 횡단보도 예고가 먼저다 — 안전 정보(spec §6.3). 예고가 나간 fix와 그 뒤 보호 창 동안은
         // 주변 문장을 내지 않는다.
         var crosswalkSpoken = false
@@ -1028,9 +1025,11 @@ final class OutingModel {
         guard let line = out.line else { return }
         for id in line.ids {
             guard let p = places[id], let rel = relations[id] else { continue }
-            guideDiagLog(
-                "passBy id=\(id) tier=\((tier(of: p.id) ?? .shop).rawValue) "
-                    + "s=\(Int(rel.s)) t=\(Int(rel.t)) side=\(rel.side.rawValue) d=\(Int(rel.d))")
+            // 단지 점은 도로명주소 자료라 상대 거리(s·t·d)를 쓰지 않는다 — 같은 로그의 fix 좌표·방위와 합치면 동 좌표가
+            // 복원된다(보안각서 가항, spec 2026-12-09 §2).
+            let relLog = apartmentShapes[id] == nil ? "s=\(Int(rel.s)) t=\(Int(rel.t)) side=\(rel.side.rawValue) d=\(Int(rel.d))"
+                : "side=\(rel.side.rawValue)"
+            guideDiagLog("passBy id=\(id) tier=\((tier(of: p.id) ?? .shop).rawValue) " + relLog)
         }
         let name: (String) -> String? = { [places] id in places[id].map { bilingual($0.name, roman: $0.nameRoman).primary } }
         emitAmbient(
@@ -1146,13 +1145,10 @@ final class OutingModel {
     /// `outingAheadPick` 하나이고, 방위가 valid가 아니면 nil이다.
     private func pickAhead(_ rels: [String: OutingRelation], fix: LocationService.BeaconFixPayload) -> OutingAheadPick? {
         guard case .valid = heading else { return nil }
+        // 단지는 합친 관계 하나(가장 가까운 점, spec 2026-12-09 §3.3) — 이미 옆에 있는 단지가 앞쪽 동으로 윗줄에 남지 않는다.
         let candidates = rels.compactMap { id, r -> (id: String, tier: OutingLandmarkTier, relation: OutingRelation)? in
-            guard apartmentShapes[id] == nil, let tier = tier(of: id) else { return nil }
+            guard let tier = tier(of: id) else { return nil }
             return (id: id, tier: tier, relation: r)
-        }
-        let apartments = apartmentPointRelations.compactMap { id, points -> OutingApartmentAhead? in
-            guard let r = rels[id], let tier = tier(of: id) else { return nil }
-            return OutingApartmentAhead(id: id, tier: tier, points: points, relation: r)
         }
         let crosswalkRelations = crosswalks.values.map { c in
             outingProject(
@@ -1161,8 +1157,7 @@ final class OutingModel {
         let nearJunctions = outingNearJunctions(
             Array(junctions.values), fixLat: fix.lat, fixLng: fix.lng, accuracy: fix.accuracy, heading: heading)
         return outingAheadPick(
-            heading: heading, places: candidates, apartments: apartments, crosswalks: crosswalkRelations,
-            junctions: nearJunctions)
+            heading: heading, places: candidates, crosswalks: crosswalkRelations, junctions: nearJunctions)
     }
 
     /// 장소의 등급. 단지는 큰 단지만 이정표다(spec 2026-12-09 §3.3) — 분류 이름이 아니라 원천이 준 `large`로 가른다.
@@ -1338,7 +1333,8 @@ final class OutingModel {
     ) -> VergiliusAskBody {
         let headingKnown: Bool = if case .valid = heading { true } else { false }
         let sources = places.compactMap { id, p -> VergiliusPlaceSource? in
-            guard let relation = relations[id] else { return nil }
+            // 아파트 단지는 싣지 않는다 — 도로명주소 자료의 이름·거리가 국외 모델로 나간다(보안각서 나항, spec 2026-12-09 §2).
+            guard apartmentShapes[id] == nil, let relation = relations[id] else { return nil }
             // 분류는 카카오 분류 경로의 마지막 마디(「카페」) — 키(`cafe`)보다 모델이 그대로 말하기 좋다.
             let category = p.categoryRaw.split(separator: ">").last.map { String($0) } ?? p.category
             return VergiliusPlaceSource(
@@ -1731,8 +1727,9 @@ final class OutingModel {
     /// VoiceOver가 다시 읽는다(spec 리뷰 M9). 글은 실린 곳이 바뀔 때만 바뀐다.
     var nearAheadLine: String {
         let range = formatDistance(Int(outingNearAheadMeters))
+        let nodes = outingLandmarkListStatus(places: nodesStatus, apartments: apartmentsStatus)
         switch outingAheadLower(
-            heading: heading, status: surroundingsStatus, nodes: nodesStatus, pick: aheadPick, locationLost: aheadLocationLost
+            heading: heading, status: surroundingsStatus, nodes: nodes, pick: aheadPick, locationLost: aheadLocationLost
         ) {
         case .noHeading:
             return appLocalized("ios.outing.nearAheadNoHeading")
