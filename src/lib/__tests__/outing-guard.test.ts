@@ -384,8 +384,9 @@ describe("나들이 시트 배치(E54)", () => {
     expect(call).toBeGreaterThan(-1);
     expect(walk).toBeGreaterThan(call);
     // 전화와 나들이를 끝내는 안내 시작은 되돌릴 수 없다: 끝까지 밀기 실행을 끈 한 묶음이다.
-    expect(row.split(".swipeActions(").length - 1).toBe(1);
-    expect(row).toContain(".swipeActions(edge: .leading, allowsFullSwipe: false)");
+    // 답 줄의 밀기 동작(실험판, spec 2026-12-09 A9)도 전화를 품으므로 같은 조건이다 — 묶음마다 끝까지 밀기를 끈다.
+    expect(row.split(".swipeActions(").length - 1).toBe(2);
+    expect(row.split(".swipeActions(edge: .leading, allowsFullSwipe: false)").length - 1).toBe(2);
     // 세션 위에서는 시트 뒤 탭을 건드리는 길찾기 프리필과 장소 채팅을 내지 않는다(둘러보기 `AroundHost.session`과 같은 판정).
     expect(row).not.toContain("placeRowSwipeActions");
     expect(row).not.toContain("DirectionsPrefill");
@@ -397,7 +398,8 @@ describe("나들이 시트 배치(E54)", () => {
     expect(answer).not.toContain("ios.outing.guideWalkToHere");
     // 전화번호는 기록에 실린다(기록을 적는 두 자리 모두).
     const model = readFileSync(join(IOS, "Gildongmu/Directions/OutingModel.swift"), "utf8");
-    expect(model.split("lng: p.lng, phone: p.phone)").length - 1).toBe(2);
+    // 주소도 함께 실린다(답 줄 주소 복사, spec 2026-12-09 A8). 세 번째는 말로 한 동작이 장소를 찾는 자리(`localPlace`)다.
+    expect(model.split("lng: p.lng, phone: p.phone, address: p.roadAddress)").length - 1).toBe(3);
   });
 
   it("기록 줄(지나온 곳·물어본 것)의 지난 시간은 시트 등장·기록 변경 때 잡은 기준 시각으로 센다(E82 V11)", () => {
