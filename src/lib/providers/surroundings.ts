@@ -200,3 +200,32 @@ export async function findSurroundingsNear(
   }
   return rankSurroundings(lists, lat, lng, cap);
 }
+
+// ── 나들이 아파트 단지(E82, spec `docs/superpowers/specs/2026-12-09-e82-apartment-landmark-design.md` §2) ──
+
+/**
+ * 단지 한 항목: 둘러보기 장소 필드 + 점들 + 큰 단지 여부. `/api/places/around?groups=all&apartments=1`에만 싣는다
+ * (CLI·MCP·채팅·둘러보기에는 싣지 않는다 — 카카오 약관 「타인에게 제공」 경계, 조사 3절).
+ * ⚠ iOS 미러: GildongmuKit `OutingApartmentEntry`.
+ */
+export interface OutingApartmentPlace extends Omit<SurroundingPlace, "category"> {
+  category: "apartment";
+  /** [위도, 경도] 1개 이상. 거리·좌우 계산 전용(화면·로그에 내지 않는다). */
+  points: [number, number][];
+  /** 큰 단지 여부. null은 모름(이정표가 아니다). */
+  large: boolean | null;
+}
+
+/** 나들이 응답에 싣는 단지 상한(가까운 순). 장소 상한 100(`OUTING_CAP`)과 따로다. */
+export const OUTING_APARTMENT_CAP = 40;
+
+/** 단지 원천 하나. 실패는 throw(라우트가 `apartmentsStatus: "error"`로 싣는다). */
+export type ApartmentFinder = (lat: number, lng: number) => Promise<OutingApartmentPlace[]>;
+
+/**
+ * 켜진 단지 원천. 없으면 null — 라우트는 `apartments=1`이어도 필드를 싣지 않는다(앱은 아파트를 모르는 것으로 친다).
+ * 원천은 위원장 판정(2026-12-09 판정 요청: 카카오 키워드 대 도로명주소 건물 자료) 뒤에 하나를 잇는다.
+ */
+export function outingApartmentFinder(): ApartmentFinder | null {
+  return null;
+}
