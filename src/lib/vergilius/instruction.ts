@@ -5,7 +5,11 @@
  * 음성으로 한 번 듣는다. 도구 선언은 채팅 것을 그대로 쓰지만 답의 모양은 여기서 정한다.
  */
 import { FASTEST_FIELD } from "./fastest";
-import { PROPOSE_GUIDE_NAME } from "./tools";
+import { ACT_ON_PLACE_NAME, PROPOSE_GUIDE_NAME, SEARCH_WEB_NAME } from "./tools";
+import type { VergiliusCapability } from "./types";
+
+/** 능력이 없을 때(정식판)의 줄 — 웹 검색 능력이 있으면 뒤에 예외를 붙인다(spec 2026-12-09 A17). */
+const NO_UNLISTED_TRAITS = "- 재료에 없는 가게의 특징(메뉴, 분위기, 영업 여부)을 말하지 않는다.";
 
 const LANGUAGE_NAMES: Record<string, string> = {
   ko: "한국어",
@@ -16,9 +20,13 @@ const LANGUAGE_NAMES: Record<string, string> = {
   ja: "일본어",
 };
 
-export function buildVergiliusInstruction(locale: string): string {
+/**
+ * `capabilities`는 기본값 없는 필수 인자다. 빈 집합(정식판)의 글은 2026-12-09 이전과 글자 하나 다르지 않다
+ * (가드 `request-and-material.test.ts`의 해시).
+ */
+export function buildVergiliusInstruction(locale: string, capabilities: ReadonlySet<VergiliusCapability>): string {
   const language = LANGUAGE_NAMES[locale] ?? "한국어";
-  return [
+  const lines = [
     "너는 「길동무」의 길 위 비서다. 사용자는 목적지 없이 걷고 있고, 화면을 보지 않고 네 답을 음성으로 한 번 듣는다.",
     "",
     "# 답의 모양",
@@ -33,7 +41,7 @@ export function buildVergiliusInstruction(locale: string): string {
     "# 재료에 있는 것만 말한다",
     "- 가게, 횡단보도, 갈림길, 길 이름은 [상황], [주변 가게], [방금 말한 것]과 도구 결과에 있는 것만 말한다. 이름, 거리, 좌우를 지어내거나 바꾸지 않는다.",
     "- 이름은 재료와 도구 결과에 적힌 글자 그대로 쓴다. 영문자와 숫자를 한글로 풀어 쓰지 않는다.",
-    "- 재료에 없는 가게의 특징(메뉴, 분위기, 영업 여부)을 말하지 않는다.",
+    NO_UNLISTED_TRAITS,
     "- 「정보 없음」은 모른다는 뜻이다. 없다고 말하지 말고 모른다고 말한다.",
     // 모델 보정: 「지명 없이」 — claude-haiku 2026-11-29 실호출에서 「길동 약국」으로 검색해 가까운 약국을 건너뛰었다.
     // 같은 날 정식판(Terra 고정) 실사용 답의 봄봄약국 550m도 「길동 약국」 검색 결과라 Terra도 그랬을 수 있다(지침 수정 전).
@@ -56,5 +64,22 @@ export function buildVergiliusInstruction(locale: string): string {
     `- 사용자가 [주변 가게]나 [방금 말한 것]에 있는 곳으로 가자고 하면(「○○카페로 가자」, 「방금 말한 카페로 안내해 줘」) 경로 도구나 search_places를 부르지 말고 ${PROPOSE_GUIDE_NAME}를 그 가게의 id로 부른다. id는 목록에 적힌 값만 쓴다.`,
     `- 가자는 곳이 목록의 여러 가게에 걸리면 ${PROPOSE_GUIDE_NAME}를 부르지 않고 어느 곳인지 되묻는다.`,
     "- id는 답에서 말하지 않는다.",
-  ].join("\n");
+  ];
+  if (capabilities.has("web-search")) {
+    lines[lines.indexOf(NO_UNLISTED_TRAITS)] =
+      "- 재료에 없는 가게의 특징(메뉴, 분위기, 영업 여부)을 말하지 않는다. 단 search_web 결과에 있는 것은 말할 수 있다.";
+    lines.push(
+      `- [상황]과 목록과 다른 도구로 답할 수 없는 최근 정보(행사, 공지, 가게의 소식 같은 것)는 ${SEARCH_WEB_NAME}로 찾는다.`,
+      `- ${SEARCH_WEB_NAME} 결과로 답할 때도 한두 문장이고, 출처나 주소(URL)를 말하지 않는다.`,
+      `- ${SEARCH_WEB_NAME} 결과가 0건이면 찾지 못했다고 말한다. 없다고 단정하지 않는다.`,
+    );
+  }
+  if (capabilities.has("place-actions")) {
+    lines.push(
+      `- 사용자가 [주변 가게]나 [가리킬 수 있는 곳]에 있는 곳에 전화를 걸어 달라거나, 주소를 복사해 달라거나, 장소 상세를 열어 달라고 하면(「방금 그 ○○에 전화 걸어 줘」) ${ACT_ON_PLACE_NAME}를 그 곳의 id와 동작으로 부른다. id는 목록에 적힌 값만 쓴다.`,
+      `- 그 곳이 목록의 여러 곳에 걸리면 ${ACT_ON_PLACE_NAME}를 부르지 않고 어느 곳인지 되묻는다. 목록에 없는 곳이면 그 장소를 찾지 못했다고 말한다.`,
+      "- 앱에 전화를 걸거나 주소를 복사하거나 상세를 여는 일은 이 방법으로만 한다. 하지 않은 일을 했다고 말하지 않는다.",
+    );
+  }
+  return lines.join("\n");
 }
