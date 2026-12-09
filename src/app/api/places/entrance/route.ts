@@ -3,8 +3,11 @@ import { z } from "zod";
 import { latParam, lngParam } from "@/lib/coord-param";
 import { isInKorea } from "@/lib/coverage";
 import { chooseEntrance } from "@/lib/entrance";
-import { hasKakaoKey } from "@/lib/env";
+import { hasKakaoKey, hasNaviEntrances } from "@/lib/env";
+import { coordToRoadKey } from "@/lib/providers/kakao-address";
 import { searchEntranceCandidatesKakao } from "@/lib/providers/kakao-local";
+import { findBuildingEntrances, type BuildingEntranceRow } from "@/lib/providers/navi-buildings";
+import type { Coord } from "@/lib/types";
 
 /**
  * 목적지 출입구 승격 조회(A11).
@@ -18,6 +21,26 @@ import { searchEntranceCandidatesKakao } from "@/lib/providers/kakao-local";
  * **`entrance: null`은 "출입구 없음"이고 오류가 아니다** — 실측상 대부분의 목적지가
  * 여기 해당한다(승격은 예외 경로다).
  */
+
+/**
+ * 자료 쪽(E18 건물 주출입구) 상한. 클라이언트 승격 예산이 2초라 카카오 조회보다 늦게
+ * 끝나 전체를 붙잡지 않게 자른다. 넘으면 카카오 후보만으로 판정한다.
+ */
+const NAVI_LOOKUP_BUDGET_MS = 1_500;
+
+/**
+ * 목적지 주소의 건물 행. 보조 경로라 어떤 실패도 undefined(= 자료 후보 없음)이고 오류가 아니다.
+ * 스위치가 꺼져 있으면 카카오 좌표→주소 호출도 하지 않는다.
+ */
+async function lookupAddressRows(dest: Coord): Promise<BuildingEntranceRow[] | undefined> {
+  if (!hasNaviEntrances()) return undefined;
+  const lookup = (async () => {
+    const key = await coordToRoadKey(dest);
+    return key ? ((await findBuildingEntrances(key)) ?? undefined) : undefined;
+  })().catch(() => undefined);
+  const timeout = new Promise<undefined>((resolve) => setTimeout(resolve, NAVI_LOOKUP_BUDGET_MS, undefined));
+  return Promise.race([lookup, timeout]);
+}
 
 const querySchema = z.object({
   name: z.string().trim().min(1, "목적지 이름이 필요합니다").max(60),
@@ -60,7 +83,10 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const documents = await searchEntranceCandidatesKakao(name, { lat, lng }, request.signal);
+    const [documents, addressRows] = await Promise.all([
+      searchEntranceCandidatesKakao(name, { lat, lng }, request.signal),
+      lookupAddressRows({ lat, lng }),
+    ]);
     const entrance = chooseEntrance({
       placeName: name,
       dest: { lat, lng },
@@ -71,6 +97,7 @@ export async function GET(request: NextRequest) {
         lat: Number(d.y),
         lng: Number(d.x),
       })),
+      addressRows,
     });
     return NextResponse.json({ entrance });
   } catch (e) {
