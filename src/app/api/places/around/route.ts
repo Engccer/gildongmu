@@ -5,8 +5,10 @@ import { hasKakaoKey } from "@/lib/env";
 import { isInKorea } from "@/lib/coverage";
 import {
   ALL_CATEGORY_GROUPS,
+  OUTING_APARTMENT_CAP,
   OUTING_CAP,
   findSurroundingsNear,
+  outingApartmentFinder,
 } from "@/lib/providers/surroundings";
 import { NEARBY_LIMIT_MAX } from "@/lib/nearby-limits";
 
@@ -23,6 +25,10 @@ import { NEARBY_LIMIT_MAX } from "@/lib/nearby-limits";
  * 열린다. 미지정 응답(내 주변 둘러보기·CLI/MCP·스토어 앱)은 종전 그대로(10종·상한 50)이고, `groups`의 값은 `all`
  * 하나뿐이다(미지 값·`groups` 없이 `limit` 50 초과는 400 — 조용히 기본으로 접지 않는다). 불변 계약은 200 응답이다(400 본문 문구는 refine 문구).
  *
+ * `apartments=1`(E82)은 나들이 실험판 전용 옵트인이고 `groups=all`과만 받는다(아니면 400). 켜진 단지 원천이 있으면
+ * 선택 필드 `apartments`(가까운 순 40곳)·`apartmentsStatus`(`ok`|`error`)를 더한다. 단지 원천 실패는 장소 응답을 막지 않고
+ * `error`로 싣는다(「아파트 없음」과 뭉개지 않는다). 원천이 없으면 필드를 싣지 않는다.
+ *
  * 키 없음 → { places: [], total: 0 }(canShowSurroundings 게이트와 이중 방어).
  * upstream 전부 실패 → 502. 빈 결과 → [] graceful.
  */
@@ -36,9 +42,13 @@ const querySchema = z
     lng: lngParam(),
     limit: z.coerce.number().int().min(1).max(OUTING_CAP).optional(),
     groups: z.enum(["all"]).optional(),
+    apartments: z.enum(["1"]).optional(),
   })
   .refine((q) => q.groups === "all" || q.limit === undefined || q.limit <= NEARBY_LIMIT_MAX, {
     message: `limit은 ${NEARBY_LIMIT_MAX} 이하(groups=all이면 ${OUTING_CAP})`,
+  })
+  .refine((q) => q.apartments === undefined || q.groups === "all", {
+    message: "apartments=1은 groups=all과 함께",
   });
 
 export async function GET(request: NextRequest) {
@@ -47,6 +57,7 @@ export async function GET(request: NextRequest) {
     lng: request.nextUrl.searchParams.get("lng") ?? "",
     limit: request.nextUrl.searchParams.get("limit") ?? undefined,
     groups: request.nextUrl.searchParams.get("groups") ?? undefined,
+    apartments: request.nextUrl.searchParams.get("apartments") ?? undefined,
   });
   if (!parsed.success) {
     return NextResponse.json(
@@ -63,12 +74,35 @@ export async function GET(request: NextRequest) {
   try {
     const { lat, lng } = parsed.data;
     // 미지정 호출은 인자 둘 그대로 — 둘러보기 기본 응답(10종·상한 50)의 바이트 불변 계약.
+    const finder = parsed.data.apartments === "1" ? outingApartmentFinder() : null;
+    const apartmentsTask = finder
+      ? finder(lat, lng).then(
+          (list) => ({ ok: true as const, list }),
+          (e: unknown) => {
+            console.error("[api/places/around] 단지 원천 실패", e instanceof Error ? e.message : "unknown");
+            return { ok: false as const };
+          },
+        )
+      : null;
     const all =
       parsed.data.groups === "all"
         ? await findSurroundingsNear(lat, lng, { groups: ALL_CATEGORY_GROUPS, cap: OUTING_CAP })
         : await findSurroundingsNear(lat, lng);
     const limit = parsed.data.limit ?? DEFAULT_LIMIT;
-    return NextResponse.json({ places: all.slice(0, limit), total: all.length });
+    if (!apartmentsTask) return NextResponse.json({ places: all.slice(0, limit), total: all.length });
+    const apts = await apartmentsTask;
+    return NextResponse.json({
+      places: all.slice(0, limit),
+      total: all.length,
+      ...(apts.ok
+        ? {
+            apartments: [...apts.list]
+              .sort((a, b) => a.distanceMeters - b.distanceMeters)
+              .slice(0, OUTING_APARTMENT_CAP),
+            apartmentsStatus: "ok",
+          }
+        : { apartmentsStatus: "error" }),
+    });
   } catch (e) {
     console.error("[api/places/around]", e);
     return NextResponse.json({ error: "주변 정보 조회 실패" }, { status: 502 });
