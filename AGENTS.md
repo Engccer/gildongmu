@@ -133,7 +133,7 @@ node scripts/usage-report.mjs   # API 과금·쿼터·키 만료 상태 (로컬 
 
 - 기능·버그픽스는 같은 커밋에 테스트 동반. Vitest 전역은 node-env지만 **컴포넌트 테스트는 파일 상단 `// @vitest-environment jsdom` 프라그마 + @testing-library/react 레인이 관례**(`PlaceDetail.test.tsx`·nearby 계약 스위트가 선례). 순수 로직은 node-env fixture 단위테스트, 외부 API 통합은 **실호출이 머지 게이트**.
 - **외부 API 통합은 실호출(실데이터)을 머지 게이트로 박는다** — fixture green ≠ 실계약 검증(데이터 커버리지 현실은 정적 리뷰가 못 잡음).
-- `package.json` `overrides`의 `postcss-selector-parser`는 보안 덮어쓰기다. `@tailwindcss/typography`가 6.0.10에 고정해 Dependabot 알림이 풀리지 않아 그 밑만 6.1.5 이상으로 올렸다. typography가 고정을 풀면 지운다.
+- `package.json` `overrides`의 `postcss-selector-parser`는 보안 덮어쓰기다. `@tailwindcss/typography`가 6.0.10에 고정해 Dependabot 알림이 풀리지 않아 그 밑만 6.1.5 이상으로 올렸다. typography가 고정을 풀면 지운다. `@vercel/cli-config`의 `zod`도 같은 보안 덮어쓰기다(`@vercel/oidc` 3.x가 zod 4.1.11을 고정한다). `@vercel/blob`이 oidc 4 이상을 쓰면 지운다.
 - 커밋 이메일 `engccer@gmail.com`. 주석·커밋·문서 한국어, 변수/함수명 영어.
 - **용어: 자동차(택시)·대중교통·도보를 잇는 경로(E70, 코드 `journey`)는 「복합 경로」라고 쓴다**(2026-12-08 위원장). 옛 문서·주석의 「여정」은 같은 것이고, 그 글을 고칠 때 바꾼다.
 - a11y 변경 후 `a11y-auditor` 서브에이전트 점검(실브라우저 게이트는 위 명령어 절).
