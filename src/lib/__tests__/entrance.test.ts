@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  addressCandidates,
   chooseEntrance,
+  NAVI_MAX_BUILDINGS_PER_ADDRESS,
   entranceRemainder,
   isEntranceCandidate,
   type EntranceCandidate,
@@ -228,5 +230,90 @@ describe("chooseEntrance — 선택과 이득 게이트", () => {
         candidates: candidatesOf("cheonho-station"),
       }),
     ).toBeNull();
+  });
+});
+
+/**
+ * E18 건물 주출입구(내비게이션용DB) 후보(spec `2026-12-09-e18-building-entrance-design.md` §5).
+ * 좌표는 지어낸 값이다(자료 좌표를 fixture로 두지 않는다 — 보안각서 나항).
+ */
+describe("chooseEntrance — 건물 주출입구 후보(E18)", () => {
+  // 위도 0.0001도 ≈ 11.1m.
+  const dest = { lat: 37.5, lng: 127.0 };
+  const farFrom = { lat: 37.509, lng: 127.0 }; // 북쪽 약 1km
+  const row = (dLat: number, floors = 3, name = "가상청사") => ({
+    name,
+    floors,
+    lat: dest.lat + dLat,
+    lng: dest.lng,
+  });
+  const gate = (name: string, dLat: number) => ({
+    name,
+    category: "교통,수송 > 입출구",
+    lat: dest.lat + dLat,
+    lng: dest.lng,
+  });
+
+  it("카카오 후보가 없으면 자료 주출입구로 승격한다", () => {
+    expect(
+      chooseEntrance({ placeName: "가상청사", dest, from: farFrom, candidates: [], addressRows: [row(0.00036)] }),
+    ).toEqual({ name: "가상청사 주출입구", lat: dest.lat + 0.00036, lng: dest.lng, meters: 40, source: "address" });
+  });
+
+  it("지상층수 0인 부속 행은 빼고, 전부 0이면 0인 행을 쓴다", () => {
+    const mixed = addressCandidates("가상청사", [row(0.0009, 0), row(-0.0002, 3)]);
+    expect(mixed.map((c) => c.lat)).toEqual([dest.lat - 0.0002]);
+    expect(addressCandidates("가상청사", [row(0.0009, 0)])).toHaveLength(1);
+  });
+
+  it("같은 주소 행이 상한을 넘으면 자료 후보를 내지 않는다", () => {
+    const many = Array.from({ length: NAVI_MAX_BUILDINGS_PER_ADDRESS + 1 }, () => row(0.0001));
+    expect(addressCandidates("가상궁", many)).toEqual([]);
+    expect(addressCandidates("가상궁", many.slice(1))).toHaveLength(NAVI_MAX_BUILDINGS_PER_ADDRESS);
+  });
+
+  it("카카오 후문과 자료 주출입구 중 출발지에 가까운 쪽", () => {
+    const got = chooseEntrance({
+      placeName: "가상청사",
+      dest,
+      from: farFrom,
+      candidates: [gate("가상청사 후문", -0.0005)],
+      addressRows: [row(0.0004)],
+    });
+    expect(got).toMatchObject({ name: "가상청사 주출입구", source: "address" });
+  });
+
+  it("동률이면 카카오 정문, 그다음 자료, 그다음 후문", () => {
+    const same = 0.0004;
+    expect(
+      chooseEntrance({ placeName: "가상청사", dest, from: farFrom, candidates: [gate("가상청사 정문", same)], addressRows: [row(same)] }),
+    ).toMatchObject({ source: "kakao", name: "가상청사 정문" });
+    expect(
+      chooseEntrance({ placeName: "가상청사", dest, from: farFrom, candidates: [gate("가상청사 후문", same)], addressRows: [row(same)] }),
+    ).toMatchObject({ source: "address" });
+  });
+
+  it("출발지를 모르면 카카오 정문, 그다음 자료가 목적지 최근접보다 앞선다", () => {
+    expect(
+      chooseEntrance({ placeName: "가상청사", dest, candidates: [gate("가상청사 후문", 0.0001)], addressRows: [row(0.0008)] }),
+    ).toMatchObject({ source: "address" });
+  });
+
+  it("이득 게이트·승격 폭 상한은 자료 후보에도 걸린다", () => {
+    const near = { lat: dest.lat + 0.0013, lng: dest.lng }; // 약 145m
+    expect(chooseEntrance({ placeName: "가상청사", dest, from: near, candidates: [], addressRows: [row(0.0004)] })).toBeNull();
+    expect(chooseEntrance({ placeName: "가상청사", dest, from: farFrom, candidates: [], addressRows: [row(-0.0032)] })).toBeNull();
+  });
+
+  it("이미 출입구인 목적지는 자료로 다시 승격하지 않는다(멱등)", () => {
+    for (const placeName of ["가상청사 주출입구", "가상중학교 정문", "가상아파트 101동 출입구2"]) {
+      expect(chooseEntrance({ placeName, dest, from: farFrom, candidates: [], addressRows: [row(0.0004)] })).toBeNull();
+    }
+  });
+
+  it("카카오만 있을 때 결과는 종전과 같고 출처만 붙는다", () => {
+    expect(
+      chooseEntrance({ placeName: "가상청사", dest, from: farFrom, candidates: [gate("가상청사 정문", 0.0004)] }),
+    ).toMatchObject({ name: "가상청사 정문", source: "kakao" });
   });
 });
