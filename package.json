@@ -54,6 +54,9 @@
   "overrides": {
     "@tailwindcss/typography": {
       "postcss-selector-parser": "^6.1.5"
+    },
+    "@vercel/cli-config": {
+      "zod": "^4.6.6"
     }
   }
 }
