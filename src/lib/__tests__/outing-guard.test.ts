@@ -130,8 +130,9 @@ describe("나들이 앞 상황 두 줄(E82 판정 4)", () => {
 
   it("두 줄은 Kit 판정(outingAheadUpper·outingAheadLower)만 읽고, 고르기는 매 fix Kit outingAheadPick 한 곳이다", () => {
     const model = readFileSync(MODEL, "utf8");
+    // E82 아파트: 윗줄의 목록 상태는 장소 상태에 아파트 원천 실패를 겹친 Kit `outingLandmarkListStatus`다.
     expect(model).toContain(
-      "switch outingAheadUpper(heading: heading, status: surroundingsStatus, pick: aheadPick, locationLost: aheadLocationLost)",
+      "let status = outingLandmarkListStatus(places: surroundingsStatus, apartments: apartmentsStatus)\n        switch outingAheadUpper(heading: heading, status: status, pick: aheadPick, locationLost: aheadLocationLost)",
     );
     expect(model).toMatch(
       /switch outingAheadLower\(\s*heading: heading, status: surroundingsStatus, nodes: nodesStatus, pick: aheadPick, locationLost: aheadLocationLost\s*\)/,

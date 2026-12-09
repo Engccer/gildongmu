@@ -42,6 +42,14 @@ enum AppConfig {
     static let experimentalAskActionsEnabled = false
     #endif
 
+    /// 나들이 아파트 단지 지나침·이정표(E82 아파트, spec 2026-12-09-e82-apartment-landmark-design.md). 켜지면 나들이 조회가
+    /// `apartments=1`을 더해 단지(점들·큰 단지 여부)를 받는다. 소비자는 `OutingModel.requery` 한 곳이다.
+    #if EXPERIMENTAL
+    static let experimentalOutingApartmentsEnabled = true
+    #else
+    static let experimentalOutingApartmentsEnabled = false
+    #endif
+
     /// 웹 개인정보 처리방침 URL(현재 앱 언어 로케일). 동의 화면·설정이 공유한다.
     static var privacyPolicyURL: URL {
         apiBaseURL.appending(path: "\(AppLanguage.current)/privacy")

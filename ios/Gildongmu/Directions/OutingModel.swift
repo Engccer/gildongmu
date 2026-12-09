@@ -86,6 +86,13 @@ final class OutingModel {
     /// 지나쳤지만 아직 말하지 못한 가게의 묶음과 「말했다」 표시(E82 V4·V5, Kit `OutingBundle`). 가게는 문장이 아니라 id로
     /// 쥐고, 문장은 채널이 빌 때 그 순간의 위치와 방향으로 만든다(`flushAmbient`).
     private var bundle = OutingBundle()
+    /// 아파트 단지의 모양(E82 아파트, spec 2026-12-09 §3, 실험판 전용). 이름·기록은 `places`에 함께 두고 여기엔 점들과 큰 단지
+    /// 여부만 쥔다. 점별 관계는 지나침 판정의 `previous`이자 윗줄 재료다.
+    private var apartmentShapes: [String: OutingApartment] = [:]
+    private var apartmentPointRelations: [String: [OutingRelation]] = [:]
+    private var apartmentPass = OutingApartmentPassState()
+    /// 아파트 원천 상태. 실패면 윗줄이 「이정표 없음」을 말하지 않는다(`outingLandmarkListStatus`).
+    private var apartmentsStatus: OutingApartmentsStatus = .absent
     /// 「방금 말한 것」 기록(E82 V10) — 끝까지 말한 문장과 말하지 못하고 지나온 가게. 세션 메모리에만 있고 세션이
     /// 끝나면 지운다(가게 이름·좌표가 들어 있다). 시트가 이 값으로 목록을 그린다.
     private(set) var history = OutingHistory()
@@ -393,6 +400,10 @@ final class OutingModel {
         heading = .none
         places = [:]
         relations = [:]
+        apartmentShapes = [:]
+        apartmentPointRelations = [:]
+        apartmentPass = OutingApartmentPassState()
+        apartmentsStatus = .absent
         resetAmbient()
         history.clear()
         answerPlaces = [:]
@@ -774,9 +785,13 @@ final class OutingModel {
         let probeBearing = outingProbeStep(lastProbe: lastProbe, failures: probeFailures, at: point, heading: heading)
         if probeBearing != nil { lastProbe = point }
         queryTask = Task { [weak self, nearby, walkInfra, search] in
-            async let aroundResult: Result<[SurroundingPlace], Error> = {
-                do { return .success(try await nearby.outingSurroundings(lat: point.lat, lng: point.lng)) }
-                catch { return .failure(error) }
+            async let aroundResult: Result<OutingAroundResult, Error> = {
+                do {
+                    if AppConfig.experimentalOutingApartmentsEnabled {
+                        return .success(try await nearby.outingSurroundingsWithApartments(lat: point.lat, lng: point.lng))
+                    }
+                    return .success(OutingAroundResult(places: try await nearby.outingSurroundings(lat: point.lat, lng: point.lng)))
+                } catch { return .failure(error) }
             }()
             async let walkResult = try? await walkInfra.outingNodes(lat: point.lat, lng: point.lng)
             async let addressResult = try? await search.reverseGeocode(lat: point.lat, lng: point.lng, lang: lang)
@@ -794,15 +809,20 @@ final class OutingModel {
     }
 
     private func commit(
-        around: Result<[SurroundingPlace], Error>, walk: OutingWalkNodes?, probe: Result<OutingProbe, Error>?,
+        around: Result<OutingAroundResult, Error>, walk: OutingWalkNodes?, probe: Result<OutingProbe, Error>?,
         address: ReverseGeocodeResponse?, lang: String, reason: String, at point: RoutePoint
     ) {
         let outcome: OutingQueryOutcome
         var received = 0
         switch around {
-        case .success(let list):
-            for p in list { places[p.id] = p }
-            received = list.count
+        case .success(let result):
+            for p in result.places { places[p.id] = p }
+            received = result.places.count
+            for entry in result.apartments {
+                places[entry.place.id] = entry.place
+                apartmentShapes[entry.place.id] = entry.apartment
+            }
+            apartmentsStatus = result.apartmentsStatus
             outcome = .success
         case .failure(let error):
             if case APIError.outOfCoverage = error { outcome = .outOfCoverage } else { outcome = .failure }
@@ -859,6 +879,7 @@ final class OutingModel {
             "roadName value=\(address == nil ? "fail" : (observed ?? "-")) confirmed=\(road.confirmed ?? "-") pending=\(road.pending ?? "-")")
         guideDiagLog(
             "requery reason=\(reason) got=\(received) n=\(places.count) fail=\(surroundingsFailures) "
+                + "apts=\(apartmentsStatus.rawValue):\(apartmentShapes.count) "
                 + "crosswalks=\(crosswalks.count) junctions=\(junctions.count) probe=\(probeLabel) "
                 + "osmJn=\(walk?.osmJunctions.logLabel ?? "fail") seoul=\(walk?.seoulJunctions.logLabel ?? "fail") "
                 + "road=\(road.confirmed ?? "-")")
@@ -872,7 +893,17 @@ final class OutingModel {
     /// `stopped`(정지 판정)는 기본값이 없다 — 빠뜨리면 서 있는 동안 GPS 흔들림으로 가게가 쏟아진다(E82 V3).
     private func evaluate(fix: LocationService.BeaconFixPayload, stopped: Bool) {
         var next: [String: OutingRelation] = [:]
+        var aptPoints: [String: [OutingRelation]] = [:]
         for (id, p) in places {
+            // 단지는 점마다 관계를 내고, 단지 하나의 관계는 가장 가까운 점에서 좌우만 다시 정한 것이다(spec 2026-12-09 §3.1).
+            if let apt = apartmentShapes[id] {
+                let rels = outingApartmentPointRelations(
+                    apt, fixLat: fix.lat, fixLng: fix.lng, accuracy: fix.accuracy, heading: heading)
+                guard let merged = outingApartmentRelation(rels) else { continue }
+                aptPoints[id] = rels
+                next[id] = merged
+                continue
+            }
             next[id] = outingProject(
                 fixLat: fix.lat, fixLng: fix.lng, accuracy: fix.accuracy,
                 heading: heading, placeLat: p.lat, placeLng: p.lng)
@@ -884,15 +915,22 @@ final class OutingModel {
         // 그 사이의 "앞 → 옆" 전이가 묶음에 남는다.
         if level != .off {
             let candidates = next.compactMap { id, cur -> OutingPassByCandidate? in
-                guard let p = places[id],
-                      level.speaks(outingLandmarkTier(category: p.category, categoryRaw: p.categoryRaw)) else { return nil }
+                guard apartmentShapes[id] == nil, let tier = tier(of: id), level.speaks(tier) else { return nil }
                 return OutingPassByCandidate(id: id, previous: relations[id], current: cur)
             }
             for added in bundle.observe(candidates: candidates, stopped: stopped) {
                 guideDiagLog("bundleAdd id=\(added.id) by=\(added.byApproach ? "approach" : "bearing")")
             }
+            // 단지는 점 하나라도 지나치면 한 번(spec 2026-12-09 §3.2). 지나옴 거리는 아파트 상수다.
+            let aptCurrent = aptPoints.filter { id, _ in tier(of: id).map(level.speaks) ?? false }
+            let aptStep = outingApartmentPassStep(apartmentPass, current: aptCurrent, stopped: stopped, held: bundle.held)
+            apartmentPass = aptStep.state
+            for id in bundle.enqueue(aptStep.passed, staleMeters: outingApartmentStaleMeters) {
+                guideDiagLog("bundleAdd id=\(id) by=apartment")
+            }
         }
         relations = next
+        apartmentPointRelations = aptPoints
         // 한 fix에 한 문장, 횡단보도 예고가 먼저다 — 안전 정보(spec §6.3). 예고가 나간 fix와 그 뒤 보호 창 동안은
         // 주변 문장을 내지 않는다.
         var crosswalkSpoken = false
@@ -991,7 +1029,7 @@ final class OutingModel {
         for id in line.ids {
             guard let p = places[id], let rel = relations[id] else { continue }
             guideDiagLog(
-                "passBy id=\(id) tier=\(outingLandmarkTier(category: p.category, categoryRaw: p.categoryRaw).rawValue) "
+                "passBy id=\(id) tier=\((tier(of: p.id) ?? .shop).rawValue) "
                     + "s=\(Int(rel.s)) t=\(Int(rel.t)) side=\(rel.side.rawValue) d=\(Int(rel.d))")
         }
         let name: (String) -> String? = { [places] id in places[id].map { bilingual($0.name, roman: $0.nameRoman).primary } }
@@ -1109,8 +1147,12 @@ final class OutingModel {
     private func pickAhead(_ rels: [String: OutingRelation], fix: LocationService.BeaconFixPayload) -> OutingAheadPick? {
         guard case .valid = heading else { return nil }
         let candidates = rels.compactMap { id, r -> (id: String, tier: OutingLandmarkTier, relation: OutingRelation)? in
-            guard let p = places[id] else { return nil }
-            return (id: id, tier: outingLandmarkTier(category: p.category, categoryRaw: p.categoryRaw), relation: r)
+            guard apartmentShapes[id] == nil, let tier = tier(of: id) else { return nil }
+            return (id: id, tier: tier, relation: r)
+        }
+        let apartments = apartmentPointRelations.compactMap { id, points -> OutingApartmentAhead? in
+            guard let r = rels[id], let tier = tier(of: id) else { return nil }
+            return OutingApartmentAhead(id: id, tier: tier, points: points, relation: r)
         }
         let crosswalkRelations = crosswalks.values.map { c in
             outingProject(
@@ -1119,7 +1161,15 @@ final class OutingModel {
         let nearJunctions = outingNearJunctions(
             Array(junctions.values), fixLat: fix.lat, fixLng: fix.lng, accuracy: fix.accuracy, heading: heading)
         return outingAheadPick(
-            heading: heading, places: candidates, crosswalks: crosswalkRelations, junctions: nearJunctions)
+            heading: heading, places: candidates, apartments: apartments, crosswalks: crosswalkRelations,
+            junctions: nearJunctions)
+    }
+
+    /// 장소의 등급. 단지는 큰 단지만 이정표다(spec 2026-12-09 §3.3) — 분류 이름이 아니라 원천이 준 `large`로 가른다.
+    private func tier(of id: String) -> OutingLandmarkTier? {
+        if let apt = apartmentShapes[id] { return outingApartmentTier(large: apt.large) }
+        guard let p = places[id] else { return nil }
+        return outingLandmarkTier(category: p.category, categoryRaw: p.categoryRaw)
     }
 
     func displayName(_ p: SurroundingPlace) -> String {
@@ -1660,7 +1710,8 @@ final class OutingModel {
     /// 앞 상황 윗줄(E82 판정 4): 다음 이정표와 거리, 줄 끝에 진행 방위. 방위가 valid가 아니면 방위 문구만이고(「앞」을 말하지
     /// 않는다), 「앞에 이정표 없음」은 받아 둔 목록에서만(준비되지 않은 상태는 아랫줄이 말한다). 거리는 10m 양자화.
     var directionLine: String {
-        switch outingAheadUpper(heading: heading, status: surroundingsStatus, pick: aheadPick, locationLost: aheadLocationLost) {
+        let status = outingLandmarkListStatus(places: surroundingsStatus, apartments: apartmentsStatus)
+        switch outingAheadUpper(heading: heading, status: status, pick: aheadPick, locationLost: aheadLocationLost) {
         case .headingOnly:
             return headingLine
         case .lastHeading:

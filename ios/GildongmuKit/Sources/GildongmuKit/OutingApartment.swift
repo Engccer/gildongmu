@@ -120,6 +120,38 @@ public func outingLandmarkListStatus(
     return .failed
 }
 
+/// 단지 하나의 앞 상황 재료: 등급, 점마다 관계, 합친 관계(`outingApartmentRelation`).
+public struct OutingApartmentAhead: Sendable, Equatable {
+    public let id: String
+    public let tier: OutingLandmarkTier
+    public let points: [OutingRelation]
+    public let relation: OutingRelation
+
+    public init(id: String, tier: OutingLandmarkTier, points: [OutingRelation], relation: OutingRelation) {
+        self.id = id
+        self.tier = tier
+        self.points = points
+        self.relation = relation
+    }
+}
+
+/// 앞 상황 두 줄의 재료에 단지를 더한다(§3.3). 윗줄(다음 이정표)은 단지의 점마다 후보로 넣어 먼저 닿는 점까지 거리를 말하고,
+/// 아랫줄(앞 30m)은 단지 하나의 합친 관계라 같은 단지가 두 번 실리지 않는다.
+public func outingAheadPick(
+    heading: OutingHeading,
+    places: [(id: String, tier: OutingLandmarkTier, relation: OutingRelation)],
+    apartments: [OutingApartmentAhead],
+    crosswalks: [OutingRelation],
+    junctions: [(relation: OutingRelation, shape: OutingJunctionShape)]
+) -> OutingAheadPick? {
+    guard case .valid = heading else { return nil }
+    let landmarks = places + apartments.flatMap { a in a.points.map { (id: a.id, tier: a.tier, relation: $0) } }
+    let near = places.map { (id: $0.id, relation: $0.relation) } + apartments.map { (id: $0.id, relation: $0.relation) }
+    return OutingAheadPick(
+        next: outingNextLandmark(landmarks),
+        near: outingNearAhead(places: near, crosswalks: crosswalks, junctions: junctions))
+}
+
 // MARK: - 응답
 
 /// 단지 한 항목(서버 `apartments[]`): 둘러보기 장소 필드 그대로 + 점들 + 큰 단지 여부.
@@ -146,6 +178,13 @@ public struct OutingAroundResult: Decodable, Sendable {
     public let places: [SurroundingPlace]
     public let apartments: [OutingApartmentEntry]
     public let apartmentsStatus: OutingApartmentsStatus
+
+    /// 아파트를 묻지 않은 조회(정식판)의 결과.
+    public init(places: [SurroundingPlace]) {
+        self.places = places
+        apartments = []
+        apartmentsStatus = .absent
+    }
 
     private enum CodingKeys: String, CodingKey { case places, apartments, apartmentsStatus }
 
