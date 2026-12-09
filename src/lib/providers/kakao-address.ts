@@ -36,9 +36,71 @@ interface KakaoAddressDocument {
   } | null;
 }
 
+/** coord2address의 도로명주소 조각. 구조 필드는 E18 조각 키(`roadKeyFromKakao`)가 읽는다. */
+export interface KakaoRoadAddress {
+  address_name: string;
+  building_name: string;
+  road_name?: string;
+  main_building_no?: string;
+  sub_building_no?: string;
+  /** "Y" | "N" */
+  underground_yn?: string;
+}
+
 interface KakaoCoord2AddressDocument {
-  road_address: { address_name: string; building_name: string } | null;
+  road_address: KakaoRoadAddress | null;
   address: { address_name: string } | null;
+}
+
+/** 내비게이션용DB 건물 조각을 찾는 키(E18 spec §5.1). 시군구는 법정동 코드 앞 다섯 자리다. */
+export interface RoadKey {
+  sigungu: string;
+  road: string;
+  underground: boolean;
+  bon: string;
+  bu: string;
+}
+
+/** 카카오 도로명주소 + 법정동 코드 → 조각 키. 어느 하나라도 없으면 null. */
+export function roadKeyFromKakao(
+  road: KakaoRoadAddress | null,
+  bCode: string | null,
+): RoadKey | null {
+  if (!road?.road_name || !road.main_building_no || !bCode || bCode.length < 5) return null;
+  return {
+    sigungu: bCode.slice(0, 5),
+    road: road.road_name,
+    underground: road.underground_yn === "Y",
+    bon: road.main_building_no,
+    bu: road.sub_building_no || "0",
+  };
+}
+
+/**
+ * 좌표 → 조각 키(E18). 출입구 승격의 보조 경로라 실패는 throw하지 않고 null이다
+ * (카카오 출입구 후보만으로 판정을 이어 간다).
+ */
+export async function coordToRoadKey(coord: Coord): Promise<RoadKey | null> {
+  const get = async <T>(endpoint: string): Promise<T | null> => {
+    const url = new URL(endpoint);
+    url.searchParams.set("x", String(coord.lng));
+    url.searchParams.set("y", String(coord.lat));
+    const res = await fetch(url, {
+      headers: { Authorization: `KakaoAK ${env.KAKAO_REST_API_KEY}` },
+      next: { revalidate: 300 },
+    });
+    return res.ok ? ((await res.json()) as T) : null;
+  };
+  try {
+    const [addr, region] = await Promise.all([
+      get<{ documents: KakaoCoord2AddressDocument[] }>(COORD2ADDRESS_ENDPOINT),
+      get<{ documents: KakaoRegionDocument[] }>(COORD2REGION_ENDPOINT),
+    ]);
+    const bCode = region?.documents?.find((d) => d.region_type === "B")?.code ?? null;
+    return roadKeyFromKakao(addr?.documents?.[0]?.road_address ?? null, bCode);
+  } catch {
+    return null;
+  }
 }
 
 export function normalizeAddressDocument(
@@ -121,6 +183,8 @@ export interface KakaoRegionDocument {
   region_1depth_name?: string;
   /** 시군구. 예 "강릉시"·"수원시 영통구". 세종은 빈 문자열 */
   region_2depth_name?: string;
+  /** 법정동(B)이면 법정동 코드 10자리. 앞 다섯 자리가 시군구 코드다(E18 조각 키) */
+  code?: string;
 }
 
 /** 행정동(H) 우선, 없으면 법정동(B) 첫 항목, 없으면 null. */
