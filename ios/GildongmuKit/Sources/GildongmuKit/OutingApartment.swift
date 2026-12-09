@@ -69,14 +69,22 @@ private func pointKey(_ id: String, _ index: Int) -> String { "\(id)#\(index)" }
 /// 낭독 단계로 이미 거른 단지만 넣는다. `held`는 다시 후보가 되지 않는 단지(묶음의 `held`). `stopped`는 기본값이 없다(정지
 /// fix는 다가옴을 세지도 거리를 갱신하지도 않는다). 돌려주는 단지는 지나친 점의 거리가 가까운 순이다.
 ///
-/// 점 수가 직전과 다른 단지(재조회가 다른 점 목록을 준 경우)는 이번 fix에 진행 방향 판정을 하지 않는다 — 다른 점끼리 이어
-/// 「앞 → 옆」을 만들지 않는다.
+/// 단지 id와 점 순서는 자료 판본 안에서 바뀌지 않는다(spec §2). 점 수가 직전과 다른 단지(판본이 바뀐 재조회)는 이번 fix에
+/// 진행 방향 판정을 하지 않고 다가옴 기록을 지운다 — 다른 점끼리 이어 「앞 → 옆」이나 「다가갔다 멀어짐」을 만들지 않는다.
 public func outingApartmentPassStep(
     _ state: OutingApartmentPassState, current: [String: [OutingRelation]], stopped: Bool, held: Set<String>
 ) -> (state: OutingApartmentPassState, passed: [String]) {
     var passedAt: [String: Double] = [:]
     var distances: [String: Double] = [:]
     var heldPoints: Set<String> = []
+    var approachState = state.approach
+    // 점 목록이 바뀐 단지(자료 판본이 바뀐 재조회)는 점별 다가옴 기록을 지운다 — 다른 점의 가장 가까웠던 거리와 견주지 않는다.
+    for (id, relations) in current {
+        guard let previous = state.previous[id], previous.count != relations.count else { continue }
+        let prefix = "\(id)#"
+        approachState.nearest = approachState.nearest.filter { !$0.key.hasPrefix(prefix) }
+        approachState.approached = approachState.approached.filter { !$0.hasPrefix(prefix) }
+    }
     for (id, relations) in current {
         let previous = state.previous[id]
         for (i, cur) in relations.enumerated() {
@@ -91,7 +99,7 @@ public func outingApartmentPassStep(
         }
     }
     let approach = outingApproachStep(
-        state.approach, distances: distances, stopped: stopped, held: heldPoints,
+        approachState, distances: distances, stopped: stopped, held: heldPoints,
         roadsideMeters: outingApartmentRoadsideMeters)
     for key in approach.passed {
         guard let hash = key.lastIndex(of: "#") else { continue }
@@ -111,45 +119,14 @@ public enum OutingApartmentsStatus: String, Sendable, Equatable {
     case ok, error, absent
 }
 
-/// 앞 상황 윗줄의 「앞에 이정표 없음」을 판정할 목록 상태(§3.3 3-state): 장소 목록 상태에, 아파트 원천이 실패면 `failed`를
-/// 겹친다 — 아파트를 받지 못한 재조회로 「이정표 없음」을 단정하지 않는다. 아파트를 모르는 앱(`absent`)은 장소 상태 그대로다.
+/// 「없음」을 판정할 목록 상태(§3.3 3-state): 목록 상태(윗줄은 장소, 아랫줄은 보행 노드)에, 아파트 원천이 실패면 `failed`를
+/// 겹친다 — 아파트를 받지 못한 재조회로 「이정표 없음」·「안내할 곳 없음」을 단정하지 않는다. 아파트를 모르는 앱(`absent`)은
+/// 그대로다.
 public func outingLandmarkListStatus(
     places: OutingSurroundingsStatus, apartments: OutingApartmentsStatus
 ) -> OutingSurroundingsStatus {
     guard places == .ready, apartments == .error else { return places }
     return .failed
-}
-
-/// 단지 하나의 앞 상황 재료: 등급, 점마다 관계, 합친 관계(`outingApartmentRelation`).
-public struct OutingApartmentAhead: Sendable, Equatable {
-    public let id: String
-    public let tier: OutingLandmarkTier
-    public let points: [OutingRelation]
-    public let relation: OutingRelation
-
-    public init(id: String, tier: OutingLandmarkTier, points: [OutingRelation], relation: OutingRelation) {
-        self.id = id
-        self.tier = tier
-        self.points = points
-        self.relation = relation
-    }
-}
-
-/// 앞 상황 두 줄의 재료에 단지를 더한다(§3.3). 윗줄(다음 이정표)은 단지의 점마다 후보로 넣어 먼저 닿는 점까지 거리를 말하고,
-/// 아랫줄(앞 30m)은 단지 하나의 합친 관계라 같은 단지가 두 번 실리지 않는다.
-public func outingAheadPick(
-    heading: OutingHeading,
-    places: [(id: String, tier: OutingLandmarkTier, relation: OutingRelation)],
-    apartments: [OutingApartmentAhead],
-    crosswalks: [OutingRelation],
-    junctions: [(relation: OutingRelation, shape: OutingJunctionShape)]
-) -> OutingAheadPick? {
-    guard case .valid = heading else { return nil }
-    let landmarks = places + apartments.flatMap { a in a.points.map { (id: a.id, tier: a.tier, relation: $0) } }
-    let near = places.map { (id: $0.id, relation: $0.relation) } + apartments.map { (id: $0.id, relation: $0.relation) }
-    return OutingAheadPick(
-        next: outingNextLandmark(landmarks),
-        near: outingNearAhead(places: near, crosswalks: crosswalks, junctions: junctions))
 }
 
 // MARK: - 응답

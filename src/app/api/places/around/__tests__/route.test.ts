@@ -226,6 +226,20 @@ describe("GET /api/places/around (E82 아파트 옵트인 apartments=1)", () => 
     expect(body.apartments).toBeUndefined();
   });
 
+  it("원천이 1.5초 안에 답하지 않으면 error로 싣고 장소는 그대로 준다", async () => {
+    vi.useFakeTimers();
+    try {
+      mockFinder.mockReturnValue(() => new Promise(() => {}));
+      const pending = GET(makeRequest("?lat=37.5&lng=127.1&groups=all&apartments=1"));
+      await vi.advanceTimersByTimeAsync(1500);
+      const body = await (await pending).json();
+      expect(body.places.length).toBe(12);
+      expect(body.apartmentsStatus).toBe("error");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("장소 실패는 여전히 502", async () => {
     mockFind.mockRejectedValue(new Error("upstream"));
     mockFinder.mockReturnValue(async () => [apt("apt-1", 10)]);
