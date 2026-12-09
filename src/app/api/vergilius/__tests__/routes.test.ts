@@ -3,7 +3,7 @@ import type { VergiliusLoopOptions } from "@/lib/vergilius/loop";
 import { VergiliusModelError, type VergiliusStreamEvent } from "@/lib/vergilius/types";
 import { askFixture } from "@/lib/vergilius/__tests__/fixtures";
 
-const gates = vi.hoisted(() => ({ openai: true, gemini: true, anthropic: true, ip: true, daily: true }));
+const gates = vi.hoisted(() => ({ openai: true, gemini: true, anthropic: true, perplexity: true, ip: true, daily: true }));
 const spies = vi.hoisted(() => ({
   createOpenAiSession: vi.fn((..._args: unknown[]) => ({ round: vi.fn(), pushToolResults: vi.fn() })),
   createGoogleSession: vi.fn((..._args: unknown[]) => ({ round: vi.fn(), pushToolResults: vi.fn() })),
@@ -21,6 +21,7 @@ vi.mock("@/lib/env", async (importOriginal) => {
     hasOpenAiKey: () => gates.openai,
     hasGeminiKey: () => gates.gemini,
     hasAnthropicKey: () => gates.anthropic,
+    hasPerplexityKey: () => gates.perplexity,
   };
 });
 vi.mock("@/lib/gemini/client", () => ({ getGeminiClient: () => (gates.gemini ? { models: {} } : null), GEMINI_MODEL: "m" }));
@@ -67,7 +68,7 @@ async function readNdjson(res: Response): Promise<VergiliusStreamEvent[]> {
 }
 
 beforeEach(() => {
-  Object.assign(gates, { openai: true, gemini: true, anthropic: true, ip: true, daily: true });
+  Object.assign(gates, { openai: true, gemini: true, anthropic: true, perplexity: true, ip: true, daily: true });
   vi.clearAllMocks();
   spies.runVergiliusLoop.mockImplementation(async (opts: VergiliusLoopOptions) => {
     opts.emit({ type: "text", delta: "왼쪽 12미터에 가나카페가 있습니다.", final: true });
@@ -355,6 +356,19 @@ describe("POST /api/vergilius/ask", () => {
       });
       const names = (spies.createOpenAiSession.mock.calls[0][0] as { tools: { name: string }[] }).tools.map((t: { name: string }) => t.name);
       expect(names).not.toContain("act_on_place");
+      expect(names).toContain("search_web");
+    });
+
+    it("web-search: Perplexity 키가 없으면 능력에서 빠져 도구·지침·webSearch가 모두 없다(게이트 패턴)", async () => {
+      gates.perplexity = false;
+      spies.runVergiliusLoop.mockResolvedValueOnce({
+        text: "답입니다.", renders: [], proposal: null, action: null, searchPlaces: [], webSearch: false,
+      });
+      const res = await ask(askFixture({ capabilities: ["web-search"] }));
+      expect((await readNdjson(res)).at(-1)).toEqual({ type: "done", text: "답입니다.", renders: [], proposal: null });
+      const opts = spies.createOpenAiSession.mock.calls[0][0] as { tools: { name: string }[]; instruction: string };
+      expect(opts.tools.map((t) => t.name)).not.toContain("search_web");
+      expect(opts.instruction).not.toContain("search_web");
     });
   });
 });
