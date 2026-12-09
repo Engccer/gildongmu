@@ -12,6 +12,64 @@
 
 ---
 
+## 3.2 (빌드 42)
+
+기준은 3.1 아카이브 커밋 `0f49db29`(빌드 41)이며 이후 `ios/` 커밋 19건을 판정했다. 대중교통 안내 보강(E95 ①~⑤), 나들이(베타) 말로 묻기 동작·웹 검색과 아파트 단지 이정표 정식판 졸업(E82, 2026-12-10 위원장 판정), 받아쓰기 중 검색 결과 통지·초점 지연(A78·A79)이 담긴다. 봉인 플래그는 `experimentalChatModelEnabled` 하나뿐이고 아래 변경과 무관하다.
+
+포함 판정:
+
+| 기능 | 커밋 | 노트 |
+|---|---|---|
+| 나들이(베타) 아파트 단지 안내·큰 단지 이정표(E82 졸업) | `6a1ee6bc`·`9cd630b3`·`567f89ad`·`6fe96f86`·`87d2a7ed` | ko·en 새로운 기능 |
+| 나들이(베타) ‘말로 묻기’ 답변 장소 밀기/말로 하는 동작(전화·주소 복사·장소 상세)과 웹 검색(E82 졸업) | `5658f66d`·`fced80bc`·`6e7a1eff`·`87d2a7ed` | ko·en 새로운 기능 두 줄 |
+| 대중교통 안내 시작·대기 중 빠른 환승·빠른 하차 탈 칸과 문 번호(E95 ①) | `4abdcb57`·`a2ccc07e` | ko·en 새로운 기능 |
+| 대중교통 안내 남은 정거장·시간·도착 예상 시각과 진행 상황 전체 경로 지난/지금 구간 표시(E95 ③④) | `4abdcb57`·`a2ccc07e`·`150ac7f1`·`3e807117` | ko·en 새로운 기능 |
+| 대중교통 안내 화면 역 항목 상세 보기·전화 걸기(E95 ②) | `a2ccc07e` | ko·en 새로운 기능 |
+| 도보·대중교통 안내 최종 접근 구간 목적지 앞 신호 횡단보도 안내(E95 ⑤) | `68719169`·`2c73ea5f`·`14f86eae`·`60c7a8c1` | ko·en 새로운 기능 |
+| 받아쓰기 중 검색 결과 알림·초점 이동 지연(A78)과 새 소식 창 열림 시 ‘음성 검색’ 바로가기 자동 받아쓰기 방지(A79) | `d6169f8a`·`ecb4b6b4`·`12b281dc` | ko·en 개선 두 줄 |
+
+제외 근거: E18 건물 주출입구 승격과 A85 지하철 출구 번호 개선은 서버 변경이라 3.1 사용자에게도 이미 닿아 있어 원칙대로 제외했다(위원장 확인 2026-12-10). 리뷰 반영·테스트·문서 커밋은 같은 기능의 보정이라 별도 항목으로 두지 않았다.
+
+새 서버 의존: `GET /api/places/around?groups=all&apartments=1`(ko·en 공용, `apartmentsStatus: "ok"`, `apartments` 40건·`nameRoman` 포함)과 `POST /api/vergilius/ask`(`capabilities: ["place-actions", "web-search"]`, ko·en 모두 `done.places`·`done.action`·`done.webSearch` 반환)를 2026-12-10 프로덕션에서 실호출해 확인했다.
+
+심사 노트 판정: **승계한다(`--review-notes` 미사용).** ASC 3.1 실값(2,935자)에 `in this version` 문장이 없음을 확인했고, 새 권한·새 데이터 유형·새 제3자(OpenAI·Google Gemini·Perplexity 모두 기존 기재)·거짓이 된 문장이 없다.
+
+한국어 노트는 `tone-polish` 기준(`product_copy`) 적용과 자동 검사(6/6 통과), 통독을 거쳐 위원장이 확정했다(2026-12-10).
+
+### ko
+
+```
+새로운 기능
+- 나들이(베타)에서 주변 아파트 단지를 알려 주고, 큰 단지는 이정표로 안내합니다.
+- 나들이(베타)의 ‘말로 묻기’ 답변에 나온 장소는 줄을 밀거나 말로 시켜 전화 걸기, 주소 복사, 장소 상세 보기를 바로 할 수 있습니다.
+- ‘말로 묻기’에서 주변 정보만으로 답하기 어려운 최신 정보는 웹에서 찾아 답합니다.
+- 대중교통 안내를 시작할 때와 대기 중에 지하철 빠른 환승이나 빠른 하차에 알맞은 탑승 칸과 문 번호를 알려 줍니다.
+- 대중교통 안내 중에 남은 정거장 수, 남은 시간, 도착 예상 시각을 보여 주고, 진행 상황 화면에서 지난 구간과 지금 구간을 구분해 전체 경로를 확인할 수 있습니다.
+- 대중교통 안내 화면의 역 항목에서 역 상세 보기와 전화 걸기를 바로 실행할 수 있습니다.
+- 도보와 대중교통 안내에서 목적지 앞에 신호등이 있는 횡단보도가 있으면 마지막 접근 구간에서 함께 알려 줍니다.
+
+개선
+- 받아쓰기 중에 검색 결과가 도착해도 녹음이 끝날 때까지 결과 알림과 초점 이동을 미뤄 음성 입력이 끊기지 않게 했습니다.
+- 새 소식 창이 열려 있을 때 ‘음성 검색’ 바로가기로 자동 받아쓰기가 겹쳐 시작되지 않도록 고쳤습니다.
+```
+
+### en
+
+```
+New
+- Stroll (beta) now announces nearby apartment complexes and uses large complexes as landmarks.
+- For places mentioned in “Ask by voice” answers during a stroll, you can swipe the row or ask by voice to call, copy the address, or open place details.
+- “Ask by voice” now searches the web for up-to-date information that nearby data alone cannot answer.
+- When starting or waiting during transit guidance, the app announces the recommended subway car and door for quick transfers or exits.
+- During transit guidance, you can see remaining stops, time, and estimated arrival time, and review the full route with past and current legs marked in the progress overview.
+- From station entries in transit guidance, you can open station details or call the station directly.
+- In walking and transit guidance, if there is a signalized crosswalk right before your destination, it is announced during the final approach.
+
+Improvements
+- When search results arrive during dictation, result announcements and focus changes now wait until recording finishes so voice input is not interrupted.
+- Fixed an issue where the “Voice Search” shortcut could start dictation while the What’s New sheet was open.
+```
+
 ## 3.1 (빌드 41)
 
 기준은 3.0 아카이브 커밋 `7523eb0b`(빌드 40)이며 이후 `ios/` 커밋 41건(아카이브 커밋 제외)을 판정했다. 영어 지원 진단(E94)의 앱 쪽 변경과 iOS 중수준 UX 감사의 수정이 담긴다. 봉인 플래그는 `experimentalChatModelEnabled` 하나뿐이고 아래 변경과 무관하다.
