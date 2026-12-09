@@ -3,17 +3,29 @@ import { NextRequest } from "next/server";
 
 vi.mock("@/lib/env", () => ({
   hasKakaoKey: vi.fn(() => true),
+  hasNaviEntrances: vi.fn(() => false),
+}));
+vi.mock("@/lib/providers/kakao-address", () => ({
+  coordToRoadKey: vi.fn(),
+}));
+vi.mock("@/lib/providers/navi-buildings", () => ({
+  findBuildingEntrances: vi.fn(),
 }));
 vi.mock("@/lib/providers/kakao-local", () => ({
   searchEntranceCandidatesKakao: vi.fn(),
 }));
 
 import { GET } from "../route";
-import { hasKakaoKey } from "@/lib/env";
+import { hasKakaoKey, hasNaviEntrances } from "@/lib/env";
+import { coordToRoadKey } from "@/lib/providers/kakao-address";
+import { findBuildingEntrances } from "@/lib/providers/navi-buildings";
 import { searchEntranceCandidatesKakao } from "@/lib/providers/kakao-local";
 
 const mockHasKey = vi.mocked(hasKakaoKey);
 const mockSearch = vi.mocked(searchEntranceCandidatesKakao);
+const mockNavi = vi.mocked(hasNaviEntrances);
+const mockRoadKey = vi.mocked(coordToRoadKey);
+const mockFind = vi.mocked(findBuildingEntrances);
 
 /** 신명중학교(대표 좌표)와 그 정문 — 실호출 값과 같은 규모(56m). */
 const DEST = { lat: 37.5414908976502, lng: 127.149537456547 };
@@ -34,6 +46,10 @@ describe("GET /api/places/entrance", () => {
     mockHasKey.mockReturnValue(true);
     mockSearch.mockReset();
     mockSearch.mockResolvedValue([GATE] as never);
+    mockNavi.mockReset();
+    mockNavi.mockReturnValue(false);
+    mockRoadKey.mockReset();
+    mockFind.mockReset();
   });
 
   it("출입구를 찾으면 승격 좌표와 승격 폭을 준다", async () => {
@@ -104,5 +120,62 @@ describe("GET /api/places/entrance", () => {
       makeRequest(`?name=${encodeURIComponent("신명중학교")}&lat=${DEST.lat}&lng=${DEST.lng}`),
     );
     expect(res.status).toBe(502);
+  });
+});
+
+/** E18 건물 주출입구(spec `2026-12-09-e18-building-entrance-design.md` §4·§5). 좌표는 지어낸 값이다. */
+describe("GET /api/places/entrance — 건물 주출입구(E18)", () => {
+  const KEY = { sigungu: "11740", road: "가상길", underground: false, bon: "1", bu: "0" };
+  // 대표 좌표 남쪽 약 40m의 건물 문 — 출발지(남쪽 약 700m)에서 정문보다 가깝다.
+  const ROW = { name: "신명중학교", floors: 3, lat: DEST.lat - 0.00036, lng: DEST.lng };
+  const query = `?name=${encodeURIComponent("신명중학교")}&lat=${DEST.lat}&lng=${DEST.lng}&fromLat=${DEST.lat - 0.0063}&fromLng=${DEST.lng}`;
+
+  beforeEach(() => {
+    mockHasKey.mockReturnValue(true);
+    mockSearch.mockReset();
+    mockSearch.mockResolvedValue([GATE] as never);
+    mockNavi.mockReset();
+    mockRoadKey.mockReset();
+    mockRoadKey.mockResolvedValue(KEY);
+    mockFind.mockReset();
+    mockFind.mockResolvedValue([ROW]);
+  });
+
+  it("스위치가 꺼져 있으면 자료를 찾지 않는다", async () => {
+    mockNavi.mockReturnValue(false);
+    const body = await (await GET(makeRequest(query))).json();
+    expect(mockRoadKey).not.toHaveBeenCalled();
+    expect(body.entrance).toMatchObject({ name: "신명중학교 정문", source: "kakao" });
+  });
+
+  it("스위치가 켜져 있으면 자료 후보가 함께 겨룬다", async () => {
+    mockNavi.mockReturnValue(true);
+    const body = await (await GET(makeRequest(query))).json();
+    expect(mockFind).toHaveBeenCalledWith(KEY);
+    expect(body.entrance).toMatchObject({ name: "신명중학교 주출입구", source: "address" });
+  });
+
+  it("자료를 못 읽거나 주소가 없으면 카카오 후보만으로 200", async () => {
+    mockNavi.mockReturnValue(true);
+    mockFind.mockResolvedValue(null);
+    expect((await (await GET(makeRequest(query))).json()).entrance.source).toBe("kakao");
+    mockRoadKey.mockResolvedValue(null);
+    const res = await GET(makeRequest(query));
+    expect(res.status).toBe(200);
+    expect((await res.json()).entrance.source).toBe("kakao");
+  });
+
+  it("자료 쪽이 던져도 카카오 후보만으로 200", async () => {
+    mockNavi.mockReturnValue(true);
+    mockFind.mockRejectedValue(new Error("boom"));
+    const res = await GET(makeRequest(query));
+    expect(res.status).toBe(200);
+    expect((await res.json()).entrance.source).toBe("kakao");
+  });
+
+  it("카카오가 실패하면 자료가 있어도 502", async () => {
+    mockNavi.mockReturnValue(true);
+    mockSearch.mockRejectedValue(new Error("kakao down"));
+    expect((await GET(makeRequest(query))).status).toBe(502);
   });
 });
