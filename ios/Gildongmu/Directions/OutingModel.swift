@@ -86,7 +86,7 @@ final class OutingModel {
     /// 지나쳤지만 아직 말하지 못한 가게의 묶음과 「말했다」 표시(E82 V4·V5, Kit `OutingBundle`). 가게는 문장이 아니라 id로
     /// 쥐고, 문장은 채널이 빌 때 그 순간의 위치와 방향으로 만든다(`flushAmbient`).
     private var bundle = OutingBundle()
-    /// 아파트 단지의 모양(E82 아파트, spec 2026-12-09 §3, 실험판 전용). 이름·기록은 `places`에 함께 두고 여기엔 점들과 큰 단지
+    /// 아파트 단지의 모양(E82 아파트, spec 2026-12-09 §3). 이름·기록은 `places`에 함께 두고 여기엔 점들과 큰 단지
     /// 여부만 쥔다. `relations`의 단지 값은 점들을 합친 관계 하나다.
     private var apartmentShapes: [String: OutingApartment] = [:]
     private var apartmentPass = OutingApartmentPassState()
@@ -113,7 +113,7 @@ final class OutingModel {
     }
     private(set) var askFollowUp: AskFollowUp?
     /// 답 줄에 나온 장소(답의 기록 순번 → 장소, spec 2026-12-09 A6·A9) — 「물어본 것」 줄의 밀기 동작과 다음 질문의 가리킬 수 있는 곳.
-    /// 실험판만 채워진다. 기록과 같은 축이라 세션이 끝나면 지운다(기록 순번이 처음으로 돌아간다).
+    /// 기록과 같은 축이라 세션이 끝나면 지운다(기록 순번이 처음으로 돌아간다).
     private(set) var answerPlaces: [Int: [OutingHistoryPlace]] = [:]
     /// 나들이 시트 위에 겹쳐 여는 장소 상세(spec 2026-12-09 A10). 시트가 이 값으로 연다.
     var detailPlace: Place?
@@ -789,10 +789,7 @@ final class OutingModel {
         queryTask = Task { [weak self, nearby, walkInfra, search] in
             async let aroundResult: Result<OutingAroundResult, Error> = {
                 do {
-                    if AppConfig.experimentalOutingApartmentsEnabled {
-                        return .success(try await nearby.outingSurroundingsWithApartments(lat: point.lat, lng: point.lng))
-                    }
-                    return .success(OutingAroundResult(places: try await nearby.outingSurroundings(lat: point.lat, lng: point.lng)))
+                    return .success(try await nearby.outingSurroundingsWithApartments(lat: point.lat, lng: point.lng))
                 } catch { return .failure(error) }
             }()
             async let walkResult = try? await walkInfra.outingNodes(lat: point.lat, lng: point.lng)
@@ -1358,10 +1355,9 @@ final class OutingModel {
             nextCrosswalkMeters: vergiliusNextCrosswalkMeters(crosswalks.values.map { project($0.lat, $0.lng) }),
             roadName: road.confirmed,
             log: vergiliusLog(askLogEntries, now: Date().timeIntervalSince1970, text: Self.historyText),
-            // 실험판만 능력을 신고한다(spec 2026-12-09 A7) — 정식판 요청 본문은 키가 없어 종전과 같다.
-            capabilities: AppConfig.experimentalAskActionsEnabled ? vergiliusExperimentalCapabilities : nil,
-            pointable: AppConfig.experimentalAskActionsEnabled
-                ? vergiliusPointable(askLogEntries, answerPlaces: answerPlaces) : nil)
+            // 능력을 신고해야 서버가 새 동작을 연다(spec 2026-12-09 A7, 2026-12-10 졸업).
+            capabilities: vergiliusCapabilities,
+            pointable: vergiliusPointable(askLogEntries, answerPlaces: answerPlaces))
     }
 
     /// 말로 묻기 기록 재료(`log`·`pointable`): 아파트 단지 줄은 뺀다(재료의 장소 목록과 같은 이유 — 도로명주소 자료의 이름이
@@ -1444,9 +1440,8 @@ final class OutingModel {
         if !answerAbandoned { answerQueue = [line] }  // 그만둔 뒤면 세워 둔 「끊겼습니다」를 남긴다
         let place = OutingHistoryPlace(
             id: placeId, name: p.name, nameRoman: p.nameRoman, lat: p.lat, lng: p.lng, phone: p.phone, address: p.roadAddress)
-        // 제안 줄에도 그 가게의 밀기 동작이 붙는다(실험판, spec 2026-12-09 A9 — 답에 나온 장소다).
-        let mentioned = AppConfig.experimentalAskActionsEnabled ? [place] : []
-        if let entryID = recordAnswer(line, places: mentioned) {
+        // 제안 줄에도 그 가게의 밀기 동작이 붙는다(spec 2026-12-09 A9 — 답에 나온 장소다).
+        if let entryID = recordAnswer(line, places: [place]) {
             askFollowUp = AskFollowUp(entryID: entryID, routeGroups: [], proposal: place)
         }
     }
