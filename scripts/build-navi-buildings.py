@@ -28,14 +28,18 @@ COL_ENT_X, COL_ENT_Y = 26, 27
 
 
 def refuse_inside_repo(out: str) -> None:
-    here = os.path.dirname(os.path.abspath(__file__))
-    top = subprocess.run(
-        ["git", "-C", here, "rev-parse", "--show-toplevel"],
-        capture_output=True, text=True, check=True,
+    """출력 경로가 어느 git 작업 트리 안이든 거부한다(이 저장소·형제 worktree·대소문자 변형 포함).
+
+    아직 없는 경로는 가장 가까운 실재 상위 폴더에서 git에 묻는다.
+    """
+    p = os.path.abspath(out)
+    while not os.path.exists(p):
+        p = os.path.dirname(p)
+    inside = subprocess.run(
+        ["git", "-C", p, "rev-parse", "--is-inside-work-tree"], capture_output=True, text=True,
     ).stdout.strip()
-    out_abs = os.path.realpath(out)
-    if out_abs == os.path.realpath(top) or out_abs.startswith(os.path.realpath(top) + os.sep):
-        print("출력 폴더가 저장소 안입니다. 저장소 밖 경로를 주세요.", file=sys.stderr)
+    if inside == "true":
+        print("출력 폴더가 git 저장소 안입니다. 저장소 밖 경로를 주세요.", file=sys.stderr)
         sys.exit(2)
 
 
