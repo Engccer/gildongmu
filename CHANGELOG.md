@@ -11,6 +11,11 @@
 
 ## 2026-12-10
 
+### App Store 3.2 심사 제출 (빌드 42)
+- 기준 아카이브 `0f49db29`(3.1, 빌드 41) 이후 `ios/` 커밋 19건을 판정해 아카이브 커밋 `fbc81631`(빌드 42)로 2026-12-10 05:03 KST 제출(`WAITING_FOR_REVIEW`).
+- 포함: 나들이(베타) 아파트 단지 안내·큰 단지 이정표, ‘말로 묻기’ 답변 장소 밀기/말로 하는 동작·웹 검색(E82 졸업), 대중교통 안내 탈 칸·남은 정거장/시간/도착 예상 시각·역 상세/전화·전 과정 진행 상황·최종 접근 신호 횡단보도(E95 ①~⑤), 받아쓰기 중 검색 결과 알림/초점 지연 및 ‘음성 검색’ 바로가기 수정(A78·A79).
+- 산출물 검사 통과(`space.dodoplanet.gildongmu 3.2.0/42`), 심사 노트 승계(`--review-notes` 미사용). 노트 정본: [`docs/appstore/release-notes.md`](docs/appstore/release-notes.md).
+
 - **E82 말로 묻기 동작·웹 검색과 아파트 이정표 졸업**(위원장 판정): iOS 실험 플래그 `experimentalAskActionsEnabled`·`experimentalOutingApartmentsEnabled`를 지워 정식판 나들이도 능력을 신고하고 `apartments=1`로 묻는다. 서버는 그대로라 3.1 이하 앱의 응답은 종전과 같다. Kit 상수 `vergiliusExperimentalCapabilities` → `vergiliusCapabilities`. 스토어 제출은 다음 업데이트에 묶는다(spec `2026-12-09-e82-ask-actions-design.md`·`2026-12-09-e82-apartment-landmark-design.md`).
 
 ## 2026-12-09
