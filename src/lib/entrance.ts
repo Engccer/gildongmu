@@ -43,8 +43,8 @@ export const ENTRANCE_MIN_ORIGIN_DISTANCE_M = 200;
 const TIE_METERS = 1;
 
 /**
- * 같은 주소의 건물이 이보다 많으면 자료 후보를 내지 않는다(E18 spec §5.2, 잠정값).
- * 궁궐·대학처럼 큰 부지에서 정문 대신 안쪽 건물 문으로 데려가는 것을 막는다.
+ * 같은 주소의 건물(행 전체)이 이보다 많으면 자료 후보를 내지 않는다(E18, 잠정값).
+ * 궁궐·대학·큰 병원처럼 부지가 큰 곳은 카카오 정문 계열이 맡는다.
  */
 export const NAVI_MAX_BUILDINGS_PER_ADDRESS = 10;
 
@@ -141,19 +141,26 @@ export interface ChooseEntranceInput {
 }
 
 /**
- * 같은 주소의 건물 행 → 승격 후보(E18 spec §5.2). 이름 자격이 아니라 주소로 맞춘 것이라
- * `isEntranceCandidate`를 거치지 않는다. 지상층수 0(부속 건물)은 빼되 남는 행이 없으면 쓴다.
+ * 같은 주소의 건물 행 → 승격 후보(E18). 이름 자격이 아니라 주소로 맞춘 것이라
+ * `isEntranceCandidate`를 거치지 않는다.
+ *
+ * ⚠ 자료의 출입구 점은 건물이 아니라 **주소** 단위다(같은 주소 행은 같은 점). 그래서 목적지가
+ * 주소 전체일 때만 쓴다: 목적지 이름이 자료의 건물 이름과 같거나, 이름 없는 단독 건물 주소일 때
+ * (위원장 판정 2026-12-09). 아파트 동·몰 안 가게·역처럼 주소의 일부인 목적지는 공용 출입구로
+ * 옮기지 않는다 — 옮기면 그 동에서 100m 넘게 떨어진 점에서 「도착」이 선언된다(리뷰 Critical 1).
  */
 export function addressCandidates(
   placeName: string,
   rows: BuildingEntranceRow[],
 ): { name: string; lat: number; lng: number }[] {
   if (ENDS_AS_ENTRANCE.test(normalizeName(placeName))) return [];
-  const main = rows.filter((r) => r.floors > 0);
-  const picked = main.length > 0 ? main : rows;
-  if (picked.length > NAVI_MAX_BUILDINGS_PER_ADDRESS) return [];
-  const name = `${placeName} ${ADDRESS_ENTRANCE_SUFFIX}`;
-  return picked.map((r) => ({ name, lat: r.lat, lng: r.lng }));
+  if (rows.length > NAVI_MAX_BUILDINGS_PER_ADDRESS) return [];
+  const place = normalizeName(placeName);
+  const match =
+    rows.find((r) => r.name && normalizeName(r.name) === place) ??
+    (rows.length === 1 && !rows[0].name.trim() ? rows[0] : undefined);
+  if (!match) return [];
+  return [{ name: `${placeName} ${ADDRESS_ENTRANCE_SUFFIX}`, lat: match.lat, lng: match.lng }];
 }
 
 /**

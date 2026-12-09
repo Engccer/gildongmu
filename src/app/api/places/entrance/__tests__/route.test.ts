@@ -127,7 +127,7 @@ describe("GET /api/places/entrance", () => {
 describe("GET /api/places/entrance — 건물 주출입구(E18)", () => {
   const KEY = { sigungu: "11740", road: "가상길", underground: false, bon: "1", bu: "0" };
   // 대표 좌표 남쪽 약 40m의 건물 문 — 출발지(남쪽 약 700m)에서 정문보다 가깝다.
-  const ROW = { name: "신명중학교", floors: 3, lat: DEST.lat - 0.00036, lng: DEST.lng };
+  const ROW = { name: "신명중학교", lat: DEST.lat - 0.00036, lng: DEST.lng };
   const query = `?name=${encodeURIComponent("신명중학교")}&lat=${DEST.lat}&lng=${DEST.lng}&fromLat=${DEST.lat - 0.0063}&fromLng=${DEST.lng}`;
 
   beforeEach(() => {

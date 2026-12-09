@@ -241,12 +241,8 @@ describe("chooseEntrance — 건물 주출입구 후보(E18)", () => {
   // 위도 0.0001도 ≈ 11.1m.
   const dest = { lat: 37.5, lng: 127.0 };
   const farFrom = { lat: 37.509, lng: 127.0 }; // 북쪽 약 1km
-  const row = (dLat: number, floors = 3, name = "가상청사") => ({
-    name,
-    floors,
-    lat: dest.lat + dLat,
-    lng: dest.lng,
-  });
+  // 자료는 주소마다 출입구 점이 하나다(같은 주소 행은 같은 점, 리뷰 2026-12-09 실측).
+  const row = (dLat: number, name = "가상청사") => ({ name, lat: dest.lat + dLat, lng: dest.lng });
   const gate = (name: string, dLat: number) => ({
     name,
     category: "교통,수송 > 입출구",
@@ -260,16 +256,25 @@ describe("chooseEntrance — 건물 주출입구 후보(E18)", () => {
     ).toEqual({ name: "가상청사 주출입구", lat: dest.lat + 0.00036, lng: dest.lng, meters: 40, source: "address" });
   });
 
-  it("지상층수 0인 부속 행은 빼고, 전부 0이면 0인 행을 쓴다", () => {
-    const mixed = addressCandidates("가상청사", [row(0.0009, 0), row(-0.0002, 3)]);
-    expect(mixed.map((c) => c.lat)).toEqual([dest.lat - 0.0002]);
-    expect(addressCandidates("가상청사", [row(0.0009, 0)])).toHaveLength(1);
+  it("목적지 이름이 자료의 건물 이름과 같을 때만 후보를 낸다", () => {
+    expect(addressCandidates("가상청사", [row(0.0004, "가상청사"), row(0.0004, "")])).toHaveLength(1);
+    expect(addressCandidates("가상 청사", [row(0.0004, "가상청사")])).toHaveLength(1); // 공백 무시
+    // 주소의 일부(동·몰 안 가게·역)는 주소 공용 출입구로 옮기지 않는다
+    expect(addressCandidates("가상아파트 102동", [row(0.0004, "가상아파트")])).toEqual([]);
+    expect(addressCandidates("스타벅스 가상몰점", [row(0.0004, "가상몰")])).toEqual([]);
+    expect(addressCandidates("가상역 2호선", [row(0.0004, "가상역")])).toEqual([]);
   });
 
-  it("같은 주소 행이 상한을 넘으면 자료 후보를 내지 않는다", () => {
-    const many = Array.from({ length: NAVI_MAX_BUILDINGS_PER_ADDRESS + 1 }, () => row(0.0001));
+  it("이름 없는 단독 건물 주소는 이름이 달라도 후보를 낸다(위원장 판정 2026-12-09)", () => {
+    expect(addressCandidates("서울가상교육청", [row(0.0004, "")])).toHaveLength(1);
+    expect(addressCandidates("서울가상교육청", [row(0.0004, ""), row(0.0004, "")])).toEqual([]);
+    expect(addressCandidates("가상약국", [row(0.0004, "가상빌딩")])).toEqual([]);
+  });
+
+  it("같은 주소 행이 상한을 넘으면 이름이 맞아도 후보를 내지 않는다", () => {
+    const many = Array.from({ length: NAVI_MAX_BUILDINGS_PER_ADDRESS + 1 }, () => row(0.0001, "가상궁"));
     expect(addressCandidates("가상궁", many)).toEqual([]);
-    expect(addressCandidates("가상궁", many.slice(1))).toHaveLength(NAVI_MAX_BUILDINGS_PER_ADDRESS);
+    expect(addressCandidates("가상궁", many.slice(1))).toHaveLength(1);
   });
 
   it("카카오 후문과 자료 주출입구 중 출발지에 가까운 쪽", () => {
