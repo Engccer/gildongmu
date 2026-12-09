@@ -16,8 +16,8 @@ public let vergiliusPlacesMax = 30
 public let vergiliusLogMax = 20
 /// 가리킬 수 있는 곳 상한(서버 `VERGILIUS_POINTABLE_MAX`, spec 2026-12-09 A4).
 public let vergiliusPointableMax = 60
-/// 실험판이 신고하는 능력(서버 `VERGILIUS_CAPABILITIES`, spec 2026-12-09 A7). 정식판은 신고하지 않는다(요청에 키가 없다).
-public let vergiliusExperimentalCapabilities = ["place-actions", "web-search"]
+/// 앱이 신고하는 능력(서버 `VERGILIUS_CAPABILITIES`, spec 2026-12-09 A7). 신고가 없는 요청(3.1 이하 앱)은 서버가 종전대로 답한다.
+public let vergiliusCapabilities = ["place-actions", "web-search"]
 /// 질문 글 상한(서버 `VERGILIUS_QUESTION_MAX`). 넘는 받아쓰기는 앞에서 자른다.
 public let vergiliusQuestionMax = 500
 /// 서버가 받는 거리 상한(m). 넘는 가게는 재료에서 뺀다(400을 받지 않게).

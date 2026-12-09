@@ -185,7 +185,7 @@ public struct OutingAroundResult: Decodable, Sendable {
 }
 
 extension NearbyService {
-    /// 나들이 둘러보기 + 아파트 단지(E82, 실험판 전용 옵트인 `apartments=1`). 정식판은 `outingSurroundings`를 그대로 쓴다.
+    /// 나들이 둘러보기 + 아파트 단지(E82, 옵트인 `apartments=1`). 옵트인 없는 요청(3.1 이하 앱)의 응답은 종전과 같다.
     public func outingSurroundingsWithApartments(lat: Double, lng: Double) async throws -> OutingAroundResult {
         try await client.get(
             "/api/places/around",

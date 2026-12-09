@@ -285,7 +285,7 @@ struct VergiliusTests {
             "question", "locale", "provider", "location", "headingKnown", "places", "junctionAhead",
             "nextCrosswalkMeters", "roadName", "log",
         ])
-        let experimental = try json(vergiliusExperimentalCapabilities, [VergiliusPointableInput(id: "h1", name: "사아서점")])
+        let experimental = try json(vergiliusCapabilities, [VergiliusPointableInput(id: "h1", name: "사아서점")])
         #expect(experimental["capabilities"] as? [String] == ["place-actions", "web-search"])
         #expect((experimental["pointable"] as? [[String: String]])?.first == ["id": "h1", "name": "사아서점"])
     }

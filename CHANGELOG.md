@@ -9,6 +9,10 @@
 
 ---
 
+## 2026-12-10
+
+- **E82 말로 묻기 동작·웹 검색과 아파트 이정표 졸업**(위원장 판정): iOS 실험 플래그 `experimentalAskActionsEnabled`·`experimentalOutingApartmentsEnabled`를 지워 정식판 나들이도 능력을 신고하고 `apartments=1`로 묻는다. 서버는 그대로라 3.1 이하 앱의 응답은 종전과 같다. Kit 상수 `vergiliusExperimentalCapabilities` → `vergiliusCapabilities`. 스토어 제출은 다음 업데이트에 묶는다(spec `2026-12-09-e82-ask-actions-design.md`·`2026-12-09-e82-apartment-landmark-design.md`).
+
 ## 2026-12-09
 
 - **베르길리우스 「말로 묻기」 답 줄 동작·말로 하는 동작·웹 검색(E82 2026-11-19 판정, 서버 + iOS 실험판)**: 「물어본 것」의 답 줄을 밀면 답에 나온 장소마다 전화 걸기·주소 복사·장소 상세가 나오고(장소 상세는 나들이 시트 위에 겹쳐 연다), 「방금 그 ○○에 전화 걸어 줘」처럼 말로도 시킬 수 있다(앱이 먼저 말하고 바로 건다). 주변 목록과 길찾기 도구로 답할 수 없는 질문은 웹 검색(Perplexity)으로 답하고 줄 끝에 「(웹 검색 결과)」를 붙인다. 서버는 실험판의 능력 신고가 있을 때만 새 도구·자료를 열고, 정식판 응답과 지침은 잠금 테스트로 그대로 둔다. 개인정보 처리방침 여섯 언어에 Perplexity 전달을 더했다. spec `docs/superpowers/specs/2026-12-09-e82-ask-actions-design.md`, 실측 `docs/evals/2026-12-09-vergilius-actions.md`.
