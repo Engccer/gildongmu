@@ -752,6 +752,30 @@
     "name",
     "distance"
   ],
+  "ios.outing.askActionCall": [
+    "name"
+  ],
+  "ios.outing.askActionCopy": [
+    "name"
+  ],
+  "ios.outing.askActionDetails": [
+    "name"
+  ],
+  "ios.outing.askCalling": [
+    "name"
+  ],
+  "ios.outing.askCopied": [
+    "name"
+  ],
+  "ios.outing.askNoAddress": [
+    "name"
+  ],
+  "ios.outing.askNoPhone": [
+    "name"
+  ],
+  "ios.outing.askOpeningDetails": [
+    "name"
+  ],
   "ios.outing.askProposal": [
     "name"
   ],

@@ -14,6 +14,10 @@ import Foundation
 public let vergiliusPlacesMax = 30
 /// 최근 기록 상한(V18, 서버 `VERGILIUS_LOG_MAX`).
 public let vergiliusLogMax = 20
+/// 가리킬 수 있는 곳 상한(서버 `VERGILIUS_POINTABLE_MAX`, spec 2026-12-09 A4).
+public let vergiliusPointableMax = 60
+/// 실험판이 신고하는 능력(서버 `VERGILIUS_CAPABILITIES`, spec 2026-12-09 A7). 정식판은 신고하지 않는다(요청에 키가 없다).
+public let vergiliusExperimentalCapabilities = ["place-actions", "web-search"]
 /// 질문 글 상한(서버 `VERGILIUS_QUESTION_MAX`). 넘는 받아쓰기는 앞에서 자른다.
 public let vergiliusQuestionMax = 500
 /// 서버가 받는 거리 상한(m). 넘는 가게는 재료에서 뺀다(400을 받지 않게).
@@ -91,6 +95,12 @@ public struct VergiliusLogInput: Sendable, Equatable, Encodable {
     public let placeId: String?
 }
 
+/// 가리킬 수 있는 곳 하나(spec 2026-12-09 A4): 「지나온 곳」의 가게와 앞선 답의 장소. 좌표는 싣지 않는다(서버가 쓰지 않는다).
+public struct VergiliusPointableInput: Sendable, Equatable, Encodable {
+    public let id: String
+    public let name: String
+}
+
 public struct VergiliusJunctionAhead: Sendable, Equatable, Encodable {
     public let meters: Double
     public let branches: Int
@@ -110,11 +120,15 @@ public struct VergiliusAskBody: Sendable, Equatable, Encodable {
     public let nextCrosswalkMeters: Double?
     public let roadName: String?
     public let log: [VergiliusLogInput]
+    /// 실험판만(spec 2026-12-09 A7). nil이면 키를 싣지 않는다 — 정식판 요청 본문은 2026-12-09 이전과 같다.
+    public let capabilities: [String]?
+    public let pointable: [VergiliusPointableInput]?
 
+    /// `capabilities`·`pointable`은 기본값이 없다 — 정식판은 nil을 밝혀 넘긴다.
     public init(
         question: String, locale: String, provider: String, lat: Double, lng: Double, headingKnown: Bool,
         places: [VergiliusPlaceInput], junctionAhead: VergiliusJunctionAhead?, nextCrosswalkMeters: Double?,
-        roadName: String?, log: [VergiliusLogInput]
+        roadName: String?, log: [VergiliusLogInput], capabilities: [String]?, pointable: [VergiliusPointableInput]?
     ) {
         self.question = vergiliusLine(question, max: vergiliusQuestionMax, singleLine: false)
         self.locale = locale
@@ -127,10 +141,13 @@ public struct VergiliusAskBody: Sendable, Equatable, Encodable {
         self.nextCrosswalkMeters = nextCrosswalkMeters
         self.roadName = roadName.map { vergiliusLine($0, max: 60, singleLine: true) }.flatMap { $0.isEmpty ? nil : $0 }
         self.log = log
+        self.capabilities = capabilities
+        self.pointable = pointable
     }
 
     private enum CodingKeys: String, CodingKey {
         case question, locale, provider, location, headingKnown, places, junctionAhead, nextCrosswalkMeters, roadName, log
+        case capabilities, pointable
     }
 
     private struct Location: Encodable {
@@ -150,6 +167,8 @@ public struct VergiliusAskBody: Sendable, Equatable, Encodable {
         try c.encode(nextCrosswalkMeters, forKey: .nextCrosswalkMeters)
         try c.encode(roadName, forKey: .roadName)
         try c.encode(log, forKey: .log)
+        try c.encodeIfPresent(capabilities, forKey: .capabilities)  // nil → 키 없음(정식판)
+        try c.encodeIfPresent(pointable, forKey: .pointable)
     }
 }
 
@@ -285,12 +304,52 @@ public func vergiliusNextCrosswalkMeters(_ relations: [OutingRelation]) -> Doubl
 
 // MARK: - 응답 (NDJSON)
 
+/// 답에 나온 장소 하나(서버 `VergiliusAnswerPlace`, spec 2026-12-09 A6). 가리킬 수 있는 곳에서 온 장소는 좌표가 없다.
+public struct VergiliusAnswerPlace: Sendable, Equatable, Decodable {
+    public let id: String
+    public let name: String
+    public var nameRoman: String? = nil
+    public var lat: Double? = nil
+    public var lng: Double? = nil
+    public var phone: String? = nil
+    public var address: String? = nil
+    public var category: String? = nil
+}
+
+/// 말로 하는 동작과 밀기 동작의 셋(spec 2026-12-09 A12, ⓓ). 순서가 화면·로터 순서다(ⓔ: 전화 → 주소 → 상세).
+public enum VergiliusPlaceAction: String, Sendable, Equatable, Decodable, CaseIterable {
+    case call
+    case copyAddress = "copy_address"
+    case details
+}
+
+/// 서버가 통과시킨 말로 하는 동작(`done.action`).
+public struct VergiliusActionRequest: Sendable, Equatable, Decodable {
+    public let placeId: String
+    public let action: VergiliusPlaceAction
+}
+
+/// `done`의 실험판 필드(spec 2026-12-09 A6). 정식판 응답에는 없어서 비어 있다.
+public struct VergiliusDoneExtras: Sendable, Equatable {
+    public var places: [VergiliusAnswerPlace]
+    public var action: VergiliusActionRequest?
+    public var webSearch: Bool
+
+    public init(places: [VergiliusAnswerPlace], action: VergiliusActionRequest?, webSearch: Bool) {
+        self.places = places
+        self.action = action
+        self.webSearch = webSearch
+    }
+
+    public static let none = VergiliusDoneExtras(places: [], action: nil, webSearch: false)
+}
+
 /// NDJSON 한 줄. 웹 `VergiliusStreamEvent` 미러 + 비스트림 200 `{"outOfCoverage":true}`. 미지 type은 `.unknown`(무시).
 public enum VergiliusStreamEvent: Sendable {
     case text(delta: String, final: Bool)
     case reset
     /// `renders`는 `route-start`만 남긴다(V21 — 서버도 그것만 보내지만 앱이 다시 거른다).
-    case done(text: String, renders: [RouteStartChatPayload], proposalPlaceId: String?)
+    case done(text: String, renders: [RouteStartChatPayload], proposalPlaceId: String?, extras: VergiliusDoneExtras)
     case error(code: String)
     case outOfCoverage
     case unknown
@@ -299,6 +358,7 @@ public enum VergiliusStreamEvent: Sendable {
 extension VergiliusStreamEvent: Decodable {
     private enum CodingKeys: String, CodingKey {
         case type, delta, final, text, renders, proposal, code, outOfCoverage
+        case places, action, webSearch
     }
 
     private struct Proposal: Decodable {
@@ -321,7 +381,12 @@ extension VergiliusStreamEvent: Decodable {
             self = .done(
                 text: try c.decode(String.self, forKey: .text),
                 renders: renders.compactMap { if case .routeStart(let p) = $0 { p } else { nil } },
-                proposalPlaceId: try c.decodeIfPresent(Proposal.self, forKey: .proposal)?.placeId)
+                proposalPlaceId: try c.decodeIfPresent(Proposal.self, forKey: .proposal)?.placeId,
+                extras: VergiliusDoneExtras(
+                    // 모르는 동작 이름(서버가 먼저 늘었을 때)은 동작 없음으로 접는다 — 줄 전체를 버리지 않는다.
+                    places: (try? c.decodeIfPresent([VergiliusAnswerPlace].self, forKey: .places)) ?? [],
+                    action: (try? c.decodeIfPresent(VergiliusActionRequest.self, forKey: .action)) ?? nil,
+                    webSearch: (try c.decodeIfPresent(Bool.self, forKey: .webSearch)) ?? false))
         case "error":
             self = .error(code: try c.decode(String.self, forKey: .code))
         default:
@@ -407,8 +472,8 @@ public enum VergiliusReaderAction: Sendable, Equatable {
     case speak(String)
     /// 아직 읽지 않은 문장을 버린다(`reset` — 도구 호출 앞의 군말이었다).
     case discardUnread
-    /// 답이 끝났다. `proposalPlaceId`가 있으면 모델의 글이 아니라 앱의 틀 문장을 읽는다(V22).
-    case finish(text: String, renders: [RouteStartChatPayload], proposalPlaceId: String?)
+    /// 답이 끝났다. `proposalPlaceId`나 `extras.action`이 있으면 모델의 글이 아니라 앱의 틀 문장을 읽는다(V22, spec 2026-12-09 A13).
+    case finish(text: String, renders: [RouteStartChatPayload], proposalPlaceId: String?, extras: VergiliusDoneExtras)
     case fail(VergiliusFailure)
 }
 
@@ -435,18 +500,18 @@ public struct VergiliusReader: Sendable {
             splitter.clear()
             queuedSentences = 0
             return [.discardUnread]
-        case .done(let text, let renders, let proposal):
+        case .done(let text, let renders, let proposal, let extras):
             finished = true
-            if proposal != nil {
+            if proposal != nil || extras.action != nil {
                 splitter.clear()
-                return [.discardUnread, .finish(text: "", renders: [], proposalPlaceId: proposal)]
+                return [.discardUnread, .finish(text: "", renders: [], proposalPlaceId: proposal, extras: extras)]
             }
             var actions: [VergiliusReaderAction] = []
             if let rest = splitter.flush() {
                 queuedSentences += 1
                 actions.append(.speak(rest))
             }
-            actions.append(.finish(text: text, renders: renders, proposalPlaceId: nil))
+            actions.append(.finish(text: text, renders: renders, proposalPlaceId: nil, extras: extras))
             return actions
         case .error, .outOfCoverage:
             return fail()
@@ -529,4 +594,66 @@ public struct VergiliusService: Sendable {
             continuation.onTermination = { _ in task.cancel() }
         }
     }
+}
+
+// MARK: - 답 줄 동작 (spec 2026-12-09 A4·A6·A12)
+
+/// 장소 하나가 가진 자료로 할 수 있는 동작(밀기 동작과 말로 하는 동작이 함께 쓰는 한 목록, ⓓ). 순서는 전화 → 주소 → 상세(ⓔ).
+/// 상세는 좌표만으로 열리므로 늘 있다. 번호·주소는 공백뿐이면 없는 것이다.
+public func vergiliusPlaceActions(phone: String?, address: String?) -> [VergiliusPlaceAction] {
+    func has(_ s: String?) -> Bool { !(s?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true) }
+    return VergiliusPlaceAction.allCases.filter { action in
+        switch action {
+        case .call: has(phone)
+        case .copyAddress: has(address)
+        case .details: true
+        }
+    }
+}
+
+/// 서버가 보낸 답의 장소와 앱이 쥔 같은 id의 장소를 합친다(A6): 앱 값이 있으면 앱 값, 없으면 서버 값. 좌표가 어느 쪽에도 없으면
+/// nil이다(상세를 열 수 없고 같은 곳인지 확인할 수도 없다 — 줄에 동작을 붙이지 않는다).
+public func vergiliusMergeAnswerPlace(_ server: VergiliusAnswerPlace, local: OutingHistoryPlace?) -> OutingHistoryPlace? {
+    guard let lat = local?.lat ?? server.lat, let lng = local?.lng ?? server.lng else { return nil }
+    func pick(_ a: String?, _ b: String?) -> String? {
+        if let a, !a.trimmingCharacters(in: .whitespaces).isEmpty { return a }
+        if let b, !b.trimmingCharacters(in: .whitespaces).isEmpty { return b }
+        return nil
+    }
+    return OutingHistoryPlace(
+        id: server.id, name: local?.name ?? server.name, nameRoman: pick(local?.nameRoman, server.nameRoman), lat: lat,
+        lng: lng, phone: pick(local?.phone, server.phone), address: pick(local?.address, server.address))
+}
+
+/// 가리킬 수 있는 곳(A4): 기록의 가게(말한 것·지나온 것)와 앞선 답의 장소를 최신부터, id 한 번, 60곳까지.
+/// `answerPlaces`는 답 줄 순번 → 그 답의 장소다.
+public func vergiliusPointable(
+    _ entries: [OutingHistoryEntry], answerPlaces: [Int: [OutingHistoryPlace]]
+) -> [VergiliusPointableInput] {
+    var out: [VergiliusPointableInput] = []
+    var seen = Set<String>()
+    func add(_ p: OutingHistoryPlace) {
+        let id = vergiliusLine(p.id, max: 64, singleLine: true)
+        let name = vergiliusLine(p.name, max: 100, singleLine: true)
+        guard !id.isEmpty, !name.isEmpty, !seen.contains(id), out.count < vergiliusPointableMax else { return }
+        seen.insert(id)
+        out.append(VergiliusPointableInput(id: id, name: name))
+    }
+    for entry in entries {  // 최신이 앞
+        switch entry.content {
+        case .place(let place, _, _): add(place)
+        case .answer: for p in answerPlaces[entry.id] ?? [] { add(p) }
+        default: break
+        }
+    }
+    return out
+}
+
+/// 장소 상세를 열 최소 Place(A10). 주소는 도로명 칸에 싣고, 분류는 비운다(이름만으로 역 여부를 판정하지 않는다 —
+/// `guideDestinationPlace`와 같은 이유).
+public func vergiliusDetailPlace(_ p: OutingHistoryPlace) -> Place {
+    Place(
+        id: p.id, name: p.name, nameRoman: p.nameRoman, category: "", address: p.address ?? "",
+        roadAddress: p.address ?? "", englishAddress: nil, lat: p.lat, lng: p.lng, phone: p.phone, link: nil,
+        distanceMeters: nil)
 }

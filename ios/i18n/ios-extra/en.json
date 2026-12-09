@@ -459,7 +459,17 @@
       "askCutOff": "The answer was cut off.",
       "askNoSpeech": "No question was heard.",
       "askNoLocation": "Can’t ask yet: your location isn’t known.",
-      "askProposal": "Guide you to {name}?"
+      "askProposal": "Guide you to {name}?",
+      "askActionCall": "Call {name}",
+      "askActionCopy": "Copy address of {name}",
+      "askActionDetails": "Details of {name}",
+      "askCalling": "Calling {name}.",
+      "askCopied": "Copied the address of {name}.",
+      "askOpeningDetails": "Opening details of {name}.",
+      "askNoPhone": "There's no phone number for {name}.",
+      "askNoAddress": "There's no address for {name}.",
+      "askPlaceNotFound": "Couldn't find that place.",
+      "askWebTail": "(web search result)"
     },
     "reorder": {
       "toTop": "Move to top",

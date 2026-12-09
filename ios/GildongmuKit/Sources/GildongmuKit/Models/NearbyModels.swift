@@ -276,6 +276,8 @@ public struct SurroundingPlace: Codable, Sendable, Identifiable, Hashable {
     public let lng: Double
     public let phone: String?
     public let link: String?
+    /// 도로명주소(서버가 이미 싣는다). 나들이 「말로 묻기」 답 줄의 주소 복사가 쓴다(E82 spec 2026-12-09 A8). 없으면 nil.
+    public var roadAddress: String? = nil
 }
 
 public struct AroundNearbyResponse: Codable, Sendable {
