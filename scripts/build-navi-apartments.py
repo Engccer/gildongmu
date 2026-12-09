@@ -35,10 +35,15 @@ ACCESSORY = re.compile(
     r"경비|상가|관리|노인|경로|유치원|어린이집|주민|커뮤니티|기계|전기|펌프|보육|복리|주차|근린|문고|독서|헬스|휴게|쓰레기|분리|"
     r"변전|정화|보안|게이트|문주|어린이|부속|공용"
 )
-# 서버 `surroundings.ts`의 단지 이름 규칙과 같은 꼴이다.
-DONG_PAREN = re.compile(r"\s*\([^()]*\d+[A-Za-z]?동[^()]*\)$")
-DONG_TAIL = re.compile(r"\s+(?:[A-Za-z0-9가-힣-]*\d+[A-Za-z]?동|[A-Z가-힣]동)$")
-DONG_ONLY = re.compile(r"^(?:[A-Za-z0-9가-힣-]*\d+[A-Za-z]?동|[A-Z가-힣]동)$")
+# 동 이름: 숫자를 품은 동(「602동」, 「제2동」)이나 한 글자 동(「A동」, 「가동」). 한 글자는 영문과 가나다 순 글자만이다 —
+# 「힐스테이트 강동」, 「호반써밋 목동」의 법정동 이름을 동으로 읽지 않는다.
+DONG_LABEL = r"(?:[A-Za-z0-9가-힣-]*\d+[A-Za-z]?|[A-Za-z]|[가나다라마바사아자차카타파하])동"
+DONG_PAREN = re.compile(rf"\s*\((?:[^()]*\d+[A-Za-z]?동[^()]*|{DONG_LABEL})\)$")
+DONG_TAIL = re.compile(rf"\s+{DONG_LABEL}$")
+DONG_ATTACHED = re.compile(r"(?:\d+[A-Za-z]?|[A-Z])동$")
+DONG_ONLY = re.compile(rf"^{DONG_LABEL}$")
+# 이 낱말로 끝나는 이름은 「아파트」를 붙이지 않는다(「창신3동주민센터아파트」가 되지 않게).
+FACILITY = re.compile(r"(?:상가|오피스텔|원룸|숙소|기숙사|시장|관사|복지관|센터|교회|학교|병원|호텔|주차장|다세대)$")
 
 # ── EPSG:5179(UTM-K, GRS80 횡메르카토르) → WGS84. GRS80과 WGS84 타원체 차이는 mm 수준이라 무시한다.
 A = 6378137.0
@@ -101,12 +106,20 @@ def refuse_inside_repo(out: str) -> None:
 
 
 def complex_name(raw: str) -> str | None:
-    if DONG_TAIL.search(raw.strip()):
+    """시군구용건물명 → 낭독 이름. None이면 싣지 않는다.
+
+    띄어 쓰거나 붙여 쓴 동 꼬리(「상계주공아파트 602동」, 「센트로파크A동」)는 다른 단지의 동이 따로 등록된 조각이라 뺀다.
+    괄호 속 동(「신서아너스뷰아파트(101동)」)은 떼어 같은 이름 단지와 묶는다. 글자가 없는 이름(「101」)도 뺀다.
+    """
+    raw = raw.strip()
+    if DONG_TAIL.search(raw):
         return None
-    name = DONG_PAREN.sub("", raw.strip()).strip()
-    if not name or DONG_ONLY.match(name):
+    name = DONG_PAREN.sub("", raw).strip()
+    if not name or DONG_ONLY.match(name) or DONG_ATTACHED.search(name):
         return None
-    return name if "아파트" in name else name + "아파트"
+    if not re.search(r"[가-힣A-Za-z]", name.replace("아파트", "")):
+        return None
+    return name if "아파트" in name or FACILITY.search(name) else name + "아파트"
 
 
 def is_accessory(dong: str, floors: int) -> bool:
@@ -167,11 +180,15 @@ def main() -> None:
     shards: dict[str, list] = defaultdict(list)
     index: dict[str, list[float]] = {}
     skipped = points_total = large_total = 0
+    # 낭독 이름으로 다시 묶는다 — 「제일」과 「제일아파트」, 「○○(101동)」과 「○○」가 한 시군구에 따로 등록돼 있어도 한 단지다.
+    named: dict[tuple[str, str], list[tuple[float, float, int, str]]] = defaultdict(list)
     for (code, raw_name), rows in groups.items():
         name = complex_name(raw_name)
         if name is None:
             skipped += 1
             continue
+        named[(code, name)].extend(rows)
+    for (code, name), rows in named.items():
         for members in clusters([(r[0], r[1]) for r in rows]):
             dongs = [rows[i] for i in members]
             main_dongs = [r for r in dongs if not is_accessory(r[3], r[2])]
