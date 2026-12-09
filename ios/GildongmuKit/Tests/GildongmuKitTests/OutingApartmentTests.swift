@@ -146,6 +146,20 @@ struct OutingApartmentTests {
         #expect(next.meters == outingQuantizedMeters(relations(apt, at: 0)[1].d))
     }
 
+    @Test("앞 상황: 아랫줄에는 단지가 한 번만, 윗줄은 먼저 닿는 점")
+    func aheadPickOnce() {
+        let apt = OutingApartment(
+            id: "a", points: [point(east: 8, north: 12), point(east: 12, north: 20), point(east: 10, north: 90)], large: true)
+        let rels = relations(apt, at: 0)
+        let ahead = OutingApartmentAhead(
+            id: "a", tier: .landmark, points: rels, relation: try! #require(outingApartmentRelation(rels)))
+        let pick = try! #require(
+            outingAheadPick(heading: north, places: [], apartments: [ahead], crosswalks: [], junctions: []))
+        #expect(pick.near == [.place(id: "a", side: .right)])
+        #expect(pick.next?.id == "a")
+        #expect(outingAheadPick(heading: .none, places: [], apartments: [ahead], crosswalks: [], junctions: []) == nil)
+    }
+
     @Test("3-state: 아파트 원천 실패는 「이정표 없음」을 막고, 모르는 앱은 그대로")
     func listStatus() {
         #expect(outingLandmarkListStatus(places: .ready, apartments: .ok) == .ready)
