@@ -1,5 +1,6 @@
 import { haversineMeters } from "./geo";
 import type { Coord } from "./types";
+import type { BuildingEntranceRow } from "./providers/navi-buildings";
 
 /**
  * 넓은 부지 목적지의 **출입구 승격** 판정(순수 계층).
@@ -20,12 +21,16 @@ export interface EntranceCandidate {
   lng: number;
 }
 
-/** 승격 결과. `meters`는 대표 좌표에서 출입구까지의 거리(= 승격 폭). */
+/**
+ * 승격 결과. `meters`는 대표 좌표에서 출입구까지의 거리(= 승격 폭).
+ * `source`는 카카오 출입구 POI인지 내비게이션용DB 건물 주출입구(E18)인지다(additive).
+ */
 export interface EntranceMatch {
   name: string;
   lat: number;
   lng: number;
   meters: number;
+  source: "kakao" | "address";
 }
 
 /**
@@ -36,6 +41,22 @@ export const ENTRANCE_MAX_PROMOTION_M = 300;
 export const ENTRANCE_MIN_ORIGIN_DISTANCE_M = 200;
 /** 거리 동률 판정 폭(m). 이 안이면 이름으로 결정론적으로 가른다. */
 const TIE_METERS = 1;
+
+/**
+ * 같은 주소의 건물이 이보다 많으면 자료 후보를 내지 않는다(E18 spec §5.2, 잠정값).
+ * 궁궐·대학처럼 큰 부지에서 정문 대신 안쪽 건물 문으로 데려가는 것을 막는다.
+ */
+export const NAVI_MAX_BUILDINGS_PER_ADDRESS = 10;
+
+/** 자료 후보 이름의 꼬리. 자료의 열 이름(주출입구) 그대로다. */
+const ADDRESS_ENTRANCE_SUFFIX = "주출입구";
+
+/**
+ * 목적지 이름이 이미 출입구인가(승격본으로 다시 조회하는 경로). 그렇다면 자료 후보를 내지 않는다 —
+ * 카카오 쪽 멱등성(잔여가 비면 후보 아님)과 짝이다. 그렇지 않으면 `X 정문`의 주소가 학교라서
+ * 안쪽 건물 문으로 다시 옮겨 가고, `X 주출입구 주출입구`가 생긴다.
+ */
+const ENDS_AS_ENTRANCE = /(?:정문|후문|측문|쪽문|[동서남북]{1,2}\d*문|\d+문|출입구\d*|입구|게이트\d*(?:-\d+)?|gate\d*)$/;
 
 /** 카카오가 출입구 POI에 붙이는 카테고리 조각. 지하철 출구는 `지하철출구`로 다르다. */
 const ENTRANCE_CATEGORY = "입출구";
@@ -115,6 +136,24 @@ export interface ChooseEntranceInput {
   /** 그 조회의 출발지(수동 위치 포함). 모르면 생략 — 이득 게이트 일부가 꺼진다. */
   from?: Coord | null;
   candidates: EntranceCandidate[];
+  /** 목적지 주소의 건물 행(E18). 스위치가 꺼졌거나 자료를 못 읽었으면 생략. */
+  addressRows?: BuildingEntranceRow[];
+}
+
+/**
+ * 같은 주소의 건물 행 → 승격 후보(E18 spec §5.2). 이름 자격이 아니라 주소로 맞춘 것이라
+ * `isEntranceCandidate`를 거치지 않는다. 지상층수 0(부속 건물)은 빼되 남는 행이 없으면 쓴다.
+ */
+export function addressCandidates(
+  placeName: string,
+  rows: BuildingEntranceRow[],
+): { name: string; lat: number; lng: number }[] {
+  if (ENDS_AS_ENTRANCE.test(normalizeName(placeName))) return [];
+  const main = rows.filter((r) => r.floors > 0);
+  const picked = main.length > 0 ? main : rows;
+  if (picked.length > NAVI_MAX_BUILDINGS_PER_ADDRESS) return [];
+  const name = `${placeName} ${ADDRESS_ENTRANCE_SUFFIX}`;
+  return picked.map((r) => ({ name, lat: r.lat, lng: r.lng }));
 }
 
 /**
@@ -130,23 +169,38 @@ export interface ChooseEntranceInput {
  * 문장이 거짓이 된다.
  */
 export function chooseEntrance(input: ChooseEntranceInput): EntranceMatch | null {
-  const { placeName, dest, from, candidates } = input;
+  const { placeName, dest, from, candidates, addressRows = [] } = input;
 
   // 이미 부지 부근에서 출발하면 승격은 개선이 아니라 회귀다.
   const originToDest = from ? metersBetween(from, dest) : null;
   if (originToDest !== null && originToDest <= ENTRANCE_MIN_ORIGIN_DISTANCE_M) return null;
 
-  const eligible = candidates
-    .filter((poi) => isEntranceCandidate(placeName, poi))
-    .map((poi) => ({
-      poi,
-      meters: metersBetween(dest, poi),
-      fromMeters: from ? metersBetween(from, poi) : null,
+  // 순위: 0 = 카카오 정문, 1 = 자료 주출입구(E18), 2 = 그 밖의 카카오 출입구.
+  // 동률 tie-break이자 출발지를 모를 때의 1순위다 — 접근 방향을 모르면 기하로 고를 근거가
+  // 없고, 남는 신호는 "정문"이라는 사회적 의미와 "주출입구"라는 자료의 지정뿐이다.
+  const pool = [
+    ...candidates
+      .filter((poi) => isEntranceCandidate(placeName, poi))
+      .map((poi) => ({
+        name: poi.name,
+        lat: poi.lat,
+        lng: poi.lng,
+        source: "kakao" as const,
+        rank: isMainGate(placeName, poi.name) ? 0 : 2,
+      })),
+    ...addressCandidates(placeName, addressRows).map((c) => ({ ...c, source: "address" as const, rank: 1 })),
+  ];
+
+  const eligible = pool
+    .map((c) => ({
+      c,
+      meters: metersBetween(dest, c),
+      fromMeters: from ? metersBetween(from, c) : null,
     }))
     // 유일한 기하 경계는 **승격 폭 상한**이다. 후보 반경을 따로 두면(초안은 1km)
     // 상한이 그것보다 좁아 영영 발화하지 않는 죽은 필터가 된다 — 이름이 같은 타
     // 도시 시설은 이 상한이 이미 훨씬 앞에서 거른다.
-    .filter((c) => c.meters <= ENTRANCE_MAX_PROMOTION_M);
+    .filter((x) => x.meters <= ENTRANCE_MAX_PROMOTION_M);
   // ⚠ "출입구가 출발지에서 더 가까울 때만"이라는 게이트는 두지 않는다(설계 리뷰 B4의
   // 셋 중 하나만 기각). 부지 반대편에 문이 하나뿐이면 도보 경로는 **어차피 그 문에서
   // 끝나므로**, 그때 승격을 막는 것은 A11 증상을 그대로 남기는 것과 같다. "이미 부지
@@ -155,28 +209,22 @@ export function chooseEntrance(input: ChooseEntranceInput): EntranceMatch | null
   if (eligible.length === 0) return null;
 
   const best = eligible.slice().sort((a, b) => {
-    // 대표 출입구성(정문). 동률 tie-break이자, 출발지를 모를 때는 **1순위**다 —
-    // 접근 방향을 모르면 기하로 고를 근거가 없고, 남는 신호는 "정문"이라는 사회적
-    // 의미 하나뿐이다.
-    const aMain = isMainGate(placeName, a.poi.name);
-    const bMain = isMainGate(placeName, b.poi.name);
-
     if (a.fromMeters === null || b.fromMeters === null) {
-      if (aMain !== bMain) return aMain ? -1 : 1;
+      if (a.c.rank !== b.c.rank) return a.c.rank - b.c.rank;
       return a.meters - b.meters;
     }
-
     const primary = a.fromMeters - b.fromMeters;
     if (Math.abs(primary) > TIE_METERS) return primary;
-    // 동률: 대표 출입구 → 이름 사전순. 카카오 응답 순서에 결과를 맡기지 않는다.
-    if (aMain !== bMain) return aMain ? -1 : 1;
-    return a.poi.name.localeCompare(b.poi.name, "ko");
+    // 동률: 순위 → 이름 사전순. 카카오 응답 순서에 결과를 맡기지 않는다.
+    if (a.c.rank !== b.c.rank) return a.c.rank - b.c.rank;
+    return a.c.name.localeCompare(b.c.name, "ko");
   })[0];
 
   return {
-    name: best.poi.name,
-    lat: best.poi.lat,
-    lng: best.poi.lng,
+    name: best.c.name,
+    lat: best.c.lat,
+    lng: best.c.lng,
     meters: Math.round(best.meters),
+    source: best.c.source,
   };
 }
