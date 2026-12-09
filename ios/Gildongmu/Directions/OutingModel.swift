@@ -1069,7 +1069,8 @@ final class OutingModel {
     private func recordPlace(_ id: String, side: OutingSide, passedBy: Bool) {
         guard let p = places[id] else { return }
         recordHistory(.place(
-            OutingHistoryPlace(id: id, name: p.name, nameRoman: p.nameRoman, lat: p.lat, lng: p.lng, phone: p.phone),
+            OutingHistoryPlace(
+                id: id, name: p.name, nameRoman: p.nameRoman, lat: p.lat, lng: p.lng, phone: p.phone, address: p.roadAddress),
             side: side, passedBy: passedBy))
     }
 
