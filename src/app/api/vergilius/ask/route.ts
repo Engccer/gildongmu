@@ -22,7 +22,7 @@ import {
   VERGILIUS_REQUEST_TIMEOUT_MS,
   vergiliusRequestSignal,
 } from "@/lib/vergilius/providers";
-import { ACT_ON_PLACE_NAME, PROPOSE_GUIDE_NAME, vergiliusToolSpecs } from "@/lib/vergilius/tools";
+import { ACT_ON_PLACE_NAME, PROPOSE_GUIDE_NAME, SEARCH_WEB_NAME, vergiliusToolSpecs } from "@/lib/vergilius/tools";
 import {
   VergiliusModelError,
   vergiliusAskSchema,
@@ -75,6 +75,8 @@ export async function POST(request: Request) {
   const capabilities = vergiliusCapabilities(body.capabilities);
   const placeActions = capabilities.has("place-actions");
   const tools = vergiliusToolSpecs(capabilities);
+  // 웹 검색은 키 게이트를 지난 도구가 있을 때만 능력이다 — 없으면 지침·`done`에서도 뺀다(게이트 패턴: 도구·지침 0).
+  if (!tools.some((t) => t.name === SEARCH_WEB_NAME)) capabilities.delete("web-search");
   const session = createVergiliusSession({
     provider: body.provider,
     instruction: buildVergiliusInstruction(body.locale, capabilities),

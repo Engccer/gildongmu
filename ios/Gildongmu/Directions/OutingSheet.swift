@@ -101,7 +101,10 @@ struct OutingSheet: View {
         }
         // 답 줄의 장소 상세(spec 2026-12-09 A10, ⓐ): 나들이 시트 위에 겹쳐 열고 길찾기 진입과 「물어보기」는 숨긴다(안내 시트의 목적지
         // 상세와 같은 방식). 말로 한 「장소 상세」도 이 자리로 연다.
-        .sheet(item: Binding(get: { model.detailPlace }, set: { model.detailPlace = $0 })) { place in
+        // 읽는 동안 세션이 끝났으면 닫은 뒤 사유 문장으로 착지한다(둘러보기와 같은 까닭).
+        .sheet(item: Binding(get: { model.detailPlace }, set: { model.detailPlace = $0 }), onDismiss: {
+            if model.endScreen != nil { Task { await land($endFocused, "end") } }
+        }) { place in
             PlaceDetailSheet(place: place, showsDirectionsEntry: false, showsChatEntry: false)
                 .environment(\.placeChatEntryAllowed, false)
         }

@@ -396,6 +396,8 @@ final class OutingModel {
         resetAmbient()
         history.clear()
         answerPlaces = [:]
+        // 지난 나들이의 상세가 새 세션 시트에 뜨지 않게(종료 뒤에는 둘러보기처럼 열린 채 두고 닫을 때 착지한다).
+        detailPlace = nil
         crosswalks = [:]
         audioSignals = []
         crosswalkLedger = OutingCrosswalkLedger()
@@ -1411,13 +1413,18 @@ final class OutingModel {
             switch request.action {
             case .call:
                 line = appLocalized("ios.outing.askCalling", name)
-                if let url = placeTelURL(place.phone) { afterAnswer = { UIApplication.shared.open(url) } }
+                // 이름을 말하지 못하는 갈래(읽기를 그만둔 뒤)에서는 걸지 않는다 — 말이 먼저라야 잘못 알아들었을 때 안다(판정 4).
+                if !answerAbandoned, let url = placeTelURL(place.phone) { afterAnswer = { UIApplication.shared.open(url) } }
             case .copyAddress:
                 UIPasteboard.general.string = place.address
                 line = appLocalized("ios.outing.askCopied", name)
             case .details:
                 line = appLocalized("ios.outing.askOpeningDetails", name)
-                afterAnswer = { [weak self] in self?.detailPlace = vergiliusDetailPlace(place) }
+                afterAnswer = { [weak self] in
+                    // 그사이 세션이 끝났으면 열지 않는다(다음 나들이에 지난 상세가 뜨지 않게).
+                    guard let self, self.isTracking else { return }
+                    self.detailPlace = vergiliusDetailPlace(place)
+                }
             }
         }
         guideDiagLog("askAction action=\(request.action.rawValue) done=\(available.contains(request.action) ? 1 : 0)")
@@ -1432,7 +1439,7 @@ final class OutingModel {
         UIPasteboard.general.string = address
         say(
             appLocalized("ios.outing.askCopied", bilingual(place.name, roman: place.nameRoman).primary),
-            speechClass: .answer, origin: .response)
+            highPriority: true, speechClass: .answer, origin: .response)  // 화면이 바뀌지 않는 활성화 응답(PATTERNS 둘째 판별선)
     }
 
     func openAnswerPlaceDetails(_ place: OutingHistoryPlace) {

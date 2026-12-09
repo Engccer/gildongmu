@@ -649,11 +649,12 @@ public func vergiliusPointable(
     return out
 }
 
-/// 장소 상세를 열 최소 Place(A10). 주소는 도로명 칸에 싣고, 분류는 비운다(이름만으로 역 여부를 판정하지 않는다 —
+/// 장소 상세를 열 최소 Place(A10). 주소는 도로명 칸에만 싣고(지번 칸에 같은 값을 넣으면 상세가 「지번 주소」로 한 번 더 읽는다),
+/// 분류는 비운다(이름만으로 역 여부를 판정하지 않는다 —
 /// `guideDestinationPlace`와 같은 이유).
 public func vergiliusDetailPlace(_ p: OutingHistoryPlace) -> Place {
     Place(
-        id: p.id, name: p.name, nameRoman: p.nameRoman, category: "", address: p.address ?? "",
+        id: p.id, name: p.name, nameRoman: p.nameRoman, category: "", address: "",
         roadAddress: p.address ?? "", englishAddress: nil, lat: p.lat, lng: p.lng, phone: p.phone, link: nil,
         distanceMeters: nil)
 }

@@ -335,6 +335,14 @@ struct VergiliusTests {
         #expect(vergiliusMergeAnswerPlace(VergiliusAnswerPlace(id: "h1", name: "사아서점"), local: nil) == nil)
     }
 
+    @Test("장소 상세의 주소는 도로명 칸에만 싣는다(지번 칸에 같은 값을 두 번 읽지 않게)")
+    func detailPlaceAddress() {
+        let place = vergiliusDetailPlace(OutingHistoryPlace(
+            id: "k1", name: "서울시청", nameRoman: nil, lat: 37.5663, lng: 126.9779, phone: nil, address: "세종대로 110"))
+        #expect(place.roadAddress == "세종대로 110")
+        #expect(place.address == "")
+    }
+
     @Test("가리킬 수 있는 곳: 기록의 가게와 앞선 답의 장소, 최신부터, id 한 번")
     func pointable() {
         var history = OutingHistory()
