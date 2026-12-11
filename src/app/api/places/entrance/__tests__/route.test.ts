@@ -148,11 +148,19 @@ describe("GET /api/places/entrance — 건물 주출입구(E18)", () => {
     expect(body.entrance).toMatchObject({ name: "신명중학교 정문", source: "kakao" });
   });
 
-  it("스위치가 켜져 있으면 자료 후보가 함께 겨룬다", async () => {
+  it("스위치가 켜져 있으면 자료 후보가 카카오 후문과 함께 겨룬다", async () => {
     mockNavi.mockReturnValue(true);
+    mockSearch.mockResolvedValue([{ ...GATE, place_name: "신명중학교 후문" }] as never);
     const body = await (await GET(makeRequest(query))).json();
     expect(mockFind).toHaveBeenCalledWith(KEY);
     expect(body.entrance).toMatchObject({ name: "신명중학교 주출입구", source: "address" });
+  });
+
+  it("카카오 정문이 있으면 자료 후보가 출발지에 더 가까워도 정문", async () => {
+    mockNavi.mockReturnValue(true);
+    const body = await (await GET(makeRequest(query))).json();
+    expect(mockFind).toHaveBeenCalledWith(KEY);
+    expect(body.entrance).toMatchObject({ name: "신명중학교 정문", source: "kakao" });
   });
 
   it("자료를 못 읽거나 주소가 없으면 카카오 후보만으로 200", async () => {
