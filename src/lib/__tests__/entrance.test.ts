@@ -288,6 +288,29 @@ describe("chooseEntrance — 건물 주출입구 후보(E18)", () => {
     expect(got).toMatchObject({ name: "가상청사 주출입구", source: "address" });
   });
 
+  it("카카오 정문이 있으면 자료 주출입구가 출발지에 더 가까워도 정문으로 간다", () => {
+    // 실측 2026-12-12: 사람이 표시한 정문과 주소 공용 점이 50m 넘게 어긋난 단지가 있다.
+    const got = chooseEntrance({
+      placeName: "가상청사",
+      dest,
+      from: farFrom,
+      candidates: [gate("가상청사 정문", -0.0005)],
+      addressRows: [row(0.0004)],
+    });
+    expect(got).toMatchObject({ name: "가상청사 정문", source: "kakao" });
+  });
+
+  it("카카오 정문이 승격 폭 밖이면 자료 주출입구를 쓴다", () => {
+    const got = chooseEntrance({
+      placeName: "가상청사",
+      dest,
+      from: farFrom,
+      candidates: [gate("가상청사 정문", -0.0032)],
+      addressRows: [row(0.0004)],
+    });
+    expect(got).toMatchObject({ source: "address" });
+  });
+
   it("동률이면 카카오 정문, 그다음 자료, 그다음 후문", () => {
     const same = 0.0004;
     expect(

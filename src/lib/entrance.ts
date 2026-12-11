@@ -198,7 +198,7 @@ export function chooseEntrance(input: ChooseEntranceInput): EntranceMatch | null
     ...addressCandidates(placeName, addressRows).map((c) => ({ ...c, source: "address" as const, rank: 1 })),
   ];
 
-  const eligible = pool
+  const inRange = pool
     .map((c) => ({
       c,
       meters: metersBetween(dest, c),
@@ -208,6 +208,11 @@ export function chooseEntrance(input: ChooseEntranceInput): EntranceMatch | null
     // 상한이 그것보다 좁아 영영 발화하지 않는 죽은 필터가 된다 — 이름이 같은 타
     // 도시 시설은 이 상한이 이미 훨씬 앞에서 거른다.
     .filter((x) => x.meters <= ENTRANCE_MAX_PROMOTION_M);
+  // 사람이 표시한 정문이 있으면 주소 공용 점(자료)은 후보에서 뺀다(2026-12-12 실측, 위원장 판정).
+  // 둘이 겹치는 단지에선 달라지는 것이 없고, 어긋난 단지(50~70m)에선 정문이 맞다.
+  // 카카오 정문 제보가 자료를 바로잡는 통로가 된다. 후문·측문은 자료를 빼지 않는다.
+  const hasKakaoMainGate = inRange.some((x) => x.c.source === "kakao" && x.c.rank === 0);
+  const eligible = hasKakaoMainGate ? inRange.filter((x) => x.c.source !== "address") : inRange;
   // ⚠ "출입구가 출발지에서 더 가까울 때만"이라는 게이트는 두지 않는다(설계 리뷰 B4의
   // 셋 중 하나만 기각). 부지 반대편에 문이 하나뿐이면 도보 경로는 **어차피 그 문에서
   // 끝나므로**, 그때 승격을 막는 것은 A11 증상을 그대로 남기는 것과 같다. "이미 부지
