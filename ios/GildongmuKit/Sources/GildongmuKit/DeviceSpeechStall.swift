@@ -18,14 +18,36 @@ public struct DeviceSpeechStall: Equatable, Sendable {
 
     /// 지금 합성기가 단어 진행 신호를 낸 적이 있는가.
     public private(set) var synthReportsProgress = false
-    /// 진행 신호를 기다리는 발화 세대.
-    private var watching: Int?
+    /// 진행 신호를 기다리는 발화 세대와 넘긴 시각.
+    private var watching: (generation: Int, since: Date)?
 
     public init() {}
 
+    public static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.synthReportsProgress == rhs.synthReportsProgress
+            && lhs.watching?.generation == rhs.watching?.generation && lhs.watching?.since == rhs.watching?.since
+    }
+
+    /// 감시 시간이 지난 뒤 이만큼 더 늦게 판정하면 그 문장은 다시 말하지 않는다(초). 앱이 정지돼 타이머가 늦게 깨면 몇 분 전
+    /// 문장이 된다 — 안내는 위치에 묶여 늦으면 거짓이고, 채팅은 사용자가 떠난 뒤의 답이다.
+    public nonisolated static let lateSeconds = 2.0
+    /// 진행 신호 없이 이만큼 지난 발화를 끊으면 합성기를 바꾼다(초). 이미 뜬 엔진의 첫 단어(0.1~0.2초)보다 길게 —
+    /// 정상 발화를 막 넘기고 끊는 선점마다 엔진을 새로 띄우지 않게.
+    public nonisolated static let haltReplaceSeconds = 0.5
+
+    /// 감시 판정.
+    public enum Verdict: Equatable, Sendable {
+        /// 기다리던 발화가 아니거나 진행 신호가 왔다.
+        case fine
+        /// 갇혔다 — 합성기를 새로 만들어 같은 문장을 한 번 다시 말한다.
+        case speakAgain
+        /// 갇혔는데 판정이 늦었다 — 문장을 버리고(말하지 못했다) 합성기만 새로 만든다.
+        case abandon
+    }
+
     /// 지금 합성기에 발화를 넘겼다. 이 합성기가 진행 신호를 내는 음성이면 그 세대를 감시한다.
-    public mutating func spoke(generation: Int) {
-        watching = synthReportsProgress ? generation : nil
+    public mutating func spoke(generation: Int, at now: Date) {
+        watching = synthReportsProgress ? (generation, now) : nil
     }
 
     /// 지금 합성기의 지금 발화가 진행 신호를 냈다. `word`는 단어 진행 신호인가(끝·취소 신호는 거짓).
@@ -40,10 +62,18 @@ public struct DeviceSpeechStall: Equatable, Sendable {
         watching = nil
     }
 
-    /// 감시 시간이 지났다. 그 세대를 아직 기다리고 있으면 갇힌 것이다(참 — 합성기를 새로 만들어 다시 말한다). 한 번만 참이다.
-    public mutating func expired(generation: Int) -> Bool {
-        guard watching == generation else { return false }
+    /// 감시 시간이 지났다(타이머가 깼다). 그 세대를 아직 기다리고 있으면 갇힌 것이다. 한 번만 `.fine`이 아니다.
+    public mutating func expired(generation: Int, at now: Date) -> Verdict {
+        guard let w = watching, w.generation == generation else { return .fine }
         watching = nil
-        return true
+        return now.timeIntervalSince(w.since) > Self.timeoutSeconds + Self.lateSeconds ? .abandon : .speakAgain
+    }
+
+    /// 지금 발화를 끊는다(정지·다른 발화). 진행 신호 없이 `haltReplaceSeconds`를 넘긴 발화였으면 참 — 합성기가 갇혔을 수
+    /// 있으니 바꾼다. 감시 시간 전에 끊으면 감시가 판정할 기회가 없어 갇힌 합성기가 다음 발화까지 남는다.
+    public mutating func halted(at now: Date) -> Bool {
+        guard let w = watching else { return false }
+        watching = nil
+        return now.timeIntervalSince(w.since) >= Self.haltReplaceSeconds
     }
 }

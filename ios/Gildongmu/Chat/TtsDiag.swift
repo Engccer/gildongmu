@@ -17,7 +17,7 @@ nonisolated func ttsDiag(_ msg: @autoclosure () -> String) {
 @inline(__always) nonisolated func ttsDiag(_ msg: @autoclosure () -> String) {}
 #endif
 
-/// 진단 줄에서 발화를 가르는 짧은 번호(객체 주소의 끝 다섯 자리).
+/// 진단 줄에서 발화를 가르는 짧은 번호(객체 식별자 해시의 끝 다섯 자리, 한 실행 안에서만 같다).
 nonisolated func ttsDiagID(_ object: AnyObject) -> String {
     String(UInt(bitPattern: ObjectIdentifier(object).hashValue) % 100_000)
 }
