@@ -247,7 +247,7 @@ export async function fetchNearbySubwayArrivals(
   if (near.length === 0) return [];
   const settled = await Promise.allSettled(
     near.map(async (s) => {
-      const r = await fetchSubwayArrivals(s.name);
+      const r = await fetchSubwayArrivals(s.name, { lat: s.lat, lng: s.lng }); // 수도권 밖 역은 null(A88)
       return lang === "en" ? withArrivalsEn(r) : r;
     }),
   );

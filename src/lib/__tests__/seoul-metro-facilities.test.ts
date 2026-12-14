@@ -171,7 +171,7 @@ describe("fetchSeoulMetroFacilities — 9 병렬 + 장애 구분", () => {
       const op = Object.keys(map).find((o) => url.pathname.endsWith(`/${o}`))!;
       return Promise.resolve(ok(map[op]));
     });
-    const r = await fetchSeoulMetroFacilities("강동역 5호선");
+    const r = await fetchSeoulMetroFacilities("강동역 5호선", undefined);
     // 과거엔 "강동역 5호선" 원문 그대로 보내 stnNm 포함필터가 아무 것도
     // 못 잡아 섹션이 죽었다 — 이제 "강동"만 보낸다.
     expect(sentStnNm.every((v) => v === "강동")).toBe(true);
@@ -201,7 +201,7 @@ describe("fetchSeoulMetroFacilities — 9 병렬 + 장애 구분", () => {
       const op = Object.keys(map).find((o) => url.includes(`/${o}?`))!;
       return Promise.resolve(ok(map[op]));
     });
-    const r = await fetchSeoulMetroFacilities("강동역");
+    const r = await fetchSeoulMetroFacilities("강동역", undefined);
     expect(r).not.toBeNull();
     // 엘리베이터·에스컬레이터·안전발판·화장실 (충전기는 강동구청만) + Task 7 음성유도기 보강.
     expect(r!.groups.filter((g) => g.kind !== "voiceGuide").length).toBe(4);
@@ -217,7 +217,7 @@ describe("fetchSeoulMetroFacilities — 9 병렬 + 장애 구분", () => {
       status: 503,
       text: async () => "",
     } as unknown as Response);
-    await expect(fetchSeoulMetroFacilities("강동역")).rejects.toThrow();
+    await expect(fetchSeoulMetroFacilities("강동역", undefined)).rejects.toThrow();
   });
 
   it("9개 중 1개만 실패해도 전체 throw — Promise.all any-fail→all-fail 불변식", async () => {
@@ -244,7 +244,7 @@ describe("fetchSeoulMetroFacilities — 9 병렬 + 장애 구분", () => {
       const op = Object.keys(map).find((o) => url.includes(`/${o}?`))!;
       return Promise.resolve(ok(map[op]));
     });
-    await expect(fetchSeoulMetroFacilities("강동역")).rejects.toThrow();
+    await expect(fetchSeoulMetroFacilities("강동역", undefined)).rejects.toThrow();
   });
 
   it("totalCount가 numOfRows(300)를 넘으면 throw — 페이지 누락 은폐 금지", async () => {
@@ -261,7 +261,7 @@ describe("fetchSeoulMetroFacilities — 9 병렬 + 장애 구분", () => {
       },
     };
     vi.spyOn(globalThis, "fetch").mockResolvedValue(ok(truncated));
-    await expect(fetchSeoulMetroFacilities("강동역")).rejects.toThrow(/페이지 누락/);
+    await expect(fetchSeoulMetroFacilities("강동역", undefined)).rejects.toThrow(/페이지 누락/);
   });
 });
 
@@ -297,7 +297,7 @@ describe("fetchSeoulMetroFacilities — 시설 패널 병합(Task 7: 음성유�
     const { fetchSeoulMetroFacilities } = await import(
       "../providers/seoul-metro-facilities"
     );
-    const r = await fetchSeoulMetroFacilities("강동역 5호선");
+    const r = await fetchSeoulMetroFacilities("강동역 5호선", undefined);
     expect(r).not.toBeNull();
     const kinds = r!.groups.map((g) => g.kind);
     expect(kinds).toContain("elevator");
@@ -316,7 +316,7 @@ describe("fetchSeoulMetroFacilities — 시설 패널 병합(Task 7: 음성유�
     const { fetchSeoulMetroFacilities } = await import(
       "../providers/seoul-metro-facilities"
     );
-    const r = await fetchSeoulMetroFacilities("강동역 5호선");
+    const r = await fetchSeoulMetroFacilities("강동역 5호선", undefined);
     expect(r).not.toBeNull();
     expect(r!.groups.map((g) => g.kind)).toEqual(["voiceGuide"]);
     expect(r!.supplementFailed).toBeUndefined();
@@ -341,7 +341,7 @@ describe("fetchSeoulMetroFacilities — 시설 패널 병합(Task 7: 음성유�
     const { fetchSeoulMetroFacilities } = await import(
       "../providers/seoul-metro-facilities"
     );
-    const r = await fetchSeoulMetroFacilities("테스트역");
+    const r = await fetchSeoulMetroFacilities("테스트역", undefined);
     expect(r).not.toBeNull();
     expect(r!.groups.map((g) => g.kind)).toEqual(["escalator"]);
     expect(r!.supplementFailed).toBe(true);
@@ -358,7 +358,7 @@ describe("fetchSeoulMetroFacilities — 시설 패널 병합(Task 7: 음성유�
     const { fetchSeoulMetroFacilities } = await import(
       "../providers/seoul-metro-facilities"
     );
-    const r = await fetchSeoulMetroFacilities("서면역");
+    const r = await fetchSeoulMetroFacilities("서면역", undefined);
     expect(r).not.toBeNull(); // 과거엔 groups.length===0 조건에서 base(null)를 그대로 반환해 실패가 은폐됐다.
     expect(r!.groups).toEqual([]);
     expect(r!.supplementFailed).toBe(true);
@@ -389,7 +389,7 @@ describe("fetchSeoulMetroFacilities — 시설 패널 병합(Task 7: 음성유�
       const { fetchSeoulMetroFacilities } = await import(
         "../providers/seoul-metro-facilities"
       );
-      const r = await fetchSeoulMetroFacilities("강동역");
+      const r = await fetchSeoulMetroFacilities("강동역", undefined);
       expect(r).not.toBeNull();
       expect(r!.groups.map((g) => g.kind)).not.toContain("elevator");
       const group = r!.groups.find((g) => g.kind === "elevatorLocation");

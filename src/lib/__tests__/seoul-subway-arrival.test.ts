@@ -148,14 +148,14 @@ describe("fetchSubwayArrivals — fetch + 장애 구분 + 정식 표기 폴백",
   it("정상 fetch → 파싱(강남 7건)", async () => {
     const { fetchSubwayArrivals } = await import("../providers/seoul-subway-arrival");
     vi.spyOn(globalThis, "fetch").mockResolvedValue(ok(fixture));
-    const r = await fetchSubwayArrivals("강남역");
+    const r = await fetchSubwayArrivals("강남역", undefined);
     expect(r!.arrivals.length).toBe(7);
   });
 
   it("조회 URL은 정식 표기(부역명 포함)를 쓴다", async () => {
     const { fetchSubwayArrivals } = await import("../providers/seoul-subway-arrival");
     const spy = vi.spyOn(globalThis, "fetch").mockResolvedValue(ok(fixture));
-    await fetchSubwayArrivals("천호");
+    await fetchSubwayArrivals("천호", undefined);
     expect(String(spy.mock.calls[0][0])).toContain(encodeURIComponent("천호(풍납토성)"));
   });
 
@@ -165,7 +165,7 @@ describe("fetchSubwayArrivals — fetch + 장애 구분 + 정식 표기 폴백",
       .spyOn(globalThis, "fetch")
       .mockResolvedValueOnce(ok(EMPTY))
       .mockResolvedValueOnce(ok(fixture));
-    const r = await fetchSubwayArrivals("천호");
+    const r = await fetchSubwayArrivals("천호", undefined);
     expect(spy).toHaveBeenCalledTimes(2);
     expect(String(spy.mock.calls[1][0])).toContain(encodeURIComponent("천호"));
     expect(String(spy.mock.calls[1][0])).not.toContain(encodeURIComponent("풍납토성"));
@@ -175,21 +175,21 @@ describe("fetchSubwayArrivals — fetch + 장애 구분 + 정식 표기 폴백",
   it("정식 표기와 벗긴 표기가 같으면 재조회 없이 1회(INFO-200 = null)", async () => {
     const { fetchSubwayArrivals } = await import("../providers/seoul-subway-arrival");
     const spy = vi.spyOn(globalThis, "fetch").mockResolvedValue(ok(EMPTY));
-    expect(await fetchSubwayArrivals("강동")).toBeNull();
+    expect(await fetchSubwayArrivals("강동", undefined)).toBeNull();
     expect(spy).toHaveBeenCalledTimes(1);
   });
 
   it("표시 역명은 폴백 여부와 무관하게 벗긴 이름이다(조회 키·표시명 분리)", async () => {
     const { fetchSubwayArrivals } = await import("../providers/seoul-subway-arrival");
     vi.spyOn(globalThis, "fetch").mockResolvedValue(ok(fixture));
-    const r = await fetchSubwayArrivals("천호");
+    const r = await fetchSubwayArrivals("천호", undefined);
     expect(r!.stationName).toBe("천호");
   });
 
   it("HTTP 실패 → throw(일시 장애 ≠ 정보 없음)", async () => {
     const { fetchSubwayArrivals } = await import("../providers/seoul-subway-arrival");
     vi.spyOn(globalThis, "fetch").mockResolvedValue({ ok: false, status: 503 } as unknown as Response);
-    await expect(fetchSubwayArrivals("강남역")).rejects.toThrow();
+    await expect(fetchSubwayArrivals("강남역", undefined)).rejects.toThrow();
   });
 });
 
@@ -203,7 +203,7 @@ describe("fetchSubwayArrivals — 응암은 upstream 이름 응암순환(상선)
   it.each(["응암", "응암역", "응암역 6호선"])("%s: 두 이름을 묻고, 응암 INFO-200이어도 응암순환(상선) 도착을 낸다", async (q) => {
     const { fetchSubwayArrivals } = await import("../providers/seoul-subway-arrival");
     const spy = route(() => ok(fixture), () => ok(EMPTY));
-    const r = await fetchSubwayArrivals(q);
+    const r = await fetchSubwayArrivals(q, undefined);
     expect(spy.mock.calls.map((c) => String(c[0]).endsWith(LOOP))).toContain(true);
     expect(r!.stationName).toBe("응암");
     expect(r!.arrivals.length).toBe(7);
@@ -212,21 +212,21 @@ describe("fetchSubwayArrivals — 응암은 upstream 이름 응암순환(상선)
   it("두 이름 모두 INFO-200이면 null(정보 없음)", async () => {
     const { fetchSubwayArrivals } = await import("../providers/seoul-subway-arrival");
     route(() => ok(EMPTY), () => ok(EMPTY));
-    expect(await fetchSubwayArrivals("응암")).toBeNull();
+    expect(await fetchSubwayArrivals("응암", undefined)).toBeNull();
   });
 
   it("한쪽이 장애면 0건이나 다른 쪽만으로 뭉개지 않고 throw", async () => {
     const { fetchSubwayArrivals } = await import("../providers/seoul-subway-arrival");
     route(() => ok(AUTH_ERR), () => ok(EMPTY));
-    await expect(fetchSubwayArrivals("응암")).rejects.toThrow();
+    await expect(fetchSubwayArrivals("응암", undefined)).rejects.toThrow();
     route(() => ok(fixture), () => ({ ok: false, status: 503 }) as unknown as Response);
-    await expect(fetchSubwayArrivals("응암")).rejects.toThrow();
+    await expect(fetchSubwayArrivals("응암", undefined)).rejects.toThrow();
   });
 
   it("다른 역은 별칭 조회를 하지 않는다", async () => {
     const { fetchSubwayArrivals } = await import("../providers/seoul-subway-arrival");
     const spy = route(() => ok(fixture), () => ok(EMPTY));
-    await fetchSubwayArrivals("새절");
+    await fetchSubwayArrivals("새절", undefined);
     expect(spy.mock.calls.some((c) => String(c[0]).endsWith(LOOP))).toBe(false);
   });
 });

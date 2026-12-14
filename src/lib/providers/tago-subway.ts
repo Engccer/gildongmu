@@ -1,7 +1,7 @@
 import { env } from "../env";
 import { parseStationQuery, lineHintMatches, normalizeStationName } from "../station-match";
 import { findStationsByName } from "../subway-stations";
-import { haversineMeters } from "../geo";
+import { regionNearStation, type MetroRegion } from "../station-region";
 import { fetchIsHoliday } from "./holiday";
 import { fetchDataGoKrJson, readItems, readResultCode, readTotalCount } from "./datagokr-envelope";
 import type { StationTimetable, TimetableLine, TimetableLineCoverage, TimetableDirection, TimetableTrain } from "../types";
@@ -58,7 +58,7 @@ export function parseKeywordStations(raw: unknown): Array<{ id: string; name: st
  * `MTRBS`·`MTRBGB` 부산, `MTRDG` 대구, `MTRDJ` 대전, `MTRGJ` 광주, 나머지 수도권).
  * ⚠ `MTRKRK`(코레일 광역)는 수도권 노선에 동해선(부산·울산)과 대경선(대구)이 섞여 노선 원문까지 본다.
  */
-export type MetroRegion = "capital" | "busan" | "daegu" | "daejeon" | "gwangju";
+export type { MetroRegion } from "../station-region";
 
 const REGION_KO: Record<Exclude<MetroRegion, "capital">, string> = {
   busan: "부산", daegu: "대구", daejeon: "대전", gwangju: "광주",
@@ -77,32 +77,7 @@ export function tagoStationRegion(stationId: string, routeName: string): MetroRe
   return "capital";
 }
 
-/** seed 노선명(「부산 도시철도 1호선」·「동해선」)의 운영 지역. seed는 수도권 밖 노선에 도시를 붙여 둔다. */
-export function seedLineRegion(lineName: string): MetroRegion {
-  const l = lineName.trim();
-  if (/^부산/.test(l) || l === "동해선") return "busan";
-  if (/^대구/.test(l) || l === "대경선") return "daegu";
-  if (/^대전/.test(l)) return "daejeon";
-  if (/^광주/.test(l)) return "gwangju";
-  return "capital";
-}
-
-/**
- * 좌표가 그 역을 가리킨다고 볼 반경(m). 지역이 다른 같은 이름 역은 서로 최소 80km 떨어져 있어(seed 실측)
- * 장소 좌표와 seed 좌표의 차이(수백 m)를 넉넉히 덮고도 다른 도시와 섞이지 않는다. 이 밖이면 좌표가 그 역이
- * 아니라고 보고(사용자 위치 등) 지역으로 좁히지 않는다.
- */
-export const REGION_ANCHOR_RADIUS_M = 5_000;
-
-/** 같은 이름의 seed 역 중 좌표에서 가장 가까운 역의 지역. 반경 안에 없으면 null. */
-export function regionNearStation(stationName: string, lat: number, lng: number): MetroRegion | null {
-  let best: { d: number; lineName: string } | null = null;
-  for (const s of findStationsByName(stationName)) {
-    const d = haversineMeters(lat, lng, s.lat, s.lng);
-    if (!best || d < best.d) best = { d, lineName: s.lineName };
-  }
-  return best && best.d <= REGION_ANCHOR_RADIUS_M ? seedLineRegion(best.lineName) : null;
-}
+export { seedLineRegion, REGION_ANCHOR_RADIUS_M, regionNearStation } from "../station-region";
 
 /**
  * 한 응답에 지역이 섞일 때 줄 이름에 도시를 붙인다(A87). 수도권 밖 「N호선」만 붙인다 — 그 밖의 노선 이름
