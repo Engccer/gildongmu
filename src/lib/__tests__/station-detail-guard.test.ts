@@ -349,12 +349,12 @@ describe("역 조회 구역의 3-state와 새로고침 (UX 감사 2026-12-03 3.3
     expect(fetchAll).toMatch(
       /defer \{\s+isLoadingInFlight = false\s+(?:\/\/[^\n]*\n\s+)*refreshWaiter\?\.resume\(returning: outcome\)\s+refreshWaiter = nil\s+\}/,
     );
-    const refresh = model.slice(model.indexOf("func refresh(stationName: String)"), model.indexOf("private func fetchAll("));
+    const refresh = model.slice(model.indexOf("func refresh(stationName: String, lat: Double, lng: Double)"), model.indexOf("private func fetchAll("));
     // 새로고침끼리와 두 번째 대기는 무시한다(통지가 두 번 나가지 않게).
     expect(refresh).toContain("guard inFlightIsSilent, refreshWaiter == nil else { return nil }");
     expect(refresh).toContain("return await withCheckedContinuation { refreshWaiter = $0 }");
-    expect(refresh).toContain("return await fetchAll(stationName: stationName, isRefresh: true)");
-    expect(model).toMatch(/func load\(stationName: String\) async \{\s+_ = await fetchAll\(stationName: stationName, isRefresh: false\)/);
+    expect(refresh).toContain("return await fetchAll(stationName: stationName, lat: lat, lng: lng, isRefresh: true)");
+    expect(model).toMatch(/func load\(stationName: String, lat: Double, lng: Double\) async \{\s+_ = await fetchAll\(stationName: stationName, lat: lat, lng: lng, isRefresh: false\)/);
   });
 
   it("새로고침 실패는 지금 상태 그대로다 — 없다고 답했던 구역이 실패 구역으로 바뀌지 않는다", () => {
@@ -422,7 +422,7 @@ describe("역 조회 구역의 3-state와 새로고침 (UX 감사 2026-12-03 3.3
   it("새로고침 결과는 통지 한 번이고 포커스를 옮기지 않는다", () => {
     const fn = DETAIL_SRC.slice(DETAIL_SRC.indexOf("private func refreshStationSections() async {"));
     const body = fn.slice(0, fn.indexOf("\n    }\n"));
-    expect(body).toContain("guard let outcome = await stationSections.refresh(stationName: place.name) else { return }");
+    expect(body).toContain("guard let outcome = await stationSections.refresh(stationName: place.name, lat: place.lat, lng: place.lng) else { return }");
     expect(body).toMatch(/case \.refreshed:\s+ResultHaptic\.fire\(\.success\)\s+AccessibilityNotification\.Announcement\(appLocalized\("ios\.station\.refreshed"\)\)\.post\(\)/);
     expect(body).toMatch(/case \.partlyFailed:\s+ResultHaptic\.fire\(\.failure\)\s+AccessibilityNotification\.Announcement\(appLocalized\("ios\.station\.refreshPartlyFailed"\)\)\.post\(\)/);
     // 전부 실패: 남은 내용이 있을 때만 "기존 정보를 유지합니다", 없으면 실패만 말한다.
