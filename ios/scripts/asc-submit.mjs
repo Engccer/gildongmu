@@ -72,7 +72,9 @@ function credentials() {
   if (existsSync(local)) {
     for (const line of readFileSync(local, "utf8").split("\n")) {
       const m = /^(ASC_KEY_ID|ASC_ISSUER_ID|ASC_KEY_PATH)=(.+)$/.exec(line.trim());
-      if (m && !env[m[1]]) env[m[1]] = m[2].trim();
+      // 값을 감싼 따옴표는 벗긴다(`vercel env pull`이 모든 값을 큰따옴표로 감싸 쓴다. 안 벗기면 Key ID가 `"XXXX"`가 되어
+      // .p8 파일을 못 찾고 「자격 증명이 준비되지 않았다」로 끝난다, 2026-12-15 실측).
+      if (m && !env[m[1]]) env[m[1]] = m[2].trim().replace(/^(["'])(.*)\1$/, "$2");
     }
   }
   let keyId = env.ASC_KEY_ID;
