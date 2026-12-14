@@ -231,6 +231,17 @@ try {
       check(`${label}: 지역이 섞일 때만 도시가 붙는다`, (regions.size > 1) === (prefixed > 0), `${names.join(", ")} / 지역 ${regions.size}`);
     }
   }
+  // 카카오는 수도권 밖 역을 「서면역 부산1호선」처럼 부른다. 그 장소 이름 그대로 한 노선이 실려야 한다(A87 리뷰 검출).
+  for (const station of ["서면역 부산1호선", "반월당역 대구2호선", "시청역 대전1호선", "화정역 광주1호선"]) {
+    let tt;
+    try {
+      tt = await fetchStationTimetable(station, undefined);
+    } catch (e) {
+      check(`${station}: provider 조회`, false, String(e).slice(0, 120));
+      continue;
+    }
+    check(`${station}: 장소 이름의 도시 붙은 노선 힌트로 한 노선이 실린다`, tt?.lines.length === 1, (tt?.lines ?? []).map((l) => `${l.lineName}=${l.coverage}`).join(", ") || "null");
+  }
   }
 } finally {
   rmSync(workDir, { recursive: true, force: true });
