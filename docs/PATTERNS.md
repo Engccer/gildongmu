@@ -510,6 +510,16 @@ follow-up 칩 예산(A45): 서버 생성 예산 15초, 클라이언트 3벌(웹 
 - 듣기(`useTtsPlayback`)는 `speechSynthesis`가 정본이고 `/api/tts`(과금)는 로케일 보이스가 없을 때만이다. 발화 객체는 ref로 붙잡고(GC되면 `onend`가 안 온다), `onend` 없이 멎으면 1초 감시가 라벨을 되돌리며, `cancel()`은 재생 중일 때만 부른다(직후 `speak`를 삼키는 Chrome 함정).
 - 받아쓰기 누름 정지는 `VoiceRecordButton`을 고치지 않고 `ChatInput`의 `display:contents` 래퍼 `onClickCapture`로 건다(녹음 시작보다 먼저).
 
+### iOS 기기 음성 합성기는 엔진 프로세스가 끝나면 갇히고, 무음은 시작 신호가 아니라 진행 신호로 가른다
+
+**iOS 기기 음성 합성기는 엔진 프로세스가 끝나면 갇히고, 무음은 시작 신호가 아니라 진행 신호로 가른다**(A86 2026-12-15, 실기기 실측). `AVSpeechSynthesizer`의 한국어 음성은 앱에 딸린 별도 프로세스(MauiAUSP)가 만든다. 앱이 정지(suspend)된 동안 그 프로세스가 끝나면(실사용은 유휴 종료, 실측은 `devicectl device process signal --signal SIGKILL`) 앱이 깨어날 때 `extension connection was invalidated`를 받고, 앱 수명 동안 쓰던 합성기는 끊긴 연결을 쥔 채 남는다.
+
+- 갇힌 합성기의 `speak`는 시작 신호(`didStart`)를 곧바로 주고, 단어 진행 신호(`willSpeakRange`)와 끝 신호를 주지 않으며 `isSpeaking`이 참으로 남는다. 시작 신호는 정상 발화에서도 엔진 기동보다 먼저 오므로 소리의 증거가 아니다.
+- `stopSpeaking`으로는 풀리지 않는다. 새로 만든 합성기는 곧바로 새 엔진을 띄워 말한다. 그대로 두면 갇힌 발화로부터 300초 뒤 프레임워크가 연결을 정리하고 그 문장을 5분 늦게 말한다.
+- 앱이 깨어 있는 동안(안내 세션의 위치 배경 모드) 엔진이 끝나면 기존 합성기가 스스로 새 엔진을 띄운다. 갇힘은 「정지 중 엔진 종료 → 깨어남」에서만 생긴다.
+- 그래서 `TtsPlayer`는 모든 발화(`beginSpeaking`)에 무음 감시를 건다: 이 합성기가 단어 진행 신호를 낸 적이 있는데 3초(`DeviceSpeechStall.timeoutSeconds`) 안에 진행 신호(단어 진행·끝·취소)가 없으면 갇힌 합성기를 멈추고 버린 뒤 새 합성기로 같은 문장을 한 번 다시 말한다(`speakAgainOnNewSynthesizer`). 세대(발화 토큰)는 그대로라 안내 대기 칸 추적과 채팅 듣기 버튼 상태가 이어지고, 델리게이트 객체는 버리지 않고 새 합성기에 붙인다(재생 중 해제 크래시). 판정은 Kit `DeviceSpeechStall`.
+- ⚠ 무음 판정을 「엔진 기동 줄 없음」이나 재생 대기열의 underflow 줄로 하지 않는다. 엔진이 이미 떠 있으면 기동 줄이 없고, underflow는 모든 발화 끝에 붙는다. 확정 기준은 「엔진이 죽은 뒤 새 엔진 기동(`Successfully spawned MauiAUSP`)이 없음」이다. 기록은 실험판 `ttsDiag`(os_log 범주 `tts`)를 `pymobiledevice3 syslog collect`로 받아 읽는다.
+
 ---
 
 ## WebMCP 도구층

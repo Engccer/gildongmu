@@ -64,4 +64,5 @@ Claude Code는 위 `paths`에 맞는 파일을 읽을 때 이 파일을 자동�
 - **모델 교체는 `npm run eval:ab`로 판정한다 — 벤더 벤치마크로 올리지 말 것**(날조 축은 `src/__ab__/grounding.ts` 자동 판정, pass^k 게이트). systemInstruction 정본은 `system-instruction.ts` 하나. 비용은 `candidatesTokenCount`+`thoughtsTokenCount`. → PATTERNS
 - **특정 모델의 오작동 때문에 지침에 덧붙인 문구는 그 줄 바로 위에 `// 모델 보정:` 주석으로 모델·날짜·관찰을 단다**(채팅 `system-instruction.ts`·베르길리우스 `instruction.ts`): 주력 모델에는 군더더기일 수 있어서다. 그 모델을 선택지에서 뺄 때 `grep -rn "모델 보정:" src`로 찾아, 남는 모델로 그 문구 없이 실호출해 같은 실패가 없을 때만 지운다(다른 모델도 같은 실수를 하는 일이 있어 주석만 보고 지우지 않는다).
 - **iOS 채팅 AI 동의 게이트**(`ChatConsentView` + `ChatModel.send` 가드 이중 방어 — 새 전송 경로는 우회 여부 확인). → PATTERNS
+- ⚠ **iOS 기기 음성(`TtsPlayer`)의 무음은 시작 신호로 가르지 않는다**(A86): 엔진 프로세스가 앱 정지 중 끝나면 합성기는 `didStart`만 주고 갇힌다. 새 발화 경로는 `beginSpeaking`을 지나 무음 감시(Kit `DeviceSpeechStall`)를 받고, 갇히면 새 합성기로 한 번 다시 말한다. → PATTERNS §iOS 기기 음성 합성기는 엔진 프로세스가 끝나면 갇힌다
 - **음성 전사를 검색어로 쓰기 전 `normalizeVoiceQuery` 필수**(웹 `format.ts` ↔ Kit `VoiceQuery.swift`) — STT 후행 마침표에 juso가 0건이 된다. 소비 여부 판정은 별개 층 `hasSpeechContent`(Kit, `SpeechService.stop()` 한 곳). 채팅은 미적용. → INTEGRATIONS
