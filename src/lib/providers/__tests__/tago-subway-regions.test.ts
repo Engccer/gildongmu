@@ -8,6 +8,7 @@ import {
   seedLineRegion,
   regionNearStation,
   regionalLineName,
+  cityLineHintMatches,
   displayLineName,
   fetchStationTimetable,
   type MetroRegion,
@@ -94,6 +95,18 @@ describe("seedLineRegion·regionNearStation", () => {
   });
 });
 
+describe("cityLineHintMatches", () => {
+  it("도시 붙은 힌트는 지역과 노선을 함께 보고, 힌트 그대로의 일치는 그대로 통과한다", () => {
+    expect(cityLineHintMatches("1호선", "busan", "부산1호선")).toBe(true);
+    expect(cityLineHintMatches("1호선", "capital", "부산1호선")).toBe(false);
+    expect(cityLineHintMatches("2호선", "busan", "부산1호선")).toBe(false);
+    expect(cityLineHintMatches("2호선", "daegu", "대구2호선")).toBe(true);
+    expect(cityLineHintMatches("부산김해경전철", "busan", "부산김해경전철")).toBe(true);
+    expect(cityLineHintMatches("1호선", "capital", "1호선")).toBe(true);
+    expect(cityLineHintMatches("인천1호선", "capital", "인천1호선")).toBe(true);
+  });
+});
+
 describe("regionalLineName", () => {
   it("지역이 섞인 응답의 수도권 밖 N호선만 도시를 붙인다", () => {
     expect(regionalLineName("1호선", "busan", true)).toBe("부산 1호선");
@@ -167,6 +180,17 @@ describe("fetchStationTimetable — 같은 이름의 다른 도시 역(A87)", ()
     stubCityHall();
     const r = await fetchStationTimetable("시청", { lat: 35.1797, lng: 129.0767 });
     expect(r!.lines.map((l) => l.lineName)).toEqual(["1호선"]);
+  });
+
+  it("카카오 장소 이름의 도시 붙은 노선 힌트(「시청역 부산1호선」)는 그 도시의 그 노선으로 읽는다", async () => {
+    const requested = stubCityHall();
+    const r = await fetchStationTimetable("시청역 부산1호선", { lat: 35.1797, lng: 129.0767 });
+    expect(r!.lines.map((l) => l.lineName)).toEqual(["1호선"]);
+    expect(new Set(requested)).toEqual(new Set(["MTRBS10122"]));
+    // 옛 앱(좌표 없음)도 힌트만으로 부산 줄 하나를 받는다.
+    stubCityHall();
+    const old = await fetchStationTimetable("시청역 대전1호선", undefined);
+    expect(old!.lines.map((l) => l.lineName)).toEqual(["1호선"]);
   });
 
   it("좌표가 같은 이름의 역에서 멀면(제주) 좁히지 않고 도시를 붙인다", async () => {

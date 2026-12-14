@@ -113,6 +113,19 @@ export function regionalLineName(display: string, region: MetroRegion, mixed: bo
   return `${REGION_KO[region]} ${display}`;
 }
 
+/**
+ * 장소 이름의 노선 힌트 일치(A87). 카카오는 수도권 밖 역을 「서면역 부산1호선」처럼 도시를 붙여 부르는데 TAGO
+ * 원문은 「1호선」이라 `lineHintMatches`만으로는 전부 떨어진다(그 역 화면에 첫차·막차가 아예 뜨지 않았다).
+ * 힌트 앞의 도시 이름은 지역 조건으로 읽는다. 힌트 그대로의 일치(「부산김해경전철」)도 그대로 통과한다.
+ */
+export function cityLineHintMatches(routeName: string, region: MetroRegion, lineHint: string): boolean {
+  if (lineHintMatches(routeName, lineHint)) return true;
+  const m = /^(부산|대구|대전|광주)\s*(.+)$/.exec(lineHint.trim());
+  if (!m) return false;
+  const hinted = (Object.keys(REGION_KO) as Exclude<MetroRegion, "capital">[]).find((r) => REGION_KO[r] === m[1]);
+  return hinted === region && lineHintMatches(routeName, m[2]);
+}
+
 /** TAGO 축약 노선명("수인분당"·"공항") 표시 규칙. 선 종결 아니면 "선" 부가. 매핑 테이블 금지. */
 export function displayLineName(routeName: string): string {
   const t = routeName.trim();
@@ -298,8 +311,8 @@ export async function fetchStationTimetable(
   const keywordRaw = await fetchTago("GetKwrdFndSubwaySttnList", { subwayStationName: nameKey });
   const found = parseKeywordStations(keywordRaw)
     .filter((s) => normalizeStationName(s.name) === nameKey)
-    .filter((s) => !lineHint || lineHintMatches(s.routeName, lineHint))
-    .map((s) => ({ ...s, region: tagoStationRegion(s.id, s.routeName) }));
+    .map((s) => ({ ...s, region: tagoStationRegion(s.id, s.routeName) }))
+    .filter((s) => !lineHint || cityLineHintMatches(s.routeName, s.region, lineHint));
   // 좌표가 가리키는 지역에 역이 없으면(seed와 TAGO의 불일치) 지우지 않고 전부 싣는다 — 다른 도시 줄은
   // 도시가 붙어 구별되지만, 지우면 확인된 노선이 「시간표 없음」으로 위장한다(3-state).
   const region = near ? regionNearStation(stationName, near.lat, near.lng) : null;
