@@ -12,6 +12,41 @@
 
 ---
 
+## 3.3 (빌드 43)
+
+기준은 3.2 아카이브 커밋 `fbc81631`(빌드 42)이며 이후 커밋 34건(`ios/` 5건)을 판정했다. 역 조회 좌표 전송(A87·A88)과 기기 음성 합성기 갇힘 복구(A86)가 담긴다. 봉인 플래그는 `experimentalChatModelEnabled` 하나뿐이고 아래 변경과 무관하다.
+
+포함 판정:
+
+| 기능 | 커밋 | 노트 |
+|---|---|---|
+| 역 상세 ‘역 정보’·‘첫차·막차’ 조회에 역 좌표를 보내 같은 이름의 다른 도시 노선을 뺀다(A87·A88) | `b41bc2af`·`8d7265ea` | ko·en 개선 한 줄 |
+| 채팅 ‘듣기’ 기기 음성이 갇히면 새 합성기로 한 번 다시 말한다(A86) | `c9e4efbf`·`5ab53265` | ko·en 개선 한 줄 |
+
+제외 근거: 지금 탄 열차의 도착 조회 좌표 전송(`8d7265ea`)은 같은 고침이지만 지방 동명역에서만 드러나 한 항목 한 동작 규칙으로 뺐다. 지방 역의 서울 도착·시설 혼입, 지방·9호선 역의 역 정보 누락, 도시 붙은 노선 표기, E18 주출입구 후보 정리는 서버 변경이라 3.2 사용자에게도 이미 닿았다. 길 안내 중 기기 음성 무음은 같은 원인인지 가리지 못해 적지 않았다. 실험판 진단 기록(`TtsDiag`), 제출 스크립트(`188c3c11`), 테스트·문서 커밋은 정식판 체감 변화가 없다.
+
+새 서버 의존: `GET /api/station/meta`·`/api/station/timetable`·`/api/station/subway-arrival`·`/api/station/metro-facilities`의 선택 `lat`·`lng`를 2026-12-15 프로덕션에서 ko·en으로 실호출해 확인했다(시청역 서울 좌표: 역 정보·첫차·막차가 1호선·2호선만, 좌표 없으면 대전·부산 1호선 포함. 부산 좌표: 서울 도착·시설 `null`).
+
+심사 노트 판정: **승계한다(`--review-notes` 미사용).** ASC 3.2 실값(2,935자)에 `in this version`류 문장이 없고, 새 권한·새 데이터 유형·새 제3자·거짓이 된 문장이 없다.
+
+한국어 노트는 `tone-polish` 기준(`product_copy`) 적용과 자동 검사(6/6 통과), 통독을 거쳐 위원장이 확정했다(2026-12-15).
+
+### ko
+
+```
+개선
+- 역 상세 화면의 ‘역 정보’와 ‘첫차·막차’에 이름이 같은 다른 도시 역의 노선이 섞여 나오던 문제를 고쳤습니다.
+- 다른 앱을 쓰다가 몇 분 뒤 돌아오면 채팅의 ‘듣기’를 눌러도 소리가 나지 않던 문제를 고쳤습니다.
+```
+
+### en
+
+```
+Improvements
+- Fixed an issue where Station info and First & last trains on a station's page could include lines from a station with the same name in another city.
+- Fixed an issue where Listen in chat could stay silent when you came back to the app after using other apps for a few minutes.
+```
+
 ## 3.2 (빌드 42)
 
 기준은 3.1 아카이브 커밋 `0f49db29`(빌드 41)이며 이후 `ios/` 커밋 19건을 판정했다. 대중교통 안내 보강(E95 ①~⑤), 나들이(베타) 말로 묻기 동작·웹 검색과 아파트 단지 이정표 정식판 졸업(E82, 2026-12-10 위원장 판정), 받아쓰기 중 검색 결과 통지·초점 지연(A78·A79)이 담긴다. 봉인 플래그는 `experimentalChatModelEnabled` 하나뿐이고 아래 변경과 무관하다.
