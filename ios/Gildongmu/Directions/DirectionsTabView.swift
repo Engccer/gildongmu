@@ -405,7 +405,7 @@ final class DirectionsModel {
         aboardTask = Task { @MainActor in
             let state: AboardDirectionsState
             do {
-                let response = try await withQueryTimeout { try await service.arrivals(station: name, lang: "ko") }
+                let response = try await withQueryTimeout { try await service.arrivals(station: name, lang: "ko", lat: origin.station.lat, lng: origin.station.lng) }
                 guard !Task.isCancelled, generation == aboardGeneration else { return }
                 if let response {
                     aboardArrivals = response.arrivals

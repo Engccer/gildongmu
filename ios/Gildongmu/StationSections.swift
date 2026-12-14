@@ -102,10 +102,10 @@ final class StationSectionsModel {
         let lang = AppLanguage.dataLocale
         // 한 조각의 실패가 다른 조각을 안 죽인다(병렬 독립).
         async let metaTask: Settled<StationMeta>? = refetchesMeta
-            ? await Self.settle { try await service.meta(station: stationName, lang: lang) } : nil
+            ? await Self.settle { try await service.meta(station: stationName, lang: lang, lat: lat, lng: lng) } : nil
         async let korailTask = Self.settle { try await service.korailFacilities(station: stationName) }
-        async let metroTask = Self.settle { try await service.metroFacilities(station: stationName, lang: lang) }
-        async let arrivalsTask = Self.settle { try await service.arrivals(station: stationName, lang: lang) }
+        async let metroTask = Self.settle { try await service.metroFacilities(station: stationName, lang: lang, lat: lat, lng: lng) }
+        async let arrivalsTask = Self.settle { try await service.arrivals(station: stationName, lang: lang, lat: lat, lng: lng) }
         async let timetableTask: Settled<StationTimetable>? = refetchesTimetable
             ? await Self.settle { try await service.timetable(station: stationName, lang: lang, lat: lat, lng: lng) } : nil
         let (newMeta, newKorail, newMetro, newArrivals, newTimetable) = await (

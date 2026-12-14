@@ -449,7 +449,7 @@ class DirectionsViewModel(
         _state.update { it.copy(aboardDirectionsState = AboardDirectionsState.Loading) }
         val name = journeyStationDisplayName(origin.station.label)
         aboardJob = viewModelScope.launch {
-            val settled = withContext(io) { timed { stations.arrivals(name, "ko") } }
+            val settled = withContext(io) { timed { stations.arrivals(name, "ko", origin.station.lat, origin.station.lng) } }
             currentCoroutineContext().ensureActive()
             if (generation != aboardGeneration) return@launch
             settled.fold(
