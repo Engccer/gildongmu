@@ -257,7 +257,11 @@ export async function fetchNearbySubwayArrivals(
     settled.map(async (r, i) => {
       if (r.status !== "fulfilled" || r.value !== null) return undefined;
       try {
-        return judgeStationService(await fetchStationTimetable(near[i].name), nowMinutes);
+        return judgeStationService(
+          // 근처 역의 seed 좌표 — 같은 이름의 다른 도시 노선이 운행 판정에 섞이지 않게 한다(A87).
+          await fetchStationTimetable(near[i].name, { lat: near[i].lat, lng: near[i].lng }),
+          nowMinutes,
+        );
       } catch {
         return undefined; // 판정 실패는 unknown으로 흡수(도착 화면을 죽이지 않는다)
       }

@@ -20,7 +20,7 @@ type Status =
  * 차이: 시간표는 의사결정 정보라 실패를 조용히 숨기지 않는다(스펙 §2-D) —
  * 미커버(null)만 미노출, 실패·빈 결과는 문장으로 구분해 낭독한다.
  */
-export function StationTimetable({ stationName }: { stationName: string }) {
+export function StationTimetable({ stationName, lat, lng }: { stationName: string; lat: number; lng: number }) {
   const t = useTranslations("timetable");
   const locale = useLocale();
   // ⚠ 초기 loading의 세대는 마운트 로드의 세대(1)와 같아야 한다(StationMeta 주석 참조).
@@ -44,8 +44,8 @@ export function StationTimetable({ stationName }: { stationName: string }) {
       }));
       try {
         const res = await fetch(
-          // `lang=en`은 노선 영문(`lineNameEn`, E27)을 additive로 받는다. ko는 종전 URL과 같다.
-          `/api/station/timetable?station=${encodeURIComponent(stationName)}&lang=${dataLocale(locale)}`,
+          // `lang=en`은 노선 영문(`lineNameEn`, E27)을 additive로 받는다. 좌표는 같은 이름의 다른 도시 역을 거른다(A87).
+          `/api/station/timetable?station=${encodeURIComponent(stationName)}&lat=${lat}&lng=${lng}&lang=${dataLocale(locale)}`,
           { signal: controller.signal, ...(force ? { cache: "no-store" as const } : {}) },
         );
         if (controller.signal.aborted) return;
@@ -64,7 +64,7 @@ export function StationTimetable({ stationName }: { stationName: string }) {
         );
       }
     },
-    [stationName, locale],
+    [stationName, lat, lng, locale],
   );
   useEffect(() => {
     void load(false, "user");

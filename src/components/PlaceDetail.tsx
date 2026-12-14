@@ -339,7 +339,7 @@ export function PlaceDetail({
   const stationSections = (
     <>
       {canShowSubway && <SeoulSubwayArrival stationName={place.name} />}
-      <StationTimetable stationName={place.name} />
+      <StationTimetable stationName={place.name} lat={place.lat} lng={place.lng} />
       <StationFacilities stationName={place.name} />
       <SeoulMetroFacilities stationName={place.name} />
     </>
