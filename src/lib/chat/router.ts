@@ -41,7 +41,7 @@ import {
   searchBarrierFreeNearby,
 } from "@/lib/providers/tour-barrier-free";
 import { fetchStationTimetable } from "@/lib/providers/tago-subway";
-import { normalizeStationName } from "@/lib/station-match";
+import { lineHintMatches, normalizeStationName, parseStationQuery } from "@/lib/station-match";
 import { findKidsPlacesNear } from "@/lib/providers/kids-places";
 import { findSurroundingsNear } from "@/lib/providers/surroundings";
 import { findEventsNear, isEventServiceArea, withCultureEventTermsEn } from "@/lib/culture-events";
@@ -84,9 +84,12 @@ const OUT_OF_COVERAGE = {
  */
 function stationAnchorNear(stationName: string, ctx: ExecutionContext): { lat: number; lng: number } | undefined {
   const anchor = ctx.placeAnchor;
-  return anchor && normalizeStationName(anchor.name) === normalizeStationName(stationName)
-    ? { lat: anchor.lat, lng: anchor.lng }
-    : undefined;
+  if (!anchor || normalizeStationName(anchor.name) !== normalizeStationName(stationName)) return undefined;
+  // 질의가 다른 노선을 붙여 물으면(부산 시청을 보며 「시청역 2호선」) 그 장소가 아니다 — 좌표가 노선을 이기지 않게 한다.
+  const asked = parseStationQuery(stationName).lineHint;
+  const shown = parseStationQuery(anchor.name).lineHint;
+  if (asked && !(shown && lineHintMatches(shown, asked))) return undefined;
+  return { lat: anchor.lat, lng: anchor.lng };
 }
 
 function coverageGate(coord: { lat: number; lng: number } | undefined) {

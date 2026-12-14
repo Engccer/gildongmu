@@ -38,4 +38,14 @@ describe("채팅 역 도구의 지역 좌표 (A88)", () => {
     await executeFunction("get_station_facilities", { stationName: "서면" }, { ...ctx, placeAnchor: BUSAN });
     expect(vi.mocked(fetchSeoulMetroFacilities)).toHaveBeenLastCalledWith("서면", undefined);
   });
+
+  it("질의가 다른 노선을 붙이면 앵커 좌표를 쓰지 않는다(좌표가 노선을 이기지 않게)", async () => {
+    const r = await executeFunction("get_station_meta", { stationName: "시청역 2호선" }, { ...ctx, placeAnchor: BUSAN });
+    expect((r.data as { meta: { lines: string[] } }).meta.lines).toEqual(["2호선"]);
+    const seoul = { lat: 37.5637, lng: 126.9756, name: "시청역 2호선" };
+    await executeFunction("get_station_facilities", { stationName: "시청역 부산1호선" }, { ...ctx, placeAnchor: seoul });
+    expect(vi.mocked(fetchSeoulMetroFacilities)).toHaveBeenLastCalledWith("시청역 부산1호선", undefined);
+    await executeFunction("get_station_facilities", { stationName: "시청역 2호선" }, { ...ctx, placeAnchor: seoul });
+    expect(vi.mocked(fetchSeoulMetroFacilities)).toHaveBeenLastCalledWith("시청역 2호선", { lat: 37.5637, lng: 126.9756 });
+  });
 });
