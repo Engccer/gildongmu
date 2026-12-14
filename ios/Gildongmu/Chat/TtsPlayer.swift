@@ -19,6 +19,13 @@ final class TtsPlayer {
 
     private init() {
         synthesizer.delegate = playbackDelegate
+        // 무음 감시(A86)의 진행 신호 — 지금 합성기의 지금 발화가 낸 것만 센다(끊긴 옛 발화·버린 합성기의 늦은 신호는 버린다).
+        playbackDelegate.onProgress = { [weak self] synthID, utteranceID, word in
+            guard let self, synthID == ObjectIdentifier(self.synthesizer),
+                  let current = self.currentSpeech, ObjectIdentifier(current.utterance) == utteranceID
+            else { return }
+            self.stall.progressed(word: word)
+        }
         // 오디오 인터럽션(전화 등)이 시작되면 안내 발화를 끊고 대기 칸에 알린다(E53 횡단 리뷰 F5, 접근성 감사 M2). 합성기가
         // 일시정지로 남겨 두면 그 문장은 들리지 않았는데 "전달됨"으로 셈되고(갚지 않는다), 인터럽션 뒤 이어 재생되면 지난
         // 모퉁이의 명령이 뒤늦게 들린다. 끊으면 칸이 `undelivered`로 장부·상환 표식을 되살린다(칸 밖의 정지와 같은 경로).
@@ -58,7 +65,13 @@ final class TtsPlayer {
     }
 
     private var audioPlayer: AVAudioPlayer?
-    private let synthesizer = AVSpeechSynthesizer()
+    /// 앱 전역 합성기. 무음 감시(A86, Kit `DeviceSpeechStall`)가 갇힘을 보면 새로 만든다 — 음성 엔진 프로세스가 끝난 뒤의
+    /// 합성기는 끊긴 연결을 쥔 채 소리 없이 「말하는 중」에 갇히고 `stopSpeaking`으로 풀리지 않는다(2026-12-15 실기기 실측).
+    private var synthesizer = AVSpeechSynthesizer()
+    @ObservationIgnored private var stall = DeviceSpeechStall()
+    private enum SpeechKind { case guidance, chat }
+    /// 지금 합성기에 넘긴 발화와 그 경로 — 갇히면 같은 문장을 새 합성기로 다시 말한다.
+    @ObservationIgnored private var currentSpeech: (utterance: AVSpeechUtterance, kind: SpeechKind)?
     /// ⚠ delegate는 싱글턴과 수명을 같이한다(재생마다 생성·정지 시 해제 금지).
     /// `stopSpeaking(.immediate)` 직후 delegate를 해제하면 TextToSpeech의 비동기
     /// 취소 콜백(메인 큐 dispatch)이 해제된 객체를 retain하다 EXC_BAD_ACCESS로
@@ -94,17 +107,62 @@ final class TtsPlayer {
         let token = generation
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return token }
-        let utterance = AVSpeechUtterance(string: trimmed)
-        utterance.voice = AVSpeechSynthesisVoice(language: AppLanguage.speechLocaleIdentifier)
-        utterance.rate = ListenSpeed.speechRate(forMultiplier: listenSpeed)
-        // 이 발화의 끝 신호(E82 V0a) — 세대가 그대로일 때만 알린다. `halt()`가 끊은 발화의 늦은 취소 신호는 세대가 달라
-        // 버려진다(그 끊김은 끊은 쪽이 따로 알린다).
+        let utterance = makeUtterance(trimmed)
+        armGuidanceEnd(utterance, token: token)
+        ttsDiag("speakGuidance u=\(ttsDiagID(utterance)) gen=\(token) chars=\(trimmed.count)")
+        beginSpeaking(utterance, kind: .guidance)
+        return token
+    }
+
+    /// 안내 발화의 끝 신호(E82 V0a) — 세대가 그대로일 때만 알린다. `halt()`가 끊은 발화의 늦은 취소 신호는 세대가 달라
+    /// 버려진다(그 끊김은 끊은 쪽이 따로 알린다).
+    private func armGuidanceEnd(_ utterance: AVSpeechUtterance, token: Int) {
         playbackDelegate.armGuidance(source: utterance) { [weak self] completed in
             guard let self, self.generation == token else { return }
             self.guidanceEndObservers.forEach { $0(token, completed) }
         }
+    }
+
+    private func makeUtterance(_ text: String) -> AVSpeechUtterance {
+        let utterance = AVSpeechUtterance(string: text)
+        // STT와 같은 로케일 정본(AppLanguage) — 매핑을 재서술하지 않는다.
+        // 보이스 부재 시 nil 대입 = 시스템 기본 보이스(최후 폴백 경로).
+        utterance.voice = AVSpeechSynthesisVoice(language: AppLanguage.speechLocaleIdentifier)
+        // 곱셈 아님 — 실측 캘리브레이션 테이블(`ListenSpeed.speechRate` 주석의 실측 표 참조).
+        utterance.rate = ListenSpeed.speechRate(forMultiplier: listenSpeed)
+        return utterance
+    }
+
+    /// 합성기에 넘기고 무음 감시를 건다(A86). 감시 시간 안에 진행 신호(단어 진행·끝·취소)가 없으면 갇힌 것이다 — 시작
+    /// 신호는 갇힌 합성기도 곧바로 주므로 증거가 아니다.
+    private func beginSpeaking(_ utterance: AVSpeechUtterance, kind: SpeechKind) {
+        currentSpeech = (utterance, kind)
         synthesizer.speak(utterance)
-        return token
+        let gen = generation
+        stall.spoke(generation: gen)
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(DeviceSpeechStall.timeoutSeconds))
+            guard let self, self.generation == gen, self.stall.expired(generation: gen) else { return }
+            self.speakAgainOnNewSynthesizer()
+        }
+    }
+
+    /// 갇힌 합성기를 버리고 새 합성기로 같은 문장을 한 번 다시 말한다(A86). 세대(발화 토큰)는 그대로다 — 안내 대기 칸의
+    /// 추적과 채팅 듣기 버튼 상태가 이어진다. 델리게이트 객체는 버리지 않고 새 합성기에 붙인다(재생 중 해제 크래시, 아래 주석).
+    /// 버린 합성기의 늦은 취소·끝 신호는 옛 발화의 것이라 새 발화로 장전한 칸에 닿지 않는다.
+    private func speakAgainOnNewSynthesizer() {
+        guard let speech = currentSpeech else { return }
+        ttsDiag("stall replace gen=\(generation) u=\(ttsDiagID(speech.utterance))")
+        synthesizer.stopSpeaking(at: .immediate)
+        synthesizer = AVSpeechSynthesizer()
+        synthesizer.delegate = playbackDelegate
+        stall.synthReplaced()
+        let utterance = makeUtterance(speech.utterance.speechString)
+        switch speech.kind {
+        case .guidance: armGuidanceEnd(utterance, token: generation)
+        case .chat: armFinishCallback(source: utterance, generation: generation)
+        }
+        beginSpeaking(utterance, kind: speech.kind)
     }
 
     /// **안내** 발화가 말하는 중인가 — 안내 기기 음성 대기 칸(`DeviceSpeechQueue`, E53)과 세션 종료 원복 대기가 읽는다.
@@ -156,10 +214,12 @@ final class TtsPlayer {
     }
 
     private func halt() {
+        ttsDiag("halt gen=\(generation) isSpeaking=\(synthesizer.isSpeaking)")
         generation += 1
         audioPlayer?.stop()
         audioPlayer = nil
         synthesizer.stopSpeaking(at: .immediate)
+        currentSpeech = nil
         playingMessageID = nil
     }
 
@@ -261,15 +321,11 @@ final class TtsPlayer {
             return
         }
         activatePlaybackSession()
-        let utterance = AVSpeechUtterance(string: trimmed)
-        // STT와 같은 로케일 정본(AppLanguage) — 매핑을 재서술하지 않는다.
-        // 보이스 부재 시 nil 대입 = 시스템 기본 보이스(최후 폴백 경로).
-        utterance.voice = AVSpeechSynthesisVoice(language: AppLanguage.speechLocaleIdentifier)
-        // 곱셈 아님 — 실측 캘리브레이션 테이블(`ListenSpeed.speechRate` 주석의 실측 표 참조).
-        utterance.rate = ListenSpeed.speechRate(forMultiplier: listenSpeed)
+        let utterance = makeUtterance(trimmed)
         armFinishCallback(source: utterance, generation: generation)
         playingMessageID = messageID
-        synthesizer.speak(utterance)
+        ttsDiag("speakChat u=\(ttsDiagID(utterance)) gen=\(generation) chars=\(trimmed.count)")
+        beginSpeaking(utterance, kind: .chat)
     }
 
     /// 이번 재생 세대의 종료 콜백 장전. `source`(이번 세션의 player/utterance)의
@@ -299,6 +355,15 @@ private final class TtsPlaybackDelegate: NSObject, AVAudioPlayerDelegate, AVSpee
     /// 안내 발화의 끝 신호 칸(E82 V0a) — 채팅 듣기의 칸과 따로 둔다(안내는 버튼 라벨 상태를 쓰지 않는다).
     private var expectedGuidance: ObjectIdentifier?
     private var onGuidanceEnd: ((Bool) -> Void)?
+
+    /// 무음 감시(A86)의 진행 신호: 합성기·발화 아이덴티티와 「단어 진행 신호인가」(끝·취소는 거짓). `TtsPlayer`가 한 번 단다.
+    var onProgress: ((ObjectIdentifier, ObjectIdentifier, Bool) -> Void)?
+
+    private nonisolated func progressed(_ synthesizer: AVSpeechSynthesizer, _ utterance: AVSpeechUtterance, word: Bool) {
+        let synthID = ObjectIdentifier(synthesizer)
+        let utteranceID = ObjectIdentifier(utterance)
+        Task { @MainActor in self.onProgress?(synthID, utteranceID, word) }
+    }
 
     /// 안내 발화마다 `speakGuidance`가 호출한다. 콜백 인자 = 끝까지 말했는가.
     func armGuidance(source: AnyObject, onEnd: @escaping (Bool) -> Void) {
@@ -336,11 +401,27 @@ private final class TtsPlaybackDelegate: NSObject, AVAudioPlayerDelegate, AVSpee
         finished(from: player, completed: flag)
     }
 
+    nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didStart utterance: AVSpeechUtterance) {
+        ttsDiag("didStart u=\(ttsDiagID(utterance))")
+    }
+
+    nonisolated func speechSynthesizer(
+        _ synthesizer: AVSpeechSynthesizer, willSpeakRangeOfSpeechString characterRange: NSRange,
+        utterance: AVSpeechUtterance
+    ) {
+        ttsDiag("willSpeak u=\(ttsDiagID(utterance)) loc=\(characterRange.location)")
+        progressed(synthesizer, utterance, word: true)
+    }
+
     nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
         finished(from: utterance, completed: true)
+        progressed(synthesizer, utterance, word: false)
+        ttsDiag("didFinish u=\(ttsDiagID(utterance))")
     }
 
     nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
         finished(from: utterance, completed: false)
+        progressed(synthesizer, utterance, word: false)
+        ttsDiag("didCancel u=\(ttsDiagID(utterance))")
     }
 }
