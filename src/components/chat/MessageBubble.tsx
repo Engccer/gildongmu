@@ -221,12 +221,12 @@ function RenderBlock({
     case "air-quality":
       return <AirQuality lat={render.lat} lng={render.lng} />;
     case "station-meta":
-      return <StationMeta stationName={render.stationName} />;
+      return <StationMeta stationName={render.stationName} near={render.near} />;
     case "station-facilities":
       return (
         <>
           <StationFacilities stationName={render.stationName} />
-          <SeoulMetroFacilities stationName={render.stationName} />
+          <SeoulMetroFacilities stationName={render.stationName} near={render.near} />
         </>
       );
     // `car-route`·`transit-route`(버튼 없는 요약 카드)는 `route-start`를 신고하지 않는 채팅(장소 상세)에만 온다 — 범용 채팅은

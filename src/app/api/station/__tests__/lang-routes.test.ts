@@ -133,3 +133,25 @@ describe("GET /api/station/subway-arrival — lang", () => {
     expect(en.arrivals).toBeNull();
   });
 });
+
+/** A88 — 역 정보·서울 도착의 선택 역 좌표. */
+describe("GET /api/station/meta·subway-arrival — 역 좌표(A88)", () => {
+  it("meta: 좌표가 오면 그 지역 노선만, 없으면 종전과 같다", async () => {
+    const busan = await (await metaGET(req("meta", { station: "시청", lat: "35.1797", lng: "129.0767" }))).json();
+    expect(busan.meta.lines).toEqual(["부산 도시철도 1호선"]);
+    const seoul = await (await metaGET(req("meta", { station: "시청", lat: "37.5657", lng: "126.9769" }))).json();
+    expect(seoul.meta.lines).toEqual(["1호선", "2호선"]);
+    const none = await (await metaGET(req("meta", { station: "시청" }))).json();
+    expect(none.meta.lines).toEqual(["1호선", "대전 도시철도 1호선", "2호선", "부산 도시철도 1호선"]);
+    const bad = await metaGET(req("meta", { station: "시청", lat: "abc", lng: "129" }));
+    expect(bad.status).toBe(200);
+  });
+
+  it("subway-arrival: 좌표를 provider에 near로 넘긴다", async () => {
+    vi.mocked(fetchSubwayArrivals).mockResolvedValue(null);
+    await arrivalGET(req("subway-arrival", { station: "송정", lat: "35.1878", lng: "129.2021" }));
+    expect(vi.mocked(fetchSubwayArrivals)).toHaveBeenLastCalledWith("송정", { lat: 35.1878, lng: 129.2021 });
+    await arrivalGET(req("subway-arrival", { station: "송정" }));
+    expect(vi.mocked(fetchSubwayArrivals)).toHaveBeenLastCalledWith("송정", undefined);
+  });
+});

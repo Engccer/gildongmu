@@ -263,7 +263,7 @@ describe("StationMeta·SubwayArrivalsNearby — en 렌더(병기·noise-free 접
     const { StationMeta } = await import("../StationMeta");
     const meta = { name: "강남", nameEn: "Gangnam", lines: ["2호선", "신분당선"], linesEn: ["Line 2", "Shinbundang Line"], isTransfer: true, operator: "서울교통공사" };
     const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue({ ok: true, json: async () => ({ meta }) } as Response);
-    const { container, findByText } = wrap("en", <StationMeta stationName="강남역" />);
+    const { container, findByText } = wrap("en", <StationMeta stationName="강남역" near={undefined} />);
     await findByText(/Gangnam/);
     expect(String(fetchSpy.mock.calls[0][0])).toContain("&lang=en");
     const name = container.querySelector("p.text-lg")!;
@@ -278,7 +278,7 @@ describe("StationMeta·SubwayArrivalsNearby — en 렌더(병기·noise-free 접
     const { StationMeta } = await import("../StationMeta");
     const meta = { name: "강남", nameEn: "Gangnam", lines: ["2호선"], isTransfer: false, operator: "서울교통공사" };
     const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue({ ok: true, json: async () => ({ meta }) } as Response);
-    const { container, findByText } = wrap("en", <StationMeta stationName="강남역" />);
+    const { container, findByText } = wrap("en", <StationMeta stationName="강남역" near={undefined} />);
     await findByText(/Gangnam/);
     const lines = container.querySelectorAll("section > div p")[0];
     expect(lines.textContent).toBe("Lines 2호선");

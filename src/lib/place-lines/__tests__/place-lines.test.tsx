@@ -58,7 +58,7 @@ describe("place-lines == 화면 문장", () => {
       operator: "서울교통공사",
     };
     stubFetch({ meta });
-    const { container } = render(<StationMeta stationName="강동" />);
+    const { container } = render(<StationMeta stationName="강동" near={undefined} />);
     await screen.findByText("Gangdong");
     // 헤딩·출처를 제외한 본문 <p> 3줄
     const ps = Array.from(container.querySelectorAll("section p")).slice(0, 3);
@@ -183,7 +183,7 @@ describe("place-lines == 화면 문장", () => {
       ],
     };
     stubFetch({ facilities: f });
-    const { container } = render(<SeoulMetroFacilities stationName="강동" />);
+    const { container } = render(<SeoulMetroFacilities stationName="강동" near={undefined} />);
     fireEvent.click(screen.getByRole("button"));
     await screen.findAllByRole("listitem");
     const groups = metroFacilityGroups(f, tFor("subway"));
@@ -477,7 +477,7 @@ describe("place-lines == 화면 문장", () => {
       ],
     } as Metro;
     stubFetch({ facilities: f });
-    const { container } = render(<SeoulMetroFacilities stationName="강동" />);
+    const { container } = render(<SeoulMetroFacilities stationName="강동" near={undefined} />);
     fireEvent.click(screen.getByRole("button"));
     const lis = await screen.findAllByRole("listitem");
     expect(lis).toHaveLength(2);

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useRef, useState } from "react";
+import { stationNearQuery } from "@/lib/station-near-query";
 import { useLocale, useTranslations } from "next-intl";
 import { dataLocale } from "@/lib/data-locale";
 import type { SubwayStationArrivals } from "@/lib/types";
@@ -26,7 +27,14 @@ type Status =
  * 않도록 — 접근성 결정). 미커버 역(서울 도시철도 외)·키 없음은 라우트가
  * null → empty(graceful). arvlMsg2(message)가 완성 한국어 문장이라 낭독 정본.
  */
-export function SeoulSubwayArrival({ stationName }: { stationName: string }) {
+export function SeoulSubwayArrival({
+  stationName,
+  near,
+}: {
+  stationName: string;
+  /** 역의 좌표(A88): 서버가 같은 이름의 다른 도시 역을 거른다. 모르면 `undefined`(채팅 카드). ⚠ 기본값 없음. */
+  near: { lat: number; lng: number } | undefined;
+}) {
   const t = useTranslations("subwayArrival");
   const locale = useLocale();
   const tActions = useTranslations("actions");
@@ -57,7 +65,7 @@ export function SeoulSubwayArrival({ stationName }: { stationName: string }) {
       try {
         const res = await fetch(
           // `lang=en`은 도착 영문 필드(E27)를 additive로 받는다. ko는 종전 URL과 같다.
-          `/api/station/subway-arrival?station=${encodeURIComponent(stationName)}&lang=${dataLocale(locale)}`,
+          `/api/station/subway-arrival?station=${encodeURIComponent(stationName)}${stationNearQuery(near)}&lang=${dataLocale(locale)}`,
           { cache: "no-store" },
         );
         const body = await res.json();
@@ -83,7 +91,7 @@ export function SeoulSubwayArrival({ stationName }: { stationName: string }) {
         inFlightRef.current = false;
       }
     },
-    [stationName, locale],
+    [stationName, near?.lat, near?.lng, locale],
   );
   const toSnapshot = useCallback(
     (s: Status): AxisSnapshot => {

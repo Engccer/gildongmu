@@ -141,7 +141,7 @@ describe("get_subway_arrivals stationName 인자 (K3 ②)", () => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     mockByName.mockResolvedValue(arrivals as any);
     const r = await executeFunction("get_subway_arrivals", { stationName: "천호" }, ctx({ userLocation: OSAKA }));
-    expect(mockByName).toHaveBeenCalledWith("천호");
+    expect(mockByName).toHaveBeenCalledWith("천호", undefined);
     expect(fetchNearbySubwayArrivals).not.toHaveBeenCalled();
     // A42: 카드와 같은 두 줄만 — 원문·원재료 필드는 LLM에 가지 않는다.
     expect(r.data).toEqual({

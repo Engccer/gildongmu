@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useRef, useState } from "react";
+import { stationNearQuery } from "@/lib/station-near-query";
 import { useLocale, useTranslations } from "next-intl";
 import type { SeoulMetroFacilities as Facilities } from "@/lib/types";
 import { hasHangul } from "@/lib/format";
@@ -24,7 +25,14 @@ type Status =
  * 코레일은 전국 철도역(KTX/일반), 이 컴포넌트는 서울 1~8호선. PlaceDetail이
  * 역일 때 둘 다 렌더하고 각자 graceful(데이터 없으면 "정보 없음").
  */
-export function SeoulMetroFacilities({ stationName }: { stationName: string }) {
+export function SeoulMetroFacilities({
+  stationName,
+  near,
+}: {
+  stationName: string;
+  /** 역의 좌표(A88): 서버가 같은 이름의 다른 도시 역을 거른다. 모르면 `undefined`(채팅 카드). ⚠ 기본값 없음. */
+  near: { lat: number; lng: number } | undefined;
+}) {
   const t = useTranslations("subway");
   const tActions = useTranslations("actions");
   const locale = useLocale();
@@ -55,7 +63,7 @@ export function SeoulMetroFacilities({ stationName }: { stationName: string }) {
       try {
         const res = await fetch(
           // 비-ko는 영문 위치·방향(`locationEn`·`detailEn`)을 받는다 — 역 이름 영문 조회가 서버 seed라 표를 직접 타지 못한다.
-          `/api/station/metro-facilities?station=${encodeURIComponent(stationName)}${prefersEnglish(locale) ? "&lang=en" : ""}`,
+          `/api/station/metro-facilities?station=${encodeURIComponent(stationName)}${stationNearQuery(near)}${prefersEnglish(locale) ? "&lang=en" : ""}`,
           force ? { cache: "no-store" } : undefined,
         );
         const body = await res.json();
@@ -76,7 +84,7 @@ export function SeoulMetroFacilities({ stationName }: { stationName: string }) {
         inFlightRef.current = false;
       }
     },
-    [stationName, locale],
+    [stationName, near?.lat, near?.lng, locale],
   );
   const toSnapshot = useCallback(
     (s: Status): AxisSnapshot => {
