@@ -213,7 +213,9 @@ describe("백그라운드 음성 안내 배선 (E53)", () => {
   it("기기 음성의 「말했다」는 합성기의 끝 신호로만 선다 — 끝까지 말했을 때와 취소를 가른다(E82 V0a)", () => {
     const tts = read(join(ROOT, "ios/Gildongmu/Chat/TtsPlayer.swift"));
     // 세대가 그대로일 때만 알린다 — `halt()`가 끊은 발화의 늦은 취소 신호가 「말하지 못했다」를 한 번 더 내지 않게.
-    expect(functionBody(tts, "speakGuidance")).toMatch(
+    // 장전은 `armGuidanceEnd` 한 곳이다 — 무음 감시(A86)가 새 합성기로 다시 말할 때도 같은 세대로 다시 장전한다.
+    expect(functionBody(tts, "speakGuidance")).toContain("armGuidanceEnd(utterance, token: token)");
+    expect(functionBody(tts, "armGuidanceEnd")).toMatch(
       /playbackDelegate\.armGuidance\(source: utterance\) \{ \[weak self\] completed in\s*guard let self, self\.generation == token else \{ return \}\s*self\.guidanceEndObservers\.forEach \{ \$0\(token, completed\) \}/,
     );
     expect(tts).toMatch(/didFinish utterance: AVSpeechUtterance\) \{\s*finished\(from: utterance, completed: true\)/);
