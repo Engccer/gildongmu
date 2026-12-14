@@ -48,6 +48,8 @@ export function StationMeta({
 }) {
   const t = useTranslations("stationMeta");
   const locale = useLocale();
+  // 좌표는 문자열로 굳혀 의존성에 둔다(같은 좌표의 새 객체가 다시 조회를 부르지 않게).
+  const nearQuery = stationNearQuery(near);
   // ⚠ 초기 loading의 세대는 마운트 로드의 세대(1)와 같아야 한다 — 도구가 게시 직후(첫 커밋 전)
   // 읽은 세대에 결박해 기다리므로, 다르면 마운트 로드가 곧 "사용자가 건드렸다"(superseded)로 오판된다.
   const [status, setStatus] = useState<Status>({ kind: "loading", gen: 1 });
@@ -75,7 +77,7 @@ export function StationMeta({
       try {
         const res = await fetch(
           // `lang=en`은 노선 영문(`linesEn`, E27)을 additive로 받는다. ko는 종전 URL과 같다.
-          `/api/station/meta?station=${encodeURIComponent(stationName)}${stationNearQuery(near)}&lang=${dataLocale(locale)}`,
+          `/api/station/meta?station=${encodeURIComponent(stationName)}${nearQuery}&lang=${dataLocale(locale)}`,
           { signal: controller.signal, ...(force ? { cache: "no-store" as const } : {}) },
         );
         if (controller.signal.aborted) return;
@@ -94,7 +96,7 @@ export function StationMeta({
         );
       }
     },
-    [stationName, near?.lat, near?.lng, locale],
+    [stationName, nearQuery, locale],
   );
   useEffect(() => {
     void load(false, "user");

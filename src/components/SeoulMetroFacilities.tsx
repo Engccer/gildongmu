@@ -36,6 +36,8 @@ export function SeoulMetroFacilities({
   const t = useTranslations("subway");
   const tActions = useTranslations("actions");
   const locale = useLocale();
+  // 좌표는 문자열로 굳혀 의존성에 둔다(같은 좌표의 새 객체가 다시 조회를 부르지 않게).
+  const nearQuery = stationNearQuery(near);
   const [status, setStatus] = useState<Status>({ kind: "idle", gen: 0 });
   const headingRef = useRef<HTMLHeadingElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -63,7 +65,7 @@ export function SeoulMetroFacilities({
       try {
         const res = await fetch(
           // 비-ko는 영문 위치·방향(`locationEn`·`detailEn`)을 받는다 — 역 이름 영문 조회가 서버 seed라 표를 직접 타지 못한다.
-          `/api/station/metro-facilities?station=${encodeURIComponent(stationName)}${stationNearQuery(near)}${prefersEnglish(locale) ? "&lang=en" : ""}`,
+          `/api/station/metro-facilities?station=${encodeURIComponent(stationName)}${nearQuery}${prefersEnglish(locale) ? "&lang=en" : ""}`,
           force ? { cache: "no-store" } : undefined,
         );
         const body = await res.json();
@@ -84,7 +86,7 @@ export function SeoulMetroFacilities({
         inFlightRef.current = false;
       }
     },
-    [stationName, near?.lat, near?.lng, locale],
+    [stationName, nearQuery, locale],
   );
   const toSnapshot = useCallback(
     (s: Status): AxisSnapshot => {

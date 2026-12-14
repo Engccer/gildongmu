@@ -37,6 +37,8 @@ export function SeoulSubwayArrival({
 }) {
   const t = useTranslations("subwayArrival");
   const locale = useLocale();
+  // 좌표는 문자열로 굳혀 의존성에 둔다(같은 좌표의 새 객체가 다시 조회를 부르지 않게).
+  const nearQuery = stationNearQuery(near);
   const tActions = useTranslations("actions");
   const [status, setStatus] = useState<Status>({ kind: "idle", gen: 0 });
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -65,7 +67,7 @@ export function SeoulSubwayArrival({
       try {
         const res = await fetch(
           // `lang=en`은 도착 영문 필드(E27)를 additive로 받는다. ko는 종전 URL과 같다.
-          `/api/station/subway-arrival?station=${encodeURIComponent(stationName)}${stationNearQuery(near)}&lang=${dataLocale(locale)}`,
+          `/api/station/subway-arrival?station=${encodeURIComponent(stationName)}${nearQuery}&lang=${dataLocale(locale)}`,
           { cache: "no-store" },
         );
         const body = await res.json();
@@ -91,7 +93,7 @@ export function SeoulSubwayArrival({
         inFlightRef.current = false;
       }
     },
-    [stationName, near?.lat, near?.lng, locale],
+    [stationName, nearQuery, locale],
   );
   const toSnapshot = useCallback(
     (s: Status): AxisSnapshot => {
