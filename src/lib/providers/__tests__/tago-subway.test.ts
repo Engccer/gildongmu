@@ -136,7 +136,7 @@ describe("fetchStationTimetable — 판정 표(스펙 §2-A)", () => {
         throw new Error(`예상 밖 오퍼레이션: ${op}`);
       }),
     );
-    const result = await fetchStationTimetable("강동역 5호선");
+    const result = await fetchStationTimetable("강동역 5호선", undefined);
     expect(result).not.toBeNull();
     expect(result!.partial).toBeUndefined();
     expect(result!.lines.length).toBe(1);
@@ -162,7 +162,7 @@ describe("fetchStationTimetable — 판정 표(스펙 §2-A)", () => {
         throw new Error(`예상 밖 오퍼레이션: ${op}`);
       }),
     );
-    const result = await fetchStationTimetable("강동역 5호선");
+    const result = await fetchStationTimetable("강동역 5호선", undefined);
     expect(result).not.toBeNull();
     expect(result!.partial).toBe(true);
     // 한 방향이라도 ok면 ok — partial은 독립 축(스펙 §2)
@@ -181,7 +181,7 @@ describe("fetchStationTimetable — 판정 표(스펙 §2-A)", () => {
         throw new Error("network down");
       }),
     );
-    await expect(fetchStationTimetable("강동역 5호선")).rejects.toThrow();
+    await expect(fetchStationTimetable("강동역 5호선", undefined)).rejects.toThrow();
   });
 
   // 스케줄 응답을 노선·방향별로 고정하는 fetch 스텁. 값이 Error면 그 호출은 rejected.
@@ -209,14 +209,14 @@ describe("fetchStationTimetable — 판정 표(스펙 §2-A)", () => {
   it("시나리오 D-1: 両방향 성공·전부 당역종착 → 노선은 남고 coverage noTrains, directions []", async () => {
     const terminusRow = { endSubwayStationId: LINE5_ID, endSubwayStationNm: "강동", depTime: "051310" };
     stubSchedules([line5Keyword], () => [terminusRow]);
-    const result = await fetchStationTimetable("강동역 5호선");
+    const result = await fetchStationTimetable("강동역 5호선", undefined);
     expect(result!.partial).toBeUndefined();
     expect(result!.lines).toEqual([{ lineName: "5호선", coverage: "noTrains", directions: [] }]);
   });
 
   it("시나리오 D-2: 両방향 성공·원시 0행(홍대입구 2호선 실측) → 노선은 남고 coverage unknown", async () => {
     stubSchedules([line5Keyword], () => []);
-    const result = await fetchStationTimetable("강동역 5호선");
+    const result = await fetchStationTimetable("강동역 5호선", undefined);
     expect(result!.partial).toBeUndefined();
     expect(result!.lines).toEqual([{ lineName: "5호선", coverage: "unknown", directions: [] }]);
   });
@@ -227,7 +227,7 @@ describe("fetchStationTimetable — 판정 표(스펙 §2-A)", () => {
 
   it("시나리오 D-3: 2노선 중 하나만 0행 → 둘 다 lines에 실리고 partial 없음(탈락 0)", async () => {
     stubSchedules([line5Keyword, line2Keyword], (id) => (id === LINE5_ID ? [okRow] : []));
-    const result = await fetchStationTimetable("강동역");
+    const result = await fetchStationTimetable("강동역", undefined);
     expect(result!.partial).toBeUndefined();
     expect(result!.lines.map((l) => [l.lineName, l.coverage, l.directions.length])).toEqual([
       ["5호선", "ok", 2],
@@ -238,13 +238,13 @@ describe("fetchStationTimetable — 판정 표(스펙 §2-A)", () => {
   it("방향 비대칭: 상행 unknown·하행 noTrains → unknown(확정 진술 금지)", async () => {
     const terminusRow = { endSubwayStationId: LINE5_ID, endSubwayStationNm: "강동", depTime: "051310" };
     stubSchedules([line5Keyword], (_id, dir) => (dir === "U" ? [] : [terminusRow]));
-    const result = await fetchStationTimetable("강동역 5호선");
+    const result = await fetchStationTimetable("강동역 5호선", undefined);
     expect(result!.lines[0].coverage).toBe("unknown");
   });
 
   it("방향 비대칭: 상행 실패·하행 0행 → unavailable + partial", async () => {
     stubSchedules([line5Keyword], (_id, dir) => (dir === "U" ? new Error("network down") : []));
-    const result = await fetchStationTimetable("강동역 5호선");
+    const result = await fetchStationTimetable("강동역 5호선", undefined);
     expect(result!.partial).toBe(true);
     expect(result!.lines[0].coverage).toBe("unavailable");
     expect(result!.lines[0].directions).toEqual([]);
@@ -265,7 +265,7 @@ describe("fetchStationTimetable — 판정 표(스펙 §2-A)", () => {
         throw new Error(`예상 밖 오퍼레이션: ${op}`);
       }),
     );
-    const result = await fetchStationTimetable("강동역");
+    const result = await fetchStationTimetable("강동역", undefined);
     expect(result).toBeNull();
     expect(scheduleCalled).toBe(false);
   });
@@ -296,7 +296,7 @@ describe("fetchStationTimetable — 판정 표(스펙 §2-A)", () => {
         throw new Error(`예상 밖 오퍼레이션: ${op}`);
       }),
     );
-    const result = await fetchStationTimetable("양평역 5호선");
+    const result = await fetchStationTimetable("양평역 5호선", undefined);
     expect(result).not.toBeNull();
     expect(result!.lines.length).toBe(1);
     expect(result!.lines[0].lineName).toBe("5호선");
@@ -338,7 +338,7 @@ describe("fetchScheduleRows 폴백 — 토요일 다이어 부재(실호출 2026
         throw new Error(`예상 밖 오퍼레이션: ${op}`);
       }),
     );
-    const result = await fetchStationTimetable("강동역 5호선");
+    const result = await fetchStationTimetable("강동역 5호선", undefined);
     expect(asked).toContain("02");
     expect(asked).toContain("03");
     expect(result!.lines[0].directions.length).toBe(2);
@@ -362,7 +362,7 @@ describe("fetchScheduleRows 폴백 — 토요일 다이어 부재(실호출 2026
         throw new Error(`예상 밖 오퍼레이션: ${op}`);
       }),
     );
-    const result = await fetchStationTimetable("강동역 5호선");
+    const result = await fetchStationTimetable("강동역 5호선", undefined);
     expect(asked.every((c) => c === "02")).toBe(true);
     expect(result!.dailyType).toBe("saturday");
   });
@@ -389,7 +389,7 @@ describe("fetchScheduleRows 폴백 — 토요일 다이어 부재(실호출 2026
         throw new Error(`예상 밖 오퍼레이션: ${op}`);
       }),
     );
-    const result = await fetchStationTimetable("대저");
+    const result = await fetchStationTimetable("대저", undefined);
     // 03으로 재조회하지 않는다 — 이 역은 토요일 다이어를 갖는 역이다.
     expect(asked.every((c) => c === "02")).toBe(true);
     expect(result!.dailyType).toBe("saturday"); // 남은 노선에 대해 참

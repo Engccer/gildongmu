@@ -41,6 +41,7 @@ import {
   searchBarrierFreeNearby,
 } from "@/lib/providers/tour-barrier-free";
 import { fetchStationTimetable } from "@/lib/providers/tago-subway";
+import { normalizeStationName } from "@/lib/station-match";
 import { findKidsPlacesNear } from "@/lib/providers/kids-places";
 import { findSurroundingsNear } from "@/lib/providers/surroundings";
 import { findEventsNear, isEventServiceArea, withCultureEventTermsEn } from "@/lib/culture-events";
@@ -671,7 +672,14 @@ export async function executeFunction(
       // null=TAGO 미커버 역, partial=일부 노선 실패, lines[].coverage=노선별 확인 불가·편성 없음·실패 —
       // 서비스 판정을 그대로 싣는다(무운행 위장 금지, 문구 뜻은 declaration이 LLM에 가르친다).
       // 카드 없음 — 산문이 정본(시각 정본은 장소 상세 "역 정보").
-      const timetable = await fetchStationTimetable(stationName);
+      // 보고 있는 장소가 그 역이면 앵커 좌표로 그 도시의 역만 남긴다(A87). 사용자 위치는 쓰지 않는다 —
+      // 서울에서 「대전 시청역 첫차」를 물으면 서울 시청으로 좁혀진다. 좌표가 없으면 다른 도시 줄에 도시가 붙는다.
+      const anchor = ctx.placeAnchor;
+      const near =
+        anchor && normalizeStationName(anchor.name) === normalizeStationName(stationName)
+          ? { lat: anchor.lat, lng: anchor.lng }
+          : undefined;
+      const timetable = await fetchStationTimetable(stationName, near);
       return { data: { timetable }, source: src };
     }
     case "get_barrier_free_detail": {

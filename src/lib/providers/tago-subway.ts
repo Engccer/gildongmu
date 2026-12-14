@@ -1,6 +1,7 @@
 import { env } from "../env";
 import { parseStationQuery, lineHintMatches, normalizeStationName } from "../station-match";
 import { findStationsByName } from "../subway-stations";
+import { haversineMeters } from "../geo";
 import { fetchIsHoliday } from "./holiday";
 import { fetchDataGoKrJson, readItems, readResultCode, readTotalCount } from "./datagokr-envelope";
 import type { StationTimetable, TimetableLine, TimetableLineCoverage, TimetableDirection, TimetableTrain } from "../types";
@@ -49,6 +50,67 @@ export function parseKeywordStations(raw: unknown): Array<{ id: string; name: st
       };
     })
     .filter((s) => s.id && s.name);
+}
+
+/**
+ * 도시철도 운영 지역(A87). 같은 이름의 역이 여러 도시에 있고(시청: 서울·부산·대전) TAGO 노선 원문은
+ * 도시 없이 「1호선」이라, 지역을 가리는 값은 역 ID 접두뿐이다(전국 1,108역 실측 2026-12-15:
+ * `MTRBS`·`MTRBGB` 부산, `MTRDG` 대구, `MTRDJ` 대전, `MTRGJ` 광주, 나머지 수도권).
+ * ⚠ `MTRKRK`(코레일 광역)는 수도권 노선에 동해선(부산·울산)과 대경선(대구)이 섞여 노선 원문까지 본다.
+ */
+export type MetroRegion = "capital" | "busan" | "daegu" | "daejeon" | "gwangju";
+
+const REGION_KO: Record<Exclude<MetroRegion, "capital">, string> = {
+  busan: "부산", daegu: "대구", daejeon: "대전", gwangju: "광주",
+};
+
+/** TAGO 역 ID 접두와 노선 원문으로 운영 지역. 접두 목록은 `tago-subway-regions.test.ts` 전수 fixture가 지킨다. */
+export function tagoStationRegion(stationId: string, routeName: string): MetroRegion {
+  const prefix = /^MTR([A-Z]+)/.exec(stationId)?.[1] ?? "";
+  if (prefix === "BS" || prefix === "BGB") return "busan";
+  if (prefix === "DG") return "daegu";
+  if (prefix === "DJ") return "daejeon";
+  if (prefix === "GJ") return "gwangju";
+  const route = routeName.trim();
+  if (prefix === "KRK" && route === "동해") return "busan";
+  if (prefix === "KRK" && route === "대경선") return "daegu";
+  return "capital";
+}
+
+/** seed 노선명(「부산 도시철도 1호선」·「동해선」)의 운영 지역. seed는 수도권 밖 노선에 도시를 붙여 둔다. */
+export function seedLineRegion(lineName: string): MetroRegion {
+  const l = lineName.trim();
+  if (/^부산/.test(l) || l === "동해선") return "busan";
+  if (/^대구/.test(l) || l === "대경선") return "daegu";
+  if (/^대전/.test(l)) return "daejeon";
+  if (/^광주/.test(l)) return "gwangju";
+  return "capital";
+}
+
+/**
+ * 좌표가 그 역을 가리킨다고 볼 반경(m). 지역이 다른 같은 이름 역은 서로 최소 80km 떨어져 있어(seed 실측)
+ * 장소 좌표와 seed 좌표의 차이(수백 m)를 넉넉히 덮고도 다른 도시와 섞이지 않는다. 이 밖이면 좌표가 그 역이
+ * 아니라고 보고(사용자 위치 등) 지역으로 좁히지 않는다.
+ */
+export const REGION_ANCHOR_RADIUS_M = 5_000;
+
+/** 같은 이름의 seed 역 중 좌표에서 가장 가까운 역의 지역. 반경 안에 없으면 null. */
+export function regionNearStation(stationName: string, lat: number, lng: number): MetroRegion | null {
+  let best: { d: number; lineName: string } | null = null;
+  for (const s of findStationsByName(stationName)) {
+    const d = haversineMeters(lat, lng, s.lat, s.lng);
+    if (!best || d < best.d) best = { d, lineName: s.lineName };
+  }
+  return best && best.d <= REGION_ANCHOR_RADIUS_M ? seedLineRegion(best.lineName) : null;
+}
+
+/**
+ * 한 응답에 지역이 섞일 때 줄 이름에 도시를 붙인다(A87). 수도권 밖 「N호선」만 붙인다 — 그 밖의 노선 이름
+ * (부산김해경전철·동해선·대경선)은 이미 전국에서 하나라 구별된다. 수도권 줄은 그대로 둔다.
+ */
+export function regionalLineName(display: string, region: MetroRegion, mixed: boolean): string {
+  if (!mixed || region === "capital" || !/^\d+호선$/.test(display)) return display;
+  return `${REGION_KO[region]} ${display}`;
 }
 
 /** TAGO 축약 노선명("수인분당"·"공항") 표시 규칙. 선 종결 아니면 "선" 부가. 매핑 테이블 금지. */
@@ -219,22 +281,32 @@ function withTerminusEn(t: { time: string; nextDay?: true; terminus: string }): 
 /**
  * 역명으로 첫차·막차 시간표를 조회한다(전국, 스펙 §2-A 판정 표).
  *
- * 1. 키워드 검색 → 정확매칭 + lineHint 필터(동명이역 오합병 방지) → 노선별
- *    subwayStationId 목록(상한 MAX_LINES). 0건이면 미커버 → null.
+ * 1. 키워드 검색 → 정확매칭 + lineHint 필터(동명이역 오합병 방지) → 좌표가 오면 그 지역만(A87)
+ *    → 노선별 subwayStationId 목록(상한 MAX_LINES). 0건이면 미커버 → null.
  * 2. serviceDate(KST-3h) 요일 타입을 공휴일 여부로 보정(판정 불가면 요일 폴백).
  * 3. 노선×상하행 병렬 조회 — 전부 실패는 throw(무운행으로 위장 금지),
  *    일부 실패는 성공분 + partial:true.
  */
-export async function fetchStationTimetable(stationName: string): Promise<StationTimetable | null> {
+export async function fetchStationTimetable(
+  stationName: string,
+  /** 역의 좌표(A87). 오면 그 도시의 역만 남긴다. 없거나 가리지 못하면 전부 싣고 도시를 붙여 구별한다. */
+  near: { lat: number; lng: number } | undefined,
+): Promise<StationTimetable | null> {
   if (!env.DATA_GO_KR_API_KEY) return null;
   const { nameKey, lineHint } = parseStationQuery(stationName);
   if (!nameKey) return null;
   const keywordRaw = await fetchTago("GetKwrdFndSubwaySttnList", { subwayStationName: nameKey });
-  const matched = parseKeywordStations(keywordRaw)
+  const found = parseKeywordStations(keywordRaw)
     .filter((s) => normalizeStationName(s.name) === nameKey)
     .filter((s) => !lineHint || lineHintMatches(s.routeName, lineHint))
-    .slice(0, MAX_LINES);
+    .map((s) => ({ ...s, region: tagoStationRegion(s.id, s.routeName) }));
+  // 좌표가 가리키는 지역에 역이 없으면(seed와 TAGO의 불일치) 지우지 않고 전부 싣는다 — 다른 도시 줄은
+  // 도시가 붙어 구별되지만, 지우면 확인된 노선이 「시간표 없음」으로 위장한다(3-state).
+  const region = near ? regionNearStation(stationName, near.lat, near.lng) : null;
+  const inRegion = region ? found.filter((s) => s.region === region) : [];
+  const matched = (inRegion.length > 0 ? inRegion : found).slice(0, MAX_LINES);
   if (matched.length === 0) return null; // 미커버 — 섹션 미노출
+  const mixed = new Set(matched.map((s) => s.region)).size > 1;
 
   const service = computeServiceDailyType(Date.now());
   const holiday = await fetchIsHoliday(service.date); // null=판정 불가 → 요일 폴백
@@ -279,7 +351,7 @@ export async function fetchStationTimetable(stationName: string): Promise<Statio
     });
     const lineCore = lineCoreOf(st.routeName);
     return {
-      lineName: displayLineName(st.routeName),
+      lineName: regionalLineName(displayLineName(st.routeName), st.region, mixed),
       ...(lineCore ? { lineCore } : {}),
       coverage: combineLineCoverage(outcomes),
       directions,

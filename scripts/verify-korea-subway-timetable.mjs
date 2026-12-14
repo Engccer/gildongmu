@@ -123,18 +123,18 @@ const bundlePath = join(workDir, "tago-subway.mjs");
 //   FAIL했다). 판정도 정규화도 복제하지 않는 것이 이 게이트의 규율이다.
 const libDir = resolve(process.cwd(), "src/lib");
 writeFileSync(entryPath, [
-  `export { fetchStationTimetable, MAX_LINES } from ${JSON.stringify(join(libDir, "providers/tago-subway"))};`,
+  `export { fetchStationTimetable, MAX_LINES, tagoStationRegion } from ${JSON.stringify(join(libDir, "providers/tago-subway"))};`,
   `export { parseStationQuery, normalizeStationName, lineHintMatches } from ${JSON.stringify(join(libDir, "station-match"))};`,
 ].join("\n"));
 
-let fetchStationTimetable, MAX_LINES, parseStationQuery, normalizeStationName, lineHintMatches;
+let fetchStationTimetable, MAX_LINES, tagoStationRegion, parseStationQuery, normalizeStationName, lineHintMatches;
 try {
   execFileSync(
     "npx",
     ["esbuild", entryPath, "--bundle", "--format=esm", "--platform=node", `--outfile=${bundlePath}`],
     { stdio: "pipe" },
   );
-  ({ fetchStationTimetable, MAX_LINES, parseStationQuery, normalizeStationName, lineHintMatches } = await import(bundlePath));
+  ({ fetchStationTimetable, MAX_LINES, tagoStationRegion, parseStationQuery, normalizeStationName, lineHintMatches } = await import(bundlePath));
 } catch (e) {
   check("provider 번들 로드", false, String(e).slice(0, 160));
 }
@@ -145,7 +145,7 @@ try {
   for (const station of ["강남역", "홍대입구역", "서울역", "노원역"]) {
     let tt;
     try {
-      tt = await fetchStationTimetable(station);
+      tt = await fetchStationTimetable(station, undefined);
     } catch (e) {
       check(`${station}: provider 조회`, false, String(e).slice(0, 120));
       continue;
@@ -194,6 +194,41 @@ try {
         ? l.directions.map((d) => `${d.direction} ${d.first.time}~${d.last.time}`).join(" / ")
         : "첫차·막차 없음";
       console.log(`    - ${l.lineName}: coverage=${l.coverage} — ${detail}`);
+    }
+  }
+
+  // A87: 같은 이름의 역이 여러 도시에 있다. 좌표가 없으면 줄 이름이 도시로 갈리고(옛 앱),
+  // 좌표가 오면 그 지역의 노선만 남는다. 기대 노선 수는 키워드 원문을 provider의 지역 함수로 세어 얻는다.
+  console.log("\n[A87] 같은 이름의 다른 도시 역");
+  const A87 = [
+    { station: "시청", near: { lat: 37.5657, lng: 126.9769 }, region: "capital" },
+    { station: "시청", near: { lat: 35.1797, lng: 129.0767 }, region: "busan" },
+    { station: "시청", near: { lat: 36.3517, lng: 127.3867 }, region: "daejeon" },
+    { station: "중앙로", near: { lat: 35.8710, lng: 128.5940 }, region: "daegu" },
+    { station: "교대", near: undefined },
+    { station: "강남", near: undefined }, // 겹치지 않는 역: 도시가 붙지 않는다
+  ];
+  for (const { station, near, region } of A87) {
+    const label = `${station}${near ? ` @${region}` : " (좌표 없음)"}`;
+    let tt;
+    try {
+      tt = await fetchStationTimetable(station, near);
+    } catch (e) {
+      check(`${label}: provider 조회`, false, String(e).slice(0, 120));
+      continue;
+    }
+    const names = (tt?.lines ?? []).map((l) => l.lineName);
+    const { nameKey } = parseStationQuery(station);
+    const kw = await call("GetKwrdFndSubwaySttnList", { subwayStationName: nameKey });
+    const exact = kw.items.filter((x) => normalizeStationName(String(x.subwayStationName)) === nameKey);
+    const regions = new Set(exact.map((x) => tagoStationRegion(String(x.subwayStationId), String(x.subwayRouteName))));
+    check(`${label}: 줄 이름이 모두 다르다`, names.length > 0 && new Set(names).size === names.length, names.join(", "));
+    if (near) {
+      const expected = exact.filter((x) => tagoStationRegion(String(x.subwayStationId), String(x.subwayRouteName)) === region).length;
+      check(`${label}: 그 지역 노선만 남고 도시가 붙지 않는다`, names.length === expected && names.every((n) => !/^(부산|대구|대전|광주) \d+호선$/.test(n)), `${names.join(", ")} / 기대 ${expected}`);
+    } else {
+      const prefixed = names.filter((n) => /^(부산|대구|대전|광주) \d+호선$/.test(n)).length;
+      check(`${label}: 지역이 섞일 때만 도시가 붙는다`, (regions.size > 1) === (prefixed > 0), `${names.join(", ")} / 지역 ${regions.size}`);
     }
   }
   }

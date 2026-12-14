@@ -76,6 +76,15 @@ describe("GET /api/station/timetable — lang", () => {
     expect(en.timetable.lines[0].lineCore).toBe("수인분당");
     expect(en.timetable.lines[1].lineNameEn).toBeUndefined();
   });
+  it("좌표(A87)는 둘 다 오면 near로 넘기고, 하나만 오거나 잘못 오면 좌표 없는 요청이다", async () => {
+    await timetableGET(req("timetable", { station: "시청", lat: "37.5657", lng: "126.9769" }));
+    expect(vi.mocked(fetchStationTimetable)).toHaveBeenLastCalledWith("시청", { lat: 37.5657, lng: 126.9769 });
+    await timetableGET(req("timetable", { station: "시청", lat: "37.5657" }));
+    expect(vi.mocked(fetchStationTimetable)).toHaveBeenLastCalledWith("시청", undefined);
+    const bad = await timetableGET(req("timetable", { station: "시청", lat: "", lng: "x" }));
+    expect(bad.status).toBe(200);
+    expect(vi.mocked(fetchStationTimetable)).toHaveBeenLastCalledWith("시청", undefined);
+  });
   it("미커버(null)는 en에서도 null", async () => {
     vi.mocked(fetchStationTimetable).mockResolvedValue(null);
     const en = await (await timetableGET(req("timetable", { station: "x", lang: "en" }))).json();

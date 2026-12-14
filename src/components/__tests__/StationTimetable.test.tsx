@@ -32,9 +32,13 @@ describe("StationTimetable — 노선 coverage 낭독(A19)", () => {
         { lineName: "2호선", coverage: "unknown", directions: [] },
       ],
     });
-    render(<StationTimetable stationName="홍대입구" />);
+    render(<StationTimetable stationName="홍대입구" lat={37.5568} lng={126.9237} />);
     expect(await screen.findByText(/공항철도 timetable.direction.up/)).toBeTruthy();
     expect(screen.getByText('timetable.coverage.unknown{"line":"2호선"}')).toBeTruthy();
+    // 역 좌표를 함께 보내 같은 이름의 다른 도시 역을 거른다(A87).
+    const url = String(vi.mocked(fetch).mock.calls[0][0]);
+    expect(url).toContain("lat=37.5568");
+    expect(url).toContain("lng=126.9237");
   });
 
   it("unavailable·noTrains도 각자 문구로 갈린다(운행 종료·0건과 다른 문장)", async () => {
@@ -47,7 +51,7 @@ describe("StationTimetable — 노선 coverage 낭독(A19)", () => {
         { lineName: "B", coverage: "noTrains", directions: [] },
       ],
     });
-    render(<StationTimetable stationName="x" />);
+    render(<StationTimetable stationName="x" lat={37.5568} lng={126.9237} />);
     expect(await screen.findByText('timetable.coverage.unavailable{"line":"A"}')).toBeTruthy();
     expect(screen.getByText('timetable.coverage.noTrains{"line":"B"}')).toBeTruthy();
     expect(screen.getByText(/timetable.partial/)).toBeTruthy();
@@ -55,7 +59,7 @@ describe("StationTimetable — 노선 coverage 낭독(A19)", () => {
 
   it("미커버(null)는 섹션 미노출", async () => {
     stubTimetable(null);
-    const { container } = render(<StationTimetable stationName="없는역" />);
+    const { container } = render(<StationTimetable stationName="없는역" lat={37.5568} lng={126.9237} />);
     await new Promise((r) => setTimeout(r, 0));
     expect(container.querySelector("section")).toBeNull();
   });

@@ -93,7 +93,7 @@ describe("place-lines == 화면 문장", () => {
       ],
     };
     stubFetch({ timetable: tt });
-    const { container } = render(<StationTimetable stationName="홍대입구" />);
+    const { container } = render(<StationTimetable stationName="홍대입구" lat={37.5568} lng={126.9237} />);
     await screen.findByText(/공항철도/);
     const t = tFor("timetable");
     const [header, ...rest] = Array.from(container.querySelectorAll("section p"));
