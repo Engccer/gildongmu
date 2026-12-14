@@ -5,6 +5,7 @@ import {
   stripStationSuffixKeepParens,
 } from "../station-match";
 import { findStationsByName } from "../subway-stations";
+import { isOutsideSeoulSources } from "../station-region";
 import { enrichArrivalEn } from "../subway-arrival-en";
 import type { SubwayArrival, SubwayStationArrivals } from "../types";
 
@@ -157,12 +158,16 @@ export function withArrivalsEn(result: SubwayStationArrivals | null): SubwayStat
  * - 키 없음 / 빈 역명 → null(graceful).
  * - INFO-200 → null(미커버 역, 서울 도시철도 외).
  * - HTTP·네트워크·기타 코드 → throw → 라우트 502.
+ * - 수도권 밖 역(`near` 좌표나 이름의 노선 힌트로 확인, A88) → null(미커버). 부르면 같은 이름의 서울 역 도착이 온다
+ *   (부산 송정에 서울 5호선 송정). `near`는 역의 좌표이고 기본값이 없다 — 모르면 `undefined`를 명시한다.
  */
 export async function fetchSubwayArrivals(
   stationName: string,
+  near: { lat: number; lng: number } | undefined,
 ): Promise<SubwayStationArrivals | null> {
   const key = env.SEOUL_SUBWAY_REALTIME_KEY;
   if (!key) return null;
+  if (isOutsideSeoulSources(stationName, near)) return null;
   const display = cleanName(stationName);
   if (!display) return null;
 

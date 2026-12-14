@@ -8,6 +8,7 @@ import {
 import { fetchDataGoKrJson, readItems, readTotalCount } from "./datagokr-envelope";
 import { findVoiceGuides } from "../voice-guides";
 import { findStationsByName } from "../subway-stations";
+import { isOutsideSeoulSources } from "../station-region";
 import { fetchSeoulElevators, composeElevatorItems } from "./seoul-elevator";
 import { joinText } from "../format";
 import { subwayLineNameEn } from "../subway-line-names";
@@ -228,12 +229,17 @@ async function fetchOp(op: string, stationName: string, key: string): Promise<un
  *   (일시 장애를 "정보 없음"으로 뭉개지 않는다 — 접근성 정본 원칙.)
  * - 보강(엘리베이터 위치) 실패는 throw하지 않고 supplementFailed로 표기한다
  *   (주 조회는 정상이었으므로 502로 전체를 죽이지 않는다).
+ * - 수도권 밖 역(`near` 좌표나 이름의 노선 힌트로 확인, A88) → null(미커버). 세 원천(wksn·음성유도기 seed·
+ *   엘리베이터)이 모두 서울 것이라 부르면 같은 이름의 서울 역 시설이 온다(부산 송정에 서울 송정 음성유도기와
+ *   「북서쪽 약 339.77km」 엘리베이터). `near`는 역의 좌표이고 기본값이 없다.
  */
 export async function fetchSeoulMetroFacilities(
   stationName: string,
+  near: { lat: number; lng: number } | undefined,
 ): Promise<SeoulMetroFacilities | null> {
   const target = normalizeStationName(stationName);
   if (!target) return null;
+  if (isOutsideSeoulSources(stationName, near)) return null;
   const { lineHint } = parseStationQuery(stationName);
 
   // 주 조회(wksn)와 보강(엘리베이터 위치)을 분리 — 주 실패는 throw(502) 유지,

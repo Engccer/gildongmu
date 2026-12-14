@@ -362,7 +362,7 @@ export async function executeFunction(
       // 열차마다 카드와 같은 두 줄(`chatArrivalLines`, A42)만 싣는다 — 원문·원재료 필드는 LLM에 가지 않는다.
       const stationName = args.stationName ? String(args.stationName) : undefined;
       if (stationName) {
-        const raw = await fetchSubwayArrivals(stationName);
+        const raw = await fetchSubwayArrivals(stationName, undefined); // TODO(A88): 앵커 좌표
         const byName = ctx.dataLocale === "en" ? withArrivalsEn(raw) : raw;
         return {
           data: byName
@@ -657,7 +657,7 @@ export async function executeFunction(
       if (!stationName) return { data: { error: "역 이름이 필요합니다." } };
       const [korail, metro] = await Promise.all([
         fetchStationFacilities(stationName),
-        fetchSeoulMetroFacilities(stationName),
+        fetchSeoulMetroFacilities(stationName, undefined), // TODO(A88): 앵커 좌표
       ]);
       // 영어 대화는 서울교통공사 시설 이름·화장실 종류·노선의 영문(`nameEn`·`restroomTypeEn`·`lineEn`)을 더한다(E94, 라우트 `lang=en`과 같은 투영).
       return {

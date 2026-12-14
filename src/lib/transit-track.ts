@@ -597,8 +597,8 @@ export async function trackSubway(params: {
   // 영문은 E27의 행렬(`enrichArrivalEn`)을 **그대로 태운다** — 여기서 별도 생성기를 만들면
   // 같은 도착 코드가 역 상세와 안내에서 서로 다른 문장을 내게 된다.
   const result = params.lang === "en"
-    ? withArrivalsEn(await fetchSubwayArrivals(params.station))
-    : await fetchSubwayArrivals(params.station);
+    ? withArrivalsEn(await fetchSubwayArrivals(params.station, undefined))
+    : await fetchSubwayArrivals(params.station, undefined);
   // null(INFO-200)은 "미커버"와 "접근 열차 없음(운행 밖 포함)"이 같은 코드를
   // 쓴다(지하철 4-state 교훈). 추적에선 노선 매핑표가 수도권 커버를 이미
   // 걸렀으므로 empty(미등장)가 정직하다 — 심야 실호출에서 unsupported로
