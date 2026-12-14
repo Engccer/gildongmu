@@ -39,12 +39,12 @@ data class StationSections(
 )
 
 /** 5개 병렬 로드 — 한 조각의 실패가 다른 조각을 안 죽인다(`settled`, 취소는 통과). */
-suspend fun loadStationSections(service: StationService, station: String, dataLocale: String): StationSections = coroutineScope {
+suspend fun loadStationSections(service: StationService, station: String, dataLocale: String, lat: Double, lng: Double): StationSections = coroutineScope {
     val meta = async { settled { service.meta(station, dataLocale) } }
     val korail = async { settled { service.korailFacilities(station) } }
     val metro = async { settled { service.metroFacilities(station, dataLocale) } }
     val arrivals = async { settled { service.arrivals(station, dataLocale) } }
-    val timetable = async { settled { service.timetable(station, dataLocale) } }
+    val timetable = async { settled { service.timetable(station, dataLocale, lat, lng) } }
     val t = timetable.await()
     StationSections(
         meta = meta.await().getOrNull(),

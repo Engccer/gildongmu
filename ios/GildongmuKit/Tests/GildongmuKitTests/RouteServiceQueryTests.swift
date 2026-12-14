@@ -298,8 +298,10 @@ extension StubNetworkTests {
         #expect(capturedQuery?.contains(where: { $0.name == "lang" && $0.value == "en" }) == true)
         _ = try await station.arrivals(station: "강남", lang: "ko")
         #expect(capturedQuery?.contains(where: { $0.name == "lang" }) == false)
-        _ = try await station.timetable(station: "강남", lang: "en")
+        _ = try await station.timetable(station: "강남", lang: "en", lat: 37.5, lng: 127.0)
         #expect(capturedQuery?.contains(where: { $0.name == "lang" && $0.value == "en" }) == true)
+        #expect(capturedQuery?.contains(where: { $0.name == "lat" && $0.value == "37.5" }) == true)
+        #expect(capturedQuery?.contains(where: { $0.name == "lng" && $0.value == "127.0" }) == true)
         _ = try await NearbyService(client: stubbedClient()).subwayArrivals(lat: 37.5, lng: 127.0, lang: "en")
         #expect(capturedQuery?.contains(where: { $0.name == "lang" && $0.value == "en" }) == true)
     }

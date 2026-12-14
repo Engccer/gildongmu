@@ -128,11 +128,11 @@ class StationLinesTest {
             "/api/station/timetable" -> HttpResponse(500, "")
             else -> HttpResponse(500, "")
         } })
-        val r = loadStationSections(s, "강남", "ko")
+        val r = loadStationSections(s, "강남", "ko", 37.5, 127.0)
         assertNotNull(r.meta); assertNull(r.arrivals); assertNull(r.korail); assertNull(r.metro); assertEquals(TimetableState.Error, r.timetable)
-        val hidden = loadStationSections(StationService(stubbedClient { HttpResponse(200, """{"timetable":null,"meta":null,"facilities":null,"arrivals":null}""") }), "강남", "ko")
+        val hidden = loadStationSections(StationService(stubbedClient { HttpResponse(200, """{"timetable":null,"meta":null,"facilities":null,"arrivals":null}""") }), "강남", "ko", 37.5, 127.0)
         assertEquals(TimetableState.Hidden, hidden.timetable); assertNull(hidden.meta)
-        val done = loadStationSections(StationService(stubbedClient { url -> if (pathOf(url) == "/api/station/timetable") HttpResponse(200, Fixtures.kit("station-timetable.json")) else HttpResponse(500, "") }), "강남", "ko")
+        val done = loadStationSections(StationService(stubbedClient { url -> if (pathOf(url) == "/api/station/timetable") HttpResponse(200, Fixtures.kit("station-timetable.json")) else HttpResponse(500, "") }), "강남", "ko", 37.5, 127.0)
         assertIs<TimetableState.Done>(done.timetable)
     }
 }

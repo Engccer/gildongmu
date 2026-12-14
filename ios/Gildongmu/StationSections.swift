@@ -61,25 +61,25 @@ final class StationSectionsModel {
     }
 
     /// 화면 등장의 조회. 자동 등장 보조 정보라 통지가 없고, 실패한 구역은 실패 문장으로 남는다.
-    func load(stationName: String) async {
-        _ = await fetchAll(stationName: stationName, isRefresh: false)
+    func load(stationName: String, lat: Double, lng: Double) async {
+        _ = await fetchAll(stationName: stationName, lat: lat, lng: lng, isRefresh: false)
     }
 
     /// 사용자가 누른 새로고침(UX 감사 2026-12-03 3.3). 실패한 구역은 지금 상태를 그대로 둔다(아래 `fetchAll`).
     /// nil은 통지할 결과가 없다는 뜻이다: 앞선 새로고침이 아직 돌고 있거나(그쪽이 통지한다), 넘겨받으려던 자동 조회가
     /// 화면을 떠나 취소됐다. ⚠ 새로고침 자신은 화면을 떠나도 취소되지 않는다 — 버튼의 Task는 화면 수명에 묶이지 않아
     /// 끝까지 돌고 통지한다(내 주변과 같다). 커밋 게이트가 막는 것은 `.task`가 돌리는 자동 조회다.
-    func refresh(stationName: String) async -> RefreshOutcome? {
+    func refresh(stationName: String, lat: Double, lng: Double) async -> RefreshOutcome? {
         if isLoadingInFlight {
             // 통지 없는 자동 조회 중이면 그 결과를 넘겨받아 통지한다. 방금 시작한 조회라 다시 받을 것이 없고,
             // 그냥 무시하면 누른 사람이 아무 응답도 듣지 못한다(내 주변은 진행 중인 조회가 스스로 통지한다).
             guard inFlightIsSilent, refreshWaiter == nil else { return nil }
             return await withCheckedContinuation { refreshWaiter = $0 }
         }
-        return await fetchAll(stationName: stationName, isRefresh: true)
+        return await fetchAll(stationName: stationName, lat: lat, lng: lng, isRefresh: true)
     }
 
-    private func fetchAll(stationName: String, isRefresh: Bool) async -> RefreshOutcome? {
+    private func fetchAll(stationName: String, lat: Double, lng: Double, isRefresh: Bool) async -> RefreshOutcome? {
         if isLoadingInFlight { return nil }
         isLoadingInFlight = true
         inFlightIsSilent = !isRefresh
@@ -107,7 +107,7 @@ final class StationSectionsModel {
         async let metroTask = Self.settle { try await service.metroFacilities(station: stationName, lang: lang) }
         async let arrivalsTask = Self.settle { try await service.arrivals(station: stationName, lang: lang) }
         async let timetableTask: Settled<StationTimetable>? = refetchesTimetable
-            ? await Self.settle { try await service.timetable(station: stationName, lang: lang) } : nil
+            ? await Self.settle { try await service.timetable(station: stationName, lang: lang, lat: lat, lng: lng) } : nil
         let (newMeta, newKorail, newMetro, newArrivals, newTimetable) = await (
             metaTask, korailTask, metroTask, arrivalsTask, timetableTask)
         // 커밋 게이트: 떠난 화면의 취소된 조회는 아무것도 쓰지 않는다 — 취소가 실패 문장으로 남으면

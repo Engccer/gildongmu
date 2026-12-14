@@ -71,7 +71,7 @@ class PlaceDetailViewModel(
             _hoursLine.value = today?.let { hoursLineText(it, strings) }
         }
         if (isStation(place)) {
-            viewModelScope.launch { _station.value = loadStationSections(station, place.name, dataLocale()) }
+            viewModelScope.launch { _station.value = loadStationSections(station, place.name, dataLocale(), place.lat, place.lng) }
         }
         viewModelScope.launch { _barrierFree.value = barrierFree.match(place.lat, place.lng, place.name)?.takeIf { it.facilities.isNotEmpty() } }
     }

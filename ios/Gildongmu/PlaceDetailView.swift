@@ -96,7 +96,7 @@ struct PlaceDetailView<DomainSection: View>: View {
         }
         .task {
             if isStation(place) {
-                await stationSections.load(stationName: place.name)
+                await stationSections.load(stationName: place.name, lat: place.lat, lng: place.lng)
             }
         }
         .task {
@@ -118,7 +118,7 @@ struct PlaceDetailView<DomainSection: View>: View {
     /// 실패한 구역은 지금 상태를 유지한다. 다시 받은 내용은 화면에 있으니 통지는 결과만 말한다.
     /// 우선순위는 기본 — 포커스가 움직이지 않아 잠식될 착지 낭독이 없다(`announceRefreshFailed`와 같은 판별선).
     private func refreshStationSections() async {
-        guard let outcome = await stationSections.refresh(stationName: place.name) else { return }
+        guard let outcome = await stationSections.refresh(stationName: place.name, lat: place.lat, lng: place.lng) else { return }
         switch outcome {
         case .refreshed:
             ResultHaptic.fire(.success)
