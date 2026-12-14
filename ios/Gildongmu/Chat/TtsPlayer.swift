@@ -139,12 +139,28 @@ final class TtsPlayer {
         currentSpeech = (utterance, kind)
         synthesizer.speak(utterance)
         let gen = generation
-        stall.spoke(generation: gen)
+        stall.spoke(generation: gen, at: Date())
         Task { [weak self] in
             try? await Task.sleep(for: .seconds(DeviceSpeechStall.timeoutSeconds))
-            guard let self, self.generation == gen, self.stall.expired(generation: gen) else { return }
-            self.speakAgainOnNewSynthesizer()
+            guard let self, self.generation == gen else { return }
+            switch self.stall.expired(generation: gen, at: Date()) {
+            case .fine: return
+            case .speakAgain: self.speakAgainOnNewSynthesizer()
+            case .abandon:
+                // 늦게 깼다(앱 정지) — 지난 문장은 말하지 않는다. 정지가 안내 칸에 「말하지 못했다」를 알린다.
+                ttsDiag("stall abandon gen=\(gen)")
+                self.stop()
+                self.replaceSynthesizer()
+            }
         }
+    }
+
+    /// 합성기를 새로 만든다. 델리게이트 객체는 버리지 않고 새 합성기에 붙인다(재생 중 해제 크래시, 아래 주석).
+    private func replaceSynthesizer() {
+        synthesizer.stopSpeaking(at: .immediate)
+        synthesizer = AVSpeechSynthesizer()
+        synthesizer.delegate = playbackDelegate
+        stall.synthReplaced()
     }
 
     /// 갇힌 합성기를 버리고 새 합성기로 같은 문장을 한 번 다시 말한다(A86). 세대(발화 토큰)는 그대로다 — 안내 대기 칸의
@@ -153,10 +169,7 @@ final class TtsPlayer {
     private func speakAgainOnNewSynthesizer() {
         guard let speech = currentSpeech else { return }
         ttsDiag("stall replace gen=\(generation) u=\(ttsDiagID(speech.utterance))")
-        synthesizer.stopSpeaking(at: .immediate)
-        synthesizer = AVSpeechSynthesizer()
-        synthesizer.delegate = playbackDelegate
-        stall.synthReplaced()
+        replaceSynthesizer()
         let utterance = makeUtterance(speech.utterance.speechString)
         switch speech.kind {
         case .guidance: armGuidanceEnd(utterance, token: generation)
@@ -219,6 +232,8 @@ final class TtsPlayer {
         audioPlayer?.stop()
         audioPlayer = nil
         synthesizer.stopSpeaking(at: .immediate)
+        // 진행 신호 없이 끊는 발화면 합성기가 갇혔을 수 있다 — 감시 시간 전에 끊으면 감시가 판정하지 못하니 여기서 바꾼다(A86).
+        if stall.halted(at: Date()) { replaceSynthesizer() }
         currentSpeech = nil
         playingMessageID = nil
     }
