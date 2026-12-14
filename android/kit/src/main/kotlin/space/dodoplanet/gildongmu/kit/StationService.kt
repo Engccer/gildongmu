@@ -32,18 +32,20 @@ class StationService(val client: APIClient) {
     private fun stationQuery(station: String, lang: String): List<QueryItem> =
         if (lang != "ko") stationQuery(station) + ("lang" to lang) else stationQuery(station)
 
-    suspend fun meta(station: String, lang: String): StationMeta? =
-        client.get<StationMetaResponse>("/api/station/meta", stationQuery(station, lang)).meta
+    /** `lat`·`lng`는 역의 좌표다(A88): 서버가 같은 이름의 다른 도시 역을 거른다. ⚠ 기본값 없음. */
+    suspend fun meta(station: String, lang: String, lat: Double, lng: Double): StationMeta? =
+        client.get<StationMetaResponse>("/api/station/meta", stationQuery(station, lang) + coordQuery(lat, lng)).meta
 
     suspend fun korailFacilities(station: String): StationFacilities? =
         client.get<StationFacilitiesResponse>("/api/station/facilities", stationQuery(station)).facilities
 
     /** `lang=en`이면 음성유도기 `parts.lineEn`(영문 노선명)이 additive로 온다(E27 잔여). ⚠ 기본값 없음. */
-    suspend fun metroFacilities(station: String, lang: String): SeoulMetroFacilities? =
-        client.get<SeoulMetroFacilitiesResponse>("/api/station/metro-facilities", stationQuery(station, lang)).facilities
+    suspend fun metroFacilities(station: String, lang: String, lat: Double, lng: Double): SeoulMetroFacilities? =
+        client.get<SeoulMetroFacilitiesResponse>("/api/station/metro-facilities", stationQuery(station, lang) + coordQuery(lat, lng)).facilities
 
-    suspend fun arrivals(station: String, lang: String): StationArrivals? =
-        client.get<StationArrivalResponse>("/api/station/subway-arrival", stationQuery(station, lang)).arrivals
+    /** `lat`·`lng`는 역의 좌표다(A88): 서버가 같은 이름의 다른 도시 역을 거른다. ⚠ 기본값 없음. */
+    suspend fun arrivals(station: String, lang: String, lat: Double, lng: Double): StationArrivals? =
+        client.get<StationArrivalResponse>("/api/station/subway-arrival", stationQuery(station, lang) + coordQuery(lat, lng)).arrivals
 
     /**
      * 첫차·막차 시간표. 미커버 역은 null(graceful), 조회 실패는 throw(시간표는 의사결정 정보라 실패를 미커버로

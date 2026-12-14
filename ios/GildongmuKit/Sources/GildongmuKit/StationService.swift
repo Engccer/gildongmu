@@ -20,9 +20,10 @@ public struct StationService: Sendable {
         return q
     }
 
-    public func meta(station: String, lang: String) async throws -> StationMeta? {
+    /// `lat`·`lng`는 역의 좌표다(A88): 서버가 같은 이름의 다른 도시 역을 거른다. ⚠ 기본값 없음.
+    public func meta(station: String, lang: String, lat: Double, lng: Double) async throws -> StationMeta? {
         let response: StationMetaResponse = try await client.get(
-            "/api/station/meta", query: stationQuery(station, lang: lang))
+            "/api/station/meta", query: stationQuery(station, lang: lang) + coordQuery(lat: lat, lng: lng))
         return response.meta
     }
 
@@ -33,15 +34,17 @@ public struct StationService: Sendable {
     }
 
     /// `lang=en`이면 음성유도기 `parts.lineEn`(영문 노선명)이 additive로 온다(E27 잔여). ⚠ 기본값 없음.
-    public func metroFacilities(station: String, lang: String) async throws -> SeoulMetroFacilities? {
+    /// `lat`·`lng`는 역의 좌표다(A88): 서버가 같은 이름의 다른 도시 역을 거른다. ⚠ 기본값 없음.
+    public func metroFacilities(station: String, lang: String, lat: Double, lng: Double) async throws -> SeoulMetroFacilities? {
         let response: SeoulMetroFacilitiesResponse = try await client.get(
-            "/api/station/metro-facilities", query: stationQuery(station, lang: lang))
+            "/api/station/metro-facilities", query: stationQuery(station, lang: lang) + coordQuery(lat: lat, lng: lng))
         return response.facilities
     }
 
-    public func arrivals(station: String, lang: String) async throws -> StationArrivals? {
+    /// `lat`·`lng`는 역의 좌표다(A88): 서버가 같은 이름의 다른 도시 역을 거른다. ⚠ 기본값 없음.
+    public func arrivals(station: String, lang: String, lat: Double, lng: Double) async throws -> StationArrivals? {
         let response: StationArrivalResponse = try await client.get(
-            "/api/station/subway-arrival", query: stationQuery(station, lang: lang))
+            "/api/station/subway-arrival", query: stationQuery(station, lang: lang) + coordQuery(lat: lat, lng: lng))
         return response.arrivals
     }
 
