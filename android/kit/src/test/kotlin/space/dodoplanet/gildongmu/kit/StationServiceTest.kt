@@ -23,8 +23,10 @@ class StationServiceTest {
         assertTrue(t.lastQuery().has("station", "강남"))
         station.arrivals("강남", lang = "ko")
         assertFalse(t.lastQuery().hasName("lang"))
-        station.timetable("강남", lang = "en")
+        station.timetable("강남", lang = "en", lat = 37.5, lng = 127.0)
         assertTrue(t.lastQuery().has("lang", "en"))
+        assertTrue(t.lastQuery().has("lat", "37.5"))
+        assertTrue(t.lastQuery().has("lng", "127.0"))
         station.metroFacilities("강남", lang = "en")
         assertTrue(t.lastQuery().has("lang", "en"))
         // 코레일 시설은 lang 계약이 없다.
@@ -35,9 +37,9 @@ class StationServiceTest {
     /** 미커버 역은 본문 null(성공), 조회 실패는 throw — 시간표 실패를 미커버로 위장하지 않는다. */
     @Test fun uncoveredIsNullButFailureThrows() = runTest {
         val ok = StationService(APIClient("https://example.test", transport(HttpResponse(200, """{"timetable":null}"""))))
-        assertNull(ok.timetable("동두천", lang = "ko"))
+        assertNull(ok.timetable("동두천", lang = "ko", lat = 37.9, lng = 127.1))
         val failing = StationService(APIClient("https://example.test", transport(HttpResponse(502, """{"error":"upstream"}"""))))
-        assertFailsWith<APIError.BadStatus> { failing.timetable("동두천", lang = "ko") }
+        assertFailsWith<APIError.BadStatus> { failing.timetable("동두천", lang = "ko", lat = 37.9, lng = 127.1) }
     }
 
     /** 혼잡도 `area: null`은 "서울 핫스팟이 아니다"라는 답이다(null 반환). 경로·좌표 쿼리 확인. */

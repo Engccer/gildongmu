@@ -47,9 +47,10 @@ public struct StationService: Sendable {
 
     /// 첫차·막차 시간표. 미커버 역은 nil(graceful), 조회 실패는 throw
     /// (시간표는 의사결정 정보라 실패를 미커버로 위장하지 않는다, 스펙 §2-A).
-    public func timetable(station: String, lang: String) async throws -> StationTimetable? {
+    /// `lat`·`lng`는 역의 좌표다(A87): 서버가 같은 이름의 다른 도시 역을 거른다. ⚠ 기본값 없음.
+    public func timetable(station: String, lang: String, lat: Double, lng: Double) async throws -> StationTimetable? {
         let response: StationTimetableResponse = try await client.get(
-            "/api/station/timetable", query: stationQuery(station, lang: lang))
+            "/api/station/timetable", query: stationQuery(station, lang: lang) + coordQuery(lat: lat, lng: lng))
         return response.timetable
     }
 }
