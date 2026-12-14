@@ -28,7 +28,7 @@ describe("요청 주소 (E94 e94h)", () => {
     locale.value = l;
     const fetchMock = vi.fn(async () => ({ ok: true, json: async () => ({ facilities: null }) }));
     vi.stubGlobal("fetch", fetchMock);
-    render(<SeoulMetroFacilities stationName="천호" />);
+    render(<SeoulMetroFacilities stationName="천호" near={undefined} />);
     fireEvent.click(screen.getByRole("button", { name: "button" }));
     await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled());
     expect((fetchMock.mock.calls[0] as unknown[])[0]).toBe(url);
@@ -45,7 +45,7 @@ const facility = (name: string) => ({
 
 async function open(facilities: Metro) {
   vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => ({ facilities }) })));
-  const view = render(<SeoulMetroFacilities stationName="천호" />);
+  const view = render(<SeoulMetroFacilities stationName="천호" near={undefined} />);
   fireEvent.click(screen.getByRole("button", { name: "button" }));
   await screen.findAllByRole("listitem");
   return view;

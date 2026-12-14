@@ -336,12 +336,14 @@ export function PlaceDetail({
   );
 
   // 역 자동 섹션 — 실시간 도착·첫차막차·교통약자 시설 2종(시설은 종류별 접기, E44 §4).
+  // 역 이름 조회 셋(역 정보·서울 도착·서울교통공사 시설)이 같은 이름의 다른 도시 역을 거르는 좌표(A88).
+  const placeNear = { lat: place.lat, lng: place.lng };
   const stationSections = (
     <>
-      {canShowSubway && <SeoulSubwayArrival stationName={place.name} />}
+      {canShowSubway && <SeoulSubwayArrival stationName={place.name} near={placeNear} />}
       <StationTimetable stationName={place.name} lat={place.lat} lng={place.lng} />
       <StationFacilities stationName={place.name} />
-      <SeoulMetroFacilities stationName={place.name} />
+      <SeoulMetroFacilities stationName={place.name} near={placeNear} />
     </>
   );
 
@@ -391,7 +393,7 @@ export function PlaceDetail({
             <h3 className="mt-4 text-base font-semibold">{t("stationMeta.heading")}</h3>
             <div className="mt-1 text-sm leading-relaxed">
               {phoneLine}
-              <StationMeta stationName={place.name} embedded onShownChange={setStationMetaShown} />
+              <StationMeta stationName={place.name} near={placeNear} embedded onShownChange={setStationMetaShown} />
               {/* 분류 줄은 기차역만 — `KTX정차역` 같은 정보가 여기뿐이다. 지하철은 메타 줄 노선과 중복. */}
               {layoutKind === "rail" && categoryLine}
               {addressBlock}
@@ -433,7 +435,7 @@ export function PlaceDetail({
             {/* 넓은 isStation이 레이아웃 밖에서 참인 드문 경우(출구 POI 등) — 역 섹션만 종전 자리에 조용히 나타난다. */}
             {isStationPlace && (
               <>
-                <StationMeta stationName={place.name} />
+                <StationMeta stationName={place.name} near={placeNear} />
                 {stationSections}
               </>
             )}

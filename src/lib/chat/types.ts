@@ -78,8 +78,9 @@ export type RenderPayload =
   | { type: "bike"; mode: "current" }
   | { type: "bike"; mode: "place"; lat: number; lng: number }   // <BikeStations mode.../>
   | { type: "air-quality"; lat: number; lng: number }           // <AirQuality lat lng/>
-  | { type: "station-meta"; stationName: string }               // <StationMeta stationName/>
-  | { type: "station-facilities"; stationName: string }         // <StationFacilities/> + <SeoulMetroFacilities/>
+  // `near`(A88)는 보고 있는 장소가 그 역일 때의 앵커 좌표다(답 산문과 카드가 같은 지역을 말하게).
+  | { type: "station-meta"; stationName: string; near?: { lat: number; lng: number } }               // <StationMeta stationName/>
+  | { type: "station-facilities"; stationName: string; near?: { lat: number; lng: number } }         // <StationFacilities/> + <SeoulMetroFacilities/>
   | { type: "car-route"; dest: { lat: number; lng: number; name: string } }      // <CarRouteBriefing dest/>
   | { type: "transit-route"; dest: { lat: number; lng: number; name: string } } // <TransitRouteBriefing dest/>
   | JourneyRenderPayload                                        // <JourneyChatCard/> (E70-b)

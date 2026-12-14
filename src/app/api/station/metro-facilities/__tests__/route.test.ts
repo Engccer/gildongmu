@@ -167,3 +167,21 @@ describe("GET /api/station/metro-facilities — 시설 이름·화장실 종류 
     expect(JSON.stringify(ko)).toBe(JSON.stringify({ facilities: RESTROOM }));
   });
 });
+
+/** A88 — 선택 `lat`·`lng`는 역 좌표로 provider에 넘기고, 빠지거나 반쪽이면 좌표 없는 요청이다(400 아님). */
+describe("GET /api/station/metro-facilities — 역 좌표(A88)", () => {
+  it("둘 다 오면 provider에 near로 넘긴다", async () => {
+    vi.mocked(fetchSeoulMetroFacilities).mockResolvedValue(null);
+    const res = await GET(req({ station: "송정", lat: "35.1878", lng: "129.2021" }));
+    expect(res.status).toBe(200);
+    expect(vi.mocked(fetchSeoulMetroFacilities)).toHaveBeenLastCalledWith("송정", { lat: 35.1878, lng: 129.2021 });
+  });
+
+  it("반쪽·빈 값이면 near 없이 부른다", async () => {
+    vi.mocked(fetchSeoulMetroFacilities).mockResolvedValue(null);
+    expect((await GET(req({ station: "송정", lat: "35.1878" }))).status).toBe(200);
+    expect(vi.mocked(fetchSeoulMetroFacilities)).toHaveBeenLastCalledWith("송정", undefined);
+    expect((await GET(req({ station: "송정", lat: "", lng: "" }))).status).toBe(200);
+    expect(vi.mocked(fetchSeoulMetroFacilities)).toHaveBeenLastCalledWith("송정", undefined);
+  });
+});

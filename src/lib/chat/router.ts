@@ -46,7 +46,7 @@ import { findKidsPlacesNear } from "@/lib/providers/kids-places";
 import { findSurroundingsNear } from "@/lib/providers/surroundings";
 import { findEventsNear, isEventServiceArea, withCultureEventTermsEn } from "@/lib/culture-events";
 import { findCongestionNear } from "@/lib/congestion";
-import { findStationMeta } from "@/lib/subway-stations";
+import { findStationMetaFor } from "@/lib/station-region";
 import { fetchStationFacilities } from "@/lib/providers/korail-facilities";
 import { fetchSeoulMetroFacilities, withMetroFacilityLinesEn } from "@/lib/providers/seoul-metro-facilities";
 import { getCarRoute } from "@/lib/car-route";
@@ -78,6 +78,17 @@ const OUT_OF_COVERAGE = {
 };
 
 /** 좌표 도구 공통 커버리지 게이트 — 기준 좌표가 대한민국 밖이면 provider 미호출로 안내만 반환. */
+/**
+ * 역 이름 조회의 지역 좌표(A87·A88): 보고 있는 장소가 그 역일 때만 앵커 좌표를 쓴다. 사용자 위치는 쓰지 않는다 —
+ * 서울에서 「대전 시청역 첫차」를 물으면 서울 시청으로 좁혀진다. 없으면 서버가 이름의 노선 힌트로만 가린다.
+ */
+function stationAnchorNear(stationName: string, ctx: ExecutionContext): { lat: number; lng: number } | undefined {
+  const anchor = ctx.placeAnchor;
+  return anchor && normalizeStationName(anchor.name) === normalizeStationName(stationName)
+    ? { lat: anchor.lat, lng: anchor.lng }
+    : undefined;
+}
+
 function coverageGate(coord: { lat: number; lng: number } | undefined) {
   return coord && !isInKorea(coord.lat, coord.lng) ? { data: OUT_OF_COVERAGE } : null;
 }
@@ -362,7 +373,8 @@ export async function executeFunction(
       // 열차마다 카드와 같은 두 줄(`chatArrivalLines`, A42)만 싣는다 — 원문·원재료 필드는 LLM에 가지 않는다.
       const stationName = args.stationName ? String(args.stationName) : undefined;
       if (stationName) {
-        const raw = await fetchSubwayArrivals(stationName, undefined); // TODO(A88): 앵커 좌표
+        // 보고 있는 장소가 그 역이면 앵커 좌표로 지역을 가린다(A88, 수도권 밖이면 null=미커버).
+        const raw = await fetchSubwayArrivals(stationName, stationAnchorNear(stationName, ctx));
         const byName = ctx.dataLocale === "en" ? withArrivalsEn(raw) : raw;
         return {
           data: byName
@@ -649,20 +661,22 @@ export async function executeFunction(
     case "get_station_meta": {
       const stationName = String(args.stationName ?? "");
       if (!stationName) return { data: { error: "역 이름이 필요합니다." } };
-      const meta = findStationMeta(stationName);
-      return { data: { meta }, render: { type: "station-meta", stationName }, source: src };
+      const near = stationAnchorNear(stationName, ctx);
+      const meta = findStationMetaFor(stationName, near); // 그 지역 노선만(A88)
+      return { data: { meta }, render: { type: "station-meta", stationName, ...(near ? { near } : {}) }, source: src };
     }
     case "get_station_facilities": {
       const stationName = String(args.stationName ?? "");
       if (!stationName) return { data: { error: "역 이름이 필요합니다." } };
+      const near = stationAnchorNear(stationName, ctx);
       const [korail, metro] = await Promise.all([
         fetchStationFacilities(stationName),
-        fetchSeoulMetroFacilities(stationName, undefined), // TODO(A88): 앵커 좌표
+        fetchSeoulMetroFacilities(stationName, near), // 수도권 밖 역은 null(A88)
       ]);
       // 영어 대화는 서울교통공사 시설 이름·화장실 종류·노선의 영문(`nameEn`·`restroomTypeEn`·`lineEn`)을 더한다(E94, 라우트 `lang=en`과 같은 투영).
       return {
         data: { korail, metro: ctx.dataLocale === "en" ? withMetroFacilityLinesEn(metro) : metro },
-        render: { type: "station-facilities", stationName },
+        render: { type: "station-facilities", stationName, ...(near ? { near } : {}) },
         source: src,
       };
     }
@@ -674,12 +688,7 @@ export async function executeFunction(
       // 카드 없음 — 산문이 정본(시각 정본은 장소 상세 "역 정보").
       // 보고 있는 장소가 그 역이면 앵커 좌표로 그 도시의 역만 남긴다(A87). 사용자 위치는 쓰지 않는다 —
       // 서울에서 「대전 시청역 첫차」를 물으면 서울 시청으로 좁혀진다. 좌표가 없으면 다른 도시 줄에 도시가 붙는다.
-      const anchor = ctx.placeAnchor;
-      const near =
-        anchor && normalizeStationName(anchor.name) === normalizeStationName(stationName)
-          ? { lat: anchor.lat, lng: anchor.lng }
-          : undefined;
-      const timetable = await fetchStationTimetable(stationName, near);
+      const timetable = await fetchStationTimetable(stationName, stationAnchorNear(stationName, ctx));
       return { data: { timetable }, source: src };
     }
     case "get_barrier_free_detail": {
