@@ -43,9 +43,16 @@ describe("GET /api/nearby/overview", () => {
   it("places=1(E65)만 상세 재료를 요청하고, 미지정은 종전 호출 그대로", async () => {
     mockAssemble.mockResolvedValue({ overview: { place: null, radiusMeters: 1000, bullets: [] }, places: [] } as never);
     await GET(req("?lat=37.5385&lng=127.143"));
-    expect(mockAssemble).toHaveBeenLastCalledWith(37.5385, 127.143, false);
+    expect(mockAssemble).toHaveBeenLastCalledWith(37.5385, 127.143, false, false);
     await GET(req("?lat=37.5385&lng=127.143&places=1"));
-    expect(mockAssemble).toHaveBeenLastCalledWith(37.5385, 127.143, true);
+    expect(mockAssemble).toHaveBeenLastCalledWith(37.5385, 127.143, true, false);
+  });
+
+  it("bars=1만 술집 항목을 요청한다 — 이미 배포된 CLI는 모르는 종류를 받으면 깨진다", async () => {
+    mockAssemble.mockResolvedValue({ overview: { place: null, radiusMeters: 1000, bullets: [] }, places: [] } as never);
+    await GET(req("?lat=37.5385&lng=127.143&bars=1"));
+    expect(mockAssemble).toHaveBeenLastCalledWith(37.5385, 127.143, false, true);
+    expect((await GET(req("?lat=37.5385&lng=127.143&bars=true"))).status).toBe(400);
   });
 
   it("places의 미지 값은 400(조용히 무시하지 않는다)", async () => {

@@ -96,9 +96,12 @@ export async function searchPlaces(
   // 거리 "표기"는 서버 일원화 — 정렬 없이 주석만(정확도순 전환, 스펙 §1).
   // 리뷰순 결과도 이 주석만 지난다 — 재정렬하면 축이 그 자리에서 파괴된다.
   if (params.lat != null && params.lng != null) {
+    const origin = { lat: params.lat, lng: params.lng };
+    // 거리순 요청은 병합·승격이 끝난 전체를 다시 세운다 — 보강 꼬리와 이름 승격이 거리 순서를 끊는다.
+    const places = params.sort === "distance" ? sortByDistanceFrom(romanized.places, origin) : romanized.places;
     return {
       ...romanized,
-      places: annotateDistances(romanized.places, { lat: params.lat, lng: params.lng }),
+      places: annotateDistances(places, origin),
     };
   }
   return romanized;

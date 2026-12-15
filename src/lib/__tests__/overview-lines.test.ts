@@ -66,6 +66,7 @@ describe("buildOverviewLines (ko)", () => {
       overview([
         { kind: "food", state: "ok", count: 12, countCapped: false, nearest },
         { kind: "cafe", state: "ok", count: 15, countCapped: true, nearest },
+        { kind: "bar", state: "ok", count: 15, countCapped: true, nearest },
         { kind: "kids", state: "none" },
         { kind: "events", state: "unavailable", reason: "seoulOnly" },
         { kind: "barrierFree", state: "failed" },
@@ -76,6 +77,7 @@ describe("buildOverviewLines (ko)", () => {
     expect(lines.map((l) => l.text)).toEqual([
       "식당이 12곳 있습니다. 가장 가까운 곳은 남쪽 40m 지점에 있는 가람식당입니다.",
       "카페가 15곳 이상 있습니다. 가장 가까운 곳은 남쪽 40m 지점에 있는 가람식당입니다.",
+      "술집이 15곳 이상 있습니다. 가장 가까운 곳은 남쪽 40m 지점에 있는 가람식당입니다.",
       "아이 놀 곳은 1km 안에 없습니다.",
       "문화 행사는 서울에서만 안내합니다.",
       "무장애 관광지 정보를 가져오지 못했습니다.",

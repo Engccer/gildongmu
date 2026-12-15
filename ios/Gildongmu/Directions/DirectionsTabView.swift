@@ -15,6 +15,18 @@ final class DirectionsPrefillStore {
     /// 길찾기 탭 전환 + directionsEpoch 갱신(원자 교체: 새 DirectionsModel 재생성이라
     /// 이전 결과·필드 상태가 함께 폐기된다).
     var pending: DirectionsPrefill?
+    /// 길찾기 탭으로 넘어간 횟수. 시트 안에서 길찾기를 누르면 탭은 시트 뒤에서 바뀌므로, 떠 있는 시트가 이 값을 보고
+    /// 스스로 닫힌다(`closesOnDirectionsEntry`). `pending`은 소비 즉시 nil로 돌아가 관찰 신호로 쓸 수 없다.
+    private(set) var entrySeq = 0
+
+    func recordEntry() { entrySeq += 1 }
+}
+
+extension View {
+    /// 장소 상세·장소 채팅 시트: 안에서 길찾기로 넘어가면 시트를 닫아 길찾기 화면이 앞에 나오게 한다.
+    func closesOnDirectionsEntry(_ dismiss: DismissAction) -> some View {
+        onChange(of: DirectionsPrefillStore.shared.entrySeq) { _, _ in dismiss() }
+    }
 }
 
 /// 대중교통 브리핑이 push하는 역 상세 목적지(E45). **노선 힌트가 장소와 함께 간다** — 전화번호 조회가

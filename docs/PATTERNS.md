@@ -387,6 +387,10 @@ E77(2026-11-07, spec `docs/superpowers/specs/2026-11-07-e77-unified-waypoint-inp
 
 **검색창 3섹션 결정론 병렬**: 장소(`/api/places`)+주소(`/api/address/search`)는 **매 검색 병렬**, 웹 검색은 **둘 다 0건일 때만 폴백**. 섹션 순서는 건수 내림차순(`orderResultSections`), 통지는 단일 polite 합산(`combinedLiveMessage`), 포커스는 전부 settled 후 1회. 비용 방어는 IP 레이트리밋(60초 30회)+쿼리 1h 캐시(실패는 throw로 캐시 회피). ⚠ **부활 금지 3종**: Gemini 자연어 라우터(deterministic 위에 LLM을 얹어 멀쩡한 쿼리를 악화 — [[gildongmu-search-router-removed-llm-antipattern]]), 명소 별도 섹션(정확도순 전환으로 랜드마크가 자연 부상해 중복이 됐다), 장소 결과의 버킷 섹션 그룹핑(고정 서열이 정확도 1위를 최하단 '기타'에 매몰시킨 실측 6사례). 결과는 항상 **정확도순 플랫 리스트**이고 버킷(`category.ts` ↔ Kit `SearchFilters.swift`)은 **칩 필터 축으로만** 쓴다 — **분류는 순위를 결정하지 않으며 'other'는 실패가 아니라 솔직한 잔여 라벨**이다. ⚠ 버킷 정규식은 부분 문자열 오탐 이력('문화'→사진관, '미술'→공예공방)이 있으니 수정 시 실측 카테고리로 검증. 카카오·네이버 중복은 `mergePlaces`가 흡수.
 
+### 시트 안에서 길찾기로 넘어가면 그 시트가 스스로 닫힌다
+
+**iOS 장소 상세 시트(`PlaceDetailSheet`)와 장소 채팅 시트(`ChatView`)는 `closesOnDirectionsEntry(dismiss)`를 단다**(A89, 2026-12-15 실사용): 길찾기 버튼은 `DirectionsPrefillStore.pending`만 세우고 앱 루트가 탭을 바꾸는데, 시트는 탭보다 위에 떠 있어 루트의 탭 전환으로 닫히지 않는다. 경로는 조회되지만 화면은 시트 그대로였다. 시트는 `pending`이 아니라 진입 횟수 `entrySeq`를 본다(`pending`은 루트가 같은 갱신에서 nil로 되돌린다). 길찾기 버튼이 있는 화면을 새 시트로 띄우면 같은 수정자를 단다. 길찾기로 닫힌 경우 채팅은 연 카드로 커서를 되돌리지 않는다(길찾기 화면의 착지와 다툰다). 가드 `place-detail-sheet-guard.test.ts`.
+
 ### 프리필 진입과 `?dir=` 복원은 필드 값이 같아도 다른 진입이라 표식으로 가른다
 
 iOS `RecentEndpoint.labelRoman`은 지정 당시 보유한 표기를 기존 저장 키 아래 선택 필드로 저장한다. 과거 항목은 `decodeIfPresent`로 nil이며 원명으로 폴백한다. 기록·고정 토글·최근 경로의 출발/도착/경유·선택·프리필 전 경로에서 보존하되 좌표 기반 id·중복 판정은 바꾸지 않는다. 표시 시 추가 조회나 로마자 재생성은 하지 않는다.

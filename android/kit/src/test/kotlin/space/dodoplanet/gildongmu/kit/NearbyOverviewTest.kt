@@ -28,6 +28,7 @@ class NearbyOverviewTest {
   "busStops":{"state":"ok","count":5,"nearest":[{"name":"길동사거리","distanceMeters":80,"bearing":"e"},{"name":"길동역","distanceMeters":120,"bearing":"n"}]}},
  {"kind":"food","state":"ok","count":15,"countCapped":true,"nearest":[{"name":"가람식당","distanceMeters":40,"bearing":"s"},{"name":"김밥천국","distanceMeters":60,"bearing":"e"}]},
  {"kind":"cafe","state":"ok","count":3,"countCapped":false,"nearest":[{"name":"스타벅스","distanceMeters":90,"bearing":"w"},{"name":"카페 1971","distanceMeters":200,"bearing":"n"}]},
+ {"kind":"bar","state":"ok","count":15,"countCapped":true,"nearest":[{"name":"생활맥주","distanceMeters":148,"bearing":"w"}]},
  {"kind":"kids","state":"none"},
  {"kind":"events","state":"unavailable","reason":"seoulOnly"},
  {"kind":"barrierFree","state":"failed"}
@@ -39,7 +40,7 @@ class NearbyOverviewTest {
         val data = assertNotNull(decode(fixture).data)
         assertEquals("서울특별시 강동구 길동, 천중로44길 74", data.place)
         assertEquals(1000, data.radiusMeters)
-        assertEquals(6, data.bullets.size)
+        assertEquals(7, data.bullets.size)
         val transit = assertIs<OverviewBullet.Transit>(data.bullets[0])
         assertEquals("길동", transit.station?.name)
         assertEquals("5호선", transit.station?.line)
@@ -52,9 +53,9 @@ class NearbyOverviewTest {
         assertEquals(15, foodState.count); assertTrue(foodState.countCapped); assertEquals(2, foodState.nearest.size)
         val cafeState = assertIs<OverviewPlaceState.Ok>(assertIs<OverviewBullet.Place>(data.bullets[2]).state)
         assertEquals(3, cafeState.count); assertFalse(cafeState.countCapped)
-        assertIs<OverviewPlaceState.Empty>(assertIs<OverviewBullet.Place>(data.bullets[3]).state)
-        assertIs<OverviewPlaceState.UnavailableSeoulOnly>(assertIs<OverviewBullet.Place>(data.bullets[4]).state)
-        assertIs<OverviewPlaceState.Failed>(assertIs<OverviewBullet.Place>(data.bullets[5]).state)
+        assertIs<OverviewPlaceState.Empty>(assertIs<OverviewBullet.Place>(data.bullets[4]).state)
+        assertIs<OverviewPlaceState.UnavailableSeoulOnly>(assertIs<OverviewBullet.Place>(data.bullets[5]).state)
+        assertIs<OverviewPlaceState.Failed>(assertIs<OverviewBullet.Place>(data.bullets[6]).state)
     }
 
     @Test fun overviewBulletsWithUnknownKindOrStateAreDroppedNotFatal() {

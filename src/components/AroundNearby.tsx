@@ -60,7 +60,7 @@ async function readJson(res: Response): Promise<unknown> {
 async function fetchAround(lat: number, lng: number): Promise<Response> {
   const q = `lat=${lat}&lng=${lng}`;
   const [overview, scene, places] = await Promise.all([
-    settle(fetch(`/api/nearby/overview?${q}`, { cache: "no-store" }).then(readJson)),
+    settle(fetch(`/api/nearby/overview?${q}&bars=1`, { cache: "no-store" }).then(readJson)),
     settle(fetch(`/api/surroundings/scene?${q}`, { cache: "no-store" }).then(readJson)),
     settle(
       fetch(`/api/places/around?${q}&limit=${NEARBY_LIMIT_MAX}`, { cache: "no-store" }).then(

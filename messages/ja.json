@@ -1046,6 +1046,7 @@
       "transitBusFailed": "バス停情報を取得できませんでした。",
       "labelFood": "飲食店",
       "labelCafe": "カフェ",
+      "labelBar": "居酒屋やバー",
       "labelKids": "子どもの遊び場",
       "labelEvents": "文化イベント",
       "labelBarrierFree": "バリアフリー観光地",

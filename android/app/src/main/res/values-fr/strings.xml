@@ -1632,6 +1632,7 @@
     <string name="whereAmI_overview_failed">Impossible de charger le résumé</string>
     <string name="whereAmI_overview_failedItem">%1$s : chargement impossible.</string>
     <string name="whereAmI_overview_heading">En un coup d\'œil</string>
+    <string name="whereAmI_overview_labelBar">Bars</string>
     <string name="whereAmI_overview_labelBarrierFree">Sites accessibles</string>
     <string name="whereAmI_overview_labelCafe">Cafés</string>
     <string name="whereAmI_overview_labelEvents">Événements culturels</string>

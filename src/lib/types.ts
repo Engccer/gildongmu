@@ -59,8 +59,9 @@ export interface Place {
 
 /** 장소 검색 요청 파라미터 */
 /** 장소 검색 정렬 축. review = 네이버 지역검색 sort=comment(카페·블로그 리뷰 '개수'순 —
- * 값 없음·최대 5건·좌표 무시, spec 2026-08-17-naver-review-sort). */
-export type PlaceSort = "accuracy" | "review";
+ * 값 없음·최대 5건·좌표 무시, spec 2026-08-17-naver-review-sort).
+ * distance = 좌표에서 가까운 순(채팅 「가까운 ○○」 전용, 좌표가 없으면 정확도순). */
+export type PlaceSort = "accuracy" | "review" | "distance";
 
 export interface PlaceSearchParams {
   query: string;

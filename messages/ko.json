@@ -1046,6 +1046,7 @@
       "transitBusFailed": "버스 정류소 정보를 가져오지 못했습니다.",
       "labelFood": "식당",
       "labelCafe": "카페",
+      "labelBar": "술집",
       "labelKids": "아이 놀 곳",
       "labelEvents": "문화 행사",
       "labelBarrierFree": "무장애 관광지",

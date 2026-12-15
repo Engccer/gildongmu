@@ -399,6 +399,7 @@ struct PlaceDetailSheet: View {
                     }
                 }
         }
+        .closesOnDirectionsEntry(dismiss)
     }
 }
 

@@ -27,21 +27,25 @@ interface GatedDeclaration {
 }
 
 /**
- * search_places 선언. 도구의 존재는 카카오 키가, `sort` 인자는 네이버 키가 정한다 —
+ * search_places 선언. 도구의 존재와 `sort`의 "distance"는 카카오 키가, `sort`의 "review"는 네이버 키가 정한다 —
  * 게이트가 둘로 갈리는 것이 정상이다(spec 2026-08-17 §5.1). 두 키 중 하나만 있는 상태가
- * 실재하므로 하나로 합치면 死기능이나 호출 불가가 생긴다. 키가 없으면 인자 자체가 없어
+ * 실재하므로 하나로 합치면 死기능이나 호출 불가가 생긴다. 네이버 키가 없으면 그 값이 없어
  * LLM이 리뷰순을 부를 수 없다(서버 throw에 도달하지 않는다).
  */
 function buildSearchPlacesDeclaration(): FunctionDeclaration {
   const properties: Record<string, unknown> = {
     query: { type: "string", description: "검색 키워드" },
   };
+  const distance =
+    "\"distance\" — 가까운 순. 사용자가 '가까운'·'근처'·'제일 가까운' 곳을 물으면 쓰고 query에는 지명 없이 업종이나 상호만 넣는다.";
+  properties.sort = { type: "string", enum: ["distance"], description: distance };
   if (hasNaverLocalKeys()) {
     properties.sort = {
       type: "string",
-      enum: ["review"],
+      enum: ["distance", "review"],
       description:
-        "\"review\" — 네이버 카페·블로그 리뷰 '개수'가 많은 순. " +
+        distance +
+        " \"review\" — 네이버 카페·블로그 리뷰 '개수'가 많은 순. " +
         "⚠ 별점·평점·리뷰 수의 '값'은 제공되지 않는다(순서만). ⚠ 최대 5곳. " +
         "⚠ 좌표를 쓰지 않으므로 query에 지역명을 반드시 포함할 것(예: '길동 맛집').",
     };
@@ -243,7 +247,7 @@ const DECLARATIONS: GatedDeclaration[] = [
     declaration: {
       name: "get_nearby_overview",
       description:
-        "현재 위치(또는 지명) 주변 1km를 한눈에 요약한다 — 대중교통(가까운 역·정류소), 식당, 카페, 아이 놀 곳, 오늘 문화행사, 무장애 관광지의 개수와 가장 가까운 곳 2~4곳씩(많을수록 더). " +
+        "현재 위치(또는 지명) 주변 1km를 한눈에 요약한다 — 대중교통(가까운 역·정류소), 식당, 카페, 술집, 아이 놀 곳, 오늘 문화행사, 무장애 관광지의 개수와 가장 가까운 곳 2~4곳씩(많을수록 더). " +
         "사용자가 '이 근처에 뭐가 있어', '주변 어때'처럼 특정 종류를 정하지 않고 전반을 물을 때 호출한다. 종류가 정해진 질문은 그 전용 도구를 쓴다. " +
         "불릿의 state가 failed면 조회 실패, none이면 1km 안에 없음, unavailable이면 그 지역엔 데이터가 없음이다 — 셋을 구분해 답하라.",
       parametersJsonSchema: { type: "object", properties: PLACE_ARG },

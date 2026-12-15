@@ -349,7 +349,7 @@ sealed class OverviewBusStops {
 }
 
 enum class OverviewPlaceKind {
-    food, cafe, kids, events, barrierFree;
+    food, cafe, bar, kids, events, barrierFree;
 
     companion object {
         fun fromRawValue(raw: String): OverviewPlaceKind? = entries.firstOrNull { it.name == raw }
@@ -370,7 +370,7 @@ sealed class OverviewBullet {
     data class Place(val kind: OverviewPlaceKind, val state: OverviewPlaceState) : OverviewBullet()
 }
 
-/** 순서 고정(transit, food, kids, events, barrierFree). 모르는 kind·state는 버린다(화면이 죽지 않는다). */
+/** 순서 고정(transit, food, cafe, bar, kids, events, barrierFree). 모르는 kind·state는 버린다(화면이 죽지 않는다). */
 @Serializable(with = NearbyOverviewSerializer::class)
 data class NearbyOverview(
     val place: String?,

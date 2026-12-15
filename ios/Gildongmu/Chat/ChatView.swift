@@ -50,5 +50,6 @@ struct ChatView: View {
             }
         }
         .presentationDetents([.large])
+        .closesOnDirectionsEntry(dismiss)
     }
 }

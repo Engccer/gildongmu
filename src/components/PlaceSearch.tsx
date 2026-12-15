@@ -11,7 +11,6 @@ import type {
   JusoAddress,
   Place,
   PlaceSearchResult,
-  PlaceSort,
   WebSearchResult,
 } from "@/lib/types";
 import type { LivePart } from "@/lib/search-sections";
@@ -62,6 +61,9 @@ import { ChipFilter } from "./ChipFilter";
 import { ResultList } from "./ResultList";
 import { AddressResultList } from "./AddressResultList";
 import { WebResults } from "./WebResults";
+
+/** 검색 화면이 고르는 정렬(거리순은 채팅 전용이라 여기 없다). */
+type HomeSort = SearchRequest["sort"];
 import { PlaceDetail } from "./PlaceDetail";
 import { DirectionsView, type DirectionsGuideEntry, type DirectionsJourneyEntry } from "./DirectionsView";
 import { NearbyHub } from "./NearbyHub";
@@ -178,8 +180,8 @@ export function PlaceSearch({
   const [selected, setSelected] = useState<Place | null>(null);
   // 정렬 축(spec 2026-08-17): review = 네이버 리뷰순 단독. sortRef는 fetch가 최신값을
   // 읽는 통로(콜백 의존성에 넣지 않아 runQuerySearch 정체성을 흔들지 않는다).
-  const [sort, setSort] = useState<PlaceSort>("accuracy");
-  const sortRef = useRef<PlaceSort>("accuracy");
+  const [sort, setSort] = useState<HomeSort>("accuracy");
+  const sortRef = useRef<HomeSort>("accuracy");
   const sortInFlightRef = useRef(false);
   // 정렬 전환 재조회는 포커스를 토글에 남긴다(첫 결과 착지 계약 비적용, spec §4.2).
   const keepFocusOnSortRef = useRef(false);
@@ -847,7 +849,7 @@ export function PlaceSearch({
     const q = lastQueryRef.current;
     if (!q) return;
     sortInFlightRef.current = true;
-    const next: PlaceSort = sortRef.current === "review" ? "accuracy" : "review";
+    const next: HomeSort = sortRef.current === "review" ? "accuracy" : "review";
     sortRef.current = next;
     setSort(next);
     keepFocusOnSortRef.current = true;

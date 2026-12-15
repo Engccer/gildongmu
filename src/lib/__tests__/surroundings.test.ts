@@ -9,6 +9,7 @@ vi.mock("../env", () => ({
 import {
   normalizeSurroundingDoc,
   rankSurroundings,
+  findBarsNear,
   findSurroundingsNear,
 } from "../providers/surroundings";
 
@@ -62,6 +63,35 @@ describe("rankSurroundings", () => {
   it("cap 적용", () => {
     const out = rankSurroundings([fixture.convenience, fixture.subway], USER.lat, USER.lng, 1);
     expect(out).toHaveLength(1);
+  });
+});
+
+describe("findBarsNear (한눈에 보기 술집)", () => {
+  afterEach(() => vi.restoreAllMocks());
+  const bar = (id: number, category_name = "음식점 > 술집 > 호프,요리주점") => ({
+    id: `b${id}`, place_name: `술집${id}`, category_name, category_group_code: "FD6",
+    x: "127.1399", y: "37.5378", distance: String(100 + id),
+  });
+  const stub = (documents: unknown[], ok = true) => {
+    const f = vi.fn(async (_url: URL) => ({ ok, status: ok ? 200 : 500, text: async () => "", json: async () => ({ documents }) }) as Response);
+    vi.stubGlobal("fetch", f);
+    return f;
+  };
+
+  it("거리순·반경·음식점 묶음으로 묻고 술집 분류만 남긴다", async () => {
+    const f = stub([bar(2), bar(1), bar(3, "음식점 > 한식")]);
+    const r = await findBarsNear(USER.lat, USER.lng, 1000);
+    const q = f.mock.calls[0][0].searchParams;
+    expect([q.get("sort"), q.get("radius"), q.get("category_group_code")]).toEqual(["distance", "1000", "FD6"]);
+    expect(r.places.map((p) => p.name)).toEqual(["술집1", "술집2"]);
+    expect(r.capped).toBe(false);
+  });
+
+  it("응답이 한 쪽을 채우면 capped, 실패는 throw(0건과 가른다)", async () => {
+    stub(Array.from({ length: 15 }, (_, i) => bar(i)));
+    expect((await findBarsNear(USER.lat, USER.lng, 1000)).capped).toBe(true);
+    stub([], false);
+    await expect(findBarsNear(USER.lat, USER.lng, 1000)).rejects.toThrow();
   });
 });
 

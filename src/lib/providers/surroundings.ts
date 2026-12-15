@@ -202,6 +202,44 @@ export async function findSurroundingsNear(
   return rankSurroundings(lists, lat, lng, cap);
 }
 
+/** 카카오 검색 한 쪽의 최대 건수. 이만큼 오면 더 있을 수 있다. */
+const KAKAO_PAGE_SIZE = 15;
+
+/**
+ * 좌표 → 가까운 술집. 카카오에는 술집 묶음 코드가 없고 음식점(FD6)에 섞여 있어, 식당이 빽빽한 곳에서는 가까운 식당
+ * 15곳이 술집을 전부 밀어낸다(역삼역 실측: 식당 15곳이 72m 안, 첫 술집은 117m). 그래서 이름 질의 「술집」으로 따로 묻는다.
+ * 실패는 throw다(호출자가 0건과 가른다).
+ */
+export async function findBarsNear(
+  lat: number,
+  lng: number,
+  radiusMeters: number,
+): Promise<{ places: SurroundingPlace[]; capped: boolean }> {
+  const url = new URL("https://dapi.kakao.com/v2/local/search/keyword.json");
+  url.searchParams.set("query", "술집");
+  url.searchParams.set("category_group_code", "FD6");
+  url.searchParams.set("x", String(lng));
+  url.searchParams.set("y", String(lat));
+  url.searchParams.set("radius", String(radiusMeters));
+  url.searchParams.set("sort", "distance");
+  url.searchParams.set("size", String(KAKAO_PAGE_SIZE));
+  const res = await fetch(url, {
+    headers: { Authorization: `KakaoAK ${env.KAKAO_REST_API_KEY}` },
+    next: { revalidate: 300 },
+  });
+  if (!res.ok) {
+    const body = await res.text().catch(() => "");
+    throw new Error(`주변 술집 검색 실패: HTTP ${res.status} ${body}`);
+  }
+  const data = (await res.json()) as { documents?: KakaoCatDoc[] };
+  const docs = Array.isArray(data?.documents) ? data.documents : [];
+  const bars = docs.filter((d) => d.category_name.split(">").some((c) => c.trim() === "술집"));
+  return {
+    places: rankSurroundings([bars], lat, lng, KAKAO_PAGE_SIZE),
+    capped: docs.length >= KAKAO_PAGE_SIZE,
+  };
+}
+
 // ── 나들이 아파트 단지(E82, spec `docs/superpowers/specs/2026-12-09-e82-apartment-landmark-design.md` §2) ──
 
 /**

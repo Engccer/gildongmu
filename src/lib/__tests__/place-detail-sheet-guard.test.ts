@@ -71,4 +71,19 @@ describe("장소 상세 시트 닫기 버튼 가드", () => {
     expect(body).toContain("ToolbarItem(placement: .cancellationAction)");
     expect(body).toContain('Button(appLocalized("actions.close")) { dismiss() }');
   });
+
+  it("길찾기로 넘어가면 장소 상세·장소 채팅 시트가 닫힌다(2026-12-15 실사용: 경로가 시트 뒤에서만 조회됐다)", () => {
+    const read = (p: string) => readFileSync(join(APP, p), "utf8");
+    const bodyOf = (src: string, name: string) => {
+      const start = src.indexOf(`struct ${name}`);
+      return src.slice(start, src.indexOf("\n}\n", start));
+    };
+    expect(bodyOf(read("PlaceDetailView.swift"), "PlaceDetailSheet")).toContain(".closesOnDirectionsEntry(dismiss)");
+    expect(bodyOf(read("Chat/ChatView.swift"), "ChatView")).toContain(".closesOnDirectionsEntry(dismiss)");
+    const consume = read("GildongmuApp.swift").split("func consumeDirectionsPrefill")[1];
+    expect(consume.slice(0, consume.indexOf("\n    }\n"))).toContain("directionsPrefillStore.recordEntry()");
+    // 닫힌 뒤 채팅 카드로 커서를 되돌리는 복원은 길찾기로 넘어간 경우 돌지 않는다.
+    const restore = read("Chat/ChatConversationView.swift").split("func restoreOriginFocus")[1];
+    expect(restore.slice(0, restore.indexOf("originFocusTask = Task"))).toContain("entrySeq == directionsSeqAtOpen");
+  });
 });

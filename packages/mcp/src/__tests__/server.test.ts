@@ -71,7 +71,7 @@ describe("route_walk 소비자 쪽 기본값(E42 — 앱 화면 첫 줄)", () =>
   });
 
   it("다른 도구엔 기본값이 없다(서버 기본 그대로)", () => {
-    expect(ENDPOINT_CATALOG.filter((e) => e.implicitQuery).map((e) => e.name)).toEqual(["route-walk"]);
+    expect(ENDPOINT_CATALOG.filter((e) => e.implicitQuery).map((e) => e.name)).toEqual(["route-walk", "nearby-overview"]);
   });
 
   it("handler가 호출자 인자 뒤에 기본값을 합쳐 URL을 만든다", () => {

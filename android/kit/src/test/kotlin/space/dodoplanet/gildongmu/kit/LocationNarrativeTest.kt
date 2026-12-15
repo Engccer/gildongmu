@@ -20,6 +20,7 @@ class LocationNarrativeTest {
   "busStops":{"state":"ok","count":5,"nearest":[{"name":"길동사거리","distanceMeters":80,"bearing":"e"},{"name":"길동역","distanceMeters":120,"bearing":"n"}]}},
  {"kind":"food","state":"ok","count":15,"countCapped":true,"nearest":[{"name":"가람식당","distanceMeters":40,"bearing":"s"},{"name":"김밥천국","distanceMeters":60,"bearing":"e"}]},
  {"kind":"cafe","state":"ok","count":3,"countCapped":false,"nearest":[{"name":"스타벅스","distanceMeters":90,"bearing":"w"},{"name":"카페 1971","distanceMeters":200,"bearing":"n"}]},
+ {"kind":"bar","state":"ok","count":15,"countCapped":true,"nearest":[{"name":"생활맥주","distanceMeters":148,"bearing":"w"}]},
  {"kind":"kids","state":"none"},
  {"kind":"events","state":"unavailable","reason":"seoulOnly"},
  {"kind":"barrierFree","state":"failed"}
@@ -36,6 +37,7 @@ class LocationNarrativeTest {
                 "가장 가까운 지하철역은 북동쪽 262m 지점에 있는 5호선 길동입니다. 버스 정류소가 5곳 있습니다. 가장 가까운 곳은 동쪽 80m 지점에 있는 길동사거리이고, 북쪽 120m 지점에 길동역이 있습니다.",
                 "식당이 15곳 이상 있습니다. 가장 가까운 곳은 남쪽 40m 지점에 있는 가람식당이고, 동쪽 60m 지점에 김밥천국이 있습니다.",
                 "카페가 3곳 있습니다. 가장 가까운 곳은 서쪽 90m 지점에 있는 스타벅스이고, 북쪽 200m 지점에 카페 1971 있습니다.",
+                "술집이 15곳 이상 있습니다. 가장 가까운 곳은 서쪽 148m 지점에 있는 생활맥주입니다.",
                 "아이 놀 곳은 1km 안에 없습니다.",
                 "문화 행사는 서울에서만 안내합니다.",
                 "무장애 관광지 정보를 가져오지 못했습니다.",
@@ -64,7 +66,7 @@ class LocationNarrativeTest {
         val lines = buildOverviewLines(decode(fixture), "en").map { it.text }
         assertEquals("Restaurants: 15 or more. The nearest are 가람식당, 40m to the south, 김밥천국, 60m to the east.", lines[1])
         assertEquals("Cafes: 3. The nearest are 스타벅스, 90m to the west, 카페 1971, 200m to the north.", lines[2])
-        assertEquals("Places for kids: none within 1km.", lines[3])
+        assertEquals("Places for kids: none within 1km.", lines[4])
         // 조사는 ko에서만 붙는다.
         assertTrue(lines[0].startsWith("The nearest subway station is 길동 (5호선), 262m to the northeast."), lines[0])
     }

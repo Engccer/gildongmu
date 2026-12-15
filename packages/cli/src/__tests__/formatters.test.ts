@@ -826,6 +826,7 @@ describe("nearby-overview", () => {
           { kind: "transit", state: "ok", station: { name: "길동", line: "5호선", bearing: "ne", distanceMeters: 262 }, busStops: { state: "uncovered" } },
           { kind: "food", state: "ok", count: 15, countCapped: true, nearest: [{ name: "가람식당", distanceMeters: 40, bearing: "s" }, { name: "김밥천국", distanceMeters: 60, bearing: "e" }] },
           { kind: "cafe", state: "ok", count: 1, countCapped: false, nearest: [{ name: "GS25", distanceMeters: 90, bearing: "w" }] },
+          { kind: "bar", state: "ok", count: 1, countCapped: false, nearest: [{ name: "생활맥주", distanceMeters: 148, bearing: "w" }] },
           { kind: "kids", state: "none" },
           { kind: "events", state: "unavailable", reason: "seoulOnly" },
           { kind: "barrierFree", state: "failed" },
@@ -839,6 +840,7 @@ describe("nearby-overview", () => {
       "식당이 15곳 이상 있습니다. 가장 가까운 곳은 남쪽 40m 지점에 있는 가람식당이고, 동쪽 60m 지점에 김밥천국이 있습니다.",
       // 한 곳뿐이면 나열이 없어 조사 자리가 아예 없다.
       "카페가 1곳 있습니다. 가장 가까운 곳은 서쪽 90m 지점에 있는 GS25입니다.",
+      "술집이 1곳 있습니다. 가장 가까운 곳은 서쪽 148m 지점에 있는 생활맥주입니다.",
       "아이 놀 곳은 1km 안에 없습니다.",
       "문화 행사는 서울에서만 안내합니다.",
       "무장애 관광지 정보를 가져오지 못했습니다.",

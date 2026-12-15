@@ -12,6 +12,7 @@ private let fixture = """
   "busStops":{"state":"ok","count":5,"nearest":[{"name":"길동사거리","distanceMeters":80,"bearing":"e"},{"name":"길동역","distanceMeters":120,"bearing":"n"}]}},
  {"kind":"food","state":"ok","count":15,"countCapped":true,"nearest":[{"name":"가람식당","distanceMeters":40,"bearing":"s"},{"name":"김밥천국","distanceMeters":60,"bearing":"e"}]},
  {"kind":"cafe","state":"ok","count":3,"countCapped":false,"nearest":[{"name":"스타벅스","distanceMeters":90,"bearing":"w"},{"name":"카페 1971","distanceMeters":200,"bearing":"n"}]},
+ {"kind":"bar","state":"ok","count":15,"countCapped":true,"nearest":[{"name":"생활맥주","distanceMeters":148,"bearing":"w"}]},
  {"kind":"kids","state":"none"},
  {"kind":"events","state":"unavailable","reason":"seoulOnly"},
  {"kind":"barrierFree","state":"failed"}
@@ -26,7 +27,7 @@ private func decode(_ json: String) throws -> NearbyOverviewResponse {
     let data = try #require(try decode(fixture).data)
     #expect(data.place == "서울특별시 강동구 길동, 천중로44길 74")
     #expect(data.radiusMeters == 1000)
-    #expect(data.bullets.count == 6)
+    #expect(data.bullets.count == 7)
     guard case .transit(let station, let bus) = data.bullets[0] else { Issue.record("transit"); return }
     #expect(station?.name == "길동")
     #expect(station?.line == "5호선")
@@ -37,9 +38,9 @@ private func decode(_ json: String) throws -> NearbyOverviewResponse {
     #expect(fc == 15 && capped && fn.count == 2)
     guard case .place(.cafe, .ok(let cc, let cCapped, _)) = data.bullets[2] else { Issue.record("cafe"); return }
     #expect(cc == 3 && !cCapped)
-    guard case .place(.kids, .empty) = data.bullets[3] else { Issue.record("kids"); return }
-    guard case .place(.events, .unavailableSeoulOnly) = data.bullets[4] else { Issue.record("events"); return }
-    guard case .place(.barrierFree, .failed) = data.bullets[5] else { Issue.record("bf"); return }
+    guard case .place(.kids, .empty) = data.bullets[4] else { Issue.record("kids"); return }
+    guard case .place(.events, .unavailableSeoulOnly) = data.bullets[5] else { Issue.record("events"); return }
+    guard case .place(.barrierFree, .failed) = data.bullets[6] else { Issue.record("bf"); return }
 }
 
 @Test func overviewBulletsWithUnknownKindOrStateAreDroppedNotFatal() throws {
@@ -69,6 +70,7 @@ private func decode(_ json: String) throws -> NearbyOverviewResponse {
         "가장 가까운 지하철역은 북동쪽 262m 지점에 있는 5호선 길동입니다. 버스 정류소가 5곳 있습니다. 가장 가까운 곳은 동쪽 80m 지점에 있는 길동사거리이고, 북쪽 120m 지점에 길동역이 있습니다.",
         "식당이 15곳 이상 있습니다. 가장 가까운 곳은 남쪽 40m 지점에 있는 가람식당이고, 동쪽 60m 지점에 김밥천국이 있습니다.",
         "카페가 3곳 있습니다. 가장 가까운 곳은 서쪽 90m 지점에 있는 스타벅스이고, 북쪽 200m 지점에 카페 1971 있습니다.",
+        "술집이 15곳 이상 있습니다. 가장 가까운 곳은 서쪽 148m 지점에 있는 생활맥주입니다.",
         "아이 놀 곳은 1km 안에 없습니다.",
         "문화 행사는 서울에서만 안내합니다.",
         "무장애 관광지 정보를 가져오지 못했습니다.",
@@ -98,7 +100,8 @@ private func decode(_ json: String) throws -> NearbyOverviewResponse {
     let lines = buildOverviewLines(data, lang: "en").map(\.text)
     #expect(lines[1] == "Restaurants: 15 or more. The nearest are 가람식당, 40m to the south, 김밥천국, 60m to the east.")
     #expect(lines[2] == "Cafes: 3. The nearest are 스타벅스, 90m to the west, 카페 1971, 200m to the north.")
-    #expect(lines[3] == "Places for kids: none within 1km.")
+    #expect(lines[3] == "Bars: 15 or more. The nearest is 생활맥주, 148m to the west.")
+    #expect(lines[4] == "Places for kids: none within 1km.")
     // 조사는 ko에서만 붙는다.
     #expect(lines[0].hasPrefix("The nearest subway station is 길동 (5호선), 262m to the northeast."))
 }

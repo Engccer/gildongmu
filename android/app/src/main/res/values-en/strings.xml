@@ -1632,6 +1632,7 @@
     <string name="whereAmI_overview_failed">Couldn\'t load the at-a-glance summary</string>
     <string name="whereAmI_overview_failedItem">%1$s: could not load.</string>
     <string name="whereAmI_overview_heading">At a glance</string>
+    <string name="whereAmI_overview_labelBar">Bars</string>
     <string name="whereAmI_overview_labelBarrierFree">Barrier-free attractions</string>
     <string name="whereAmI_overview_labelCafe">Cafes</string>
     <string name="whereAmI_overview_labelEvents">Cultural events</string>

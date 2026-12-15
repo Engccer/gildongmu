@@ -2,6 +2,13 @@ import { describe, it, expect, vi } from "vitest";
 import { buildKakaoSearchUrl, searchPlacesKakaoLocal } from "../providers/kakao-local";
 
 describe("buildKakaoSearchUrl", () => {
+  it("sort=distance는 좌표가 있을 때만 싣는다(좌표 없는 거리순은 카카오가 거절한다)", () => {
+    const at = buildKakaoSearchUrl({ query: "호프집", sort: "distance", lat: 37.5, lng: 127.0 });
+    expect(at.searchParams.get("sort")).toBe("distance");
+    expect(at.searchParams.get("size")).toBe("15");
+    expect(buildKakaoSearchUrl({ query: "호프집", sort: "distance" }).searchParams.has("sort")).toBe(false);
+  });
+
   it("좌표가 없으면 query·size만, 좌표 파라미터는 없다", () => {
     const url = buildKakaoSearchUrl({ query: "맥도날드" });
     expect(url.searchParams.get("query")).toBe("맥도날드");

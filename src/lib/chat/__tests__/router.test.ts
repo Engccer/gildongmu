@@ -131,6 +131,14 @@ describe("executeFunction — 실데이터 + render + source", () => {
     expect(r.render).toEqual({ type: "places", places: expect.any(Array), sort: "review" });
   });
 
+  it("search_places: sort=distance를 검색에 넘기고 렌더에는 싣지 않는다(앱 카드 계약은 review뿐)", async () => {
+    for (const dataLocale of ["ko", "en"] as const) {
+      const r = await executeFunction("search_places", { query: "호프집", sort: "distance" }, { ...ctxKo, dataLocale });
+      expect(vi.mocked(searchPlaces)).toHaveBeenLastCalledWith(expect.objectContaining({ sort: "distance" }));
+      expect(r.render).toEqual({ type: "places", places: expect.any(Array) });
+    }
+  });
+
   it("search_places: 무효 sort는 정확도순으로 흡수(LLM 오값이 서버 throw로 번지지 않게)", async () => {
     const r = await executeFunction("search_places", { query: "길동 맛집", sort: "rating" }, ctxKo);
     expect(vi.mocked(searchPlaces)).toHaveBeenLastCalledWith(expect.objectContaining({ sort: undefined }));
