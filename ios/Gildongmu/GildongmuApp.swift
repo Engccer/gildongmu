@@ -96,8 +96,8 @@ struct GildongmuApp: App {
     /// `Bool`이면 여러 뷰가 같은 참을 들어 탭 전환마다 커서를 끌어간다(리뷰 2026-08-23).
     @AccessibilityFocusState private var bandFocusedTab: AppTab?
     @State private var bandFocusTask: Task<Void, Never>?
-    /// 흔들기(E87, 실험판)가 접은 최소화는 띠바로 착지하지 않는다 — 커서는 검색 창으로 간다(두 착지가 다툰다). 정식판에서는
-    /// 세우는 자리가 없다.
+    /// 흔들기(E87, 실험판)와 길찾기 진입(A89)이 접은 최소화는 띠바로 착지하지 않는다 — 커서는 검색 창·길찾기 화면으로 간다
+    /// (두 착지가 다툰다).
     @State private var skipBandLanding = false
 
     var body: some Scene {
@@ -452,6 +452,11 @@ struct GildongmuApp: App {
         directionsPrefillStore.pending = nil
         directionsPrefill = prefill
         directionsEpoch += 1
+        // 안내 시트 위(장소 상세 → 장소 채팅)에서 넘어온 길찾기면 안내 시트는 접고 안내는 이어 간다. 커서는 길찾기 화면 몫이다.
+        if guideSession.hasScreen, !guideSession.isMinimized {
+            skipBandLanding = true
+            guideSession.isMinimized = true
+        }
         selectedTab = .directions
         directionsPrefillStore.recordEntry()
         // 채팅 여정 카드가 결과를 조회 없이 넘긴 진입은 여기서 최근 경로에 남긴다(E70-b S5 — 정확히 한 번 일어나는 자리).
