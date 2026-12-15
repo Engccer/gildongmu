@@ -111,6 +111,35 @@ describe("searchPlaces (sort=review — 네이버 단독, spec 2026-08-17 §2·�
   });
 });
 
+describe("searchPlaces (sort=distance — 채팅 「가까운 ○○」)", () => {
+  beforeEach(() => {
+    kakaoMock.mockReset();
+    naverMock.mockReset();
+    hasKakao.mockReturnValue(true);
+    hasNaver.mockReturnValue(true);
+    hasTour.mockReturnValue(false);
+    kakaoMock.mockResolvedValue(result([place("k-near", 37.501, 127.0), place("k-far", 37.51, 127.0)]));
+    naverMock.mockResolvedValue({
+      provider: "naver-local",
+      query: "q",
+      places: [place("호프집", 38.0, 128.0), place("n-mid", 37.505, 127.0)],
+    });
+  });
+
+  it("병합 결과 전체를 거리순으로 낸다(이름 승격·보강 꼬리보다 거리가 먼저)", async () => {
+    const res = await searchPlaces({ query: "호프집", sort: "distance", lat: 37.5, lng: 127.0 });
+    expect(kakaoMock).toHaveBeenCalledWith(expect.objectContaining({ sort: "distance" }));
+    expect(res.places.map((p) => p.id)).toEqual(["k-near", "n-mid", "k-far", "호프집"]);
+  });
+
+  it("좌표가 없으면 provider 순서 그대로다", async () => {
+    hasNaver.mockReturnValue(false);
+    kakaoMock.mockResolvedValue(result([place("far", 38.0, 128.0), place("near", 37.5, 127.0)]));
+    const res = await searchPlaces({ query: "호프집", sort: "distance" });
+    expect(res.places.map((p) => p.id)).toEqual(["far", "near"]);
+  });
+});
+
 describe("searchPlaces (키 없음 — 가짜 장소로 대신하지 않는다, D33)", () => {
   beforeEach(() => {
     kakaoMock.mockReset();

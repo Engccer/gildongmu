@@ -32,6 +32,7 @@ internal fun directionWord(bearing: String, lang: String): String = when (bearin
 private fun overviewLabel(kind: OverviewPlaceKind, lang: String): String = when (kind) {
     OverviewPlaceKind.food -> kitLocalized("whereAmI.overview.labelFood", lang)
     OverviewPlaceKind.cafe -> kitLocalized("whereAmI.overview.labelCafe", lang)
+    OverviewPlaceKind.bar -> kitLocalized("whereAmI.overview.labelBar", lang)
     OverviewPlaceKind.kids -> kitLocalized("whereAmI.overview.labelKids", lang)
     OverviewPlaceKind.events -> kitLocalized("whereAmI.overview.labelEvents", lang)
     OverviewPlaceKind.barrierFree -> kitLocalized("whereAmI.overview.labelBarrierFree", lang)

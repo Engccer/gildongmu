@@ -124,6 +124,7 @@ describe("투영 지점이 nameRoman을 보존한다", () => {
       cafe: null,
       kids: null,
       events: null,
+      bar: null,
       barrierFree: null,
     });
     // 위치 문장은 `composeOverview`가 접두 중복을 정리해 만든다 — 그 결과의 주소 로마자와 같아야 한다.

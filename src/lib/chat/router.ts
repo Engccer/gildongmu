@@ -346,14 +346,18 @@ export async function executeFunction(
     case "search_places": {
       const query = String(args.query ?? "");
       // 장소 앵커 있으면 그 장소 기준, 없으면 현재 위치 — 다른 좌표 도구와 동일.
-      // 좌표가 있으면 카카오가 거리순으로 정렬한다(없으면 정확도순).
+      // 좌표가 있어도 기본은 정확도순이다(카카오가 근접성을 섞을 뿐이다). 「가까운 ○○」는 sort=distance라야 가장 가까운 곳이 온다.
       const anchor = anchorOf(ctx);
       // LLM 오값("rating" 등)은 서버 throw로 번지지 않게 정확도순으로 흡수한다 — declaration
-      // enum이 "review" 하나뿐이라 정상 경로에선 여기 오지 않는다.
+      // enum 밖 값이라 정상 경로에선 여기 오지 않는다.
       // 네이버는 한국어 전용이라 비-ko 데이터 로케일에선 리뷰순 축이 死기능(웹 §4.3 동형) —
       // 정확도순으로 흡수한다.
       const sort: PlaceSort | undefined =
-        args.sort === "review" && ctx.dataLocale === "ko" ? "review" : undefined;
+        args.sort === "distance"
+          ? "distance"
+          : args.sort === "review" && ctx.dataLocale === "ko"
+            ? "review"
+            : undefined;
       const result = await searchPlaces({
         query,
         lang: ctx.dataLocale,
@@ -549,7 +553,7 @@ export async function executeFunction(
       // 카드는 `places`(props-driven, 산문이 이름을 부르는 장소와 같은 순서·같은 좌표)라 지명·앵커
       // 조회에도 낸다 — self-fetch 카드 금지(placeMode)는 좌표가 어긋나는 카드에만 걸린다.
       // 이 카드가 iOS "장소 N곳" 헤딩·산문 블록 버튼(chatPlaceMentions)의 유일한 근거다(spec 2026-08-24 §2.2).
-      const { overview, places } = await assembleNearbyOverview(coord.lat, coord.lng);
+      const { overview, places } = await assembleNearbyOverview(coord.lat, coord.lng, false, true);
       // 영어 대화는 역 노선과 행사 분류·자치구의 영문 필드를 더한다(E94, 라우트 `lang=en`과 같은 투영). 카드 `places`는 그대로다.
       return {
         data: { ...placeNote(coord), ...(ctx.dataLocale === "en" ? withOverviewTermsEn(overview) : overview) },

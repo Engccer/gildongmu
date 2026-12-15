@@ -1632,6 +1632,7 @@
     <string name="whereAmI_overview_failed">No se pudo cargar el resumen</string>
     <string name="whereAmI_overview_failedItem">%1$s: no se pudo cargar.</string>
     <string name="whereAmI_overview_heading">De un vistazo</string>
+    <string name="whereAmI_overview_labelBar">Bares</string>
     <string name="whereAmI_overview_labelBarrierFree">Atracciones accesibles</string>
     <string name="whereAmI_overview_labelCafe">Cafés</string>
     <string name="whereAmI_overview_labelEvents">Eventos culturales</string>

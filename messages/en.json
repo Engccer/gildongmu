@@ -1046,6 +1046,7 @@
       "transitBusFailed": "Couldn't load bus stops.",
       "labelFood": "Restaurants",
       "labelCafe": "Cafes",
+      "labelBar": "Bars",
       "labelKids": "Places for kids",
       "labelEvents": "Cultural events",
       "labelBarrierFree": "Barrier-free attractions",

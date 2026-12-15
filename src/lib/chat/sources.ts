@@ -94,6 +94,7 @@ export function overviewSources(bullets: OverviewBullet[]): SourceAttribution[] 
         break;
       case "food":
       case "cafe":
+      case "bar":
       case "kids":
         out.push(KAKAO);
         break;

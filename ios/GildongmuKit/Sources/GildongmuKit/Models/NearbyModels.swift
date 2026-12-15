@@ -399,7 +399,7 @@ public enum OverviewBusStops: Sendable, Hashable {
 }
 
 public enum OverviewPlaceKind: String, Sendable, Hashable {
-    case food, cafe, kids, events, barrierFree
+    case food, cafe, bar, kids, events, barrierFree
 }
 
 public enum OverviewPlaceState: Sendable, Hashable {
@@ -423,7 +423,7 @@ public struct NearbyOverview: Sendable {
     /// `place`의 로마자(주소 규칙, E28).
     public let placeRoman: String?
     public let radiusMeters: Int
-    /// 순서 고정(transit, food, kids, events, barrierFree). 모르는 kind·state는 버린다(화면이 죽지 않는다).
+    /// 순서 고정(transit, food, cafe, bar, kids, events, barrierFree). 모르는 kind·state는 버린다(화면이 죽지 않는다).
     public let bullets: [OverviewBullet]
 
     public init(place: String?, placeRoman: String? = nil, radiusMeters: Int, bullets: [OverviewBullet]) {

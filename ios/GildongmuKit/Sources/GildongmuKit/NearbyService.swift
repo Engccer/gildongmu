@@ -64,11 +64,12 @@ public struct NearbyService: Sendable {
         return response.events
     }
 
-    /// M4 한눈에 보기 — 공통 반경 1km 6종 집계. nil = data:null(전 키 부재, 구성 결함).
+    /// M4 한눈에 보기 — 공통 반경 1km 집계. nil = data:null(전 키 부재, 구성 결함).
+    /// `bars=1`은 술집 불릿 옵트인이다(서버 기본 응답에는 없다).
     /// `places=1`(E65)은 문장 속 장소의 상세 진입 재료 옵트인(로터 「상세 보기」).
     /// `lang`(E94) — en이면 역 노선 `lineEn`과 행사 `categoryEn`·`districtEn`이 additive로 온다(비-ko만 파라미터, 기본값 없음).
     public func nearbyOverview(lat: Double, lng: Double, lang: String) async throws -> NearbyOverview? {
-        var query = coordQuery(lat: lat, lng: lng) + [URLQueryItem(name: "places", value: "1")]
+        var query = coordQuery(lat: lat, lng: lng) + [URLQueryItem(name: "places", value: "1"), URLQueryItem(name: "bars", value: "1")]
         if lang != "ko" { query.append(URLQueryItem(name: "lang", value: lang)) }
         let response: NearbyOverviewResponse = try await client.get("/api/nearby/overview", query: query)
         return response.data

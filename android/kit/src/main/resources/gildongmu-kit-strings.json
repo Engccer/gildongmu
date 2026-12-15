@@ -929,6 +929,14 @@
       "it": "A colpo d'occhio",
       "ja": "ひと目でわかる周辺"
     },
+    "whereAmI.overview.labelBar": {
+      "ko": "술집",
+      "en": "Bars",
+      "es": "Bares",
+      "fr": "Bars",
+      "it": "Pub e birrerie",
+      "ja": "居酒屋やバー"
+    },
     "whereAmI.overview.labelBarrierFree": {
       "ko": "무장애 관광지",
       "en": "Barrier-free attractions",

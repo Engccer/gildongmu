@@ -1632,6 +1632,7 @@
     <string name="whereAmI_overview_failed">Impossibile caricare il riepilogo</string>
     <string name="whereAmI_overview_failedItem">%1$s: caricamento non riuscito.</string>
     <string name="whereAmI_overview_heading">A colpo d\'occhio</string>
+    <string name="whereAmI_overview_labelBar">Pub e birrerie</string>
     <string name="whereAmI_overview_labelBarrierFree">Attrazioni accessibili</string>
     <string name="whereAmI_overview_labelCafe">Caffè</string>
     <string name="whereAmI_overview_labelEvents">Eventi culturali</string>

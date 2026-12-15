@@ -103,6 +103,7 @@ class NearbyServiceTest {
         val (svc, t) = service("""{"data":null}""")
         svc.nearbyOverview(37.5, 127.0, "ko")
         assertTrue(t.lastQuery().has("places", "1"))
+        assertTrue(t.lastQuery().has("bars", "1"))
         assertTrue(t.lastQuery().none { it.first == "lang" })
         svc.nearbyOverview(37.5, 127.0, "en")
         assertTrue(t.lastQuery().has("lang", "en"))

@@ -1,5 +1,5 @@
 import { coordToAddress, coordToRegion } from "./providers/kakao-address";
-import { findSurroundingsNear } from "./providers/surroundings";
+import { findBarsNear, findSurroundingsNear } from "./providers/surroundings";
 import { findKidsPlacesNear } from "./providers/kids-places";
 import { searchBarrierFreeNearby } from "./providers/tour-barrier-free";
 import { findEventsNear, withCultureEventTermsEn } from "./culture-events";
@@ -15,7 +15,7 @@ import { romanAddressOf } from "./romanize";
 import { barrierFreePlaceToPlace, kidsPlaceToPlace, surroundingPlaceToPlace } from "./nearby-place";
 
 /**
- * M4 "한눈에 보기" — 현재 위치 주변 6종(대중교통·식당·카페·아이 놀 곳·문화 행사·
+ * M4 "한눈에 보기" — 현재 위치 주변 7종(대중교통·식당·카페·술집·아이 놀 곳·문화 행사·
  * 무장애 관광지)을 **공통 반경 1km**로 한 번에 집계한다(식당·카페 분리는 위원장 2026-08-22). 설계 정본
  * `docs/superpowers/specs/2026-08-22-nearby-tab-restructure-design.md` §3·§5·§6.
  *
@@ -45,7 +45,7 @@ const KAKAO_CATEGORY_PAGE_CAP = 15;
 const FOOD_GROUP = "FD6";
 const CAFE_GROUP = "CE7";
 
-export type OverviewKind = "transit" | "food" | "cafe" | "kids" | "events" | "barrierFree";
+export type OverviewKind = "transit" | "food" | "cafe" | "bar" | "kids" | "events" | "barrierFree";
 type PlaceKind = Exclude<OverviewKind, "transit">;
 
 export interface OverviewPlace {
@@ -54,7 +54,7 @@ export interface OverviewPlace {
   nameRoman?: string;
   distanceMeters: number;
   bearing: CompassDirection;
-  /** 상세 진입 재료(옵트인 `places=1`, E65) — 식당·카페·아이 놀 곳·무장애. 채팅 카드와 같은 투영. */
+  /** 상세 진입 재료(옵트인 `places=1`, E65) — 식당·카페·술집·아이 놀 곳·무장애. 채팅 카드와 같은 투영. */
   place?: Place;
   /** 상세 진입 재료(옵트인 `places=1`, E65) — 문화 행사 원본(상세의 행사 섹션 재료). */
   event?: CultureEvent;
@@ -106,7 +106,7 @@ export interface NearbyOverview {
   /** `place`의 로마자(주소 규칙, E28). place가 null이거나 한글이 없으면 없다. */
   placeRoman?: string;
   radiusMeters: number;
-  /** 순서 고정: transit, food, cafe, kids, events, barrierFree. 키 없는 불릿은 없다. */
+  /** 순서 고정: transit, food, cafe, bar, kids, events, barrierFree. 키 없는 불릿은 없다. */
   bullets: OverviewBullet[];
 }
 
@@ -159,6 +159,8 @@ export interface OverviewInput {
   food: PromiseSettledResult<{ places: Located[]; capped: boolean }> | null;
   /** 카페(CE7). food와 같은 모양, 별도 불릿(식당·카페를 한 불릿으로 합치면 수가 합산돼 종별 질문에 답하지 못한다). */
   cafe: PromiseSettledResult<{ places: Located[]; capped: boolean }> | null;
+  /** 술집. 카카오에선 식당의 일부라 식당 불릿과 겹칠 수 있다. null = 키 없음 또는 요청하지 않음(`bars`). */
+  bar: PromiseSettledResult<{ places: Located[]; capped: boolean }> | null;
   kids: PromiseSettledResult<Located[]> | null;
   /** total은 캡 전 수(`NearbyEventsResult.total`). */
   events: PromiseSettledResult<{ events: Located[]; total: number }> | "unavailable" | null;
@@ -242,7 +244,7 @@ export function composeOverview(input: OverviewInput, detail = false): ComposedO
 
   const bullets: OverviewBullet[] = [{ kind: "transit", state: "ok", station, busStops }];
 
-  for (const [kind, slice] of [["food", input.food], ["cafe", input.cafe]] as const) {
+  for (const [kind, slice] of [["food", input.food], ["cafe", input.cafe], ["bar", input.bar]] as const) {
     if (!slice) continue;
     const settled: PromiseSettledResult<Located[]> =
       slice.status === "fulfilled" ? { status: "fulfilled", value: slice.value.places } : slice;
@@ -269,7 +271,7 @@ export function composeOverview(input: OverviewInput, detail = false): ComposedO
     bullets.push(placeBullet("barrierFree", origin, input.barrierFree, n, false, places, detail));
   }
 
-  // 식당·카페 교집합(카카오 category_group이 둘 다인 가게) 대비 id dedupe — 첫 등장(불릿 순서) 유지.
+  // 식당·카페·술집 교집합(카카오에서 술집은 식당의 일부다) 대비 id dedupe — 첫 등장(불릿 순서) 유지.
   const seen = new Set<string>();
   const dedupedPlaces = places.filter((p) => (seen.has(p.id) ? false : (seen.add(p.id), true)));
   const placeRoman = romanAddressOf(place);
@@ -294,6 +296,11 @@ async function fetchCategory(
   return { places, capped: places.length >= KAKAO_CATEGORY_PAGE_CAP };
 }
 
+async function fetchBars(lat: number, lng: number): Promise<{ places: Located[]; capped: boolean }> {
+  const { places, capped } = await findBarsNear(lat, lng, OVERVIEW_RADIUS_M);
+  return { places: places.map((p) => ({ ...p, projected: surroundingPlaceToPlace(p) })), capped };
+}
+
 async function settle<T>(p: Promise<T>): Promise<PromiseSettledResult<T>> {
   return (await Promise.allSettled([p]))[0];
 }
@@ -301,19 +308,21 @@ async function settle<T>(p: Promise<T>): Promise<PromiseSettledResult<T>> {
 /**
  * I/O: 좌표 → 조각 병렬 조회 → `composeOverview`. 키 게이트는 여기서 조각을 null로
  * 둔다(라우트는 게이트를 모른다). 역은 seed 동기 조회라 실패 경로가 없다.
+ * `bars`는 술집 불릿 옵트인이다 — 배포된 CLI(0.13 이하)는 모르는 종류를 받으면 예외로 끝난다.
  */
-export async function assembleNearbyOverview(lat: number, lng: number, detail = false): Promise<ComposedOverview> {
+export async function assembleNearbyOverview(lat: number, lng: number, detail = false, bars = false): Promise<ComposedOverview> {
   const kakao = hasKakaoKey();
   const dataGoKr = hasDataGoKrKey();
   const seoul = hasSeoulOpenDataKey();
   const radius = { radiusMeters: OVERVIEW_RADIUS_M };
 
-  const [addr, region, bus, food, cafe, kids, events, barrierFree] = await Promise.all([
+  const [addr, region, bus, food, cafe, bar, kids, events, barrierFree] = await Promise.all([
     kakao ? coordToAddress({ lat, lng }).catch(() => null) : Promise.resolve(null),
     kakao ? coordToRegion({ lat, lng }).catch(() => null) : Promise.resolve(null),
     dataGoKr ? settle(fetchNearbyBusStops(lat, lng)) : Promise.resolve(null),
     kakao ? settle(fetchCategory(lat, lng, FOOD_GROUP)) : Promise.resolve(null),
     kakao ? settle(fetchCategory(lat, lng, CAFE_GROUP)) : Promise.resolve(null),
+    kakao && bars ? settle(fetchBars(lat, lng)) : Promise.resolve(null),
     kakao
       ? settle(findKidsPlacesNear(lat, lng, radius).then((ks) => ks.map((k) => ({ ...k, projected: kidsPlaceToPlace(k) }))))
       : Promise.resolve(null),
@@ -360,6 +369,7 @@ export async function assembleNearbyOverview(lat: number, lng: number, detail = 
     busUncovered,
     food,
     cafe,
+    bar,
     kids,
     events,
     barrierFree,

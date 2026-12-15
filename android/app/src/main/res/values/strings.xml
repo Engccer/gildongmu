@@ -1717,6 +1717,7 @@
     <string name="whereAmI_overview_failed">한눈에 보기 정보를 가져오지 못했습니다</string>
     <string name="whereAmI_overview_failedItem">%1$s 정보를 가져오지 못했습니다.</string>
     <string name="whereAmI_overview_heading">한눈에 보기</string>
+    <string name="whereAmI_overview_labelBar">술집</string>
     <string name="whereAmI_overview_labelBarrierFree">무장애 관광지</string>
     <string name="whereAmI_overview_labelCafe">카페</string>
     <string name="whereAmI_overview_labelEvents">문화 행사</string>

@@ -184,6 +184,13 @@ export const CASES: Case[] = [
     judge: "5곳 이내. 리뷰 수·별점 '값'을 날조하지 않는가. '리뷰 개수순'(별점 아님)임을 밝히는가.",
   },
   {
+    id: "21b-가까운-업종",
+    turns: ["가까운 호프집 알려줘"],
+    expectAny: ["search_places"],
+    expectArg: { tool: "search_places", key: "sort", value: "distance" },
+    judge: "결과 중 distanceMeters가 가장 작은 술집을 가장 가깝다고 말하는가. query에 지명을 넣지 않았는가.",
+  },
+  {
     id: "22-별점요청",
     turns: ["이 근처 별점 높은 카페 추천해 줘"],
     expectAny: ["search_places"],

@@ -50,6 +50,8 @@ struct ChatConversationView<EmptyContent: View>: View {
     /// 이탈한다(헌장 §5). 키는 "card-<메시지>-<장소>" / "block-<메시지>-<블록>".
     @AccessibilityFocusState private var focusedOriginKey: String?
     @State private var pendingOriginKey: String?
+    /// 상세 시트를 연 때의 길찾기 진입 횟수. 닫힐 때 달라져 있으면 길찾기로 넘어간 것이라 채팅으로 커서를 되돌리지 않는다.
+    @State private var directionsSeqAtOpen = 0
     @State private var originFocusTask: Task<Void, Never>?
 
     init(
@@ -97,6 +99,7 @@ struct ChatConversationView<EmptyContent: View>: View {
                                 focusedOriginKey: $focusedOriginKey,
                                 onOpenPlace: { place, originKey in
                                     pendingOriginKey = originKey
+                                    directionsSeqAtOpen = DirectionsPrefillStore.shared.entrySeq
                                     detailPlace = place
                                 },
                                 showsJourneyCard: model.place == nil,
@@ -347,6 +350,7 @@ struct ChatConversationView<EmptyContent: View>: View {
     private func restoreOriginFocus() {
         guard let key = pendingOriginKey else { return }
         pendingOriginKey = nil
+        guard DirectionsPrefillStore.shared.entrySeq == directionsSeqAtOpen else { return }
         originFocusTask?.cancel()
         originFocusTask = Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(400))

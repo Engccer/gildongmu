@@ -30,6 +30,7 @@ function base(overrides: Partial<OverviewInput> = {}): OverviewInput {
     busUncovered: false,
     food: null,
     cafe: null,
+    bar: null,
     kids: null,
     events: null,
     barrierFree: null,
@@ -38,6 +39,15 @@ function base(overrides: Partial<OverviewInput> = {}): OverviewInput {
 }
 
 describe("composeOverview — 불릿별 3-state", () => {
+  it("술집은 카페 다음의 별도 불릿이고 실패·0건을 가른다", () => {
+    const pub = place("생활맥주", 0.001, 0, 148);
+    const ok1 = composeOverview(base({ cafe: ok({ places: [], capped: false }), bar: ok({ places: [pub], capped: true }), kids: ok([]) }));
+    expect(ok1.bullets.map((b) => b.kind)).toEqual(["transit", "cafe", "bar", "kids"]);
+    expect(ok1.bullets[2]).toMatchObject({ state: "ok", count: 1, countCapped: true, nearest: [{ name: "생활맥주" }] });
+    expect(composeOverview(base({ bar: fail() })).bullets[1]).toEqual({ kind: "bar", state: "failed" });
+    expect(composeOverview(base({ bar: ok({ places: [], capped: false }) })).bullets[1]).toEqual({ kind: "bar", state: "none" });
+  });
+
   it("키 없는 조각(null)은 불릿 자체가 없고 순서는 고정이다", () => {
     const o = composeOverview(base({ cafe: ok({ places: [], capped: false }), barrierFree: ok([]) }));
     expect(o.radiusMeters).toBe(OVERVIEW_RADIUS_M);

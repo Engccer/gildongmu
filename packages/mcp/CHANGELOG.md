@@ -10,6 +10,9 @@
 
 ## [Unreleased]
 
+### 추가
+- **`nearby-overview` 도구에 술집이 나온다.** `bullets`에 `kind: "bar"`가 카페 다음에 온다.
+
 ### 변경
 - **`nearby-overview` 도구가 `lang`을 받는다.** `en`이면 가까운 역의 노선 이름 영문(`lineEn`)이 함께 온다. 한국어 필드는 그대로다.
 

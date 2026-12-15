@@ -26,17 +26,18 @@ describe("availableDeclarations", () => {
     const { availableDeclarations } = await import("../declarations");
     const d = availableDeclarations(new Set()).find((x) => x.name === "search_places")!;
     const props = (d.parametersJsonSchema as { properties: Record<string, unknown> }).properties;
-    expect(props.sort).toMatchObject({ enum: ["review"] });
+    expect(props.sort).toMatchObject({ enum: ["distance", "review"] });
   });
 
-  it("네이버 키가 없으면 sort 속성이 없다(도구 자체는 카카오 게이트로 유지)", async () => {
+  it("네이버 키가 없으면 sort는 가까운 순만 받는다(리뷰순은 네이버 게이트)", async () => {
     vi.stubEnv("KAKAO_REST_API_KEY", "k");
     vi.stubEnv("NAVER_LOCAL_CLIENT_ID", undefined);
     vi.stubEnv("NAVER_LOCAL_CLIENT_SECRET", undefined);
     const { availableDeclarations } = await import("../declarations");
     const d = availableDeclarations(new Set()).find((x) => x.name === "search_places")!;
     const props = (d.parametersJsonSchema as { properties: Record<string, unknown> }).properties;
-    expect(props.sort).toBeUndefined();
+    expect(props.sort).toMatchObject({ enum: ["distance"] });
+    expect(JSON.stringify(props.sort)).not.toContain("review");
     expect(props.query).toBeDefined();
   });
 

@@ -1632,6 +1632,7 @@
     <string name="whereAmI_overview_failed">周辺の概要を取得できませんでした</string>
     <string name="whereAmI_overview_failedItem">%1$sの情報を取得できませんでした。</string>
     <string name="whereAmI_overview_heading">ひと目でわかる周辺</string>
+    <string name="whereAmI_overview_labelBar">居酒屋やバー</string>
     <string name="whereAmI_overview_labelBarrierFree">バリアフリー観光地</string>
     <string name="whereAmI_overview_labelCafe">カフェ</string>
     <string name="whereAmI_overview_labelEvents">文化イベント</string>

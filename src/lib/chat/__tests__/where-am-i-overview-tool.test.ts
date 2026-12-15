@@ -91,7 +91,7 @@ describe("get_nearby_overview (채팅 도구, K3 ④)", () => {
 
   it("조립 결과를 그대로 싣고 출처는 실린 불릿의 제공처만", async () => {
     const r = await executeFunction("get_nearby_overview", {}, ctx({ userLocation: SEOUL }));
-    expect(mockOverview).toHaveBeenCalledWith(SEOUL.lat, SEOUL.lng);
+    expect(mockOverview).toHaveBeenCalledWith(SEOUL.lat, SEOUL.lng, false, true);
     expect(r.data).toEqual(OVERVIEW);
     // 투영이 비면 카드 없음(빈 묶음에 헤딩 금지).
     expect(r.render).toBeUndefined();
@@ -134,7 +134,7 @@ describe("get_nearby_overview (채팅 도구, K3 ④)", () => {
   it("장소 앵커가 있으면 앵커 기준", async () => {
     const anchor = { lat: 37.4988, lng: 127.0276, name: "강남역" };
     await executeFunction("get_nearby_overview", {}, ctx({ userLocation: SEOUL, placeAnchor: anchor }));
-    expect(mockOverview).toHaveBeenCalledWith(anchor.lat, anchor.lng);
+    expect(mockOverview).toHaveBeenCalledWith(anchor.lat, anchor.lng, false, true);
   });
 
   it("국외는 커버리지 안내만 — upstream 미호출", async () => {

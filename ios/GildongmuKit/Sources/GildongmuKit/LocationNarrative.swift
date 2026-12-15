@@ -26,6 +26,7 @@ private func overviewLabel(_ kind: OverviewPlaceKind, lang: String) -> String {
     switch kind {
     case .food: return kitLocalized("whereAmI.overview.labelFood", lang: lang)
     case .cafe: return kitLocalized("whereAmI.overview.labelCafe", lang: lang)
+    case .bar: return kitLocalized("whereAmI.overview.labelBar", lang: lang)
     case .kids: return kitLocalized("whereAmI.overview.labelKids", lang: lang)
     case .events: return kitLocalized("whereAmI.overview.labelEvents", lang: lang)
     case .barrierFree: return kitLocalized("whereAmI.overview.labelBarrierFree", lang: lang)

@@ -66,3 +66,4 @@ Claude Code는 위 `paths`에 맞는 파일을 읽을 때 이 파일을 자동�
 - **iOS 채팅 AI 동의 게이트**(`ChatConsentView` + `ChatModel.send` 가드 이중 방어 — 새 전송 경로는 우회 여부 확인). → PATTERNS
 - ⚠ **iOS 기기 음성(`TtsPlayer`)의 무음은 시작 신호로 가르지 않는다**(A86): 엔진 프로세스가 앱 정지 중 끝나면 합성기는 `didStart`만 주고 갇힌다. 새 발화 경로는 `beginSpeaking`을 지나 무음 감시(Kit `DeviceSpeechStall`)를 받고, 갇히면 새 합성기로 한 번 다시 말한다. → PATTERNS §iOS 기기 음성 합성기는 엔진 프로세스가 끝나면 갇히고, 무음은 시작 신호가 아니라 진행 신호로 가른다
 - **음성 전사를 검색어로 쓰기 전 `normalizeVoiceQuery` 필수**(웹 `format.ts` ↔ Kit `VoiceQuery.swift`) — STT 후행 마침표에 juso가 0건이 된다. 소비 여부 판정은 별개 층 `hasSpeechContent`(Kit, `SpeechService.stop()` 한 곳). 채팅은 미적용. → INTEGRATIONS
+- **채팅의 「가까운 ○○」는 `search_places` `sort: "distance"`다**(A90): 기본은 좌표가 있어도 정확도순이라 가장 가까운 곳이 빠질 수 있다. 카드 렌더에는 싣지 않는다. → INTEGRATIONS §장소 검색

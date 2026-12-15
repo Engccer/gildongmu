@@ -97,6 +97,7 @@ function nearestSentence(
 const LABEL_KEY = {
   food: "overview.labelFood",
   cafe: "overview.labelCafe",
+  bar: "overview.labelBar",
   kids: "overview.labelKids",
   events: "overview.labelEvents",
   barrierFree: "overview.labelBarrierFree",
