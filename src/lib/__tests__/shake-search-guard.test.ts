@@ -67,7 +67,9 @@ describe("E87 흔들기 → 장소 검색 창", () => {
     // 접은 뒤의 띠바 착지가 검색 창 초점과 다투지 않게 그 한 번은 건너뛴다.
     expect(handle).toMatch(/skipBandLanding = true\s*\n\s*guideSession\.isMinimized = true/);
     expect(app).toContain("if skipBandLanding { skipBandLanding = false; bandFocusTask = nil; return }");
-    expect(app.match(/skipBandLanding = true/g)?.length).toBe(1);
+    // 세우는 자리는 둘뿐이고 둘 다 접기와 짝이다: 흔들기와 길찾기 진입(A89, 커서는 길찾기 화면 몫).
+    expect(functionBody(app, "consumeDirectionsPrefill")).toMatch(/skipBandLanding = true\s*\n\s*guideSession\.isMinimized = true/);
+    expect(app.match(/skipBandLanding = true/g)?.length).toBe(2);
     for (const banned of ["stop", "clearArrival", "resetSession", "sessionEpoch"]) {
       expect(handle, banned).not.toContain(banned);
     }
