@@ -82,6 +82,7 @@ describe("장소 상세 시트 닫기 버튼 가드", () => {
     expect(bodyOf(read("Chat/ChatView.swift"), "ChatView")).toContain(".closesOnDirectionsEntry(dismiss)");
     const consume = read("GildongmuApp.swift").split("func consumeDirectionsPrefill")[1];
     expect(consume.slice(0, consume.indexOf("\n    }\n"))).toContain("directionsPrefillStore.recordEntry()");
+    expect(consume.slice(0, consume.indexOf("\n    }\n"))).toContain("guideSession.isMinimized = true");
     // 닫힌 뒤 채팅 카드로 커서를 되돌리는 복원은 길찾기로 넘어간 경우 돌지 않는다.
     const restore = read("Chat/ChatConversationView.swift").split("func restoreOriginFocus")[1];
     expect(restore.slice(0, restore.indexOf("originFocusTask = Task"))).toContain("entrySeq == directionsSeqAtOpen");

@@ -389,7 +389,7 @@ E77(2026-11-07, spec `docs/superpowers/specs/2026-11-07-e77-unified-waypoint-inp
 
 ### 시트 안에서 길찾기로 넘어가면 그 시트가 스스로 닫힌다
 
-**iOS 장소 상세 시트(`PlaceDetailSheet`)와 장소 채팅 시트(`ChatView`)는 `closesOnDirectionsEntry(dismiss)`를 단다**(A89, 2026-12-15 실사용): 길찾기 버튼은 `DirectionsPrefillStore.pending`만 세우고 앱 루트가 탭을 바꾸는데, 시트는 탭보다 위에 떠 있어 루트의 탭 전환으로 닫히지 않는다. 경로는 조회되지만 화면은 시트 그대로였다. 시트는 `pending`이 아니라 진입 횟수 `entrySeq`를 본다(`pending`은 루트가 같은 갱신에서 nil로 되돌린다). 길찾기 버튼이 있는 화면을 새 시트로 띄우면 같은 수정자를 단다. 길찾기로 닫힌 경우 채팅은 연 카드로 커서를 되돌리지 않는다(길찾기 화면의 착지와 다툰다). 가드 `place-detail-sheet-guard.test.ts`.
+**iOS 장소 상세 시트(`PlaceDetailSheet`)와 장소 채팅 시트(`ChatView`)는 `closesOnDirectionsEntry(dismiss)`를 단다**(A89, 2026-12-15 실사용): 길찾기 버튼은 `DirectionsPrefillStore.pending`만 세우고 앱 루트가 탭을 바꾸는데, 시트는 탭보다 위에 떠 있어 루트의 탭 전환으로 닫히지 않는다. 경로는 조회되지만 화면은 시트 그대로였다. 시트는 `pending`이 아니라 진입 횟수 `entrySeq`를 본다(`pending`은 루트가 같은 갱신에서 nil로 되돌린다). 길찾기 버튼이 있는 화면을 새 시트로 띄우면 같은 수정자를 단다. 안내 시트는 닫지 않고 루트가 접는다(`consumeDirectionsPrefill`, 안내는 이어지고 커서는 띠바로 가지 않는다). 길찾기로 닫힌 경우 채팅은 연 카드로 커서를 되돌리지 않는다(길찾기 화면의 착지와 다툰다). 가드 `place-detail-sheet-guard.test.ts`.
 
 ### 프리필 진입과 `?dir=` 복원은 필드 값이 같아도 다른 진입이라 표식으로 가른다
 
