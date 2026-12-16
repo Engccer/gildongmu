@@ -18,6 +18,8 @@ import time
 PACKAGE = "space.dodoplanet.gildongmu"
 TERMINAL_MODE = "com.selvashc.connectivity.connectivity"
 STEP_WAIT = 1.8  # 출력이 키보다 한 박자 늦다(hansone-smoke.py와 같은 값)
+# 이동 키는 출력이 나오고 이만큼 조용하면 다음 키로 간다(STEP_WAIT는 상한). wait를 따로 준 키는 다 기다린다.
+QUIET = 0.35
 
 scripts_dir = os.environ.get("H7_SCRIPTS")
 if not scripts_dir or not os.path.exists(os.path.join(scripts_dir, "h7.py")):
@@ -57,7 +59,7 @@ def app_on_top() -> bool:
 
 def press(spec: str, wait: float = STEP_WAIT, label: str | None = None) -> list[str]:
     since = h7.now()
-    out = h7.brl(spec, label=label, wait=wait)
+    out = h7.brl(spec, label=label, wait=wait, quiet=QUIET if wait == STEP_WAIT else None)
     if not out:
         time.sleep(1.0)
         out = h7.lcd(since)

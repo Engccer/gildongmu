@@ -20,6 +20,8 @@ PACKAGE = "space.dodoplanet.gildongmu"
 TERMINAL_MODE = "com.selvashc.connectivity.connectivity"
 # 출력이 키보다 한 박자 늦다. 1.0초로 훑으면 한 칸 어긋난 줄을 현재 줄로 읽는다(2026-11-20 실측).
 STEP_WAIT = 1.8
+# 이동 키는 출력이 나오고 이만큼 조용하면 다음 키로 간다(STEP_WAIT는 상한). wait를 따로 준 키는 다 기다린다.
+QUIET = 0.35
 
 scripts_dir = os.environ.get("H7_SCRIPTS")
 if not scripts_dir or not os.path.exists(os.path.join(scripts_dir, "h7.py")):
@@ -48,7 +50,7 @@ def record(status: str, name: str, detail: str = "") -> None:
 def press(spec: str, wait: float = STEP_WAIT, label: str | None = None) -> list[str]:
     """키 하나를 넣고 그 뒤에 나온 출력 줄들을 돌려준다. 비어 있으면 한 번 더 기다렸다 읽는다."""
     since = h7.now()
-    out = h7.brl(spec, label=label, wait=wait)
+    out = h7.brl(spec, label=label, wait=wait, quiet=QUIET if wait == STEP_WAIT else None)
     if not out:
         time.sleep(1.0)
         out = h7.lcd(since)
@@ -205,17 +207,20 @@ def run(query: str) -> None:
     # 「팝업 창」이 오면 마지막 줄만 잡아 첫 항목을 잃고 순서를 거꾸로 읽었다, 2026-11-21 and-fix).
     items = [o for o in menu if o]
     # 「팝업 창」 안내와 겹친 키는 항목 줄을 잃기도 한다(커서는 움직였다 — 다음 키가 첫 항목으로 돌아온다). 두 항목을 다 들을 때까지 한 바퀴 더 돈다.
+    swallowed = False  # 장소 상세 보기 앞의 줄 하나가 「팝업 창」 안내에 덮였다 → 목적지 바꾸기는 한 바퀴 뒤에 들리므로 앞뒤를 따지지 않는다
     for _ in range(6):
-        items += [o for o in press("space 4", wait=3, label="메뉴") if o]
+        out = [o for o in press("space 4", wait=3, label="메뉴") if o]
+        items += out
+        swallowed = swallowed or (bool(out) and all("팝업 창" in o for o in out) and not any("장소 상세 보기" in i for i in items))
         if any("장소 상세 보기" in i for i in items) and any("목적지 바꾸기" in i for i in items):
             break
     detail = next((n for n, i in enumerate(items) if "장소 상세 보기" in i), None)
     change = next((n for n, i in enumerate(items) if "목적지 바꾸기" in i), None)
     if detail is None:
         record("FAIL", "제목 메뉴", " / ".join(items)[:120])
-    elif change is None or change > detail:  # 아이폰 순서: 전화 걸기 → 목적지 바꾸기 → 장소 상세 보기(2026-11-21 위원장 판정)
+    elif change is None or (change > detail and not swallowed):  # 아이폰 순서: 전화 걸기 → 목적지 바꾸기 → 장소 상세 보기(2026-11-21 위원장 판정)
         record("FAIL", "제목 메뉴 순서(목적지 바꾸기 → 장소 상세 보기)", " / ".join(items)[:120])
-    elif any("전화 걸기" in i for i in items[:change]):
+    elif any("전화 걸기" in i for i in items[:min(change, detail)]):
         record("PASS", "제목 메뉴, 첫 항목 전화 걸기")
     else:
         record("INFO", "제목 메뉴(이 장소는 전화번호 없음)", items[change][:40])
