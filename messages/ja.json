@@ -1125,7 +1125,6 @@
     "doneWalk": "公共交通区間が終わりました。目的地まで徒歩{minutes}分。",
     "done": "到着しました。",
     "untrackable": "この区間はリアルタイム情報が提供されていません。",
-    "advance": "次の区間",
     "viewNextLeg": "次の区間を見る",
     "viewPrevLeg": "前の区間を見る",
     "startNextLeg": "次の区間の案内を開始",

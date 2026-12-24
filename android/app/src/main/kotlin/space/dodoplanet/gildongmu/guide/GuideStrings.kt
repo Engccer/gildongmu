@@ -432,7 +432,6 @@ internal fun guideStringId(key: String): Int? = when (key) {
     "transitGuide.reboardStopPrompt" -> R.string.transitGuide_reboardStopPrompt
     "transitGuide.expressPrompt" -> R.string.transitGuide_expressPrompt
     "android.transitGuide.destChangeNone" -> R.string.android_transitGuide_destChangeNone
-    "transitGuide.advance" -> R.string.transitGuide_advance
     "transitGuide.walkHandoffStart" -> R.string.transitGuide_walkHandoffStart
     "transitGuide.boardSelected" -> R.string.transitGuide_boardSelected
     "transitGuide.boardSelectedBus" -> R.string.transitGuide_boardSelectedBus

@@ -1485,7 +1485,6 @@
     <string name="timetable_source">국토교통부 TAGO 제공</string>
     <string name="timetable_toTerminus">%1$s행</string>
     <string name="transitGuide_aboardStationPrompt">지금 어느 역을 지나고 계신가요?</string>
-    <string name="transitGuide_advance">다음 구간</string>
     <string name="transitGuide_alightStopReached">%1$s 도착. 내리세요.</string>
     <string name="transitGuide_alightStopReachedUnnamed">하차 정류장 도착. 내리세요.</string>
     <string name="transitGuide_approachFrame">%1$s에 %2$s.</string>

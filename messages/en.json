@@ -1125,7 +1125,6 @@
     "doneWalk": "Transit portion complete. {minutes} min walk to your destination.",
     "done": "You have arrived.",
     "untrackable": "Live information is not available for this segment.",
-    "advance": "Next segment",
     "viewNextLeg": "View next segment",
     "viewPrevLeg": "View previous segment",
     "startNextLeg": "Start next segment guidance",

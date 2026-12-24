@@ -1125,7 +1125,6 @@
     "doneWalk": "Partie transport terminée. {minutes} min à pied jusqu'à destination.",
     "done": "Vous êtes arrivé.",
     "untrackable": "Pas d'informations en direct pour ce segment.",
-    "advance": "Segment suivant",
     "viewNextLeg": "Voir le segment suivant",
     "viewPrevLeg": "Voir le segment précédent",
     "startNextLeg": "Démarrer le guidage du segment suivant",

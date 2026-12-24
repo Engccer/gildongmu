@@ -3,7 +3,7 @@ import Foundation
 /// 대중교통 "진행 상황 조망" 순수 계층(E15-1, spec 2026-08-23 §3) — 웹
 /// `src/lib/transit-progress-overview.ts`의 1:1 미러. 공유 fixture
 /// (`transit-progress-overview-scenarios.json`)가 디스크립터 JSON 동조를 강제한다.
-/// 문자열은 만들지 않는다 — i18n 렌더는 앱 어댑터(`TransitOverviewAdapter`)의 몫.
+/// 문자열은 만들지 않는다 — i18n 렌더는 앱의 몫.
 ///
 /// 불변식(설계 리뷰 2026-08-23): "지금 여기"는 **신선한 추적 관측**에서만 나온다 —
 /// signal == tracking · 지하철 · 정규화 역명 유일 매칭. 소실·실패 중에 남아 있는

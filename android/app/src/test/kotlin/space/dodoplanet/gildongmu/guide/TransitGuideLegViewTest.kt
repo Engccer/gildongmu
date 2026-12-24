@@ -10,6 +10,7 @@ import space.dodoplanet.gildongmu.MainDispatcherExtension
 import space.dodoplanet.gildongmu.guide.TransitGuideHarness.PathReply
 import space.dodoplanet.gildongmu.kit.TransitLabel
 import space.dodoplanet.gildongmu.kit.TransitPhase
+import space.dodoplanet.gildongmu.kit.TransitSignal
 import space.dodoplanet.gildongmu.kit.models.TransitLegStop
 import space.dodoplanet.gildongmu.kit.models.TransitRoute
 import space.dodoplanet.gildongmu.kit.models.TransitRouteLeg
@@ -309,5 +310,30 @@ class TransitGuideLegViewTest {
         assertEquals(TransitPhase.arrived, h.state.phase)
         assertTrue(h.state.arrivedCertain)
         assertFalse(h.model.ui.value.arrivalPromptDue, "새 도착이 아니다")
+    }
+
+    @Test fun `못 찾은 열차를 위치로 추정 도착했으면 돌아올 때 탑승 변경을 권하지 않는다`() = transitTest(dispatcher) { h ->
+        h.store.putString("backgroundSpeechEnabled", "false")
+        h.model.setArrivalPromptHost(ready = false)
+        h.queuePath("/api/transit/position", PathReply(200, found("강동", "1")))
+        ride(h)
+        repeat(12) {
+            h.queuePath("/api/transit/position", PathReply(200, found("강동", "1")))
+            advanceTimeBy(60_000); runCurrent()
+        }
+        assertEquals(TransitPhase.riding, h.state.phase)
+        assertEquals(TransitSignal.neverSeen, h.state.signal)
+        h.env.foreground = false
+        h.model.setForeground(false)
+        h.queuePath("/api/transit/position", PathReply(200, found("여의도", "1")))
+        advanceTimeBy(60_000); runCurrent()
+        settleTone()
+        assertEquals(TransitPhase.arrived, h.state.phase)
+        h.speaker.spoken.clear()
+        h.env.foreground = true
+        h.model.setForeground(true)
+        settleTone()
+        assertFalse(h.speaker.texts.any { it.contains(h.catalog.get("transitGuide.neverSeen")) }, "${h.speaker.texts}")
+        assertTrue(h.speaker.texts.any { it.contains(h.catalog.get("transitGuide.stateArrived")) }, "${h.speaker.texts}")
     }
 }

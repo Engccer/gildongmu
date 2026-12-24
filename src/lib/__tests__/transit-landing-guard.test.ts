@@ -255,6 +255,8 @@ describe("안내 시트 구간 보기와 도착 창 (A93 — 앱 타깃엔 테�
   it("도착 문장은 창이 읽을 때만 빠지고, 버려져도 창은 선다(D6)", () => {
     expect(MODEL).toMatch(/if message == arrivalText \{\s*arrivalSettled = true\s*if channel == \.voiceOver, UIAccessibility\.isVoiceOverRunning, arrivalPromptPresented \{ return true \}/);
     expect(MODEL).toMatch(/case \.arrived:[\s\S]{0,500}arrivalText = text[\s\S]{0,300}self\?\.arrivalSettled = true/);
+    // 추정 도착엔 `neverSeen` 신호가 남는다 — 돌아올 때 화면에 없는 「탑승 변경」을 권하지 않는다.
+    expect(at(MODEL, "private func returnStatusText() -> String {")).toMatch(/if s\.phase == \.riding, s\.signal == \.neverSeen, !unobserved \{/);
     // 출력 억제가 풀릴 때 되살리지 않는 것도 창이 설 수 있을 때뿐이다(시트를 접어 두면 창이 없다).
     expect(MODEL).toMatch(/let promptSpeaks = arrivalPromptDue && !speechBackgrounded && GuideSession\.shared\.presentedScreen == \.transit\s*if !\(promptSpeaks && dropped\.text == arrivalText\)/);
   });

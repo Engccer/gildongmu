@@ -1125,7 +1125,6 @@
     "doneWalk": "Tramo de transporte completado. {minutes} min a pie hasta tu destino.",
     "done": "Has llegado.",
     "untrackable": "No hay información en vivo para este tramo.",
-    "advance": "Siguiente tramo",
     "viewNextLeg": "Ver el tramo siguiente",
     "viewPrevLeg": "Ver el tramo anterior",
     "startNextLeg": "Iniciar guía del tramo siguiente",
