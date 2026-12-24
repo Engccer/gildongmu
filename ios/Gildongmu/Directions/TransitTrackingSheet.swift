@@ -458,6 +458,8 @@ struct TransitTrackingSheet: View {
                                 onDestinationCommitted(.place(
                                     label: pending.label,
                                     lat: pending.dest.lat, lng: pending.dest.lng))
+                                // 넘겨 보던 화면은 새 경로와 함께 사라진다 — 먼저 되돌려야 착지 대상이 상태 문장이다.
+                                viewed = nil
                                 landControlFocus(.status, proxy: proxy)
                             } else {
                                 // stale 재조회(§4.2) — 선택 행들이 사라지고 조회 중
