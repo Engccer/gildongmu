@@ -223,7 +223,7 @@ spec `2026-09-02-express-stops-data-design.md`. 둘 다 `includeStops=1` 응답�
 
 ### 승차 후보 판정
 
-방향 필터·종착 검사는 `classifyBoardingCandidates`(웹) ↔ `classifyTransitBoardingCandidates`(Kit)에 있고(2026-09-02부터 차단 술어는 `unreachable` 하나 — 종착 앞 / 급행 통과 — 이고 급행 축은 `expressVerdict`가 `expressStopIds` ID 우선으로 판정한다. 계약 전문은 이 문서 위쪽 §승차 후보의 활성화 차단 술어는 `unreachable` 하나이고… 절), 두 판정이 쓰는 필드(`direction`·`destinationName`)는 **서울 지하철 실시간 도착 API**가 주고, **버스 upstream은 `direction`을 주지 않는다**(`transit-track.ts`가 빈 문자열로 채운다). 그래서 `directionUncertain`은 "방향 축이 있는데(후보 중 `direction`이 비어 있지 않은 것이 하나라도 있음) 매칭이 전멸했다"일 때만 참이다(A17, 2026-08-17) — 전원 빈 문자열이면 축 부재라 uncertain이 아니다. 어기면 모든 버스 세션에 "방면을 확인해 주세요"가 상시 붙는데 버스 목록엔 확인할 방면 정보가 없다. **2호선은 그 두 필드가 모두 다르게 동작하므로 이 계층을 수정하기 전에 아래 §서울 지하철 실시간의 "순환선(2호선)" 절을 읽는다.**
+방향 필터·종착 검사는 `classifyBoardingCandidates`(웹) ↔ `classifyTransitBoardingCandidates`(Kit)에 있고(2026-09-02부터 차단 술어는 `unreachable` 하나 — 종착 앞 / 급행 통과 — 이고 급행 축은 `expressVerdict`가 `expressStopIds` ID 우선으로 판정한다. 계약 전문은 이 문서 위쪽 §승차 후보의 활성화 차단 술어는 `unreachable` 하나이고… 절), 두 판정이 쓰는 필드(`direction`·`destinationName`)는 **서울 지하철 실시간 도착 API**가 주고, **버스 upstream은 `direction`을 주지 않는다**(`transit-track.ts`가 빈 문자열로 채운다). 그래서 `directionUncertain`은 "방향 축이 있는데(후보 중 `direction`이 비어 있지 않은 것이 하나라도 있음) 매칭이 전멸했다"일 때만 참이다(A17, 2026-08-17) — 전원 빈 문자열이면 축 부재라 uncertain이 아니다. 어기면 모든 버스 세션에 "방면을 확인해 주세요"가 상시 붙는데 버스 목록엔 확인할 방면 정보가 없다. ⚠ **반대 방향이 확실한 열차(`directionMatchesWayCode`가 false)는 매칭이 0건이어도 되살리지 않는다**(2026-12-25): 전체 유지는 판정할 수 없는 표기(null)에만 건다. 떠난 열차가 빠져 맞는 방향이 비면 반대 방향만 탑승 후보로 떴다(실승차 2026-12-23). **2호선은 그 두 필드가 모두 다르게 동작하므로 이 계층을 수정하기 전에 아래 §서울 지하철 실시간의 "순환선(2호선)" 절을 읽는다.**
 
 ### 안내 상태 머신에 신호를 추가할 때 (A16에서 배운 것)
 
@@ -303,6 +303,8 @@ spec `2026-09-02-express-stops-data-design.md`. 둘 다 `includeStops=1` 응답�
 ⚠ **`INFO-200`은 "운행 시간 밖"과 "실시간 미제공 역"이 공유하는 코드다.** 미커버로만 읽고 역을 숨기면 심야에 근접역이 전부 사라져 화면이 "주변에 지하철역이 없습니다"로 낭독한다 — 근접역은 정적 seed라 시각과 무관하게 참인데 그 참을 부재로 뒤집는 거짓말이다(위원장 지적 2026-08-02).
 
 ⚠ **6호선 응암의 실시간 역 이름은 `응암순환(상선)`이다**(상·하행 모두, 2026-12-03 실측): seed `응암` 조회는 INFO-200이라 `fetchSubwayArrivals`가 별칭 표(`ARRIVAL_QUERY_ALIASES`)로 두 이름을 함께 묻는다. 한쪽이 throw면 전체 throw(조회 실패를 0건으로 뭉개지 않는다), 둘 다 INFO-200이면 null이다. 웹 라우트(CLI·MCP)·내 주변·채팅·대중교통 안내가 모두 이 함수를 지난다(E94 판정 2026-12-03).
+
+⚠ **한 역이라도 노선마다 실시간 이름이 다를 수 있다: 올림픽공원은 5호선 `올림픽공원(한국체대)`, 9호선 `올림픽공원`이다**(실승차 2026-12-23: 괄호 이름으로 물으면 5호선 4건만 와서 9호선 하차 도착이 확정되지 않았다). 0건이 아니라 **다른 노선만 온 응답**이라 INFO-200 재조회로는 잡히지 않는다. 이런 역은 `ARRIVAL_QUERY_ALIASES`에 올려 두 이름을 늘 함께 묻는다.
 
 **역은 어떤 상태에서도 목록에서 빼지 않고 4-state로 가른다**: `ok` / `unavailable`(조회 실패) / `closed`(그 역 시간표로 운행 밖 확정, `firstTime` 동반) / `unknown`(판정 불가 — 미제공 역이거나 시간표 결측).
 

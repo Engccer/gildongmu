@@ -2192,8 +2192,8 @@ final class TransitGuideModel {
             case .unsupported: "unsupported"
             case .failed: "failed"
             }
-            let classified = classifyTransitBoardingCandidates(
-                waitingLive + waitingDeparted.map(\.item), leg: leg)
+            // 화면과 같은 풀이라야 한다 — 떠난 열차까지 넣으면 화면이 반대 방향만 보일 때도 정상으로 남는다.
+            let classified = classifyTransitBoardingCandidates(waitingCandidatesPool(), leg: leg)
             let vehIdless = classified.candidates
                 .count(where: { $0.item.vehicleId?.isEmpty != false })
             let terminates = classified.candidates.count(where: { $0.unreachable != nil })

@@ -186,12 +186,13 @@ export async function fetchSubwayArrivals(
   // 역마다 등록 표기가 다르다(천호는 정식만, 왕십리는 벗긴 이름도 동작 — 실측
   // 2026-08-03·04). 양방향 폴백이라 어느 쪽 표기 역도 잃지 않는다(fail-open).
   const official = resolveArrivalQueryName(stationName);
+  const alias = ARRIVAL_QUERY_ALIASES[official];
   const byOwnName = async (): Promise<SubwayStationArrivals | null> => {
     const primary = await fetchByName(official);
-    if (primary !== null || official === display) return primary;
+    // 별칭이 벗긴 표기와 같으면 아래에서 이미 묻는다 — 여기서 또 물으면 같은 열차가 두 번 실린다.
+    if (primary !== null || official === display || alias === display) return primary;
     return fetchByName(display);
   };
-  const alias = ARRIVAL_QUERY_ALIASES[official];
   if (!alias) return byOwnName();
   // 두 이름 모두 묻는다. 한쪽이 throw면 전체 throw(조회 실패를 0건으로 뭉개지 않는다), 둘 다 INFO-200이면 null.
   const [own, aliased] = await Promise.all([byOwnName(), fetchByName(alias)]);
@@ -200,10 +201,12 @@ export async function fetchSubwayArrivals(
 }
 
 /**
- * seed 이름으로는 도착이 비고 upstream이 다른 이름으로만 내주는 역(E94 위원장 판정 2026-12-03).
+ * seed 이름만으로는 일부 노선이나 전체 도착이 빠지는 역 → 함께 물을 upstream 이름(E94 위원장 판정 2026-12-03).
  * 6호선 응암은 실시간 API 역 이름이 `응암순환(상선)`이라 `응암` 조회는 INFO-200이다(2026-12-03 실측, 상·하행 모두
  * `응암순환(상선)` 행으로 온다). 키는 `resolveArrivalQueryName` 결과(seed 정식 표기)다.
  */
 const ARRIVAL_QUERY_ALIASES: Record<string, string> = {
   응암: "응암순환(상선)",
+  // 5호선은 부역명을 붙이고 9호선은 붙이지 않는다. 한 이름만 물으면 다른 노선이 응답해 빈 응답 폴백도 돌지 않는다.
+  "올림픽공원(한국체대)": "올림픽공원",
 };

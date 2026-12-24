@@ -542,6 +542,15 @@ export function boardStopDeparture(input: {
 }
 
 /**
+ * 「출발」(arvlCd 2)은 레코드가 정차 상한보다 오래됐을 때만 떠난 열차로 본다 — 같은 레코드의 코드가 폴마다 1과 2를
+ * 오가기도 한다(9호선 실승차 2026-12-23, 나이 7분). 방금 출발한 열차는 막 올라탄 열차일 수 있어 표식 없이 둔다.
+ */
+function staleDeparture(receivedAt: string | undefined, nowMs: number): BoardStopDeparture | null {
+  const verdict = boardStopDeparture({ station: "", receivedAt, position: null, nowMs });
+  return verdict.departed ? verdict : null;
+}
+
+/**
  * 위치 목록은 **새 클라이언트의 승차역 폴**(`departCheck`)이고, 위치가 판정을 바꿀 수 있는 「도착」 항목
  * (레코드 나이가 아직 문턱 이하)이 있을 때만 받는다 — 하차역 폴과 옛 클라이언트는 위치를 조회하지 않는다
  * (실시간 키 일 1,000회를 도착과 나눈다). 실패·예산 초과·키 없음은 빈 맵(추적을 실패시키지 않는다).
@@ -626,7 +635,9 @@ export async function trackSubway(params: {
               position: (a.trainNo ? positions.get(a.trainNo) : undefined) ?? null,
               nowMs: now,
             })
-          : null,
+          : a.arrivalCode === "2"
+            ? staleDeparture(a.receivedAt, now)
+            : null,
     }))
     .map(
       ({ a, departure }): TrackItem => ({

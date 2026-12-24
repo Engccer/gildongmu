@@ -662,13 +662,14 @@ private fun directionMatchesWayCode(updnLine: String, wayCode: Int?): Boolean? {
 data class TransitBoardingClassification(val candidates: List<TransitBoardingCandidate>, val directionUncertain: Boolean)
 
 /**
- * 승차 목록 후보 판정(§5.1): 방향은 보조(전멸 시 전체 유지), 종착 검사만 결정적 차단.
+ * 승차 목록 후보 판정(§5.1): 반대 방향이 확실한 열차는 언제나 빼고, 판정할 수 없는 방향 표기만 매칭이 없을 때 남긴다.
  *
  * `directionUncertain`은 **"방향 축이 있는데 매칭이 전멸했다"**로 좁힌다(A17). 후보 전원의 `direction`이 비어 있으면
  * (버스 — upstream이 방향 필드를 주지 않는다) 방향 축 자체가 없는 것이라 uncertain이 아니다. 웹 classifyBoardingCandidates 미러.
  */
 fun classifyTransitBoardingCandidates(items: List<TransitTrackItem>, leg: TransitGuideLeg): TransitBoardingClassification {
-    val decorated = items.map { item ->
+    val plausible = items.filter { directionMatchesWayCode(it.direction, leg.wayCode) != false }
+    val decorated = plausible.map { item ->
         TransitBoardingCandidate(
             item = item,
             unreachable = transitUnreachableReason(item, leg),

@@ -474,6 +474,18 @@ describe("classifyBoardingCandidates·terminatesBeforeAlight(§5.1)", () => {
     expect(uncertain.candidates).toHaveLength(1); // 오필터로 숨기지 않는다
   });
 
+  // 2026-12-23 9호선 실승차: 타야 할 방향이 떠난 열차로 빠지자 반대 방향만 탑승 후보로 떴다.
+  it("반대 방향이 확실한 열차는 같은 방향 열차가 없어도 후보로 되살리지 않는다", () => {
+    const up = item({ direction: "상행", vehicleId: "9140" });
+    const only = classifyBoardingCandidates([up], leg);
+    expect(only.candidates).toEqual([]);
+    expect(only.directionUncertain).toBe(false);
+    const unknown = item({ direction: "알수없음", vehicleId: "3" });
+    const mixed = classifyBoardingCandidates([up, unknown], leg);
+    expect(mixed.candidates.map((c) => c.item.vehicleId)).toEqual(["3"]);
+    expect(mixed.directionUncertain).toBe(true);
+  });
+
   // A17(2026-08-17): 버스 후보는 upstream이 방향 필드를 주지 않아 direction이 전부
   // 빈 문자열이다. 그건 "방향 축이 없다"이지 "매칭이 전멸했다"가 아니다 — uncertain으로
   // 분류하면 모든 버스 세션에 "방면을 확인해 주세요"가 붙는데 확인할 대상이 목록에 없다.
