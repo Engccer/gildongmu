@@ -1400,7 +1400,6 @@
     <string name="timetable_source">Source: TAGO, Ministry of Land, Infrastructure and Transport</string>
     <string name="timetable_toTerminus">to %1$s</string>
     <string name="transitGuide_aboardStationPrompt">Which station are you passing right now?</string>
-    <string name="transitGuide_advance">Next segment</string>
     <string name="transitGuide_alightStopReached">Arrived at %1$s. Get off here.</string>
     <string name="transitGuide_alightStopReachedUnnamed">Arrived at your stop. Get off here.</string>
     <string name="transitGuide_approachFrame">At %1$s: %2$s.</string>

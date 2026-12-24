@@ -950,7 +950,8 @@ class TransitGuideModel(
         // 현재역이 잡혀 있으면 그것이 상태다(E35 §6). 창은 **지금** 시각으로 — 백그라운드 동안 지났을 수 있다.
         positionStatusText(s, leg, now = nowMs())?.let { return it }
         val unobserved = s.lock?.let(::transitLockIsUnobserved) ?: false
-        if (s.signal == TransitSignal.neverSeen && !unobserved) return strings.get("transitGuide.neverSeen")
+        // 승차 중에만이다 — 위치로 추정한 도착(A93 D7)엔 이 신호가 남아 있고 「탑승 변경」 버튼은 없다.
+        if (s.phase == TransitPhase.riding && s.signal == TransitSignal.neverSeen && !unobserved) return strings.get("transitGuide.neverSeen")
         return signalStatusText(s.signal, phase = s.phase, isTrain = leg.mode == "subway", unobserved = unobserved)
     }
 

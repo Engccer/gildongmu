@@ -1400,7 +1400,6 @@
     <string name="timetable_source">国土交通部TAGO提供</string>
     <string name="timetable_toTerminus">%1$s行き</string>
     <string name="transitGuide_aboardStationPrompt">今どの駅を通過していますか？</string>
-    <string name="transitGuide_advance">次の区間</string>
     <string name="transitGuide_alightStopReached">%1$sに到着。降りてください。</string>
     <string name="transitGuide_alightStopReachedUnnamed">降車停留所に到着。降りてください。</string>
     <string name="transitGuide_approachFrame">%1$sに%2$s。</string>

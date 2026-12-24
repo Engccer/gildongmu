@@ -1400,7 +1400,6 @@
     <string name="timetable_source">Source : MOLIT TAGO</string>
     <string name="timetable_toTerminus">vers %1$s</string>
     <string name="transitGuide_aboardStationPrompt">Quelle station traversez-vous en ce moment ?</string>
-    <string name="transitGuide_advance">Segment suivant</string>
     <string name="transitGuide_alightStopReached">Arrivée à %1$s. Descendez ici.</string>
     <string name="transitGuide_alightStopReachedUnnamed">Arrivée à votre arrêt. Descendez ici.</string>
     <string name="transitGuide_approachFrame">À %1$s : %2$s.</string>
