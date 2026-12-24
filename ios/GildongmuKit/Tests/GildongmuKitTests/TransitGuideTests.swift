@@ -31,6 +31,7 @@ private struct FixtureInput: Decodable {
     let seq: Int?
     let phaseGen: Int?
     let poll: FixturePoll?
+    let index: Int?
 }
 
 private struct FixturePoll: Decodable {
@@ -143,6 +144,12 @@ private func toInput(_ raw: FixtureInput, locks: [String: TransitLock]) throws -
         return .changeBoarding
     case "advance":
         return .advance
+    case "startLeg":
+        guard let index = raw.index else { throw NSError(domain: "fixture", code: 4) }
+        return .startLeg(index: index)
+    case "alightPresumed":
+        guard let phaseGen = raw.phaseGen else { throw NSError(domain: "fixture", code: 5) }
+        return .alightPresumed(phaseGen: phaseGen)
     case "poll":
         guard let seq = raw.seq, let phaseGen = raw.phaseGen, let poll = raw.poll else {
             throw NSError(domain: "fixture", code: 2)

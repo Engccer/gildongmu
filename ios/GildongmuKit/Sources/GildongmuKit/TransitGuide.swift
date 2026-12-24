@@ -326,6 +326,11 @@ public enum TransitGuideInput: Sendable {
     /// "이미 탔어요" 흐름의 식별 잠금(A34 ②, 2026-09-11): 사용자가 지나는 역의 목록에서 고른 열차로
     /// waiting → riding(declared) 직행. boarding(승차 정류소 도착 대기)을 지나지 않는다 — 이미 탔다.
     case boardAboard(TransitLock)
+    /// 구간 직접 시작(A93 D4) — 넘겨 본 구간에서 안내를 시작한다. 국면과 무관하고 뒤로도 간다.
+    /// `legs.count`는 승차 종료.
+    case startLeg(index: Int)
+    /// 하차역에 온 것으로 보인다(A93 D7) — 판정은 이 머신 밖이 하고, 여기서는 받을 수 있는 상태인지만 본다.
+    case alightPresumed(phaseGen: Int)
 }
 
 /// 구조화 안내 이벤트 — 문구 조립은 앱 몫(GuideText), 완성 문장은 원문 병치(§6.1).
@@ -853,6 +858,10 @@ public func transitGuideStep(
         return handleChangeBoarding(state)
     case .advance:
         return handleAdvance(state, route: route)
+    case let .startLeg(index):
+        return handleStartLeg(state, route: route, index: index)
+    case let .alightPresumed(phaseGen):
+        return handleAlightPresumed(state, phaseGen: phaseGen)
     case .declareArrived:
         return handleDeclareArrived(state)
     case let .boardAboard(lock):
@@ -1021,7 +1030,39 @@ private func handleAdvance(
     _ state: TransitGuideState, route: TransitGuideRoute
 ) -> (state: TransitGuideState, event: TransitGuideEvent?) {
     guard state.phase != .done, canAdvance(state, route: route) else { return (state, nil) }
-    let nextIndex = state.legIndex + 1
+    return enterLeg(state, route: route, nextIndex: state.legIndex + 1)
+}
+
+/// 구간 직접 시작(A93 D4) — `advance`와 달리 국면을 묻지 않는다. 도착이 관측되지 않아도 사용자가 구간을 정할 수 있어야
+/// 하기 때문이다. 지금 구간·범위 밖은 no-op, `legs.count`는 승차 종료다. 웹 `handleStartLeg` 미러.
+private func handleStartLeg(
+    _ state: TransitGuideState, route: TransitGuideRoute, index: Int
+) -> (state: TransitGuideState, event: TransitGuideEvent?) {
+    guard state.phase != .done, index != state.legIndex, index >= 0, index <= route.legs.count else {
+        return (state, nil)
+    }
+    return enterLeg(state, route: route, nextIndex: index)
+}
+
+/// 추정 도착(A93 D7) — 도착 피드가 그 열차를 한 번도 못 본 식별 잠금 지하철에서만 받는다. 세대는 올리지 않는다(소실로 난
+/// 추정 도착과 같다): 뒤의 폴이 재관측으로 확정하거나 되돌린다. 웹 `handleAlightPresumed` 미러.
+private func handleAlightPresumed(
+    _ state: TransitGuideState, phaseGen: Int
+) -> (state: TransitGuideState, event: TransitGuideEvent?) {
+    guard state.phase == .riding, phaseGen == state.phaseGen,
+          state.signal == .notYetVisible || state.signal == .neverSeen,
+          let lock = state.lock, lock.mode == .subway, !isApproxTransitLock(lock)
+    else { return (state, nil) }
+    var next = state
+    next.phase = .arrived
+    next.arrivedCertain = false
+    return (next, .arrived(certain: false))
+}
+
+/// 구간 진입의 리셋 본체 — `advance`와 `startLeg`가 공유한다. `nextIndex`가 끝을 넘으면 승차 종료.
+private func enterLeg(
+    _ state: TransitGuideState, route: TransitGuideRoute, nextIndex: Int
+) -> (state: TransitGuideState, event: TransitGuideEvent?) {
     let final = nextIndex >= route.legs.count
     var next = state
     next.legIndex = final ? state.legIndex : nextIndex
@@ -1377,6 +1418,12 @@ private func commitMatched(
 
     // 도착 추정 상태에서 재관측 — riding 복귀(추정은 가역, §4.2).
     if base.phase == .arrived, !base.arrivedCertain {
+        // 지하철은 조회 역이 하차역이라 도착(1)·출발(2)이면 추정이 맞았던 것이다 — 되돌리지 않고 확정한다. 이미 한 번
+        // 알렸으므로 사건은 없다(A93 D7).
+        if base.lock?.mode == .subway, item.arrivalCode == "1" || item.arrivalCode == "2" {
+            out.arrivedCertain = true
+            return (out, carriedEvent)
+        }
         out.phase = .riding
         return (out, .backOnTrack(message: item.message, messageEn: item.messageEn, arrivalCode: item.arrivalCode))
     }
