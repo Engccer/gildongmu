@@ -1,6 +1,5 @@
 package space.dodoplanet.gildongmu.guide.ui
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -9,13 +8,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -26,7 +22,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
-import space.dodoplanet.gildongmu.a11y.BodyLine
 import space.dodoplanet.gildongmu.a11y.HeadingLine
 import space.dodoplanet.gildongmu.a11y.landingTarget
 import space.dodoplanet.gildongmu.a11y.requesterFor
@@ -40,35 +35,69 @@ import space.dodoplanet.gildongmu.directions.transitLegLine
 import space.dodoplanet.gildongmu.directions.transitRouteEntries
 import space.dodoplanet.gildongmu.directions.transitSummaryText
 import space.dodoplanet.gildongmu.guide.AltFailReason
+import space.dodoplanet.gildongmu.guide.AltOriginEvidence
 import space.dodoplanet.gildongmu.guide.AltRouteCommit
 import space.dodoplanet.gildongmu.guide.AltRoutesPhase
 import space.dodoplanet.gildongmu.guide.GuideSession
+import space.dodoplanet.gildongmu.guide.TransitGuideModel
 import space.dodoplanet.gildongmu.guide.TransitGuideUiState
 import space.dodoplanet.gildongmu.guide.transitGuideIsEn
 import space.dodoplanet.gildongmu.i18n.AppLocale
 import space.dodoplanet.gildongmu.kit.DataLocale
+import space.dodoplanet.gildongmu.kit.TransitLabel
+import space.dodoplanet.gildongmu.kit.TransitPhase
 import space.dodoplanet.gildongmu.kit.joinText
 
+/** 표시 라벨 한 개의 세션 언어 텍스트(en 표가 없으면 원문, iOS `displayLabelText`). */
+fun transitDisplayLabelText(label: TransitLabel, isEn: Boolean): String = if (isEn) (label.en ?: label.ko) else label.ko
+
 /**
- * 조망이 닫힌 뒤 시트가 할 일(iOS `GuideOverviewSheet`의 `followUp` 콜백 → 시트 `OverviewFollowUp`, E15-1 spec §4.3 「닫힌 뒤 행동」 계약).
- * 조망 안에서 시트 컨트롤에 착지하거나 `beginReboard()`를 직접 부르지 않는다 — 페이지가 닫힌 뒤 시트 한 곳(`runPendingFollowUp`)이 실행한다.
+ * 「다른 경로 보기」 행동을 세우는가. 여정(E70)의 대중교통 단계는 하차역·출구가 계획의 일부라 다른 경로로 바꾸지 않는다 —
+ * 여정 중인가는 모델의 여정 훅이 걸려 있는가로 본다(`recoveryOffered` 선례).
  */
-enum class TransitOverviewExit {
-    /** 「탑승 변경」 — 닫힌 뒤 모델 `beginReboard()`(역을 물을 수 있는 구간은 질문 헤딩, 그 밖은 대기 목록 라벨 착지가 맡는다). */
-    beginReboard,
-    /** 다른 경로로 전환 확정 — 닫힌 뒤 상태 문장 착지(E38, 새 경로의 첫 상태를 읽는 자리). */
-    routeSwitched,
+fun transitOverviewOffersAlternatives(model: TransitGuideModel): Boolean =
+    transitOverviewOffersAlternatives(model.overview?.alternativesOffered == true, inJourney = model.onJourneyStopped != null)
+
+/** 순수 판정 — 모델이 제안하고 ∧ 여정 밖. ⚠ `inJourney`는 기본값 없음. */
+fun transitOverviewOffersAlternatives(alternativesOffered: Boolean, inJourney: Boolean): Boolean = alternativesOffered && !inJourney
+
+/**
+ * 「다른 경로」 페이지 헤더(iOS `TransitAltRoutesSheet.headerText`) — 무엇을 기준으로 한 목록인지가 SR 사용자의 유일한 정보원이라 근거(현재 위치·현재역·승차역 선언)를
+ * 말한다. 이름이 비면 「… 기준」 틀이 끊기므로 기준 없는 헤더로 떨어진다.
+ */
+fun transitAltHeaderText(model: TransitGuideModel, ui: TransitGuideUiState, strings: Strings, isEn: Boolean): String {
+    val plain = strings.get("android.transitGuide.altHeading")
+    val leg = transitUiLeg(ui)
+    return when (val origin = ui.pendingAltRoutes?.origin) {
+        is AltOriginEvidence.Station -> {
+            // 경유역 이름은 조인 원문(한국어)이다 — 표시 투영의 같은 index를 쓴다(E48 잔여 ⑤).
+            val name = leg?.let { model.displayLeg(it, useOverride = false).stops.getOrNull(origin.stopIndex) }?.let { transitDisplayLabelText(it, isEn) }
+            if (!name.isNullOrEmpty()) strings.get("android.transitGuide.altHeadingFrom", name) else plain
+        }
+        AltOriginEvidence.BoardStopDeclared -> {
+            val name = leg?.let { transitDisplayLabelText(model.displayLeg(it, useOverride = false).board, isEn) }
+            if (!name.isNullOrEmpty()) strings.get("android.transitGuide.altHeadingFrom", name) else plain
+        }
+        AltOriginEvidence.Gps, null -> plain
+    }
+}
+
+/** 승차 전 GPS 실패 행의 「{승차역} 기준으로 조회」를 세우는가(iOS 조건: 승차 전 국면 ∧ 승차 정류장 있음). 이름은 표시 라벨이다(E27 잔여 ①). */
+fun transitAltFromBoardStopLabel(model: TransitGuideModel, ui: TransitGuideUiState, strings: Strings, isEn: Boolean): String? {
+    val leg = transitUiLeg(ui) ?: return null
+    val phase = ui.state?.phase ?: return null
+    if ((phase != TransitPhase.waiting && phase != TransitPhase.boarding) || leg.boardStop == null) return null
+    return strings.get("android.transitGuide.altFromBoardStop", transitDisplayLabelText(model.displayLeg(leg, useOverride = false).board, isEn))
 }
 
 /**
- * 대중교통 진행 상황 조망 페이지(iOS `GuideOverviewSheet` + `TransitOverviewAdapter`, E15-1). 시트 안의 페이지라(M4b — 시트 위에 시트를 올리지 않는다)
- * 시트가 고른다: 진행 상황 버튼이 열고, 뒤로·닫기·국면 전이가 닫는다. 진입 착지(헤더)는 이 페이지가 맡는다.
- *
- * `onClose(exit)`: 닫기 — `exit`이 null이면 그냥 닫기(시트가 이월된 착지 또는 진행 상황 버튼으로 되돌린다), 아니면 닫힌 뒤 할 일. 조망이 열린 채 국면이
- * 바뀌면 시트가 스스로 닫는다(그 행·행동은 낡았다). 「다른 경로」 조회는 페이지가 어떤 경로로 닫혀도 시트가 `cancelAltRoutes`로 거둔다.
+ * 「다른 경로」 페이지(iOS `TransitAltRoutesSheet`, E15-1 spec §5.5) — 안내 화면 목록 끝의 「다른 경로 보기」가 연다(A93 D7). 시트 위에 시트를 올리지 않아 같은 시트 안의 페이지다(M4b): 헤더(기준 위치) → 상태 행 또는 후보 펼침(라벨 = 이름+요약, 본문 = 구간 행 + 「이 경로로 전환」) → 닫기.
+ * **미리 보고 전환**(A안)이 이 펼침이다. 무엇을 기준으로 한 목록인지가 SR 사용자의 유일한 정보원이라 헤더가 근거를 말한다. 착지: 진입 = 헤더, 후보 도착 = 첫 후보, 없음·실패 =
+ * 상태 행, 실패 행의 「{승차역} 기준으로 조회」가 자기를 지운 전이 = 조회 중 행(헌장 §5), 전환 불발 = 그 자리 문구 행. 페이지가 어떤 경로로 사라져도 진행 중 조회를 폐기한다.
+ * `onClose(switched)`: 새 경로로 바꿨으면 참 — 닫힌 뒤의 착지는 안내 시트가 맡는다.
  */
 @Composable
-fun TransitOverviewPage(ui: TransitGuideUiState, strings: Strings, nav: GuideNav, onClose: (exit: TransitOverviewExit?) -> Unit) {
+internal fun TransitAltRoutesPage(ui: TransitGuideUiState, strings: Strings, onClose: (switched: Boolean) -> Unit) {
     val model = GuideSession.transit
     val res = LocalContext.current.resources
     val dataLocale = remember(res) { DataLocale.fromRawValue(AppLocale.dataLocale(res)) ?: DataLocale.ko }
@@ -76,88 +105,6 @@ fun TransitOverviewPage(ui: TransitGuideUiState, strings: Strings, nav: GuideNav
     // 길찾기 문장(구간 줄·경로 이름·요약)은 길찾기 문자열 창구의 키다 — 안내 문자열 창구와 키 표가 다르다.
     val routeStrings = remember(res) { resourceStrings(res) }
     val lang = remember(res) { AppLocale.current(res) }
-    // 다른 경로는 같은 시트 안의 하위 페이지다(M4b — 시트 위에 시트를 올리지 않는다). 뒤로·닫기는 그 하위 페이지만 닫고 조망으로 돌아온다.
-    var alt by remember { mutableStateOf(false) }
-    var returnsFromAlt by remember { mutableStateOf(false) }
-    val latch = remember { TransitOverviewLatch() }
-    BackHandler(enabled = alt) { alt = false; returnsFromAlt = true }
-    if (alt) {
-        TransitAltRoutesPage(ui, strings, routeStrings, lang, dataLocale, isEn, onBack = { alt = false; returnsFromAlt = true }, onClose = onClose)
-    } else {
-        TransitOverviewMain(ui, strings, routeStrings, lang, dataLocale, isEn, latch, returnsFromAlt, onViewAlternatives = { alt = true }, onClose = onClose)
-    }
-}
-
-/**
- * 조망 본문(iOS `GuideOverviewSheet` 대중교통 갈래): 상단 닫기(행이 있을 때) → 헤더(진입 착지 — 낭독이 곧 조망 문장) → 행 → 「다른 경로 보기」(행 목록 뒤·말미 닫기 앞 —
- * 조망의 주 목적을 밀지 않는다) → 말미 닫기. 상단 닫기는 헤더 착지 다음 한 스와이프에 출구를 둔다. 헤더는 조용히 최신화된다(live region 아님 — 조회형 정보).
- * 하위 페이지에서 돌아오면 「다른 경로 보기」에 앉는다(iOS는 시스템이 표시 직전 요소로 되돌린다).
- */
-@Composable
-private fun TransitOverviewMain(
-    ui: TransitGuideUiState,
-    strings: Strings,
-    routeStrings: Strings,
-    lang: String,
-    dataLocale: DataLocale,
-    isEn: Boolean,
-    latch: TransitOverviewLatch,
-    returnsFromAlt: Boolean,
-    onViewAlternatives: () -> Unit,
-    onClose: (TransitOverviewExit?) -> Unit,
-) {
-    val model = GuideSession.transit
-    val headerFocus = remember { FocusRequester() }
-    val altFocus = remember { FocusRequester() }
-    val altBring = remember { BringIntoViewRequester() }
-    val header = transitOverviewHeaderText(model, ui, strings)
-    val rows = transitOverviewRows(model, ui, strings, isEn, latch, nowMs = System.currentTimeMillis().toDouble(), routeStrings = routeStrings, lang = lang, dataLocale = dataLocale)
-    val offersAlt = transitOverviewOffersAlternatives(model)
-    // 진입 착지는 여기 한 곳. 하위 페이지에서 돌아왔는데 버튼이 없으면(노출이 꺼졌다) 헤더로 물러난다 — 없는 버튼에 착지하면 커서가 어디에도 가지 않는다.
-    LaunchedEffect(Unit) {
-        if (returnsFromAlt && offersAlt) landRevealed(altBring, altFocus, "다른 경로 보기 버튼") else land(headerFocus, "조망 헤더")
-    }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
-        if (rows.isNotEmpty()) {
-            Button(onClick = { onClose(null) }, modifier = Modifier.fillMaxWidth().tapTarget().testTag("transit-overview-close-top")) { Text(strings.get("actions.close")) }
-        }
-        HeadingLine(header, "transit-overview-header", focus = headerFocus)
-        for (row in rows) key(row.id) {
-            when (row) {
-                is TransitOverviewItem.Text -> BodyLine(row.text, "transit-overview-${row.id}")
-                is TransitOverviewItem.Action -> Button(
-                    // 누른 시점에 재검증 — 국면이 바뀌었으면 아무것도 하지 않는다(그 전이가 이미 통지·착지를 했다).
-                    onClick = { transitOverviewPerformReboard(GuideSession.transit.ui.value)?.let { onClose(it) } },
-                    modifier = Modifier.fillMaxWidth().tapTarget().testTag("transit-overview-${row.id}"),
-                ) { Text(row.label) }
-            }
-        }
-        if (offersAlt) {
-            Button(onClick = onViewAlternatives, modifier = Modifier.fillMaxWidth().tapTarget().bringIntoViewRequester(altBring).landingTarget(altFocus).testTag("transit-view-alternatives")) {
-                Text(strings.get("transitGuide.viewAlternatives"))
-            }
-        }
-        Button(onClick = { onClose(null) }, modifier = Modifier.fillMaxWidth().tapTarget().testTag("transit-overview-close")) { Text(strings.get("actions.close")) }
-    }
-}
-
-/**
- * 「다른 경로」 하위 페이지(iOS `TransitAltRoutesSheet`, E15-1 spec §5.5): 헤더(기준 위치) → 상태 행 또는 후보 펼침(라벨 = 이름+요약, 본문 = 구간 행 + 「이 경로로 전환」) → 닫기.
- * **미리 보고 전환**(A안)이 이 펼침이다. 무엇을 기준으로 한 목록인지가 SR 사용자의 유일한 정보원이라 헤더가 근거를 말한다. 착지: 진입 = 헤더, 후보 도착 = 첫 후보, 없음·실패 =
- * 상태 행, 실패 행의 「{승차역} 기준으로 조회」가 자기를 지운 전이 = 조회 중 행(헌장 §5), 전환 불발 = 그 자리 문구 행. 페이지가 어떤 경로로 사라져도 진행 중 조회를 폐기한다.
- */
-@Composable
-private fun TransitAltRoutesPage(
-    ui: TransitGuideUiState,
-    strings: Strings,
-    routeStrings: Strings,
-    lang: String,
-    dataLocale: DataLocale,
-    isEn: Boolean,
-    onBack: () -> Unit,
-    onClose: (TransitOverviewExit?) -> Unit,
-) {
-    val model = GuideSession.transit
     val scope = rememberCoroutineScope()
     val headerFocus = remember { FocusRequester() }
     val statusFocus = remember { FocusRequester() }
@@ -232,7 +179,7 @@ private fun TransitAltRoutesPage(
                             onClick = {
                                 val mine = token ?: return@Button
                                 when (model.commitAltRoute(entry.route, mine)) {
-                                    AltRouteCommit.committed -> onClose(TransitOverviewExit.routeSwitched)
+                                    AltRouteCommit.committed -> onClose(true)
                                     // 근거 변화·stale 재조회 — 선택 행들이 사라지고 조회 중 행으로 돌아간다(헌장 §5 선점). 토큰은 새 요청의 것으로 갈아탄다.
                                     AltRouteCommit.refetching -> {
                                         token = model.ui.value.pendingAltRoutes?.token
@@ -243,7 +190,7 @@ private fun TransitAltRoutesPage(
                                         invalidRouteKeys = invalidRouteKeys + key
                                         scope.launch { land(invalidFocus.requesterFor(key), "전환 불발 행") }
                                     }
-                                    AltRouteCommit.sessionEnded -> onClose(null)
+                                    AltRouteCommit.sessionEnded -> onClose(false)
                                 }
                             },
                             modifier = Modifier.fillMaxWidth().tapTarget().testTag("transit-alt-adopt-$key"),
@@ -253,6 +200,6 @@ private fun TransitAltRoutesPage(
             }
             null -> Unit
         }
-        Button(onClick = onBack, modifier = Modifier.fillMaxWidth().tapTarget().testTag("transit-alt-close")) { Text(strings.get("actions.close")) }
+        Button(onClick = { onClose(false) }, modifier = Modifier.fillMaxWidth().tapTarget().testTag("transit-alt-close")) { Text(strings.get("actions.close")) }
     }
 }

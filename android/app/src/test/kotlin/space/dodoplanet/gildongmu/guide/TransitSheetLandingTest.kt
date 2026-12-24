@@ -18,6 +18,7 @@ import space.dodoplanet.gildongmu.kit.BeaconDest
 import space.dodoplanet.gildongmu.kit.Fixtures
 import space.dodoplanet.gildongmu.kit.TransitPhase
 import space.dodoplanet.gildongmu.kit.TransitSignal
+import space.dodoplanet.gildongmu.kit.TransitViewed
 import space.dodoplanet.gildongmu.kit.buildTransitGuideRoute
 import space.dodoplanet.gildongmu.kit.initTransitGuide
 import space.dodoplanet.gildongmu.kit.models.TransitRoute
@@ -40,6 +41,7 @@ class TransitSheetLandingTest {
         var foreground = true
         var tracking = true
         var pageOpen = false
+        var viewing = false
         var present = TransitSheetControl.entries.toSet()
         var focusOk = true
         var fallback = "상태 문장"
@@ -54,6 +56,7 @@ class TransitSheetLandingTest {
             isForeground = { foreground },
             isTracking = { tracking },
             pageOpen = { pageOpen },
+            viewing = { viewing },
             exists = { it in present },
             reveal = { revealed += it },
             focus = { c -> if (focusOk) { focused += c; true } else false },
@@ -227,6 +230,34 @@ class TransitSheetLandingTest {
         assertTrue(h.last.contains("skipped=emptyText"), h.last)
     }
 
+    @Test fun `넘겨 보는 동안 상태 문장 착지는 구간 줄로 온다(A93)`() = runTest {
+        val h = H(this)
+        h.present += TransitSheetControl.legLine
+        h.viewing = true
+        h.landing.land(TransitSheetControl.status, "x", expectsSystemPlacement = false)
+        advanceUntilIdle()
+        assertEquals(listOf(TransitSheetControl.legLine), h.focused)
+        // 구간 줄로 이월된 사이 안내 중인 구간으로 되돌아왔으면 상태 문장이다.
+        h.pageOpen = true
+        h.landing.land(TransitSheetControl.legLine, "legView", expectsSystemPlacement = false)
+        h.viewing = false
+        h.pageOpen = false
+        assertTrue(h.landing.landDeferred("deferred"))
+        advanceUntilIdle()
+        assertEquals(listOf(TransitSheetControl.legLine, TransitSheetControl.status), h.focused)
+    }
+
+    @Test fun `재시도를 기다리는 사이 도착 창이 서면 이월한다(A93)`() = runTest {
+        val h = H(this)
+        h.focusOk = false
+        h.landing.land(TransitSheetControl.status, "x", expectsSystemPlacement = false)
+        advanceTimeBy(500); runCurrent()
+        h.pageOpen = true
+        advanceUntilIdle()
+        assertEquals(TransitSheetControl.status, h.landing.deferred)
+        assertEquals(emptyList(), h.announced, "창이 읽는 동안 폴백 문장을 겹치지 않는다")
+    }
+
     @Test fun `국면 변화는 진행 중 착지를 끊는다`() = runTest {
         val h = H(this)
         h.settled = false
@@ -277,7 +308,7 @@ class TransitSheetLandingTest {
 
     @Test fun `렌더 조건 정본 — transitControlExists`() {
         val ui = waiting()
-        fun has(u: TransitGuideUiState, c: TransitSheetControl, express: Boolean = false, recovery: Boolean = false) = transitControlExists(u, c, express, recovery)
+        fun has(u: TransitGuideUiState, c: TransitSheetControl, express: Boolean = false, recovery: Boolean = false, viewed: TransitViewed? = null) = transitControlExists(u, c, express, recovery, viewed)
         assertTrue(has(ui, TransitSheetControl.status))
         assertFalse(has(TransitGuideUiState(), TransitSheetControl.status), "세션이 없으면 상태 문장도 없다")
         assertTrue(has(ui, TransitSheetControl.waitingLabel))
@@ -299,13 +330,19 @@ class TransitSheetLandingTest {
         val picking = ui.copy(state = ui.state!!.copy(phase = TransitPhase.riding), pendingRecovery = PendingRecovery(1, 0, PendingRecovery.Phase.pickStation))
         assertTrue(has(picking, TransitSheetControl.reboardPrompt, recovery = true))
         assertFalse(has(picking, TransitSheetControl.recoveryStatus, recovery = true), "역 고르기 중엔 상태 행이 아니라 질문 헤딩")
+        // 넘겨 보는 동안(A93): 구간 줄이 상태 문장 자리를 대신하고, 안내 중인 구간의 줄·질문은 하나도 없다. 목적지 전환 상태 행은 남는다.
+        assertFalse(has(ui, TransitSheetControl.legLine))
+        val all = ui.copy(expressBlockedNote = "급행은 서지 않아요", pendingDestChange = dest, recoveryOutcome = RecoveryOutcome.noRoute)
+        val shown = TransitSheetControl.entries.filter { has(all, it, express = true, recovery = true, viewed = TransitViewed.AfterRide) }
+        assertEquals(setOf(TransitSheetControl.legLine, TransitSheetControl.destChangeStatus), shown.toSet())
     }
 
     @Test fun `폴백 문장은 그 자리에서 낭독됐을 라벨의 키`() {
         val strings = Strings { key, _ -> key }
         val ui = waiting()
-        fun text(u: TransitGuideUiState, c: TransitSheetControl) = transitLandingFallbackText(c, u, strings) { "상태" }
+        fun text(u: TransitGuideUiState, c: TransitSheetControl) = transitLandingFallbackText(c, u, strings, statusText = { "상태" }, legLineText = { "구간 줄" })
         assertEquals("상태", text(ui, TransitSheetControl.status))
+        assertEquals("구간 줄", text(ui, TransitSheetControl.legLine))
         assertEquals("transitGuide.waitingLabel", text(ui, TransitSheetControl.waitingLabel))
         assertEquals("transitGuide.waitingLabelAboard", text(ui.copy(aboardStep = TransitAboardStep.pickVehicle), TransitSheetControl.waitingLabel))
         assertEquals("transitGuide.aboardStationPrompt", text(ui.copy(aboardStep = TransitAboardStep.pickStation), TransitSheetControl.reboardPrompt))
@@ -341,15 +378,15 @@ class TransitSheetLandingTest {
     private val guideUi = File("src/main/kotlin/space/dodoplanet/gildongmu/guide/ui")
     private val sheet = guideUi.resolve("TransitGuideSheet.kt").readText()
 
-    @Test fun `시트 행 순서와 배선 — 제목, 진행 상황, 상태 문장, 최하단 안내 종료`() {
-        val order = listOf("GuideTitleMenu(", "strings.get(\"guide.progressButton\")", "StatusRows(ui", "ViaStopsRows(rows)", "PhaseControls(rows)", "AlightPrepRow(rows)", "SurroundingsSection(rows", "DestChangeSection(rows", "strings.get(\"beacon.stop\")")
+    @Test fun `시트 행 순서와 배선 — 제목, 상태 문장 또는 넘겨 본 구간, 다른 경로 보기, 최하단 안내 종료`() {
+        val order = listOf("GuideTitleMenu(", "ViewedRows(rows)", "StatusRows(ui", "RemainingRow(ui", "ViaStopsRows(rows)", "PhaseControls(rows)", "AlightPrepRow(rows)", "SurroundingsSection(rows", "DestChangeSection(rows", "strings.get(\"transitGuide.viewAlternatives\")", "strings.get(\"beacon.stop\")")
         val at = order.map { sheet.indexOf(it) }
         assertTrue(at.all { it >= 0 } && at == at.sorted(), "행 순서 $order → $at")
         // 종료는 대중교통 모델 종료(알림 종료와 같은 톤 재생), 제스처는 최소화.
         assertTrue(sheet.contains("onClick = { model.stop(playStopTone = true) }"))
         assertTrue(sheet.contains("ModalBottomSheet(onDismissRequest = { GuideSession.isMinimized = true }"))
         // 렌더와 착지가 같은 정본을 읽는다.
-        assertTrue(sheet.contains("transitControlExists(model.ui.value, c, expressPromptActive, model.recoveryOffered)"))
+        assertTrue(sheet.contains("transitControlExists(model.ui.value, c, expressPromptActive, model.recoveryOffered, viewed)"))
         // 장소 상세는 길찾기 진입 버튼을 숨긴다.
         assertTrue(sheet.contains("nav.onOpenPlace(place, false, returnTo, stationLineHint)"))
     }

@@ -85,7 +85,7 @@ class TransitGuideUserActionsTest {
         // 하차 도착 선언 → arrived(확정) → 다음 구간.
         h.model.declareArrived()
         assertEquals(TransitPhase.arrived, h.phase)
-        h.model.advance()
+        h.startNextLeg()
         settle()
         assertEquals(1, h.model.ui.value.state?.legIndex)
         assertEquals(TransitPhase.waiting, h.phase)
@@ -131,15 +131,14 @@ class TransitGuideUserActionsTest {
         assertFalse(h.model.ui.value.boardingManualAvailable)
     }
 
-    @Test fun `이미 탔어요 근사 잠금은 riding이고 마지막 구간 advanceIntoWalkHandoff가 인계를 남긴다`() = transitTest(dispatcher) { h ->
+    @Test fun `이미 탔어요 근사 잠금은 riding이고 마지막 구간 뒤를 시작하면 인계를 남긴다`() = transitTest(dispatcher) { h ->
         h.begin()
         settle()
         h.model.boardAlready(express = null)
         assertEquals(TransitPhase.riding, h.phase)
-        assertEquals(true, h.model.isOnFinalLeg)
         assertEquals(5, h.model.finalLegWalkMinutes)
         val texts = h.speaker.texts.size
-        assertTrue(h.model.advanceIntoWalkHandoff())
+        assertTrue(h.startNextLeg())
         settle()
         assertFalse(h.model.ui.value.isTracking)
         assertEquals(5, h.model.ui.value.pendingWalkHandoff?.walkMinutes)
@@ -147,17 +146,6 @@ class TransitGuideUserActionsTest {
         assertFalse(h.speaker.texts.drop(texts).any { it.contains(h.catalog.get("transitGuide.doneWalk", "5")) }, "doneWalk는 침묵")
         h.model.clearWalkHandoff()
         assertNull(h.model.ui.value.pendingWalkHandoff)
-    }
-
-    @Test fun `advance는 마지막 구간에서 완료 문장을 낸다`() = transitTest(dispatcher) { h ->
-        h.begin()
-        settle()
-        h.model.boardAlready(express = null)
-        h.model.advance()
-        settle()
-        assertFalse(h.model.ui.value.isTracking)
-        assertEquals(5, h.model.ui.value.pendingWalkHandoff?.walkMinutes)
-        assertTrue(h.speaker.texts.any { it.contains(h.catalog.get("transitGuide.doneWalk", "5")) }, h.speaker.texts.toString())
     }
 
     @Test fun `환승 도보 훅이 있으면 전진을 커밋하지 않고 넘긴다`() = transitTest(dispatcher) { h ->
@@ -172,7 +160,7 @@ class TransitGuideUserActionsTest {
         settle()
         h.model.boardAlready(express = null)
         assertEquals(1, passed, "riding 진입이 승차 전 도보를 닫는다")
-        h.model.advance()
+        h.startNextLeg()
         settle()
         val hand = assertNotNull(handed)
         assertEquals(1, hand.legIndex)
@@ -186,7 +174,7 @@ class TransitGuideUserActionsTest {
         h.begin(withWalk)
         settle()
         h.model.boardAlready(express = null)
-        h.model.advance()
+        h.startNextLeg()
         settle()
         assertEquals(1, h.model.ui.value.state?.legIndex)
     }

@@ -508,7 +508,7 @@ class TransitGuideRouteChangeTest {
         settle()
         val loaded = assertIs<DestChangePhase.Loaded>(h.ui.pendingDestChange?.phase)
         assertNull(transitDestChangeStatusKey(h.ui), "후보가 실리면 상태 행이 없다")
-        assertFalse(transitControlExists(h.ui, TransitSheetControl.destChangeStatus, false, false))
+        assertFalse(transitControlExists(h.ui, TransitSheetControl.destChangeStatus, false, false, viewed = null))
         assertTrue(h.model.commitDestinationChange(loaded.result.recommended))
         assertNull(h.ui.pendingDestChange)
     }

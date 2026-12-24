@@ -43,10 +43,14 @@ import space.dodoplanet.gildongmu.i18n.AppLocale
 import space.dodoplanet.gildongmu.kit.GuideSpeechClass
 import space.dodoplanet.gildongmu.kit.StationPhoneResult
 import space.dodoplanet.gildongmu.kit.TransitGuideLeg
+import space.dodoplanet.gildongmu.kit.TransitLegViewStep
+import space.dodoplanet.gildongmu.kit.TransitPhase
 import space.dodoplanet.gildongmu.kit.TransitTrackMode
+import space.dodoplanet.gildongmu.kit.TransitViewed
 import space.dodoplanet.gildongmu.kit.classifyTransitBoardingCandidates
 import space.dodoplanet.gildongmu.kit.models.TransitLegStop
 import space.dodoplanet.gildongmu.kit.transitDisplayItem
+import space.dodoplanet.gildongmu.kit.transitLegViewStep
 import space.dodoplanet.gildongmu.kit.transitNeedsExpressPrompt
 import space.dodoplanet.gildongmu.place.StationPhoneStore
 import space.dodoplanet.gildongmu.place.callStationPhone
@@ -76,11 +80,17 @@ class TransitRowsCtx(
     val openStation: (stop: TransitLegStop, lineName: String, source: String, returnTo: String) -> Unit,
     /** 잘못 내림 복구의 「목록에 없는 역 찾기」 — 시트가 복구 역 검색 페이지를 연다. */
     val openRecoverySearch: () -> Unit,
-)
-
-/** 말미 도보 인계 판정 — 인계 수락(`GuideSession.acceptWalkHandoff`)은 세션이 늘 들고 있다(iOS `onWalkHandoff`는 세션 시작 뒤 항상 non-nil). */
-private fun TransitRowsCtx.handoffNow(): Boolean =
-    transitHandoffNow(model.journeyNextIsWalk, model.isOnFinalLeg, model.finalLegWalkMinutes, walkHandoffAvailable = true)
+    /** 넘겨 본 자리(A93 D1) — null이면 안내 중인 구간. */
+    val viewed: TransitViewed?,
+    /** 보기 버튼 — 화면만 바꾸고 안내·통지는 그대로다. */
+    val view: (TransitViewed) -> Unit,
+    /** 그 구간부터 안내한다(D4) — 도착 창과 같은 길. `index`가 구간 수와 같으면 승차가 끝난 것이다. */
+    val startLeg: (index: Int) -> Unit,
+) {
+    val legCount: Int get() = ui.route?.legs?.size ?: 0
+    val viewStep: TransitLegViewStep
+        get() = transitLegViewStep(viewed = viewed, current = ui.state?.legIndex ?: 0, legCount = legCount, hasAfterRide = model.afterRide != null)
+}
 
 @Composable
 private fun SheetButton(label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
@@ -103,15 +113,17 @@ private fun StaticLine(text: String, tag: String, secondary: Boolean = false) {
 /**
  * 경유역 목록(iOS `viaStopsRows`) — 펼침 행(라벨 = 「경유역 N개」, 접힘이 기본), 본문은 펼친 동안만. 단계 공개(더 보기) 비적용: 정적 텍스트라 절단 너머가
  * 행동을 바꾸지 않는다. **지하철 leg의 각 행은 행 전체가 그 역의 장소 상세를 여는 버튼**(E33)이고, 버스 leg는 종전 줄(정류장 상세는 범위 밖, spec §2).
+ *
+ * 넘겨 본 구간이면(A93 D2) 그 구간의 목록이고 현재 위치 표식이 없다.
  */
 @Composable
 internal fun ViaStopsRows(c: TransitRowsCtx) {
-    val leg = transitUiLeg(c.ui) ?: return
+    val leg = transitShownLeg(c.ui, c.viewed) ?: return
     if (c.ui.state == null || leg.viaStops.isEmpty()) return
     val label = c.strings.get(if (leg.mode == "subway") "transitGuide.viaStopsTrain" else "transitGuide.viaStopsBus", transitViaCount(leg))
     DisclosureRow(label, "transit-via-toggle", c.viaExpanded, onToggle = { c.setViaExpanded(!c.viaExpanded) }, strings = c.strings) {
         // 현재역 인덱스(E35): 도착 `arvlMsg3`와 실시간 열차 위치 중 큰 값 — 판정은 모델 한 곳(조인은 한국어 원문).
-        val hereIndex = c.model.viaStopHereIndex
+        val hereIndex = if (c.viewed == null) c.model.viaStopHereIndex else null
         val display = c.model.displayLeg(leg, useOverride = false)
         // `display.stops`는 `leg.viaStops.map(stopLabel)`이라 인덱스가 1:1 — 상세 진입은 원본 stop(좌표·ID).
         display.stops.indices.forEach { index ->
@@ -174,22 +186,16 @@ private fun ViaStopStationRow(
 // ─────────────────────────────── 국면 컨트롤 ───────────────────────────────
 
 /**
- * 국면 컨트롤(iOS `phaseControls`) — 국면별 버튼 집합: 추적 불가 / 대기(목록) / 승차 대기 / 승차·도착. 착지 대상은 아니다(E38) — 단 [다음 구간]·[탑승 선택]·
- * [다시 고르기]는 고정 `testTag`를 달아 관측 전이가 그 버튼을 없앴을 때 커서 소실 복구(A47)가 읽는다.
+ * 국면 컨트롤(iOS `phaseControls`) — 국면별 버튼 집합: 추적 불가 / 대기(목록) / 승차 대기 / 승차·도착. 그다음 구간 보기 버튼이 국면과
+ * 무관하게 선다(A93 D3). 착지 대상은 아니다(E38) — 단 [다음 구간 안내 시작]·[탑승 선택]·[다시 고르기]는 고정 `testTag`를 달아 관측 전이가 그 버튼을 없앴을 때 커서 소실 복구(A47)가 읽는다.
  */
 @Composable
 internal fun PhaseControls(c: TransitRowsCtx) {
     val ui = c.ui
     val leg = transitUiLeg(ui) ?: return
-    val handoffNow = c.handoffNow()
-    val journeyHandoff = transitJourneyHandoff(handoffNow, c.model.journeyNextIsWalk)
     when (val controls = transitPhaseControls(ui)) {
         null -> Unit
-        TransitPhaseControls.Untrackable -> {
-            StaticLine(c.strings.get("transitGuide.untrackable"), "transit-untrackable", secondary = true)
-            // 마지막 leg면 라벨이 인계 자체(E34), 여정이면 하차 통지가 부르는 「다음 구간」(판정 6). 이 자리는 종전대로 착지 바인딩이 없다(A35 범위).
-            SheetButton(c.strings.get(transitUntrackableButtonKey(journeyHandoff, handoffNow)), Modifier.testTag("transit-untrackable-advance")) { advanceOrHandoff(c, handoffNow) }
-        }
+        TransitPhaseControls.Untrackable -> StaticLine(c.strings.get("transitGuide.untrackable"), "transit-untrackable", secondary = true)
         TransitPhaseControls.Waiting -> WaitingList(c, leg)
         is TransitPhaseControls.Boarding -> {
             // 도착 관측이 riding 승격을 **자동으로** 하므로 선언 버튼은 서지 않는다(위원장 판정 2026-09-10) — 관측이 끝났거나 고른 열차의 확인을 기다리거나 그 열차가
@@ -200,11 +206,6 @@ internal fun PhaseControls(c: TransitRowsCtx) {
             SheetButton(c.strings.get("transitGuide.reselectVehicle"), Modifier.testTag(TransitPhaseButton.reselect.tag)) { c.model.changeBoarding() }
         }
         is TransitPhaseControls.Active -> {
-            // ⚠ 착지 대상이 아니다(E38): 하차 도착의 커서는 상태 문장에 앉고 이 버튼은 그 아래 경유역 목록을 지나야 만난다.
-            // 마지막 leg + 말미 도보면 버튼은 하나이고 라벨이 처음부터 「남은 도보 안내 시작」(E34) — 한 번 누르면 leg 종료와 도보 시작이 함께.
-            if (controls.advance) {
-                SheetButton(c.strings.get(transitAdvanceLabelKey(journeyHandoff, handoffNow)), Modifier.testTag(TransitPhaseButton.advance.tag)) { advanceOrHandoff(c, handoffNow) }
-            }
             if (controls.changeBoarding) {
                 if (ui.reboardPickerActive) {
                     // 승차 중 탑승 변경(A16 L3): 하차역이면 도착 선언(A37 ②), 그 밖은 그 역 기준 재선택.
@@ -230,11 +231,61 @@ internal fun PhaseControls(c: TransitRowsCtx) {
             }
         }
     }
+    CurrentLegViewControls(c)
     RecoveryControls(c, leg)
 }
 
 /**
- * 「여기서 다시 길찾기」(E78 spec §3·§8, iOS `recoveryControls`) — 국면 버튼 바로 다음. 지하철은 역부터 묻고(버튼 자리를 역 목록이 대신한다), 상태 행은 버튼 아래
+ * 안내 화면의 앞뒤 버튼(A93 D3, iOS `currentLegViewControls`) — 도착 전에는 「다음 구간 보기」, 도착하면 안내 시작이 같은 자리에 선다. 도착 전에 안내를 옮기는 버튼은 없다.
+ */
+@Composable
+private fun CurrentLegViewControls(c: TransitRowsCtx) {
+    val state = c.ui.state ?: return
+    if (state.phase == TransitPhase.arrived) {
+        transitStartNextKey(c.ui, c.model.afterRide)?.let { key ->
+            SheetButton(c.strings.get(key), Modifier.testTag(TransitPhaseButton.advance.tag)) { c.startLeg(state.legIndex + 1) }
+        }
+    } else {
+        ViewNextButton(c)
+    }
+    ViewPreviousButton(c)
+}
+
+@Composable
+private fun ViewNextButton(c: TransitRowsCtx) {
+    c.viewStep.next?.let { next -> SheetButton(c.strings.get("transitGuide.viewNextLeg"), Modifier.testTag("transit-view-next")) { c.view(next) } }
+}
+
+@Composable
+private fun ViewPreviousButton(c: TransitRowsCtx) {
+    c.viewStep.previous?.let { previous -> SheetButton(c.strings.get("transitGuide.viewPrevLeg"), Modifier.testTag("transit-view-previous")) { c.view(previous) } }
+}
+
+/** 넘겨 본 화면(A93 D2, iOS `viewedRows`) — 이미 받은 경로 정보만 보인다(추가 조회 0건, 실시간 줄 없음). 구간 줄이 착지 대상이다. */
+@Composable
+internal fun ViewedRows(c: TransitRowsCtx) {
+    val viewed = c.viewed ?: return
+    if (c.exists(TransitSheetControl.legLine)) {
+        Text(
+            transitViewedLineText(viewed, c.ui, c.model, c.renderer, c.strings, c.isEn),
+            Modifier.fillMaxWidth().transitLandingRow(c.targets, TransitSheetControl.legLine).padding(vertical = 8.dp),
+            style = MaterialTheme.typography.bodyLarge,
+        )
+    }
+    ViaStopsRows(c)
+    AlightPrepRow(c)
+    when (viewed) {
+        is TransitViewed.Leg -> SheetButton(c.strings.get("transitGuide.startThisLeg"), Modifier.testTag("transit-start-this-leg")) { c.startLeg(viewed.index) }
+        TransitViewed.AfterRide -> transitStartAfterRideKey(c.model.afterRide)?.let { key ->
+            SheetButton(c.strings.get(key), Modifier.testTag("transit-start-this-leg")) { c.startLeg(c.legCount) }
+        }
+    }
+    ViewNextButton(c)
+    ViewPreviousButton(c)
+}
+
+/**
+ * 「여기서 다시 길찾기」(E78 spec §3·§8, iOS `recoveryControls`) — 국면 버튼과 구간 보기 버튼 바로 다음. 지하철은 역부터 묻고(버튼 자리를 역 목록이 대신한다), 상태 행은 버튼 아래
  * 한 줄 + 그 결과의 다음 행동 하나다. 상태 행 문장은 착지 폴백과 같은 키 함수(`transitRecoveryStatusKey`)다.
  */
 @Composable
@@ -274,25 +325,6 @@ private fun RecoveryControls(c: TransitRowsCtx, leg: TransitGuideLeg) {
             // 인계 값 없이 들어가 출구가 실리지 않는다(iOS `onWalkHandoff?()` 동형).
             GuideSession.acceptWalkHandoff()
         }
-    }
-}
-
-/**
- * `advance` 자리 버튼의 동작(iOS `advanceOrHandoff`) — E34면 leg 종료 뒤 **인계가 실제로 남았을 때만** 도보 시작을 부른다(전이가 no-op이면 세션을 끊지 않는다).
- * 여정은 `.done` 갈래의 콜백이 다음 단계를 연다(spec §6.3) — 시트가 인계를 부르지 않는다.
- */
-private fun advanceOrHandoff(c: TransitRowsCtx, handoffNow: Boolean) {
-    if (c.model.journeyNextIsWalk != null) {
-        c.model.advance()
-        return
-    }
-    if (handoffNow) {
-        if (c.model.advanceIntoWalkHandoff()) {
-            GuideDiag.log("transit walkHandoff requested")
-            GuideSession.acceptWalkHandoff()
-        }
-    } else {
-        c.model.advance()
     }
 }
 
@@ -360,7 +392,7 @@ private fun WaitingList(c: TransitRowsCtx, leg: TransitGuideLeg) {
         StaticLine(strings.get("transitGuide.directionCheck"), "transit-direction-check", secondary = true)
     }
     // 빠른하차 줄은 E95 ①에서 뺐다 — 상태 문장이 대기 문맥 뒤에 「빠른 환승 8-4 문.」을 싣고, 커서가 상태 문장에서 몇 번 밀면 같은 문 번호를 다시 듣는다.
-    // 하차역 이름은 하차 준비 줄과 진행 상황이 계속 준다(iOS 동형).
+    // 하차역 이름은 하차 준비 줄이 계속 준다(iOS 동형).
     if (classified.candidates.isEmpty()) {
         // 0건 사유 3-state(§13.3): 진짜 0건 / 필터 전멸 / 조회 실패. pickVehicle의 「그 역에 있는 열차가 없다」(원 목록엔 후보가 있다)는 진짜 0건과 다른 상태라 따로 말한다.
         val text = if (transitRawHasCandidates(ui, leg, aboardPicking)) strings.get("transitGuide.noCandidatesAboard")
@@ -484,13 +516,14 @@ internal fun StationPicker(
 // ─────────────────────────────── 하차 준비 줄 ───────────────────────────────
 
 /**
- * 하차 준비 줄(E84, iOS `alightPrepRow`) — 본 Section의 마지막 줄(국면 버튼 다음, 주변 섹션 앞)이고 정적 정보라 통지·착지가 없다. 문 위치도 출구도 없으면 줄이
- * 없다(부재 문구를 만들지 않는다).
+ * 하차 준비 줄(E84, iOS `alightPrepRow`) — 안내 화면에서는 타려는 순간과 타고 가는 동안(국면 버튼 다음, 주변 섹션 앞), 넘겨 본 화면에서는 그 구간의 정차역 목록 다음에
+ * 선다(A93). 정적 정보라 통지·착지가 없다. 문 위치도 출구도 없으면 줄이 없다(부재 문구를 만들지 않는다).
  */
 @Composable
 internal fun AlightPrepRow(c: TransitRowsCtx) {
-    val leg = transitUiLeg(c.ui) ?: return
-    val text = transitAlightPrepText(c.ui, c.model.displayLeg(leg, useOverride = false), c.isEn, AppLocale.current(LocalContext.current.resources), c.strings) ?: return
+    val leg = transitShownLeg(c.ui, c.viewed) ?: return
+    if (c.viewed == null && c.ui.state?.phase?.let(::transitAlightPrepShown) != true) return
+    val text = transitAlightPrepText(leg, c.model.displayLeg(leg, useOverride = false), c.isEn, AppLocale.current(LocalContext.current.resources), c.strings) ?: return
     // 지하철이면 하차역 「전화 걸기」 작업 메뉴(E95 ②, iOS 행 뿌리 밀기 버튼의 안드로이드 관용) — 경유역 행과 같은 하위 컴포저블이라 저장소를 시트 본문이
     // 읽지 않는다. 줄이 역 하나라 라벨에 이름을 넣지 않는다. 줄을 누르는 동작(상세 열기)은 없다.
     val alight = leg.viaStops.lastOrNull()

@@ -15,6 +15,7 @@ import space.dodoplanet.gildongmu.kit.TransitGuideLeg
 import space.dodoplanet.gildongmu.kit.TransitPhase
 import space.dodoplanet.gildongmu.kit.TransitSignal
 import space.dodoplanet.gildongmu.kit.TransitTrackMode
+import space.dodoplanet.gildongmu.kit.TransitViewed
 
 /**
  * 대중교통 시트의 착지 대상(iOS `TransitTrackingSheet.SheetControl`). **전이 착지의 대상은 `status` 하나다**(E38 위원장 판정 2026-09-12: 「시트에서 무엇을
@@ -25,6 +26,8 @@ import space.dodoplanet.gildongmu.kit.TransitTrackMode
 enum class TransitSheetControl(val tag: String) {
     /** 상태 문장 줄 — 모든 국면 전이·복귀 착지의 유일한 대상(E38). 폴마다 내용이 바뀌어도 노드는 같은 자리에 남는다. */
     status("transit-status"),
+    /** 넘겨 본 화면의 구간 줄(A93 D2) — 보기 버튼을 누르면 그 버튼의 뜻이 바뀌므로 여기에 앉는다. 넘겨 보는 동안에는 상태 문장 줄이 없어 상태 문장 착지도 이 줄로 온다. */
+    legLine("transit-leg-line"),
     /** 대기 목록 라벨 — pickVehicle 단계에선 라벨이 곧 질문이고, 폴링으로 커서가 얹힌 후보가 사라졌을 때의 목록 안 복귀 자리다. */
     waitingLabel("transit-waiting-label"),
     /** 역 선택 질문 헤딩 — 승차 중 탑승 변경(A16 L3)·「이미 탑승」(A34 ②)·잘못 내림 복구(E78) 공용. */
@@ -45,7 +48,7 @@ enum class TransitSheetControl(val tag: String) {
 
 /**
  * 커서가 올라탄 **국면 전용 버튼**(iOS `PhaseButton`, A47 소실 복구). 착지 대상이 아니라 「관측 전이가 그 버튼의 국면을 끝낼 때 커서를 쥐고 있었는가」를 읽는
- * 자리다 — 버튼은 이 `tag`를 `testTag`로 단다(초점 관찰이 리소스 id로 가린다). [다음 구간]은 근사 잠금 riding에도 서지만 근사 잠금엔 관측 전이가 없다.
+ * 자리다 — 버튼은 이 `tag`를 `testTag`로 단다(초점 관찰이 리소스 id로 가린다). `advance`는 도착 국면의 [다음 구간 안내 시작]이다.
  */
 enum class TransitPhaseButton(val tag: String, val phase: TransitPhase) {
     boardSelected("transit-board-selected", TransitPhase.boarding),
@@ -77,7 +80,7 @@ fun transitPhaseTransitionLanding(
     if (byUser) {
         return if (phase == TransitPhase.waiting && waitingLabelExists) TransitSheetControl.waitingLabel else TransitSheetControl.status
     }
-    // 관측 도착 — [다음 구간]이 아니라 도착을 말하는 문장이 착지점이다(E38 판정 문언).
+    // 관측 도착 — [다음 구간 안내 시작]이 아니라 도착을 말하는 문장이 착지점이다(E38 판정 문언).
     if (phase == TransitPhase.arrived && previous != TransitPhase.arrived) return TransitSheetControl.status
     if (lostFocus) return TransitSheetControl.status
     return null
@@ -96,14 +99,17 @@ fun transitUiLeg(ui: TransitGuideUiState): TransitGuideLeg? = ui.state?.let { s 
 /**
  * 대상이 지금 렌더되는가 — 렌더 조건의 **정본**이다(iOS `controlExists`). 그 행을 그리는 자리(뒤 묶음 5-B·5-D 포함)와 착지 판정이 이 한 함수를 읽는다
  * (도보 `sheetRowExists`와 같은 구조 — iOS는 렌더 조건과 판정이 두 벌이라 어긋난 적이 있다, 코드 리뷰 M3).
- * `expressPromptActive`: 급행 확인 질문이 펼쳐졌는가(시트 지역 상태). `recoveryOffered`: 모델 `recoveryOffered`(여정 훅을 모델만 안다). 둘 다 기본값 없음.
+ * `expressPromptActive`: 급행 확인 질문이 펼쳐졌는가(시트 지역 상태). `recoveryOffered`: 모델 `recoveryOffered`(여정 훅을 모델만 안다). `viewed`: 넘겨 본 자리(A93) —
+ * 넘겨 보는 동안에는 안내 중인 구간의 줄·질문이 하나도 없고 목적지 전환 상태 행만 남는다. 셋 다 기본값 없음.
  */
-fun transitControlExists(ui: TransitGuideUiState, control: TransitSheetControl, expressPromptActive: Boolean, recoveryOffered: Boolean): Boolean {
+fun transitControlExists(ui: TransitGuideUiState, control: TransitSheetControl, expressPromptActive: Boolean, recoveryOffered: Boolean, viewed: TransitViewed?): Boolean {
     val state = ui.state
     val phase = state?.phase
     val leg = transitUiLeg(ui)
+    if (viewed != null && control != TransitSheetControl.legLine && control != TransitSheetControl.destChangeStatus) return false
     return when (control) {
         TransitSheetControl.status -> state != null && leg != null
+        TransitSheetControl.legLine -> viewed != null && state != null
         // 대기 목록은 추적 불가·지방버스 분기와 역 선택 단계에선 그려지지 않는다.
         TransitSheetControl.waitingLabel -> phase == TransitPhase.waiting && ui.aboardStep != TransitAboardStep.pickStation &&
             state?.signal != TransitSignal.untrackable && leg?.trackMode != TransitTrackMode.tagoBus
@@ -150,10 +156,11 @@ fun transitDestChangeStatusKey(ui: TransitGuideUiState): String? = when (ui.pend
 
 /**
  * 착지 실패 폴백 문장(iOS `landingFallbackText`) — **그 대상에 착지했다면 스크린 리더가 읽었을 라벨**(같은 키). `statusText`는 화면의 상태 문장 줄 그대로
- * (모델 `statusLineText(…, now = positionClock, speaksLocated = true)`) — 낭독 거리 풀어쓰기는 모델의 음성 게시가 한다.
+ * (모델 `statusLineText(…, now = positionClock)`) — 낭독 거리 풀어쓰기는 모델의 음성 게시가 한다. `legLineText`는 넘겨 본 구간 줄(`transitViewedLineText`).
  */
-fun transitLandingFallbackText(control: TransitSheetControl, ui: TransitGuideUiState, strings: Strings, statusText: () -> String): String = when (control) {
+fun transitLandingFallbackText(control: TransitSheetControl, ui: TransitGuideUiState, strings: Strings, statusText: () -> String, legLineText: () -> String): String = when (control) {
     TransitSheetControl.status -> statusText()
+    TransitSheetControl.legLine -> legLineText()
     TransitSheetControl.waitingLabel -> strings.get(transitWaitingLabelKey(ui))
     TransitSheetControl.reboardPrompt -> strings.get(transitReboardPromptKey(ui))
     TransitSheetControl.expressPrompt -> strings.get("transitGuide.expressPrompt")
@@ -170,7 +177,7 @@ fun transitLandingFallbackText(control: TransitSheetControl, ui: TransitGuideUiS
  * 첫 이동 한 번은 제외), 400ms 뒤 대입하고 실패하면 600ms 뒤 한 번 더. 성패는 `requestFocus(FocusDirection.Enter)`의 Boolean이고 대입 전에 그 행을 화면
  * 안으로 들인다(`bringIntoView` — 화면 밖 행의 포커스 이동은 한소네 커서가 따르지 않는다). 배경 판정은 대입 시점의 실제 앱 상태다.
  *
- * iOS 계약에서 옮긴 것: 배경·시트 안 페이지(조망·검색) 위에선 대입하지 않고 이월한다(`deferredLanding`, latest-wins) — 전경 복귀·페이지 닫힘이 한 번 소비한다.
+ * iOS 계약에서 옮긴 것: 배경·시트 안 페이지(다른 경로·검색)와 도착 창 위에선 대입하지 않고 이월한다(`deferredLanding`, latest-wins) — 전경 복귀·페이지 닫힘이 한 번 소비한다.
  * 대상이 그 사이 사라졌으면(`vanished`) 폴백 없이 끝난다(새 국면의 착지가 대신한다). 두 번 다 초점을 받지 못하면 그 자리에서 낭독됐을 라벨을 모델 통지로 낸다
  * (`announceLandingFallback` — 착지 못 하면 통지가 유일한 증거, 헌장 §5). 도보 착지(`GuideSheetLanding`)는 대상이 「첫 정보 행」 하나로 정해져 있고 폴백이
  * 없어 클래스를 나눴다(도보 동작·테스트 불변).
@@ -184,8 +191,10 @@ class TransitSheetLanding(
     private val announcementsSettled: () -> Boolean,
     private val isForeground: () -> Boolean,
     private val isTracking: () -> Boolean,
-    /** 시트 안 페이지(조망·목적지 검색·복구 역 검색)가 열려 있는가 — 그 위에선 대입하지 않는다(커서가 페이지 안이다). */
+    /** 시트 안 페이지(다른 경로·목적지 검색·복구 역 검색)가 열려 있거나 도착 창이 서 있는가(곧 서는가) — 그 위에선 대입하지 않는다(커서가 그 안이다). */
     private val pageOpen: () -> Boolean,
+    /** 다른 구간을 넘겨 보는 중인가(A93) — 상태 문장 줄이 없어 그 화면의 첫 줄(구간 줄)이 대신한다. */
+    private val viewing: () -> Boolean,
     /** 대상이 지금 렌더되는가([transitControlExists] + 지금 Tracking 페이지인가). */
     private val exists: (TransitSheetControl) -> Boolean,
     /** 대상 행을 화면 안으로(`BringIntoViewRequester.bringIntoView`). */
@@ -213,14 +222,20 @@ class TransitSheetLanding(
     var cursorTag: String? = null
         private set
 
-    /** 진행 중 요청이 아직 시스템 배치를 기다리는가 — 같은 커밋에서 그 요청을 대신하는 새 요청이 이 기대를 물려받는다(조망 닫힘 직후 국면 전이). */
+    /** 진행 중 요청이 아직 시스템 배치를 기다리는가 — 같은 커밋에서 그 요청을 대신하는 새 요청이 이 기대를 물려받는다(다른 경로 페이지 닫힘 직후 국면 전이). */
     val awaitingSystemPlacement: Boolean get() = pending?.systemPlacementSeen == false
 
     /**
      * 착지 요청 — 새 요청이 앞 요청을 대신한다(latest-wins). `expectsSystemPlacement`(기본값 없음): 시스템이 곧 커서를 둘 요청인가(시트 표시·페이지 닫힘·전경
      * 복귀) — 참이면 창 안 첫 이동 한 번을 시스템 배치로 보고 세지 않는다. 시트 안 버튼 전이·관측 전이는 거짓.
      */
-    fun land(target: TransitSheetControl, note: String, expectsSystemPlacement: Boolean) {
+    fun land(requested: TransitSheetControl, note: String, expectsSystemPlacement: Boolean) {
+        val target = when {
+            requested == TransitSheetControl.status && viewing() -> TransitSheetControl.legLine
+            // 이월된 사이 안내 중인 구간으로 되돌아왔다.
+            requested == TransitSheetControl.legLine && !viewing() -> TransitSheetControl.status
+            else -> requested
+        }
         job?.cancel()
         pending = null
         val blocker = when {
@@ -269,6 +284,7 @@ class TransitSheetLanding(
         if (!ok) {
             sleep(RETRY_DELAY_MS)
             if (!isForeground()) { defer(target, "background", "inFlight", note); return }
+            if (pageOpen()) { defer(target, "modal", "inFlight", note); return }
             attempts = 2
             if (!exists(target)) { log("controlFocus target=$target landed=false attempts=$attempts reason=vanished note=$note"); return }
             reveal(target)

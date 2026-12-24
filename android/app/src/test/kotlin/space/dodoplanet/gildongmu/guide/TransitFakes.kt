@@ -113,6 +113,8 @@ class TransitGuideHarness(
         io = dispatcher,
     ).also { if (shared == null) controller.model = it }
     val dest = BeaconDest(37.5265, 126.9246)
+    /** 도착 국면의 시작 버튼·도착 창이 부르는 것과 같은 호출(A93) — 반환은 말미 도보 인계가 남았는가. */
+    fun startNextLeg(): Boolean = model.startLeg(checkNotNull(model.ui.value.state).legIndex + 1)
 
     /** 경로 조회(`/api/route/transit`) 응답을 큐에 넣는다 — null 결과는 「경로 없음」, `status`가 500이면 조회 실패(3-state). */
     fun queueRoute(result: TransitRoute?, status: Int = 200, delayMs: Long = 0, alternatives: List<TransitRoute> = emptyList()) {

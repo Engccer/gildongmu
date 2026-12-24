@@ -222,10 +222,10 @@ class GuideSessionJourneyTest {
         }
     }
 
-    /** 대중교통 세션을 마지막 탈것까지 타고 내린다(`boardAlready` → `advance`). */
+    /** 대중교통 세션을 마지막 탈것까지 타고 내린다(`boardAlready` → `startNextLeg`). */
     private fun TestScope.rideToEnd(t: TransitGuideHarness) {
         t.model.boardAlready(express = null)
-        t.model.advance()
+        t.startNextLeg()
         settle()
     }
 
@@ -750,7 +750,7 @@ class GuideSessionJourneyTest {
         settle()
         j.t.model.declareArrived()  // 하차역 선언: 추적 승차의 마지막 구간을 확정 도착으로 끝낸다
         settle()
-        j.t.model.advance()
+        j.t.startNextLeg()
         settle()
         rig.runPosts()
         assertPhase(j, JourneyPhase.Transitioning(JourneyStage.taxiOut), "transit=${j.t.model.ui.value.state} tracking=${j.t.model.isTracking}")

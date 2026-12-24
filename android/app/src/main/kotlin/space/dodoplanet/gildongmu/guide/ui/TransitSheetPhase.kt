@@ -17,7 +17,6 @@ import space.dodoplanet.gildongmu.kit.TransitTrackMode
 import space.dodoplanet.gildongmu.kit.TransitUnreachableReason
 import space.dodoplanet.gildongmu.kit.alightLineText
 import space.dodoplanet.gildongmu.kit.classifyTransitBoardingCandidates
-import space.dodoplanet.gildongmu.kit.isApproxTransitLock
 import space.dodoplanet.gildongmu.kit.joinText
 import space.dodoplanet.gildongmu.kit.transitCandidateDescLine
 import space.dodoplanet.gildongmu.kit.transitDisplayItem
@@ -29,32 +28,9 @@ import space.dodoplanet.gildongmu.kit.transitVehicleDescLine
 import space.dodoplanet.gildongmu.kit.transitViaStopLine
 
 /*
- * 대중교통 시트 5-B 행들의 **순수 판정**(iOS `TransitTrackingSheet`의 `phaseControls`·`waitingList`·`handoffNow`·`advanceLabel`·`reboardPromptKey` 등).
+ * 대중교통 시트 5-B 행들의 **순수 판정**(iOS `TransitTrackingSheet`의 `phaseControls`·`waitingList`·`reboardPromptKey` 등).
  * 뷰(`TransitSheetRows.kt`)와 JVM 테스트가 같은 함수를 읽는다 — 두 벌이 되면 어긋난다(도보 `sheetRowExists` 선례).
  */
-
-/**
- * E34 조건(iOS `handoffNow`): 마지막 leg ∧ 말미 도보 ∧ 인계 가능. 참이면 `advance` 자리 버튼이 「남은 도보 안내 시작」.
- * 여정(E70 §6.3)이면 다음 단계가 곧 인계라 말미 도보 분이 없어도 마지막 leg면 선다. `walkHandoffAvailable`은 iOS `onWalkHandoff != nil`(기본값 없음).
- */
-fun transitHandoffNow(journeyNextIsWalk: Boolean?, isOnFinalLeg: Boolean, finalLegWalkMinutes: Int?, walkHandoffAvailable: Boolean): Boolean {
-    if (journeyNextIsWalk != null) return isOnFinalLeg
-    return finalLegWalkMinutes != null && walkHandoffAvailable
-}
-
-/** 하차 역을 정한 여정의 마지막 leg인가(iOS `journeyHandoff`) — 그 자리 버튼은 다음이 출구 도보든 택시든 「다음 구간」이다(판정 6). */
-fun transitJourneyHandoff(handoffNow: Boolean, journeyNextIsWalk: Boolean?): Boolean = handoffNow && journeyNextIsWalk != null
-
-/** `advance` 자리 버튼의 라벨 키(iOS `advanceLabel`) — 뷰와 착지 폴백이 같은 식을 읽는다. */
-fun transitAdvanceLabelKey(journeyHandoff: Boolean, handoffNow: Boolean): String =
-    if (journeyHandoff || !handoffNow) "transitGuide.advance" else "transitGuide.walkHandoffStart"
-
-/** 추적 불가 국면의 버튼 라벨 키 — 마지막 leg면 라벨이 인계 자체(E34), 여정이면 「다음 구간」. */
-fun transitUntrackableButtonKey(journeyHandoff: Boolean, handoffNow: Boolean): String = when {
-    journeyHandoff -> "transitGuide.advance"
-    handoffNow -> "transitGuide.walkHandoffStart"
-    else -> "transitGuide.advanceUntrackable"
-}
 
 /** 서울버스는 역이 아니라 정류장을 묻는다(E76 후속 ⓔ). 「이미 탑승」 pickStation은 지하철 흐름이라 해당하지 않는다. */
 fun transitReboardAsksStop(ui: TransitGuideUiState): Boolean =
@@ -68,9 +44,9 @@ fun transitReboardCancelKey(ui: TransitGuideUiState): String =
 fun transitBoardSelectedKey(leg: TransitGuideLeg): String =
     if (leg.mode == "subway") "transitGuide.boardSelected" else "transitGuide.boardSelectedBus"
 
-/** 국면 컨트롤 묶음(iOS `phaseControls`의 분기) — 5-B가 그리는 국면별 버튼 집합의 정본. */
+/** 국면 컨트롤 묶음(iOS `phaseControls`의 분기) — 5-B가 그리는 국면별 버튼 집합의 정본. 구간 보기·안내 시작 버튼은 이 묶음 밖에서 국면만 보고 선다(A93 D3, `TransitLegView.kt`). */
 sealed interface TransitPhaseControls {
-    /** 추적 불가: 설명 한 줄 + 수동 진행 버튼 하나. */
+    /** 추적 불가: 설명 한 줄. */
     data object Untrackable : TransitPhaseControls
 
     /** 대기 국면: 목록·새로고침·이미 탔어요 등(`WaitingList`). */
@@ -79,8 +55,8 @@ sealed interface TransitPhaseControls {
     /** 차량을 골랐고 승차 정류소 도착을 기다린다(N3). 선언 버튼은 `boardingManualAvailable` 래치일 때만, 「다른 차량 선택」은 늘 선다. */
     data class Boarding(val boardSelectedOffered: Boolean) : TransitPhaseControls
 
-    /** 승차·도착: `advance`는 도착이거나 근사 잠금일 때, 탑승 변경 자리는 승차 중이고 지방버스가 아닐 때. */
-    data class Active(val advance: Boolean, val changeBoarding: Boolean) : TransitPhaseControls
+    /** 승차·도착: 탑승 변경 자리는 승차 중이고 지방버스가 아닐 때. */
+    data class Active(val changeBoarding: Boolean) : TransitPhaseControls
 }
 
 fun transitPhaseControls(ui: TransitGuideUiState): TransitPhaseControls? {
@@ -91,7 +67,6 @@ fun transitPhaseControls(ui: TransitGuideUiState): TransitPhaseControls? {
         state.phase == TransitPhase.waiting -> TransitPhaseControls.Waiting
         state.phase == TransitPhase.boarding -> TransitPhaseControls.Boarding(ui.boardingManualAvailable)
         else -> TransitPhaseControls.Active(
-            advance = state.phase == TransitPhase.arrived || (state.lock?.let(::isApproxTransitLock) ?: false),
             changeBoarding = state.phase == TransitPhase.riding && leg.trackMode != TransitTrackMode.tagoBus,
         )
     }
@@ -182,22 +157,19 @@ fun transitAlightStationLabel(display: TransitDisplayLeg, isEn: Boolean): String
     if (isEn) (display.alight.en ?: display.alight.ko) else display.alight.ko
 
 /**
- * 하차 준비 줄(E84, iOS `alightPrepRow`): 승차 대기·승차 중에만, 내릴 문과 나갈 출구를 한 줄로. 길찾기 결과의 하차 줄과 같은 함수·같은 문장이다.
- * 문 위치도 출구도 없으면 null(줄 없음). 대기 국면은 상태 문장이 탈 칸을 말하고(E95 ①) 도착 국면은 통지가 출구를 말한다.
+ * 하차 준비 줄(E84, iOS `alightPrepRow`): 내릴 문과 나갈 출구를 한 줄로. 길찾기 결과의 하차 줄과 같은 함수·같은 문장이다. 문 위치도 출구도 없으면 null(줄 없음).
  * `lang`은 앱 UI 언어(:kit 카탈로그 조회 축), 역명은 데이터 언어 — 다른 축이다.
  */
-fun transitAlightPrepText(ui: TransitGuideUiState, display: TransitDisplayLeg, isEn: Boolean, lang: String, strings: Strings): String? {
-    val phase = ui.state?.phase
-    if (phase != TransitPhase.boarding && phase != TransitPhase.riding) return null
-    val leg = transitUiLeg(ui) ?: return null
-    return alightLineText(
-        quickExit = leg.quickExit,
-        station = transitAlightStationLabel(display, isEn),
-        exitAlight = display.exitAlight,
-        lang = lang,
-        exitBound = { strings.get("transitGuide.exitBound", it) },
-    )
-}
+fun transitAlightPrepText(leg: TransitGuideLeg, display: TransitDisplayLeg, isEn: Boolean, lang: String, strings: Strings): String? = alightLineText(
+    quickExit = leg.quickExit,
+    station = transitAlightStationLabel(display, isEn),
+    exitAlight = display.exitAlight,
+    lang = lang,
+    exitBound = { strings.get("transitGuide.exitBound", it) },
+)
+
+/** 안내 중인 구간의 하차 준비 줄이 서는 국면 — 대기는 상태 문장이 탈 칸을 말하고(E95 ①) 도착은 도착 창이 출구를 말한다. 넘겨 본 구간엔 국면이 없다(A93 D2). */
+fun transitAlightPrepShown(phase: TransitPhase): Boolean = phase == TransitPhase.boarding || phase == TransitPhase.riding
 
 /** 경유역 행 문장(iOS `viaStopsRows` 안 `transitViaStopLine` 렌더) — 승차·하차 역할, 현재역 표식, 하차역 출구 번호(E25, 정적 표시). */
 fun transitViaRowText(renderer: TransitGuideTextRenderer, isEn: Boolean, display: TransitDisplayLeg, index: Int, hereIndex: Int?): String {

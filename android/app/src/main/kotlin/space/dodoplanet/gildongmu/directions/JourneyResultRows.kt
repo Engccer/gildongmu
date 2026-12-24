@@ -142,8 +142,8 @@ fun journeyTotalsLine(variant: JourneyVariant, egress: EgressOption?, aboard: Bo
     return strings.get("android.journey.totals", minutes.toString(), wonText(taxiFare, lang), wonText(variant.totals.transitFare, lang))
 }
 
-/** 출구·승강장 줄. 버스로 끝나는 변형은 출구 조회를 하지 않아 실패 갈래가 없다 — 내린 곳이 정류장이라는 문장만 갈린다(판정 23 대칭). */
-fun egressLine(option: EgressOption, variant: JourneyVariant, lookupFailed: Boolean, strings: Strings, lang: String): String {
+/** 하차 쪽 출구 선택 줄. 안내 중의 도착 창·통지·남은 구간 보기도 이 줄을 쓴다(A93 D2, `journeyNextStepLine`). 버스로 끝나는 변형은 출구 조회를 하지 않아 실패 갈래가 없다 — 내린 곳이 정류장이라는 문장만 갈린다(판정 23 대칭). */
+fun journeyEgressLine(option: EgressOption, variant: JourneyVariant, strings: Strings, lang: String): String {
     val minutes = minutesText(option.taxiOut)
     val fare = wonText(option.taxiOut.taxiFare, lang)
     return when (option.kind) {
@@ -151,7 +151,7 @@ fun egressLine(option: EgressOption, variant: JourneyVariant, lookupFailed: Bool
         EgressKind.stand -> strings.get("android.journey.egressStand", minutes, fare)
         EgressKind.none -> when {
             variant.alightsAtBusStop -> strings.get("android.journey.egressNoneStop", minutes, fare)
-            lookupFailed -> strings.get("android.journey.egressLookupFailed", minutes, fare)
+            variant.egress?.lookupFailed == true -> strings.get("android.journey.egressLookupFailed", minutes, fare)
             else -> strings.get("android.journey.egressNone", minutes, fare)
         }
     }
@@ -223,12 +223,11 @@ fun journeyRowSpecs(
     journeyTaxiInLine(variant, strings, lang)?.let { rows += JourneyRowSpec.TaxiIn(it) }
     rows += JourneyRowSpec.TransitLegs
     val options = variant.egress?.options
-    val lookupFailed = variant.egress?.lookupFailed == true
     if (options != null) {
         if (options.size > 1) {
             val selectedIndex = minOf(egressIndex, options.size - 1)
-            options.forEachIndexed { i, o -> rows += JourneyRowSpec.EgressChoice(i, egressLine(o, variant, lookupFailed, strings, lang), selected = i == selectedIndex) }
-        } else options.firstOrNull()?.let { rows += JourneyRowSpec.EgressPlain(egressLine(it, variant, lookupFailed, strings, lang)) }
+            options.forEachIndexed { i, o -> rows += JourneyRowSpec.EgressChoice(i, journeyEgressLine(o, variant, strings, lang), selected = i == selectedIndex) }
+        } else options.firstOrNull()?.let { rows += JourneyRowSpec.EgressPlain(journeyEgressLine(it, variant, strings, lang)) }
     }
     if (showStart) {
         rows += JourneyRowSpec.Start(
