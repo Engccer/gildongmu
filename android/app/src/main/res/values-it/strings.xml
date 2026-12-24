@@ -1401,7 +1401,6 @@
     <string name="timetable_toTerminus">verso %1$s</string>
     <string name="transitGuide_aboardStationPrompt">Quale stazione stai attraversando adesso?</string>
     <string name="transitGuide_advance">Tratta successiva</string>
-    <string name="transitGuide_advanceUntrackable">Concludi questa tratta e continua</string>
     <string name="transitGuide_alightStopReached">Arrivo a %1$s. Scendi qui.</string>
     <string name="transitGuide_alightStopReachedUnnamed">Arrivo alla tua fermata. Scendi qui.</string>
     <string name="transitGuide_approachFrame">A %1$s: %2$s.</string>
@@ -1438,8 +1437,6 @@
     <string name="transitGuide_boardingSignalLost">Non troviamo il veicolo che hai scelto.</string>
     <string name="transitGuide_boardingUpstreamFailed">Il flusso in tempo reale si è interrotto.</string>
     <string name="transitGuide_bound">Direzione %1$s</string>
-    <string name="transitGuide_briefingCurrent">Tratta attuale</string>
-    <string name="transitGuide_briefingPast">Tratta passata</string>
     <string name="transitGuide_busEtaMin">Arriva tra circa %1$s min.</string>
     <string name="transitGuide_busEtaMinSec">Arriva tra %1$s min %2$s s.</string>
     <string name="transitGuide_busEtaSec">Arriva tra %1$s s.</string>
@@ -1481,12 +1478,9 @@
     <string name="transitGuide_noCandidatesUnavailable">Impossibile caricare l\'elenco in tempo reale</string>
     <string name="transitGuide_openStation">Vedi dettagli di %1$s</string>
     <string name="transitGuide_overviewLeg">%1$s, da %2$s a %3$s</string>
-    <string name="transitGuide_overviewLegCurrent">tratta attuale</string>
     <string name="transitGuide_overviewLegDone">completata</string>
     <string name="transitGuide_overviewLegUpcoming">successiva</string>
     <string name="transitGuide_overviewOrdinal">Tratta %2$s di %1$s.</string>
-    <string name="transitGuide_overviewStopsUnavailable">Elenco fermate non disponibile.</string>
-    <string name="transitGuide_overviewWalk">A piedi circa %1$s min</string>
     <string name="transitGuide_pickAnotherStation">Scegli un\'altra stazione</string>
     <string name="transitGuide_prewalkArrived">Sei arrivato alla fermata di salita %1$s.</string>
     <string name="transitGuide_prewalkArrivedButton">Arrivato a %1$s</string>

@@ -354,8 +354,6 @@ internal fun guideStringId(key: String): Int? = when (key) {
     "transitGuide.remainingMinutes" -> R.string.transitGuide_remainingMinutes
     "transitGuide.remainingArrival" -> R.string.transitGuide_remainingArrival
     "transitGuide.remainingWalk" -> R.string.transitGuide_remainingWalk
-    "transitGuide.briefingPast" -> R.string.transitGuide_briefingPast
-    "transitGuide.briefingCurrent" -> R.string.transitGuide_briefingCurrent
     "guide.finalApproachSignalCrossing" -> R.string.guide_finalApproachSignalCrossing
     "transitGuide.overviewLeg" -> R.string.transitGuide_overviewLeg
     "route.transit.legWalkToDestNoDistance" -> R.string.route_transit_legWalkToDestNoDistance
@@ -369,11 +367,8 @@ internal fun guideStringId(key: String): Int? = when (key) {
     "transitGuide.arrivalTitle" -> R.string.transitGuide_arrivalTitle
     "transitGuide.arrivalTitleGuess" -> R.string.transitGuide_arrivalTitleGuess
     "transitGuide.overviewOrdinal" -> R.string.transitGuide_overviewOrdinal
-    "transitGuide.overviewWalk" -> R.string.transitGuide_overviewWalk
     "transitGuide.overviewLegDone" -> R.string.transitGuide_overviewLegDone
-    "transitGuide.overviewLegCurrent" -> R.string.transitGuide_overviewLegCurrent
     "transitGuide.overviewLegUpcoming" -> R.string.transitGuide_overviewLegUpcoming
-    "transitGuide.overviewStopsUnavailable" -> R.string.transitGuide_overviewStopsUnavailable
     "transitGuide.changeBoarding" -> R.string.transitGuide_changeBoarding
     "transitGuide.viewAlternatives" -> R.string.transitGuide_viewAlternatives
     "android.transitGuide.altHeading" -> R.string.android_transitGuide_altHeading
@@ -439,7 +434,6 @@ internal fun guideStringId(key: String): Int? = when (key) {
     "android.transitGuide.destChangeNone" -> R.string.android_transitGuide_destChangeNone
     "transitGuide.advance" -> R.string.transitGuide_advance
     "transitGuide.walkHandoffStart" -> R.string.transitGuide_walkHandoffStart
-    "transitGuide.advanceUntrackable" -> R.string.transitGuide_advanceUntrackable
     "transitGuide.boardSelected" -> R.string.transitGuide_boardSelected
     "transitGuide.boardSelectedBus" -> R.string.transitGuide_boardSelectedBus
     "transitGuide.reselectVehicle" -> R.string.transitGuide_reselectVehicle

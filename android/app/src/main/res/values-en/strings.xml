@@ -1401,7 +1401,6 @@
     <string name="timetable_toTerminus">to %1$s</string>
     <string name="transitGuide_aboardStationPrompt">Which station are you passing right now?</string>
     <string name="transitGuide_advance">Next segment</string>
-    <string name="transitGuide_advanceUntrackable">Finish this segment and continue</string>
     <string name="transitGuide_alightStopReached">Arrived at %1$s. Get off here.</string>
     <string name="transitGuide_alightStopReachedUnnamed">Arrived at your stop. Get off here.</string>
     <string name="transitGuide_approachFrame">At %1$s: %2$s.</string>
@@ -1438,8 +1437,6 @@
     <string name="transitGuide_boardingSignalLost">We cannot find the vehicle you selected.</string>
     <string name="transitGuide_boardingUpstreamFailed">The live feed was interrupted.</string>
     <string name="transitGuide_bound">Bound for %1$s</string>
-    <string name="transitGuide_briefingCurrent">Current segment</string>
-    <string name="transitGuide_briefingPast">Past segment</string>
     <string name="transitGuide_busEtaMin">Arriving in about %1$s min.</string>
     <string name="transitGuide_busEtaMinSec">Arriving in %1$s min %2$s sec.</string>
     <string name="transitGuide_busEtaSec">Arriving in %1$s sec.</string>
@@ -1481,12 +1478,9 @@
     <string name="transitGuide_noCandidatesUnavailable">Couldn\'t load the realtime list</string>
     <string name="transitGuide_openStation">View details for %1$s</string>
     <string name="transitGuide_overviewLeg">%1$s, %2$s to %3$s</string>
-    <string name="transitGuide_overviewLegCurrent">current segment</string>
     <string name="transitGuide_overviewLegDone">done</string>
     <string name="transitGuide_overviewLegUpcoming">upcoming</string>
     <string name="transitGuide_overviewOrdinal">Segment %2$s of %1$s.</string>
-    <string name="transitGuide_overviewStopsUnavailable">Stop list unavailable.</string>
-    <string name="transitGuide_overviewWalk">Walk about %1$s min</string>
     <string name="transitGuide_pickAnotherStation">Choose another station</string>
     <string name="transitGuide_prewalkArrived">Arrived at boarding stop %1$s.</string>
     <string name="transitGuide_prewalkArrivedButton">Arrived at %1$s</string>
