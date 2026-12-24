@@ -349,7 +349,7 @@ describe("fetchSeoulMetroFacilities — 시설 패널 병합(Task 7: 음성유�
 
   it("groups 전멸(wksn 미커버+voiceGuide 미매칭) + 엘리베이터 fetch reject → null 아님, groups:[]+supplementFailed:true(실패 은폐 차단)", async () => {
     // "서면역"은 부산 지하철역이라 서울교통공사 wksn(9종)·서울 음성유도기 seed
-    // (OA-22526, 서울 1~8호선 전용) 어느 쪽에도 없다 — base=null + voiceGuide=[]
+    // (공공데이터포털 15100171, 서울 1~8호선 전용) 어느 쪽에도 없다 — base=null + voiceGuide=[]
     // 조합을 실호출 없이 격리 재현한다. 위 케이스 ③("테스트역", escalator 그룹
     // 보존)과 달리 base 자체가 전멸이라는 점이 다르다.
     const empty = { response: { body: { items: "" } } };
