@@ -85,6 +85,8 @@ class TransitGuideTextRenderer(private val strings: Strings, private val isEn: (
             "viaAlight" -> strings.get("transitGuide.viaAlight", *args)
             "viaCurrent" -> strings.get("transitGuide.viaCurrent", *args)
             "overviewLeg" -> strings.get("transitGuide.overviewLeg", *args)
+            "arrivalTitle" -> strings.get("transitGuide.arrivalTitle", *args)
+            "arrivalTitleGuess" -> strings.get("transitGuide.arrivalTitleGuess", *args)
             "prewalkStart" -> strings.get("transitGuide.prewalkStart", *args)
             "prewalkArrived" -> strings.get("transitGuide.prewalkArrived", *args)
             "prewalkArrivedButton" -> strings.get("transitGuide.prewalkArrivedButton", *args)

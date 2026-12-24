@@ -33,7 +33,13 @@ class TransitRidingPositionTest {
     private data class FixtureLeg(val trackMode: String? = null, val viaStops: List<String>? = null, val minutes: Int? = null)
 
     @Serializable
-    private data class FixtureOutcome(val kind: String, val station: String? = null, val dataAgeSeconds: Int? = null, val lineEmpty: Boolean? = null)
+    private data class FixtureOutcome(
+        val kind: String,
+        val station: String? = null,
+        val dataAgeSeconds: Int? = null,
+        val lineEmpty: Boolean? = null,
+        val trainStatus: String? = null,
+    )
 
     @Serializable
     private data class Case(
@@ -82,7 +88,7 @@ class TransitRidingPositionTest {
     )
 
     private fun makeOutcome(o: FixtureOutcome): TransitPositionOutcome = when (o.kind) {
-        "found" -> TransitPositionOutcome.Found(o.station ?: fail("station"), o.dataAgeSeconds)
+        "found" -> TransitPositionOutcome.Found(o.station ?: fail("station"), o.dataAgeSeconds, o.trainStatus)
         "notFound" -> TransitPositionOutcome.NotFound(o.lineEmpty ?: fail("lineEmpty"))
         "unsupported" -> TransitPositionOutcome.Unsupported
         "failed" -> TransitPositionOutcome.Failed
@@ -109,6 +115,12 @@ class TransitRidingPositionTest {
                     )
                     val expected = if (exp.isNullExpected()) null else space.dodoplanet.gildongmu.kit.KitJson.decodeFromJsonElement(TransitRidingPosition.serializer(), exp!!)
                     assertEquals(expected, out, c.name)
+                }
+                "alightPresumed" -> {
+                    val out = transitAlightPresumed(
+                        c.position, state, leg, c.requested ?: fail("requested"), makeOutcome(c.outcome ?: fail("outcome")), now,
+                    )
+                    assertEquals((exp as JsonPrimitive).boolean, out, c.name)
                 }
                 "shown" -> assertEquals(expectedInt, transitPositionShownIndex(state, c.position, now), c.name)
                 "viaHere" -> assertEquals(expectedInt, transitViaStopHereIndex(state, leg, c.position, now), c.name)
@@ -137,10 +149,10 @@ class TransitRidingPositionTest {
     @Test fun `조회 봉투 소비 형태`() {
         fun o(json: String) = TransitPositionService.outcome(env(json))
         assertEquals(
-            TransitPositionOutcome.Found("길동", 40),
+            TransitPositionOutcome.Found("길동", 40, "3"),
             o("""{"status":"found","station":"길동","trainStatus":"3","dataStamp":"2026-09-23 14:49:20","dataAgeSeconds":40}"""),
         )
-        assertEquals(TransitPositionOutcome.Found("길동", null), o("""{"status":"found","station":"길동","dataAgeSeconds":null}"""))
+        assertEquals(TransitPositionOutcome.Found("길동", null, null), o("""{"status":"found","station":"길동","dataAgeSeconds":null}"""))
         assertEquals(TransitPositionOutcome.Failed, o("""{"status":"found","station":""}"""))
         assertEquals(TransitPositionOutcome.NotFound(false), o("""{"status":"notFound","total":33}"""))
         assertEquals(TransitPositionOutcome.NotFound(true), o("""{"status":"notFound","total":0}"""))

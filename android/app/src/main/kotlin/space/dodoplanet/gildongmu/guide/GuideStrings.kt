@@ -353,6 +353,8 @@ internal fun guideStringId(key: String): Int? = when (key) {
     "transitGuide.briefingCurrent" -> R.string.transitGuide_briefingCurrent
     "guide.finalApproachSignalCrossing" -> R.string.guide_finalApproachSignalCrossing
     "transitGuide.overviewLeg" -> R.string.transitGuide_overviewLeg
+    "transitGuide.arrivalTitle" -> R.string.transitGuide_arrivalTitle
+    "transitGuide.arrivalTitleGuess" -> R.string.transitGuide_arrivalTitleGuess
     "transitGuide.overviewOrdinal" -> R.string.transitGuide_overviewOrdinal
     "transitGuide.overviewWalk" -> R.string.transitGuide_overviewWalk
     "transitGuide.overviewLegDone" -> R.string.transitGuide_overviewLegDone
