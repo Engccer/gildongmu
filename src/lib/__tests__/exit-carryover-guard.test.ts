@@ -180,10 +180,12 @@ describe("시트", () => {
 
   it("대중교통 시트: 하차 준비 줄은 국면 버튼 다음·주변 섹션 앞이고 boarding·riding에만 서며 통지·착지가 없다", () => {
     expect(TRANSIT_SHEET).toMatch(
-      /phaseControls\(proxy: proxy\)\s*alightPrepRow\s*\}\s*surroundingsSection\(proxy: proxy\)/,
+      /phaseControls\(proxy: proxy\)\n[^\n]*\/\/[^\n]*\n\s*if let state = model\.state, state\.phase == \.boarding \|\| state\.phase == \.riding,\s*let leg = model\.currentLeg \{\s*alightPrepRow\(leg\)/,
     );
-    const row = body(TRANSIT_SHEET, "@ViewBuilder private var alightPrepRow: some View {");
-    expect(row).toContain("state.phase == .boarding || state.phase == .riding");
+    expect(TRANSIT_SHEET.indexOf("alightPrepRow(leg)")).toBeLessThan(
+      TRANSIT_SHEET.indexOf("surroundingsSection(proxy: proxy)"),
+    );
+    const row = body(TRANSIT_SHEET, "@ViewBuilder private func alightPrepRow(_ leg: TransitGuideLeg) -> some View {");
     expect(row).toContain("alightLineText(");
     expect(row).not.toMatch(/announce|landingTarget|accessibilityFocused|\.arrived|\.waiting/);
   });

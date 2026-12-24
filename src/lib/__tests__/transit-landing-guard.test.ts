@@ -77,10 +77,14 @@ describe("TransitTrackingSheet 착지 계약 (A35)", () => {
     expect(SHEET).not.toContain("defer { if landingInFlight == target");
     // 배경·모달에선 시도하지 않는다(L4·A1) — 진입 게이트 + 배경 전환의 진행 중 착지 이월(M1) + 최소화 취소(M2).
     expect(SHEET).toContain("!model.isForeground ? .background");
-    expect(SHEET).toContain("(detailPlace != nil || changeDestPresented || recoverySearchPresented || overviewAdapter != nil) ? .modal");
+    expect(SHEET).toContain("(modalUp || model.arrivalPromptDue) ? .modal");
     expect(SHEET).toContain(".onChange(of: scenePhase)");
     expect(SHEET).toContain("case .background:");
-    expect(SHEET).toContain(".onDisappear { controlFocusTask?.cancel() }");
+    expect(SHEET).toMatch(/\.onDisappear \{\s*controlFocusTask\?\.cancel\(\)/);
+    const modal = SHEET.slice(SHEET.indexOf("private var modalUp: Bool {"));
+    for (const up of ["detailPlace != nil", "changeDestPresented", "recoverySearchPresented", "altRoutesPresented", "phoneNotice != nil"]) {
+      expect(modal.slice(0, modal.indexOf("\n    }\n")), up).toContain(up);
+    }
   });
 
   it("실현 관측은 관찰 대상이 아닌 참조 카운트다(L2·L3) — @State Set 금지", () => {
@@ -117,7 +121,7 @@ describe("TransitTrackingSheet 착지 대상 (E38) · boarding 수동 진행 (N3
     // E72부터 줄은 역 이름 링크를 품은 `Text`이고 낭독 라벨은 종전 `distanceText`와 같은 `spokenUnits(text)`다.
     expect(SHEET).toMatch(/landingTarget\(\s*distanceText\(\s*InlineTargets\.linked\(\s*AttributedString\(text\)[\s\S]{0,160}?spoken: text\),\s*\.status\)/);
     // 폴백은 화면과 같은 낭독 라벨을 지난다(a11y 감사 L1).
-    expect(SHEET).toContain("return spokenUnits(model.statusLineText(state: state, leg: leg, now: model.positionClock, speaksLocated: true))");
+    expect(SHEET).toContain("return spokenUnits(model.statusLineText(state: state, leg: leg, now: model.positionClock))");
   });
 
   it("착지 여부는 전이의 출처가 가른다 — 사용자 전이는 전부, 관측 전이는 도착과 포커스 소실 복구만(A47 iOS)", () => {
@@ -141,7 +145,7 @@ describe("TransitTrackingSheet 착지 대상 (E38) · boarding 수동 진행 (N3
     for (const bound of [
       '{ model.confirmBoarded() }\n                    .accessibilityFocused($focusedPhaseButton, equals: .boardSelected)',
       '{ model.changeBoarding() }\n                    .accessibilityFocused($focusedPhaseButton, equals: .reselect)',
-      'Button(advanceLabel) { advanceOrHandoff() }\n                        .accessibilityFocused($focusedPhaseButton, equals: .advance)',
+      'Button(startNextLabel) { startNext() }\n                    .accessibilityFocused($focusedPhaseButton, equals: .advance)',
     ]) {
       expect(SHEET, bound).toContain(bound);
     }
@@ -195,6 +199,7 @@ describe("TransitTrackingSheet 착지 대상 (E38) · boarding 수동 진행 (N3
       "expressBlocked",
       "destChangeStatus",
       "recoveryStatus",
+      "legLine", // 넘겨 본 화면의 구간 줄(A93 D2) — 보기 버튼의 뜻이 누를 때마다 바뀌어 그 버튼에 둘 수 없다.
     ].sort();
     // ① enum에 죽은 case가 남지 않는다(소스 가드가 죽은 대상을 잠그면 다음 사람이 대상으로 읽는다).
     const enumStart = SHEET.indexOf("enum SheetControl: Hashable {");
@@ -203,15 +208,53 @@ describe("TransitTrackingSheet 착지 대상 (E38) · boarding 수동 진행 (N3
     expect(cases).toEqual(allowed);
     // ② 착지 호출의 리터럴 대상도 그 집합 안이다(변수 인자는 이월 두 자리 — 위 목록이 이미 잠근다).
     const called = [...SHEET.matchAll(/landControlFocus\(\.(\w+)/g)].map((m) => m[1]);
-    expect([...new Set(called)].sort()).toEqual(allowed);
+    // `legLine`은 보기 착지의 삼항 인자 하나뿐이라 이 추출에 잡히지 않는다.
+    expect(SHEET.match(/landControlFocus\([^\n]*\.legLine/g)).toEqual(["landControlFocus(viewed == nil ? .status : .legLine"]);
+    expect([...new Set(called), "legLine"].sort()).toEqual(allowed);
     // ③ 사용자가 누르는 다음 행동 버튼들은 착지 대상이 아니다 — `landingTarget` 부착이 없어야 한다.
     for (const label of [
-      'Button(advanceLabel) { advanceOrHandoff() }',
+      'Button(startNextLabel) { startNext() }',
       'Button(appLocalized("transitGuide.changeBoarding")) { model.beginReboard() }',
     ]) {
       expect(SHEET, label).toContain(label);
       expect(SHEET, label).not.toContain(`landingTarget(${label}`);
     }
+  });
+});
+
+describe("안내 시트 구간 보기와 도착 창 (A93 — 앱 타깃엔 테스트 레인이 없다)", () => {
+  const MODEL = readFileSync(join(ROOT, "ios/Gildongmu/Directions/TransitGuideModel.swift"), "utf8");
+  const at = (source: string, head: string) => {
+    const start = source.indexOf(head);
+    expect(start, head).toBeGreaterThan(-1);
+    return source.slice(start, source.indexOf("\n    }\n", start));
+  };
+
+  it("보기는 안내를 건드리지 않고, 앞으로 버튼은 도착에서만 안내 시작이다(D1·D3)", () => {
+    const view = at(SHEET, "private func view(_ target: TransitViewed");
+    expect(view).not.toMatch(/startLeg|dispatch|announce/);
+    expect(view).toContain("landControlFocus(viewed == nil ? .status : .legLine, proxy: proxy)");
+    const controls = at(SHEET, "private func currentLegViewControls(");
+    expect(controls).toMatch(/if phase == \.arrived \{[\s\S]*startNext\(\)[\s\S]*\} else \{\s*viewNextButton/);
+    expect(SHEET).toMatch(/currentLegViewControls\(phase: state\.phase, proxy: proxy\)\s*recoveryControls\(/);
+    // 되돌리는 키는 착지 처리들보다 먼저 걸린다(뒤면 도착·전환의 착지가 사라질 줄로 간다).
+    expect(SHEET.indexOf(".onChange(of: ViewResetKey(")).toBeLessThan(SHEET.indexOf(".onChange(of: PhaseTransitionKey("));
+  });
+
+  it("창은 도착 국면에서 유도하고 전경·시트 펼침·모달 없음·도착 소리 끝을 모두 기다린다(D5·D6)", () => {
+    const presented = at(MODEL, "var arrivalPromptPresented: Bool {");
+    for (const term of ["arrivalPromptDue", "arrivalSettled", "arrivalPromptHostReady", "!speechBackgrounded", "presentedScreen == .transit"]) {
+      expect(presented, term).toContain(term);
+    }
+    expect(SHEET).toMatch(/\.task\(id: modalUp\) \{\s*model\.setArrivalPromptHost\(ready: false\)/);
+    expect(SHEET).toMatch(/\.onDisappear \{[^}]*model\.setArrivalPromptHost\(ready: false\)/);
+    // 새로 들어선 도착에서만 다시 묻는다 — 추정이 확정으로 바뀌는 것은 새 도착이 아니다.
+    expect(MODEL).toMatch(/if result\.state\.phase == \.arrived, state\.phase != \.arrived \{\s*resetArrivalPrompt\(\)/);
+  });
+
+  it("도착 문장은 창이 읽을 때만 빠지고, 버려져도 창은 선다(D6)", () => {
+    expect(MODEL).toMatch(/if message == arrivalText \{\s*arrivalSettled = true\s*if channel == \.voiceOver, UIAccessibility\.isVoiceOverRunning, arrivalPromptPresented \{ return true \}/);
+    expect(MODEL).toMatch(/case \.arrived:[\s\S]{0,500}arrivalText = text[\s\S]{0,300}self\?\.arrivalSettled = true/);
   });
 });
 

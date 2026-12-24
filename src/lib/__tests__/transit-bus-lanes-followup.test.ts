@@ -201,7 +201,8 @@ describe("웹 재기준 배선(소스 가드)", () => {
 
   it("대기를 벗어나면 재기준 원본을 버린다(코드 리뷰 MAJOR — 국면 기반, dispatch 한 자리)", () => {
     const body = hook.slice(hook.indexOf("  const dispatch = useCallback("), hook.indexOf("  const dispatch = useCallback(") + 4000);
-    expect(body).toContain('if (next.phase !== "waiting") reanchorRef.current = null;');
+    // 다른 구간을 바로 시작하면 대기 → 대기라 구간 번호도 본다(A93).
+    expect(body).toMatch(/if \(next\.phase !== "waiting" \|\| next\.legIndex !== s\.legIndex\) \{\s*reanchorRef\.current = null;/);
   });
 
   it("확인 0 ∧ 미확인 있음은 노선 모름을 남긴다", () => {
@@ -225,7 +226,10 @@ describe("iOS 재기준 배선(소스 가드 — 앱 타깃엔 테스트 레인�
   const model = readFileSync("ios/Gildongmu/Directions/TransitGuideModel.swift", "utf8");
 
   it("dispatch가 대기를 벗어나면 재기준 원본을 버린다(코드 리뷰 MAJOR)", () => {
-    expect(model).toContain("if result.state.phase != .waiting { reanchor = nil }");
+    expect(model).toContain(
+      "let leftWaiting = result.state.phase != .waiting || result.state.legIndex != state.legIndex",
+    );
+    expect(model).toContain("if leftWaiting { reanchor = nil }");
   });
 
   it("재기준은 보관 후보를 비운 뒤 대기로 돌린다(리뷰 H1)", () => {

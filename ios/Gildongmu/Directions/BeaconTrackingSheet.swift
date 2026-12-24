@@ -82,7 +82,7 @@ struct BeaconTrackingSheet: View {
     /// 관찰 대상이 아닌 참조 상자 — 스크롤 proxy(대중교통 `RenderedControls` 동형).
     @State private var landingBox = LandingBox()
     /// 자식 시트(조망·목적지/경유지 검색·장소 상세) 안에서 일어난 전이의 착지 — 그 시트가 **닫힌 뒤** 한 곳에서 부른다
-    /// (설계 리뷰 M3, 대중교통 `pendingFollowUp` 동형). 모달 뒤의 행에 대입하면 조용히 되돌아간다.
+    /// (설계 리뷰 M3). 모달 뒤의 행에 대입하면 조용히 되돌아간다.
     @State private var landAfterDismiss: DismissLanding?
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.openURL) private var openURL
@@ -359,7 +359,7 @@ struct BeaconTrackingSheet: View {
         // 착지 후보가 되면 "창 착지 = 진행 문장 낭독"이 깨진다).
         .sheet(isPresented: $showRouteList, onDismiss: landAfterSubSheet) {
             NavigationStack {
-                GuideOverviewSheet(capability: BeaconOverviewAdapter(model: model), showsHereSurroundings: true) { _ in }
+                GuideOverviewSheet(capability: BeaconOverviewAdapter(model: model), showsHereSurroundings: true)
                     .toolbar(.hidden, for: .navigationBar)
             }
         }

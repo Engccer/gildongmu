@@ -86,7 +86,7 @@ describe("E70 여정 문장의 자리", () => {
     const rows = read("JourneyResultRows.swift");
     expect(rows).toMatch(/if variant\.boardsAtBusStop \{\s*Text\(appLocalized\("ios\.journey\.taxiInStop"/);
     // 버스로 끝나면 마지막 택시 줄도 정류장 문장(위원장 2026-10-17 judgment-202610171113 ②)
-    expect(body(rows, "egressLine")).toMatch(
+    expect(body(rows, "journeyEgressLine")).toMatch(
       /if variant\.alightsAtBusStop \{ return appLocalized\("ios\.journey\.egressNoneStop", minutes, fare\) \}/,
     );
   });
@@ -126,11 +126,19 @@ describe("E70 여정 문장의 자리", () => {
     expect(prepare.indexOf("waitsForWalkSpeech, UIAccessibility")).toBeLessThan(prepare.indexOf("self.advanceJourney(.prepared(ready)"));
   });
 
-  it("판정 6: 하차 역을 정한 여정의 하차 직후 버튼은 「다음 구간」이다", () => {
+  it("판정 6: 하차 역을 정한 복합 경로의 하차 직후 버튼은 「다음 구간 안내 시작」이다(A93 D3)", () => {
     const sheet = read("TransitTrackingSheet.swift");
-    expect(body(sheet, "journeyHandoff")).toContain("handoffNow && model.journeyNextIsWalk != nil");
-    expect(body(sheet, "advanceLabel")).toMatch(/journeyHandoff \|\| !handoffNow\s*\?\s*appLocalized\("transitGuide\.advance"\)/);
-    expect(body(sheet, "phaseControls")).toMatch(/Button\(journeyHandoff\s*\?\s*appLocalized\("transitGuide\.advance"\)/);
+    // 이어질 안내는 완주 콜백이 정한다 — 말미 도보 분보다 먼저 본다.
+    expect(body(read("TransitGuideModel.swift"), "afterRide")).toMatch(
+      /if onJourneyRideCompleted != nil \{ return \.nextStep \}\s*return route\?\.walkAfterMinutes == nil \? nil : \.walk/,
+    );
+    const label = body(sheet, "startAfterRideLabel");
+    expect(label).toContain('case .walk: appLocalized("transitGuide.walkHandoffStart")');
+    expect(label).toContain('case .nextStep: appLocalized("transitGuide.startNextLeg")');
+    // 하차역에서 잘린 경로엔 말미 도보 분이 없다 — 결과 화면의 출구 줄을 같은 함수로 넘긴다(D2).
+    expect(body(session, "startJourneyStage")).toContain(
+      "transit.journeyNextStepLine = plan.egress.map { journeyEgressLine($0, variant: plan.variant) }",
+    );
     // 이 시트에서 「택시에 탔어요」는 더 나오지 않는다(출구 도보 단계·여정 시트의 버튼은 그대로)
     expect(sheet).not.toContain("ios.journey.taxiBoarded");
   });

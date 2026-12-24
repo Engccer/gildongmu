@@ -30,13 +30,13 @@ const coordinator = () => read(join(DIR, "GuideSessionCoordinator.swift"));
 const beacon = () => read(join(DIR, "BeaconModel.swift"));
 
 describe("E73 환승 도보 — 대중교통 모델", () => {
-  it("「다음 구간」은 리듀서를 미리 돌려 환승 도보면 전진을 커밋하지 않고 넘긴다(D3)", () => {
+  it("다음 구간 시작은 리듀서를 미리 돌려 환승 도보면 전진을 커밋하지 않고 넘긴다(D3)", () => {
     const body = functionBody(transit(), "completeOrAdvance");
-    const dryRun = body.indexOf("transitGuideStep(state: state, input: .advance, route: route, now: nowMs())");
+    const dryRun = body.indexOf("transitGuideStep(state: state, input: .startLeg(index: index), route: route, now: nowMs())");
     const target = body.indexOf("transitTransferWalkTarget(route, legIndex: nextIndex)");
     const passed = body.indexOf("GuideSession.shared.transitPassedPrewalk()");
     const handoff = body.indexOf("GuideSession.shared.transitTransferWalk(");
-    const commit = body.indexOf("dispatch(.advance)");
+    const commit = body.indexOf("dispatch(.startLeg(index: index))");
     expect(dryRun).toBeGreaterThan(-1);
     expect(dryRun).toBeLessThan(target);
     expect(target).toBeLessThan(passed);
@@ -55,6 +55,19 @@ describe("E73 환승 도보 — 대중교통 모델", () => {
     expect(body).toContain("case let .legAdvanced(nextIndex, final: false)? =");
   });
 
+  it("구간을 시작하는 길은 하나이고, 되돌아가면 그 구간 앞의 도보를 먼저 지운다(A93 D4)", () => {
+    const body = functionBody(transit(), "startLeg");
+    const cut = body.indexOf("if index < state.legIndex { self.route = withoutWalkBefore(route, legIndex: index) }");
+    expect(cut).toBeGreaterThan(-1);
+    expect(cut).toBeLessThan(body.indexOf("completeOrAdvance(to: index)"));
+    expect(transit().match(/completeOrAdvance\(to: index\)/g)).toHaveLength(1);
+    expect(transit()).not.toMatch(/dispatch\(\.advance\)|func advance\w*\(/);
+    // 말미 도보로 이어지면 완료 문장을 내지 않는다(E34).
+    expect(functionBody(transit(), "completeOrAdvance")).toContain(
+      "if handoff == nil { announce(doneText, speechClass: .actionable) }",
+    );
+  });
+
   it("인계 정지는 정지음 없이 여정 훅 셋을 보존한다(D4)", () => {
     const body = functionBody(transit(), "stopForTransferWalk");
     expect(body).toMatch(/onJourneyStopped = nil\s*stop\(\)/);
@@ -62,7 +75,7 @@ describe("E73 환승 도보 — 대중교통 모델", () => {
     for (const restore of [
       "onJourneyStopped = stopped",
       "onJourneyRideCompleted = rideCompleted",
-      "journeyNextIsWalk = nextIsWalk",
+      "journeyNextStepLine = nextStepLine",
     ]) {
       expect(body.indexOf(restore), restore).toBeGreaterThan(body.indexOf("stop()"));
     }

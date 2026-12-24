@@ -797,7 +797,7 @@ final class GuideSession {
             transit.onJourneyStopped = { [weak self] in self?.advanceJourney(.transitStopped, token: token) }
             if shape.alightDesignated {
                 transit.onJourneyRideCompleted = { [weak self] in self?.advanceJourney(.rideCompleted, token: token) }
-                transit.journeyNextIsWalk = shape.hasEgressWalk
+                transit.journeyNextStepLine = plan.egress.map { journeyEgressLine($0, variant: plan.variant) }
             }
             // 역 B를 지정했으면 대중교통 구간의 끝은 그 역이다(말미 도보는 출구 도보·택시가 잇는다).
             let alight = shape.alightDesignated ? plan.variant.alightStation : nil
@@ -870,7 +870,7 @@ final class GuideSession {
         journeyTransitionAt = nil
         transit.onJourneyRideCompleted = nil
         transit.onJourneyStopped = nil
-        transit.journeyNextIsWalk = nil
+        transit.journeyNextStepLine = nil
         guard stopSessions else { return }
         cancelPrewalk()
         if beacon.isTracking || beacon.starting { beacon.stop(playStopTone: true) }
