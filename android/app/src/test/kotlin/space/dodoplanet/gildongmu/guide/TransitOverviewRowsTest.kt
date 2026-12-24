@@ -106,7 +106,7 @@ class TransitOverviewRowsTest {
         assertTrue(ids.indexOf(legId) < ids.indexOfFirst { it.startsWith("stop-") }, "구간 행 뒤에 정차역 행: $ids")
         val leg = rows.first { it.id == legId } as TransitOverviewItem.Text
         val expected = joinText(
-            h.catalog.get("transitGuide.overviewLeg", "1", "146", "가", "라"),
+            h.catalog.get("transitGuide.overviewLeg", "146", "가", "라"),
             h.catalog.get("transitGuide.overviewLegCurrent"),
             h.catalog.get("transitGuide.stationCountAbout", "3"),
         )

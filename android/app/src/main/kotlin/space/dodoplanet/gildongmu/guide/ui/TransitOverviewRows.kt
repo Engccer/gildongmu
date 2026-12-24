@@ -95,9 +95,9 @@ fun transitOverviewRows(
                 // ⚠ 영문 라벨은 행이 아니라 leg에서 가져온다(E27 잔여 ①) — 순수 판정 계층과 그 공유 fixture를 건드리지 않는 배치다.
                 val legDisplay = ui.route?.legs?.getOrNull(row.legIndex)?.let { model.displayLeg(it, useOverride = false) }
                 val legText = legDisplay?.let {
-                    renderer.render(transitOverviewLegLine(isEn = isEn, n = row.legIndex + 1, line = it.line, board = it.board, alight = it.alight))
+                    renderer.render(transitOverviewLegLine(isEn = isEn, line = it.line, board = it.board, alight = it.alight))
                     // 경로를 못 찾았을 때의 의도된 한국어 폴백(행이 나르는 조인 문자열 그대로). 표시 라벨 경로는 바로 위 `legDisplay` 분기다.
-                } ?: strings.get("transitGuide.overviewLeg", (row.legIndex + 1).toString(), row.lineName, row.boardName, row.alightName)
+                } ?: strings.get("transitGuide.overviewLeg", row.lineName, row.boardName, row.alightName)
                 rows += TransitOverviewItem.Text(
                     "leg-${row.legIndex}",
                     joinText(

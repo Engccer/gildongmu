@@ -372,8 +372,20 @@ fun transitViaStopLine(isEn: Boolean, stop: TransitLabel, role: String, here: Bo
     return TransitTextLine(parts, picked.lang)
 }
 
-fun transitOverviewLegLine(isEn: Boolean, n: Int, line: TransitLabel, board: TransitLabel, alight: TransitLabel): TransitTextLine =
-    makeLine(isEn, "overviewLeg", listOf(line, board, alight)) { listOf(n.toString(), it[0], it[1], it[2]) }
+/** 넘겨 본 구간의 요약(A93) — "{line}, {board}에서 {alight}까지". 순번은 `overviewOrdinal`이 말한다. */
+fun transitOverviewLegLine(isEn: Boolean, line: TransitLabel, board: TransitLabel, alight: TransitLabel): TransitTextLine =
+    makeLine(isEn, "overviewLeg", listOf(line, board, alight)) { it }
+
+/**
+ * 도착 창의 첫 문장(A93 D5) — 확정은 "{역}에 도착했습니다.", 추정은 "{역}에 도착한 것 같습니다.". 하차역 이름이 비면 깨진
+ * 문장 대신 이름 없는 상태 문장을 쓴다.
+ */
+fun transitArrivalTitleLine(isEn: Boolean, station: TransitLabel, certain: Boolean): TransitTextLine =
+    if (station.ko.isEmpty()) {
+        TransitTextLine(listOf(TransitTextPart.key("stateArrived")), uiLang(isEn))
+    } else {
+        makeLine(isEn, if (certain) "arrivalTitle" else "arrivalTitleGuess", listOf(station)) { it }
+    }
 
 // MARK: - 승차 전 도보(A25)
 
@@ -427,7 +439,7 @@ val transitTextKeys: List<String> = listOf(
     "arrivingAtAlightStop", "arrivingAtAlightStopUnnamed", "alightStopReached", "alightStopReachedUnnamed",
     "currentStation",
     "bound", "expressCheck", "expressStopsAt", "expressSkipsAlight", "exitBound", "exitBoundSentence", "departed", "terminatesEarly",
-    "viaBoard", "viaAlight", "viaCurrent", "overviewLeg",
+    "viaBoard", "viaAlight", "viaCurrent", "overviewLeg", "arrivalTitle", "arrivalTitleGuess", "stateArrived",
     "prewalkStart", "prewalkArrived", "prewalkArrivedButton",
     "openStation",
     "remainingStops", "remainingTransfers", "remainingNoTransfers", "remainingMinutes",

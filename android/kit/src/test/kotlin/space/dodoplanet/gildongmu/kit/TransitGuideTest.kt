@@ -41,7 +41,14 @@ class TransitGuideTest {
         data class Step(val at: Double, val input: Input, val expect: JsonObject)
 
         @Serializable
-        data class Input(val kind: String, val lock: String? = null, val seq: Int? = null, val phaseGen: Int? = null, val poll: Poll? = null)
+        data class Input(
+            val kind: String,
+            val lock: String? = null,
+            val seq: Int? = null,
+            val phaseGen: Int? = null,
+            val poll: Poll? = null,
+            val index: Int? = null,
+        )
 
         @Serializable
         data class Poll(val kind: String, val items: List<TransitTrackItem>? = null)
@@ -60,6 +67,8 @@ class TransitGuideTest {
         "restoreBoarding" -> TransitGuideInput.RestoreBoarding
         "changeBoarding" -> TransitGuideInput.ChangeBoarding
         "advance" -> TransitGuideInput.Advance
+        "startLeg" -> TransitGuideInput.StartLeg(raw.index ?: fail("startLeg에 index 없음"))
+        "alightPresumed" -> TransitGuideInput.AlightPresumed(raw.phaseGen ?: fail("alightPresumed에 phaseGen 없음"))
         "poll" -> {
             val poll = raw.poll ?: fail("poll 입력에 poll 없음")
             TransitGuideInput.Poll(
@@ -95,6 +104,7 @@ class TransitGuideTest {
                 ex.str("phase")?.let { assertEquals(it, state.phase.rawValue, "$ctx phase") }
                 ex.str("signal")?.let { assertEquals(it, state.signal.rawValue, "$ctx signal") }
                 ex.int("legIndex")?.let { assertEquals(it, state.legIndex, "$ctx legIndex") }
+                ex.bool("arrivedCertain")?.let { assertEquals(it, state.arrivedCertain, "$ctx arrivedCertain") }
                 if ("remaining" in ex) assertEquals(ex.int("remaining"), state.remaining, "$ctx remaining")
                 if ("dataAgeSeconds" in ex) assertEquals(ex.int("dataAgeSeconds"), state.dataAgeSeconds, "$ctx dataAgeSeconds")
                 ex.bool("boardConfirmPending")?.let { assertEquals(it, state.boardConfirmPending, "$ctx boardConfirmPending") }
