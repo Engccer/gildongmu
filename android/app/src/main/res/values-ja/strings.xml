@@ -1401,7 +1401,6 @@
     <string name="timetable_toTerminus">%1$s行き</string>
     <string name="transitGuide_aboardStationPrompt">今どの駅を通過していますか？</string>
     <string name="transitGuide_advance">次の区間</string>
-    <string name="transitGuide_advanceUntrackable">この区間を終えて次の区間へ</string>
     <string name="transitGuide_alightStopReached">%1$sに到着。降りてください。</string>
     <string name="transitGuide_alightStopReachedUnnamed">降車停留所に到着。降りてください。</string>
     <string name="transitGuide_approachFrame">%1$sに%2$s。</string>
@@ -1438,8 +1437,6 @@
     <string name="transitGuide_boardingSignalLost">選択した車両を見つけられていません。</string>
     <string name="transitGuide_boardingUpstreamFailed">リアルタイム情報が途切れました。</string>
     <string name="transitGuide_bound">%1$s行き</string>
-    <string name="transitGuide_briefingCurrent">現在の区間</string>
-    <string name="transitGuide_briefingPast">通過した区間</string>
     <string name="transitGuide_busEtaMin">約%1$s分後に到着。</string>
     <string name="transitGuide_busEtaMinSec">%1$s分%2$s秒後に到着。</string>
     <string name="transitGuide_busEtaSec">%1$s秒後に到着。</string>
@@ -1481,12 +1478,9 @@
     <string name="transitGuide_noCandidatesUnavailable">リアルタイム一覧を取得できませんでした</string>
     <string name="transitGuide_openStation">%1$sの詳細を見る</string>
     <string name="transitGuide_overviewLeg">%1$s、%2$sから%3$sまで</string>
-    <string name="transitGuide_overviewLegCurrent">現在の区間</string>
     <string name="transitGuide_overviewLegDone">完了</string>
     <string name="transitGuide_overviewLegUpcoming">予定</string>
     <string name="transitGuide_overviewOrdinal">%1$s区間中%2$s番目の区間。</string>
-    <string name="transitGuide_overviewStopsUnavailable">停車駅の情報がありません。</string>
-    <string name="transitGuide_overviewWalk">徒歩約%1$s分</string>
     <string name="transitGuide_pickAnotherStation">別の駅を選択</string>
     <string name="transitGuide_prewalkArrived">乗車駅 %1$s に到着しました。</string>
     <string name="transitGuide_prewalkArrivedButton">%1$s 到着</string>

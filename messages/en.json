@@ -1135,7 +1135,6 @@
     "arrivalAskNext": "Move on to the next segment?",
     "arrivalAskStop": "End guidance?",
     "arrivalLater": "Later",
-    "advanceUntrackable": "Finish this segment and continue",
     "changeBoarding": "Choose a different train or bus",
     "changeBoardingDone": "Choose your vehicle again.",
     "reboardStationPrompt": "Which stop are you at now?",
@@ -1224,12 +1223,9 @@
     "selectTrain": "{desc}, select this train",
     "selectBus": "{desc}, select this bus",
     "overviewOrdinal": "Segment {n} of {count}.",
-    "overviewWalk": "Walk about {minutes} min",
     "overviewLeg": "{line}, {board} to {alight}",
     "overviewLegDone": "done",
-    "overviewLegCurrent": "current segment",
     "overviewLegUpcoming": "upcoming",
-    "overviewStopsUnavailable": "Stop list unavailable.",
     "viewAlternatives": "View other routes",
     "surroundingsAnchorAlight": "Around your stop, {name}",
     "surroundingsAnchorCurrent": "Around current station, {name}",
@@ -1256,9 +1252,7 @@
     "remainingNoTransfers": "No transfers",
     "remainingMinutes": "About {minutes} min",
     "remainingArrival": "Estimated arrival {hour}:{minute}",
-    "remainingWalk": "About {minutes} min walk left",
-    "briefingPast": "Past segment",
-    "briefingCurrent": "Current segment"
+    "remainingWalk": "About {minutes} min walk left"
   },
   "manualLocation": {
     "gps": "Current location",

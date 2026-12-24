@@ -256,13 +256,6 @@
       "note": "E95 ③ 남은 정거장·환승·시간. 공유 fixture transit-remaining-cases.json 전수"
     },
     {
-      "swift": "TransitBriefingStatus.swift",
-      "status": "ported",
-      "kotlin": "android/kit/src/main/kotlin/space/dodoplanet/gildongmu/kit/TransitBriefingStatus.kt",
-      "test": "android/kit/src/test/kotlin/space/dodoplanet/gildongmu/kit/TransitBriefingStatusTest.kt",
-      "note": "E95 ④ 전 과정 브리핑 표식(지난·지금·남은). TransitGuideRoute.briefing 보관·유지 단언도 같은 테스트에 있다"
-    },
-    {
       "swift": "TransitRidingPosition.swift",
       "status": "ported",
       "kotlin": "android/kit/src/main/kotlin/space/dodoplanet/gildongmu/kit/TransitRidingPosition.kt",

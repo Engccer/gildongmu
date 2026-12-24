@@ -1135,7 +1135,6 @@
     "arrivalAskNext": "¿Pasar al tramo siguiente?",
     "arrivalAskStop": "¿Detener la guía?",
     "arrivalLater": "Más tarde",
-    "advanceUntrackable": "Terminar este tramo y continuar",
     "changeBoarding": "Cambiar embarque",
     "changeBoardingDone": "Vuelva a elegir su vehículo.",
     "reboardStationPrompt": "¿En qué parada estás ahora?",
@@ -1224,12 +1223,9 @@
     "selectTrain": "{desc}, seleccionar este tren",
     "selectBus": "{desc}, seleccionar este autobús",
     "overviewOrdinal": "Tramo {n} de {count}.",
-    "overviewWalk": "Caminar unos {minutes} min",
     "overviewLeg": "{line}, de {board} a {alight}",
     "overviewLegDone": "completado",
-    "overviewLegCurrent": "tramo actual",
     "overviewLegUpcoming": "pendiente",
-    "overviewStopsUnavailable": "Lista de paradas no disponible.",
     "viewAlternatives": "Ver otras rutas",
     "surroundingsAnchorAlight": "Cerca de tu parada, {name}",
     "surroundingsAnchorCurrent": "Cerca de la estación actual, {name}",
@@ -1256,9 +1252,7 @@
     "remainingNoTransfers": "Sin transbordos",
     "remainingMinutes": "Unos {minutes} min",
     "remainingArrival": "Llegada estimada a las {hour}:{minute}",
-    "remainingWalk": "Quedan unos {minutes} min a pie",
-    "briefingPast": "Tramo anterior",
-    "briefingCurrent": "Tramo actual"
+    "remainingWalk": "Quedan unos {minutes} min a pie"
   },
   "manualLocation": {
     "gps": "Ubicación actual",

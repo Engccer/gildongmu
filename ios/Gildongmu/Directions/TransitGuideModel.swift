@@ -331,8 +331,10 @@ final class TransitGuideModel {
             // 행동("탑승 변경을 눌러 주세요")을 담는다(memory once-only-warning-delivery-contract).
             if !outputSuppressed, let dropped = droppedWhileSuppressed {
                 droppedWhileSuppressed = nil
-                // 도착 문장은 시트가 닫히면 도착 창이 말한다(A93 D6) — 되살리면 같은 내용을 두 번 듣는다.
-                if !(arrivalPromptDue && dropped.text == arrivalText) {
+                // 도착 문장은 시트가 닫히면 도착 창이 말한다(A93 D6) — 되살리면 같은 내용을 두 번 듣는다. 안내 시트를 접어 둔 채
+                // (다른 화면의 받아쓰기) 풀렸거나 화면이 꺼져 있으면 창이 서지 않으므로 되살린다.
+                let promptSpeaks = arrivalPromptDue && !speechBackgrounded && GuideSession.shared.presentedScreen == .transit
+                if !(promptSpeaks && dropped.text == arrivalText) {
                     announce(dropped.text, speechClass: dropped.speechClass)
                 }
             }
@@ -863,7 +865,7 @@ final class TransitGuideModel {
         guard let route, let state, route.legs.indices.contains(state.legIndex) else { return }
         var legs = route.legs
         legs[state.legIndex] = leg
-        self.route = TransitGuideRoute(legs: legs, walkAfterMinutes: route.walkAfterMinutes, briefing: route.briefing)
+        self.route = TransitGuideRoute(legs: legs, walkAfterMinutes: route.walkAfterMinutes)
     }
 
     func board(item: TransitTrackItem, description: TransitLabel?) {

@@ -1135,7 +1135,6 @@
     "arrivalAskNext": "Passer au segment suivant ?",
     "arrivalAskStop": "Arrêter le guidage ?",
     "arrivalLater": "Plus tard",
-    "advanceUntrackable": "Terminer ce segment et continuer",
     "changeBoarding": "Changer d'embarquement",
     "changeBoardingDone": "Choisissez à nouveau votre véhicule.",
     "reboardStationPrompt": "À quel arrêt êtes-vous maintenant ?",
@@ -1224,12 +1223,9 @@
     "selectTrain": "{desc}, sélectionner ce train",
     "selectBus": "{desc}, sélectionner ce bus",
     "overviewOrdinal": "Segment {n} sur {count}.",
-    "overviewWalk": "Marche d’environ {minutes} min",
     "overviewLeg": "{line}, de {board} à {alight}",
     "overviewLegDone": "terminé",
-    "overviewLegCurrent": "étape en cours",
     "overviewLegUpcoming": "à venir",
-    "overviewStopsUnavailable": "Liste des arrêts indisponible.",
     "viewAlternatives": "Voir d’autres itinéraires",
     "surroundingsAnchorAlight": "Autour de votre arrêt, {name}",
     "surroundingsAnchorCurrent": "Autour de la station actuelle, {name}",
@@ -1256,9 +1252,7 @@
     "remainingNoTransfers": "Sans correspondance",
     "remainingMinutes": "Environ {minutes} min",
     "remainingArrival": "Arrivée prévue à {hour} h {minute}",
-    "remainingWalk": "Encore environ {minutes} min à pied",
-    "briefingPast": "Section passée",
-    "briefingCurrent": "Section actuelle"
+    "remainingWalk": "Encore environ {minutes} min à pied"
   },
   "manualLocation": {
     "gps": "Position actuelle",

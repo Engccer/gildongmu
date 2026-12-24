@@ -1486,7 +1486,6 @@
     <string name="timetable_toTerminus">%1$s행</string>
     <string name="transitGuide_aboardStationPrompt">지금 어느 역을 지나고 계신가요?</string>
     <string name="transitGuide_advance">다음 구간</string>
-    <string name="transitGuide_advanceUntrackable">이 구간을 마치고 다음 구간으로</string>
     <string name="transitGuide_alightStopReached">%1$s 도착. 내리세요.</string>
     <string name="transitGuide_alightStopReachedUnnamed">하차 정류장 도착. 내리세요.</string>
     <string name="transitGuide_approachFrame">%1$s에 %2$s.</string>
@@ -1523,8 +1522,6 @@
     <string name="transitGuide_boardingSignalLost">선택한 차량을 찾지 못하고 있습니다.</string>
     <string name="transitGuide_boardingUpstreamFailed">실시간 신호가 끊겼습니다.</string>
     <string name="transitGuide_bound">%1$s행</string>
-    <string name="transitGuide_briefingCurrent">지금 구간</string>
-    <string name="transitGuide_briefingPast">지난 구간</string>
     <string name="transitGuide_busEtaMin">약 %1$s분 후 도착.</string>
     <string name="transitGuide_busEtaMinSec">%1$s분 %2$s초 후 도착.</string>
     <string name="transitGuide_busEtaSec">%1$s초 후 도착.</string>
@@ -1566,12 +1563,9 @@
     <string name="transitGuide_noCandidatesUnavailable">실시간 목록을 조회하지 못했습니다</string>
     <string name="transitGuide_openStation">%1$s 상세 보기</string>
     <string name="transitGuide_overviewLeg">%1$s, %2$s에서 %3$s까지</string>
-    <string name="transitGuide_overviewLegCurrent">지금 이 구간</string>
     <string name="transitGuide_overviewLegDone">완료</string>
     <string name="transitGuide_overviewLegUpcoming">예정</string>
     <string name="transitGuide_overviewOrdinal">%1$s구간 중 %2$s번째 구간.</string>
-    <string name="transitGuide_overviewStopsUnavailable">정차역 정보가 없습니다.</string>
-    <string name="transitGuide_overviewWalk">도보 약 %1$s분</string>
     <string name="transitGuide_pickAnotherStation">다른 역 선택</string>
     <string name="transitGuide_prewalkArrived">승차역 %1$s에 도착했습니다.</string>
     <string name="transitGuide_prewalkArrivedButton">%1$s 도착</string>

@@ -1135,7 +1135,6 @@
     "arrivalAskNext": "다음 구간으로 넘어갈까요?",
     "arrivalAskStop": "안내를 종료할까요?",
     "arrivalLater": "나중에",
-    "advanceUntrackable": "이 구간을 마치고 다음 구간으로",
     "changeBoarding": "탑승 변경",
     "changeBoardingDone": "차량을 다시 선택합니다.",
     "reboardStationPrompt": "지금 어느 역에 계신가요?",
@@ -1224,12 +1223,9 @@
     "selectTrain": "{desc}, 이 열차 선택",
     "selectBus": "{desc}, 이 버스 선택",
     "overviewOrdinal": "{count}구간 중 {n}번째 구간.",
-    "overviewWalk": "도보 약 {minutes}분",
     "overviewLeg": "{line}, {board}에서 {alight}까지",
     "overviewLegDone": "완료",
-    "overviewLegCurrent": "지금 이 구간",
     "overviewLegUpcoming": "예정",
-    "overviewStopsUnavailable": "정차역 정보가 없습니다.",
     "viewAlternatives": "다른 경로 보기",
     "surroundingsAnchorAlight": "내릴 곳 {name} 주변",
     "surroundingsAnchorCurrent": "현재역 {name} 주변",
@@ -1256,9 +1252,7 @@
     "remainingNoTransfers": "환승 없음",
     "remainingMinutes": "약 {minutes}분",
     "remainingArrival": "{hour}시 {minute}분 도착 예상",
-    "remainingWalk": "남은 도보 약 {minutes}분",
-    "briefingPast": "지난 구간",
-    "briefingCurrent": "지금 구간"
+    "remainingWalk": "남은 도보 약 {minutes}분"
   },
   "manualLocation": {
     "gps": "현재 위치",
