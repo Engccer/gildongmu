@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("next/cache", () => ({ unstable_cache: (fn: unknown) => fn }));
 import type { Coord, JourneyResult, TransitRoute, WalkRouteBriefing } from "../../types";
 
 // 복합 경로의 출구 판정(A85 §10). 후보는 실제 `getTransitCandidates`(ODsay 응답 가짜 fetch)로 만들어 판정 표의 자리가

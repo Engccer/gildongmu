@@ -5,6 +5,7 @@ import { isInKorea } from "@/lib/coverage";
 import { coordSchema } from "@/lib/route-coord-schema";
 import { langParam } from "@/lib/lang-param";
 import { getTransitRoute } from "@/lib/providers/odsay";
+import { OdsayDailyCapError } from "@/lib/providers/odsay-fetch";
 
 /**
  * 대중교통 길찾기 프록시(ODsay). 좌표는 "위도,경도" 순서(도메인 표준).
@@ -14,6 +15,7 @@ import { getTransitRoute } from "@/lib/providers/odsay";
  * - 한국 밖(출발·도착 어느 한쪽이든) → 200 { outOfCoverage: true } 마커
  * - 경로 없음(graceful) → 200 { result: null }
  * - upstream 장애 → 502
+ * - ODsay 하루 상한 소진 → 429(503은 iOS가 "기능 꺼짐"으로 읽는다)
  * 실데이터만 의미 있으므로 mock 폴백 없음(키 없으면 503, 단 게이트로 호출 자체가 안 옴).
  */
 
@@ -92,6 +94,9 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ result });
   } catch (e) {
     console.error("[api/route/transit] 길찾기 실패:", e);
+    if (e instanceof OdsayDailyCapError) {
+      return NextResponse.json({ error: "오늘 대중교통 길찾기 한도를 다 썼습니다." }, { status: 429 });
+    }
     // 꼬리 문장 금지: 실패에 재시도 권유는 자명(SR 통지 정리 판정선 2026-08-02).
     return NextResponse.json(
       { error: "대중교통 길찾기에 실패했습니다." },

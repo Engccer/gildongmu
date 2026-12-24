@@ -16,6 +16,7 @@ vi.mock("@/lib/providers/odsay", () => ({
 import { GET } from "../route";
 import { hasOdsayKey } from "@/lib/env";
 import { getTransitRoute } from "@/lib/providers/odsay";
+import { OdsayDailyCapError } from "@/lib/providers/odsay-fetch";
 
 function makeRequest(origin: string, dest: string, includeStops?: string) {
   const params = new URLSearchParams({ origin, dest });
@@ -91,6 +92,13 @@ describe("GET /api/route/transit", () => {
     vi.mocked(getTransitRoute).mockRejectedValueOnce(new Error("fail"));
     const res = await GET(makeRequest("37.5,127.0", "37.6,127.1"));
     expect(res.status).toBe(502);
+  });
+
+  it("ODsay 하루 상한 소진 → 429(503이면 iOS가 기능 꺼짐으로 읽는다)", async () => {
+    vi.mocked(getTransitRoute).mockRejectedValueOnce(new OdsayDailyCapError());
+    const res = await GET(makeRequest("37.5,127.0", "37.6,127.1"));
+    expect(res.status).toBe(429);
+    expect(await res.json()).toEqual({ error: "오늘 대중교통 길찾기 한도를 다 썼습니다." });
   });
 
   // includeStops 옵트인(B2 §7, walk includeGeometry 선례)

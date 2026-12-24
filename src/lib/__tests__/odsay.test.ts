@@ -1,4 +1,6 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
+
+vi.mock("next/cache", () => ({ unstable_cache: (fn: unknown) => fn }));
 import { getTransitRoute, normalizeOdsayRoutes } from "@/lib/providers/odsay";
 
 // ODsay searchPubTransPathT 실응답 발췌 (2026-06-18 강동 길동→강남 실호출로 확정).
