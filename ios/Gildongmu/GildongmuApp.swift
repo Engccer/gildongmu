@@ -524,6 +524,8 @@ struct GuideBandView: View {
             .padding(.horizontal)
             .padding(.vertical, 8)
             .frame(minHeight: 44)
+            // 글자 없는 자리도 눌리게(plain 버튼은 그린 글자만 받는다).
+            .contentShape(.rect)
         }
         .buttonStyle(.plain)
         // ⚠ `ignoresSafeAreaEdges: []` 필수. 기본값(.all)은 배경을 아래 safe area까지 늘리는데
@@ -578,7 +580,11 @@ struct GuideBandView: View {
         case .riding(let line, nil):
             return appLocalized("guide.band.transitRidingNoCount", line)
         case .arrived:
-            return appLocalized("guide.band.transitArrived", transit.destinationLabel)
+            // 닿은 곳은 이 구간의 하차역이다 — 목적지로 말하면 갈아탈 역에서도 다 왔다고 들린다(A93).
+            return appLocalized(
+                "guide.band.transitArrived",
+                leg.map { displayLabelText(transit.displayLeg($0, useOverride: false).alight) }
+                    ?? transit.destinationLabel)
         case .destChangePending(let label):
             return appLocalized("guide.band.transitDestChangePending", label)
         case .destChangeFailed(let label):
