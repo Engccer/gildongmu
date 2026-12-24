@@ -23,10 +23,10 @@ class ReleaseNoticeTest {
         assertEquals("true", kv.getString("releaseNoticeV3"))
     }
 
-    @Test fun `지난 공지를 닫은 사용자에게도 3_1 공지는 한 번 더 뜬다`() = runTest {
+    @Test fun `2_0 공지를 닫은 기존 설치자에게는 뜨지 않는다`() = runTest {
         val kv = InMemoryKeyValueStore()
         kv.putString("releaseNoticeV2", "true")
-        assertFalse(ReleaseNotice(kv, UnconfinedTestDispatcher(testScheduler)).isConfirmed())
+        assertTrue(ReleaseNotice(kv, UnconfinedTestDispatcher(testScheduler)).isConfirmed())
     }
 
     @Test fun `닫기는 저장하지 않는다 - 확인 버튼만 confirm을 부른다`() {

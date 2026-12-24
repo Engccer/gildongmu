@@ -30,16 +30,17 @@ import space.dodoplanet.gildongmu.kit.KeyValueStore
 
 /**
  * 첫 실행 공지의 저장(iOS `ReleaseNotice` 미러, 2.0 spec 2026-10-01-release-2.0-graduation-design.md §1). 키 이름이 iOS와 같다 — 키의 V가 공지 버전이고
- * V3은 3.1 공지(E94)다. 다음 큰 변경 때 V4 키로 새 공지를 낸다. 저장은 확인 버튼만 한다: 뒤로·아래로 끌기로 닫으면 저장하지 않아 다음 실행에 다시 뜬다.
+ * V3은 길동무 3 공지(E94)다. 2.0 공지(V2)를 닫은 기존 설치자도 확인한 것으로 본다(위원장 판정 2026-12-25). 다음 큰 변경 때 V4 키로 새 공지를 낸다. 저장은 확인 버튼만 한다: 뒤로·아래로 끌기로 닫으면 저장하지 않아 다음 실행에 다시 뜬다.
  */
 class ReleaseNotice(private val store: KeyValueStore, private val io: CoroutineDispatcher = Dispatchers.IO) {
     /** 첫 읽기는 IO에서(`SharedPreferences` 첫 접근은 디스크 로드). */
-    suspend fun isConfirmed(): Boolean = withContext(io) { store.getString(KEY) == "true" }
+    suspend fun isConfirmed(): Boolean = withContext(io) { store.getString(KEY) == "true" || store.getString(PREVIOUS_KEY) == "true" }
 
     fun confirm() = store.putString(KEY, "true")
 
     companion object {
         const val KEY = "releaseNoticeV3"
+        const val PREVIOUS_KEY = "releaseNoticeV2"
 
         /** 이 프로세스에서 표시 판정을 이미 했는가(메인 스레드 전용) — 액티비티 재생성(언어 전환)이 판정을 되풀이하지 않게. */
         var judgedThisProcess = false
