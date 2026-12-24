@@ -10,7 +10,7 @@
 판정은 점자·화면 출력 기록(LCD)과 `dumpsys`(창 초점·알림·화면 상태)만 쓴다. uiautomator·layout 덤프는 쓰지 않는다.
 각 단계의 LCD 원문은 `   > ` 접두로 출력한다(주 세션이 로그로 판정). 실제 승차 없이 닿는 범위까지만 본다.
 실행 순서: 새 소식 → 검색·길찾기 → 시작 버튼 → 시트 착지·줄 순서 → 띠바 → 차량 후보 20초 → 승차(이미 탔어요 → 역 → 차량)
-→ 갈래 H7_PHASE=ride(기본): 구간 보기 왕복 → 화면 끔 15초 → 탑승 변경으로 하차역 → 도착 창(A93) → 알림 → 남은 도보 안내 시작 / nav: 경유역 상세 왕복 → 탭 왕복 → 앱 밖 왕복
+→ 갈래 H7_PHASE=ride(기본): 구간 보기 왕복 → 화면 끔 15초 → 탑승 변경으로 하차역 → 도착 창(A93) → 알림 → 남은 도보 안내 시작 / legs: 다른 경로 보기 → 「이 구간 안내 시작」 / nav: 경유역 상세 왕복 → 탭 왕복 → 앱 밖 왕복
 → 안내 종료. 한 번에 다 돌면 10분을 넘으므로 갈래를 나눠 점유를 따로 잡는다.
 종료 코드: 0 통과, 1 실패, 2 시작 조건 미충족. 전체 10분 안에 끝나게 시간 예산(BUDGET)을 둔다.
 """
@@ -55,7 +55,7 @@ norm = smoke.norm
 SERIAL = os.environ.get("ANDROID_SERIAL", "000000000150")
 # 이미 확인한 단계를 건너뛰어 예산을 뒤 단계에 쓴다: H7_SKIP=notice,sheet,candidates,screenoff,menu,via (새 소식 창, 대중교통 시트 줄·띠바, 차량 후보 20초, 승차 중 화면 끔, 제목 메뉴), via(경유역 목록).
 SKIP = set(filter(None, os.environ.get("H7_SKIP", "").split(",")))
-BUDGET = 500.0  # 초. 마무리(안내 종료·홈)까지 10분 안에 끝낸다.
+BUDGET = float(os.environ.get("H7_BUDGET", "500"))  # 초. 마무리(안내 종료·홈)까지 10분 안에 끝낸다.
 T0 = time.time()
 SCAN_LIMIT = 60
 
@@ -76,6 +76,11 @@ L_VIEW_NEXT = "다음 구간 보기"  # transitGuide_viewNextLeg
 L_VIEW_PREV = "이전 구간 보기"  # transitGuide_viewPrevLeg
 L_ARRIVAL_ASK = ("다음 구간으로 넘어갈까요?", "안내를 종료할까요?")  # transitGuide_arrivalAskNext · arrivalAskStop
 L_LATER = "나중에"  # transitGuide_arrivalLater
+L_WAIT_LABEL = "탑승할 차량을 선택하세요"  # transitGuide_waitingLabel
+L_START_THIS = "이 구간 안내 시작"  # transitGuide_startThisLeg
+L_ALT_ROUTES = "다른 경로 보기"  # transitGuide_viewAlternatives
+L_ALT_HEADING = "기준 다른 경로"  # android_transitGuide_altHeading · altHeadingFrom
+L_CLOSE = "닫기"  # actions_close
 L_VIA = "경유"  # transitGuide_viaStopsTrain 「경유역 N개」 / viaStopsBus 「경유 정류장 N개」
 L_ABOARD_PROMPT = "지금 어느 역을 지나고 계신가요?"  # transitGuide_aboardStationPrompt
 L_ABOARD_VEHICLE = "타고 계신 차량을 선택하세요"  # transitGuide_waitingLabelAboard
@@ -579,14 +584,71 @@ def check_arrival_prompt(out: list[str]) -> bool:
     count = sum(o.count(a) for o in asked for a in L_ARRIVAL_ASK)
     record("PASS" if asked and "도착했습니다" in asked[0] else "FAIL", "도착 창이 열릴 때 전체 문장이 나옴", (asked[0] if asked else current(out))[:160])
     record("PASS" if count == 1 else "FAIL", "도착 창 문장은 한 번만 나옴", f"{count}번")
-    if not find(L_LATER, limit=8):
-        record("FAIL", "도착 창의 「나중에」 못 찾음")
+    nxt = current(press("space 4", label="첫 버튼 다음 줄"))
+    record("PASS" if L_LATER in nxt else "FAIL", "첫 버튼에 앉음(다음 줄이 「나중에」)", f"다음 줄: {nxt[:60]}")
+    # 창이 뜬 채 홈에 나갔다 돌아온다 — 앱이 가려진 것은 답이 아니다.
+    sh("am", "start", "-a", "android.intent.action.MAIN", "-c", "android.intent.category.HOME")
+    time.sleep(3)
+    away = smoke.focus()
+    started = h7.now()
+    h7.launch(f"{smoke.PACKAGE}/.MainActivity", wait=6)
+    back = land_after(started, 3)
+    again = [o for o in back if any(a in o for a in L_ARRIVAL_ASK)]
+    later = find(L_LATER, limit=8)
+    record("PASS" if later else "FAIL", "홈에 나갔다 돌아와도 도착 창이 남음", f"나간 창 {away[:40]}, 다시 나온 문장 {len(again)}번, {current(back)[:50]}")
+    if not later:
         return False
     started = h7.now()
     enter(4)
     landing = current(land_after(started, 3))
     record("PASS" if any(h in landing for h in L_ARRIVED) else "FAIL", "「나중에」 뒤 상태 문장에 앉음", landing[:60])
     return True
+
+
+# ── 6e. 「다른 경로 보기」와 「이 구간 안내 시작」(A93 D3·D7) ───────
+def check_alt_routes() -> None:
+    if not guard("다른 경로"):
+        return
+    find(L_TRANSIT_TITLE, first="prev", limit=30)
+    lines = sheet_lines(40)
+    order = [next((n for n, l in enumerate(lines) if t in l), None) for t in (L_ALT_ROUTES, L_STOP)]
+    record("PASS" if None not in order and order[1] == order[0] + 1 else "FAIL", "「다른 경로 보기」가 목록 끝(「안내 종료」 바로 앞)", " / ".join(l[:24] for l in lines[-3:]))
+    if not find(L_ALT_ROUTES, first="prev", limit=12):
+        record("FAIL", "「다른 경로 보기」 못 찾음")
+        return
+    started = h7.now()
+    enter(4)
+    out = land_after(started, 12)
+    record("PASS" if any(L_ALT_HEADING in o for o in out) else "FAIL", "다른 경로 페이지가 열림", current(out)[:80])
+    if not find(L_CLOSE, limit=24):
+        record("FAIL", "다른 경로 페이지의 「닫기」 못 찾음")
+        return
+    started = h7.now()
+    enter(4)
+    landing = current(land_after(started, 4))
+    record("PASS" if L_ALT_ROUTES in landing else "FAIL", "닫으면 「다른 경로 보기」에 앉음", landing[:80])
+
+
+def check_start_this_leg() -> None:
+    """갈아타는 경로에서만 돈다 — 넘겨 본 둘째 구간을 시작한다."""
+    if not guard("이 구간 안내 시작"):
+        return
+    if not find(L_VIEW_NEXT, first="prev", limit=SCAN_LIMIT):
+        record("INFO", "「다음 구간 보기」 없음")
+        return
+    started = h7.now()
+    enter(3)
+    line = current(land_after(started, 3))
+    record("INFO", "넘겨 본 줄", line[:100])
+    if not find(L_START_THIS, limit=12):
+        record("INFO", "「이 구간 안내 시작」 없음", "말미 도보를 보는 중이면 정상(갈아타지 않는 경로)")
+        return
+    started = h7.now()
+    enter(4)
+    landing = current(land_after(started, 5))
+    # 대기로 가는 전이의 착지는 차량 목록의 질문이다. 목록이 서지 않는 구간(추적 불가·지방버스)만 상태 문장이다.
+    ok = L_WAIT_LABEL in landing or (any(h in landing for h in WAIT_HINTS) and "버튼" not in landing)
+    record("PASS" if ok else "FAIL", "「이 구간 안내 시작」 → 새 구간의 차량 질문에 앉음", landing[:100])
 
 
 # ── 6d. 구간 보기(A93 D1~D3) ────────────────────────────────────────
@@ -738,6 +800,11 @@ def run(query: str) -> None:
             check_stop()
             return
         check_band()
+    if PHASE == "legs":
+        check_alt_routes()
+        check_start_this_leg()
+        check_stop()
+        return
     if "candidates" not in SKIP:
         check_candidates_stay()
     if not step_aboard("mid"):
