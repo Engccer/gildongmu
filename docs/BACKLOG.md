@@ -1613,8 +1613,8 @@ spec `docs/superpowers/specs/2026-08-29-webmcp-wave2-design.md`(정본). 오전�
 | D34 | 안드로이드 도보 경유지 테스트의 "튜닝 사본 금지" 단언이 늘 참이었다 | 2026-10-17 세션 `small-14`, `WalkGuideWaypointProgressTest.kt`가 `GuideTuning` 생성·`.copy` 정규식으로 사본을 잡는다, CHANGELOG 같은 날 |
 | A62 | en 도보 일부 경로가 Tmap 응답 문자열 안의 날 NUL(POI 이름 구분자) 때문에 502 | 2026-10-17 · 보행자·자동차 공용 `parseTmapJson`, CHANGELOG 같은 날 |
 | C6 | npm 발행 워크플로 실행 환경 이관(액션 v7·Node 22, 수동 실행은 test 잡만) | 2026-10-17 · CHANGELOG 같은 날 |
-| E46 | ODsay 일 30건 한도 — 증설 판정 | 2026-09-23 · Flex 후불 종량제 앱 `gildongmuflex`로 전환(CHANGELOG 같은 날). 월 과금 상한은 ODsay 사이트에 UI가 없고 우리 쪽 가드도 두지 않는다(E49). `/api/route/transit`에 레이트 리밋이 없고 4xx 응답도 과금된다(약관 13.3), 사용량 정본은 ODsay 콘솔 `gildongmuflex` 사용량 탭. 옛 `gildongmuweb`은 호출하지 않는다(약관 4.5.3) |
-| E49 | ODsay Flex 호출 상한 — 우리 쪽 가드 | 2026-09-23 · 등재 당일 위원장 판정으로 열지 않음(사용 추이를 직접 보고 필요하면 조치·문의). 근거는 위 E46 행 |
+| E46 | ODsay 일 30건 한도 — 증설 판정 | 2026-09-23 · Flex 후불 종량제 앱 `gildongmuflex`로 전환(CHANGELOG 같은 날). 월 과금 상한은 약관 13.4에 있으나 ODsay 사이트에 UI가 없다(2026-12-25 재확인). 우리 쪽 하루 상한은 E49. 4xx 응답도 과금된다(약관 13.3), 사용량 정본은 ODsay 콘솔 `gildongmuflex` 사용량 탭. 옛 `gildongmuweb`은 호출하지 않는다(약관 4.5.3) |
+| E49 | ODsay Flex 호출 상한 — 우리 쪽 가드 | 2026-12-25 · 하루 200건(KST, 5,500원) 상한 도입(위원장 판정, CHANGELOG 같은 날). 에이전트의 CLI 일괄 조회로 한 시간에 45건이 몰린 것이 계기이고, 2026-09-23의 「열지 않음」 판정을 대체한다. 고르지 않은 안: IP별 제한만(느린 반복·여러 IP의 합계를 못 막는다), 공용 저장소로 정확히 세기(새 인프라) |
 | A22 | A21 주간 재관측 + 사당발 2호선 `unknown` | 2026-09-02 규명 종결(세션 transit-data), CHANGELOG 같은 날. 주간 재관측 루틴(`scripts/verify-odsay-transfer-door.mjs`·`verify-odsay-express-stops.mjs`) 실행 여부는 E47 본문 "여지가 있는 곳" 1번(`--from-corpus`) 판정에 붙는다 |
 | A60 | TAGO 출처 이름이 버스로 좁았다(「국토부 TAGO 버스」) + 자동차 문장의 1km 이상 거리를 m로 말했다 | 2026-10-05 세션 `small-13`, 위원장 판정대로 「국토부 TAGO」 하나·자동차 km(`rewriteCarGuidance`), CHANGELOG 같은 날. iOS 문자열은 2.2(빌드 33)에 실렸다 |
 | A59 | 정식판 설정 "백그라운드 음성 안내" 설명의 나들이 구절 | 2026-10-04 세션 `ios-release`, App Store 2.1(빌드 32)에 실음, CHANGELOG 같은 날. 화면 확인은 §2 E59 행과 함께 |
