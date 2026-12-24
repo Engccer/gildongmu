@@ -220,4 +220,20 @@ describe("trackSubway — 떠난 열차 표식과 옛 클라이언트 보호(A74
     expect(result.items[0]).not.toHaveProperty("departedLikely");
     expect(result.items[0]).not.toHaveProperty("platformAgeSeconds");
   });
+
+  // 2026-12-23 9호선 실승차: 7분 전에 떠난 열차의 같은 레코드가 폴마다 「도착」과 「출발」을 오가, 출발일 때만 목록에 떴다.
+  it("오래된 「출발」 레코드도 떠난 열차이고, 방금 출발한 열차에는 표식이 없다", async () => {
+    const { result, positionMock } = await track(
+      [
+        arrival({ trainNo: "6002", message: "복정 출발", arrivalCode: "2", receivedAt: at("05:39:53") }),
+        arrival({ trainNo: "6013", message: "복정 출발", arrivalCode: "2", receivedAt: at("05:42:33") }),
+      ],
+      null,
+    );
+    expect(positionMock).not.toHaveBeenCalled();
+    if (result.status !== "ok") throw new Error("ok가 아니다");
+    expect(result.items[0]).toMatchObject({ arrivalCode: "2", departedLikely: true, dataAgeSeconds: 194 });
+    expect(result.items[1]).not.toHaveProperty("departedLikely");
+    expect(result.items[1]).not.toHaveProperty("platformAgeSeconds");
+  });
 });

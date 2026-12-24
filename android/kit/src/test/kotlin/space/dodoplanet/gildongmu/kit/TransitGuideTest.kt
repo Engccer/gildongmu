@@ -429,6 +429,14 @@ class TransitGuideTest {
         assertTrue(uncertain.directionUncertain)
         assertEquals(1, uncertain.candidates.size)
 
+        // 반대 방향이 확실한 열차는 같은 방향 열차가 없어도 되살리지 않는다(2026-12-23 9호선 실승차). 웹 동일 케이스.
+        val opposite = classifyTransitBoardingCandidates(listOf(item("상행", "9140")), leg)
+        assertTrue(opposite.candidates.isEmpty())
+        assertFalse(opposite.directionUncertain)
+        val oppositeMixed = classifyTransitBoardingCandidates(listOf(item("상행", "9140"), item("알수없음", "3")), leg)
+        assertEquals(listOf("3"), oppositeMixed.candidates.map { it.item.vehicleId })
+        assertTrue(oppositeMixed.directionUncertain)
+
         // A17: 후보 전원 direction 빈 문자열(버스)은 방향 축 부재 — uncertain 아님.
         val bus = classifyTransitBoardingCandidates(listOf(item("", "b1"), item("", "b2")), leg)
         assertFalse(bus.directionUncertain)

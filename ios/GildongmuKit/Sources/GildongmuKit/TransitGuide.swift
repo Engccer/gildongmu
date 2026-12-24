@@ -695,7 +695,7 @@ private func directionMatchesWayCode(_ updnLine: String, _ wayCode: Int?) -> Boo
     }
 }
 
-/// 승차 목록 후보 판정(§5.1): 방향은 보조(전멸 시 전체 유지), 종착 검사만 결정적 차단.
+/// 승차 목록 후보 판정(§5.1): 반대 방향이 확실한 열차는 언제나 빼고, 판정할 수 없는 방향 표기만 매칭이 없을 때 남긴다.
 ///
 /// `directionUncertain`은 **"방향 축이 있는데 매칭이 전멸했다"**로 좁힌다(A17,
 /// 2026-08-17). 후보 전원의 `direction`이 비어 있으면(버스 — upstream이 방향 필드를
@@ -705,7 +705,8 @@ private func directionMatchesWayCode(_ updnLine: String, _ wayCode: Int?) -> Boo
 public func classifyTransitBoardingCandidates(
     _ items: [TransitTrackItem], leg: TransitGuideLeg
 ) -> (candidates: [TransitBoardingCandidate], directionUncertain: Bool) {
-    let decorated = items.map { item in
+    let plausible = items.filter { directionMatchesWayCode($0.direction, leg.wayCode) != false }
+    let decorated = plausible.map { item in
         TransitBoardingCandidate(
             item: item,
             unreachable: transitUnreachableReason(item, leg: leg),

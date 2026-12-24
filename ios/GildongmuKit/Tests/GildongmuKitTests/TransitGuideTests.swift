@@ -558,6 +558,14 @@ private func kindName(_ event: TransitGuideEvent?) -> String? {
     #expect(uncertain.directionUncertain == true)
     #expect(uncertain.candidates.count == 1)
 
+    // 반대 방향이 확실한 열차는 같은 방향 열차가 없어도 되살리지 않는다(2026-12-23 9호선 실승차). 웹 동일 케이스.
+    let opposite = classifyTransitBoardingCandidates([item("상행", "9140")], leg: leg)
+    #expect(opposite.candidates.isEmpty)
+    #expect(opposite.directionUncertain == false)
+    let oppositeMixed = classifyTransitBoardingCandidates([item("상행", "9140"), item("알수없음", "3")], leg: leg)
+    #expect(oppositeMixed.candidates.map(\.item.vehicleId) == ["3"])
+    #expect(oppositeMixed.directionUncertain == true)
+
     // A17: 후보 전원 direction 빈 문자열(버스)은 방향 축 부재 — uncertain 아님. 웹 동일 케이스.
     let bus = classifyTransitBoardingCandidates([item("", "b1"), item("", "b2")], leg: leg)
     #expect(bus.directionUncertain == false)

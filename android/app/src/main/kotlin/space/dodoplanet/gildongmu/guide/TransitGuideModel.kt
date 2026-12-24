@@ -2474,7 +2474,8 @@ class TransitGuideModel(
     private fun logWaitingPoll(seq: Int, poll: TransitTrackPoll, rawCount: Int?, leg: TransitGuideLeg) {
         GuideDiag.log {
             val status = pollStatusText(poll)
-            val classified = classifyTransitBoardingCandidates(waitingLive + waitingDeparted.map { it.item }, leg)
+            // 화면과 같은 풀이라야 한다 — 떠난 열차까지 넣으면 화면이 반대 방향만 보일 때도 정상으로 남는다.
+            val classified = classifyTransitBoardingCandidates(waitingCandidatesPool(), leg)
             val vehIdless = classified.candidates.count { it.item.vehicleId.isNullOrEmpty() }
             val terminates = classified.candidates.count { it.unreachable != null }
             "transit waitPoll seq=$seq status=$status raw=${rawCount ?: "-"}" +

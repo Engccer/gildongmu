@@ -974,8 +974,8 @@ export function directionMatchesWayCode(updnLine: string, wayCode: number | null
 }
 
 /**
- * 승차 목록 후보 판정(§5.1): 방향은 보조(전멸 시 전체 유지 — 오필터로 숨기는
- * 것이 과노출보다 나쁘다), 종착 검사만 결정적 차단.
+ * 승차 목록 후보 판정(§5.1): 반대 방향이 확실한 열차는 언제나 뺀다. 판정할 수 없는
+ * 방향 표기만 매칭이 없을 때 남긴다(오필터로 숨기는 것이 과노출보다 나쁘다).
  *
  * `directionUncertain`은 **"방향 축이 있는데 매칭이 전멸했다"**로 좁힌다(A17,
  * 2026-08-17). 후보 전원의 `direction`이 비어 있으면 그 수단(버스 — upstream이
@@ -988,7 +988,8 @@ export function classifyBoardingCandidates(
   items: TrackItem[],
   leg: TransitGuideLeg,
 ): { candidates: BoardingCandidate[]; directionUncertain: boolean } {
-  const decorated = items.map((item): BoardingCandidate => {
+  const plausible = items.filter((item) => directionMatchesWayCode(item.direction, leg.wayCode) !== false);
+  const decorated = plausible.map((item): BoardingCandidate => {
     const dir = directionMatchesWayCode(item.direction, leg.wayCode);
     return {
       item,

@@ -230,3 +230,30 @@ describe("fetchSubwayArrivals — 응암은 upstream 이름 응암순환(상선)
     expect(spy.mock.calls.some((c) => String(c[0]).endsWith(LOOP))).toBe(false);
   });
 });
+
+describe("fetchSubwayArrivals — 노선마다 upstream 역 이름이 갈리는 환승역은 두 이름을 모두 묻는다", () => {
+  afterEach(() => vi.restoreAllMocks());
+  const ok = (json: unknown) => ({ ok: true, status: 200, json: async () => json }) as unknown as Response;
+  const rows = (subwayId: string, trainNo: string) => ({
+    errorMessage: { code: "INFO-000" },
+    realtimeArrivalList: [{ subwayId, btrainNo: trainNo, updnLine: "하행", arvlMsg2: "전역 도착", arvlCd: "5" }],
+  });
+  const OFFICIAL = encodeURIComponent("올림픽공원(한국체대)");
+  const route = (official: () => Response, plain: () => Response) =>
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (u) => (String(u).endsWith(OFFICIAL) ? official() : plain()));
+
+  it("올림픽공원: 5호선이 응답해도 9호선 열차를 함께 낸다(2026-12-23 실승차)", async () => {
+    const { fetchSubwayArrivals } = await import("../providers/seoul-subway-arrival");
+    route(() => ok(rows("1005", "5101")), () => ok(rows("1009", "9157")));
+    const r = await fetchSubwayArrivals("올림픽공원", undefined);
+    expect(r!.arrivals.map((a) => [a.line, a.trainNo])).toEqual([["5호선", "5101"], ["9호선", "9157"]]);
+  });
+
+  it("올림픽공원: 5호선이 비어도 9호선 열차를 두 번 싣지 않는다", async () => {
+    const { fetchSubwayArrivals } = await import("../providers/seoul-subway-arrival");
+    const spy = route(() => ok(EMPTY), () => ok(rows("1009", "9157")));
+    const r = await fetchSubwayArrivals("올림픽공원", undefined);
+    expect(r!.arrivals.map((a) => a.trainNo)).toEqual(["9157"]);
+    expect(spy).toHaveBeenCalledTimes(2);
+  });
+});
