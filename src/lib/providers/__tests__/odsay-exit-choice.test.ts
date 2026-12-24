@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("next/cache", () => ({ unstable_cache: (fn: unknown) => fn }));
 import type { Coord, TransitRoute, WalkRouteBriefing } from "../../types";
 
 const fetchMock = vi.fn();
