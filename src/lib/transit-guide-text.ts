@@ -471,15 +471,23 @@ export function viaStopLine(
   return { parts, lang };
 }
 
-/** 조망의 구간 행 — "{n}. {line}, {board}에서 {alight}까지". */
+/** 넘겨 본 구간의 요약(A93) — "{line}, {board}에서 {alight}까지". 순번은 `overviewOrdinal`이 말한다. */
 export function overviewLegLine(
   isEn: boolean,
-  n: number,
   line_: TransitLabel,
   board: TransitLabel,
   alight: TransitLabel,
 ): TransitTextLine {
-  return line(isEn, "overviewLeg", [line_, board, alight], ([l, b, a]) => [String(n), l, b, a]);
+  return line(isEn, "overviewLeg", [line_, board, alight], (v) => v);
+}
+
+/**
+ * 도착 창의 첫 문장(A93 D5) — 확정은 "{역}에 도착했습니다.", 추정은 "{역}에 도착한 것 같습니다.". 하차역 이름이 비면 깨진
+ * 문장 대신 이름 없는 상태 문장을 쓴다.
+ */
+export function arrivalTitleLine(isEn: boolean, station: TransitLabel, certain: boolean): TransitTextLine {
+  if (!station.ko) return { parts: [{ key: "stateArrived", args: [] }], lang: isEn ? "en" : "ko" };
+  return line(isEn, certain ? "arrivalTitle" : "arrivalTitleGuess", [station], (v) => v);
 }
 
 // === 승차 전 도보(A25) ===
@@ -591,6 +599,9 @@ export const TRANSIT_TEXT_KEYS = [
   "viaAlight",
   "viaCurrent",
   "overviewLeg",
+  "arrivalTitle",
+  "arrivalTitleGuess",
+  "stateArrived",
   "prewalkStart",
   "prewalkArrived",
   "prewalkArrivedButton",

@@ -245,6 +245,10 @@ describe("TransitGuidePanel 착지 대상 (E38 웹 미러 · A47 출처 축)", (
       '(phase === "arrived" && previous !== "arrived") ||',
       "(phase !== previous && focusLost);",
     ]);
+    // 도착 창이 선 동안은 착지하지 않고(A93 D6), 닫히면 상태 문장이다. 보기 착지는 구간 줄 하나다(D2).
+    expect(PANEL).toContain("    if (promptOpen) return;\n");
+    expect(PANEL).toContain('if (closed && state?.phase === "arrived") statusRef.current?.focus();');
+    expect(PANEL).toContain("(viewed ? viewLineRef : statusRef).current?.focus();");
     // 종전 대상 ref는 사라졌다 — 되살리면 전이마다 대상이 다시 갈린다.
     for (const dead of ["advanceRef", "changeBoardingRef", "boardAlreadyRef"]) {
       expect(PANEL, dead).not.toContain(dead);
@@ -253,11 +257,13 @@ describe("TransitGuidePanel 착지 대상 (E38 웹 미러 · A47 출처 축)", (
 
   it("출처는 dispatch 입력이 정한다 — 폴 응답(관측 승격)은 사용자 전이 순번을 올리지 않는다(A47)", () => {
     // 국면 쌍으로 추정하면 boarding→riding 선언(사용자)과 관측 승격이 같은 쌍이라 한쪽을 반드시 틀린다.
-    expect(HOOK).toContain('if (input.kind !== "poll" && next !== s) setUserTransitionSeq((n) => n + 1);');
+    expect(HOOK).toContain(
+      'if (input.kind !== "poll" && input.kind !== "alightPresumed" && next !== s) setUserTransitionSeq((n) => n + 1);',
+    );
     expect(HOOK.match(/setUserTransitionSeq\(/g) ?? []).toHaveLength(1);
     // 패널의 판정은 그 순번의 변화 하나로 난다(effect 의존성에 함께 있어야 국면이 같은 전이도 잡힌다).
     expect(PANEL).toContain("const byUser = guide.userTransitionSeq !== prevUserTransitionRef.current;");
-    expect(PANEL).toContain("}, [state?.phase, guide.userTransitionSeq]);");
+    expect(PANEL).toContain("}, [state?.phase, guide.userTransitionSeq, promptOpen]);");
   });
 });
 
@@ -287,7 +293,7 @@ describe("useTransitGuide 즉폴 창구 (A49)", () => {
       "board",
       "confirmBoarded",
       "cancelChangeBoarding",
-      "completeOrAdvance",
+      "startLeg",
       "boardAboardCandidate",
       "changeBoarding",
       "pickAboardStation",

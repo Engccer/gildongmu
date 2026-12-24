@@ -1161,7 +1161,6 @@
       "name": "overviewLeg en",
       "fn": "overviewLeg",
       "isEn": true,
-      "n": 2,
       "line": {
         "ko": "노선ᛥ",
         "en": "Line 5"
@@ -1179,7 +1178,6 @@
           {
             "key": "overviewLeg",
             "args": [
-              "2",
               "Line 5",
               "Cheonho",
               "Gwanghwamun"
@@ -3717,6 +3715,86 @@
       },
       "route": {
         "ko": "7016"
+      }
+    },
+    {
+      "name": "arrivalTitle ko 확정(A93)",
+      "fn": "arrivalTitle",
+      "isEn": false,
+      "station": {
+        "ko": "하차ᛥ",
+        "en": "Gwanghwamun"
+      },
+      "certain": true,
+      "expect": {
+        "parts": [
+          {
+            "key": "arrivalTitle",
+            "args": [
+              "하차ᛥ"
+            ]
+          }
+        ],
+        "lang": "ko"
+      }
+    },
+    {
+      "name": "arrivalTitle en 추정",
+      "fn": "arrivalTitle",
+      "isEn": true,
+      "station": {
+        "ko": "하차ᛥ",
+        "en": "Gwanghwamun"
+      },
+      "certain": false,
+      "expect": {
+        "parts": [
+          {
+            "key": "arrivalTitleGuess",
+            "args": [
+              "Gwanghwamun"
+            ]
+          }
+        ],
+        "lang": "en"
+      }
+    },
+    {
+      "name": "arrivalTitle en 영문 이름 없음은 줄 전체 한국어 값",
+      "fn": "arrivalTitle",
+      "isEn": true,
+      "station": {
+        "ko": "하차ᛥ"
+      },
+      "certain": true,
+      "expect": {
+        "parts": [
+          {
+            "key": "arrivalTitle",
+            "args": [
+              "하차ᛥ"
+            ]
+          }
+        ],
+        "lang": "ko"
+      }
+    },
+    {
+      "name": "arrivalTitle 이름이 비면 이름 없는 상태 문장",
+      "fn": "arrivalTitle",
+      "isEn": true,
+      "station": {
+        "ko": ""
+      },
+      "certain": false,
+      "expect": {
+        "parts": [
+          {
+            "key": "stateArrived",
+            "args": []
+          }
+        ],
+        "lang": "en"
       }
     }
   ]

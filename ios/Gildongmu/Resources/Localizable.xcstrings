@@ -56451,42 +56451,242 @@
         }
       }
     },
-    "transitGuide.arrived": {
+    "transitGuide.arrivalAskNext": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "내리신 뒤 다음 구간 버튼을 눌러 주세요."
+            "value": "다음 구간으로 넘어갈까요?"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "After getting off, press Next segment."
+            "value": "Move on to the next segment?"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Después de bajar, pulsa Siguiente tramo."
+            "value": "¿Pasar al tramo siguiente?"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Après être descendu, appuyez sur Segment suivant."
+            "value": "Passer au segment suivant ?"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dopo essere sceso, premi Tratta successiva."
+            "value": "Passare alla tratta successiva?"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "降りたら「次の区間」を押してください。"
+            "value": "次の区間に進みますか？"
+          }
+        }
+      }
+    },
+    "transitGuide.arrivalAskStop": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "안내를 종료할까요?"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "End guidance?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Detener la guía?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arrêter le guidage ?"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fermare la guida?"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "案内を停止しますか？"
+          }
+        }
+      }
+    },
+    "transitGuide.arrivalLater": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "나중에"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Later"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Más tarde"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plus tard"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Più tardi"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "後で"
+          }
+        }
+      }
+    },
+    "transitGuide.arrivalTitle": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@에 도착했습니다."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arrived at %1$@."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ha llegado a %1$@."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous êtes arrivé à %1$@."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sei arrivato a %1$@."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@に到着しました。"
+          }
+        }
+      }
+    },
+    "transitGuide.arrivalTitleGuess": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@에 도착한 것 같습니다."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You seem to have arrived at %1$@."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parece que ha llegado a %1$@."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous semblez être arrivé à %1$@."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sembra che tu sia arrivato a %1$@."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@に到着したようです。"
+          }
+        }
+      }
+    },
+    "transitGuide.arrived": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "내리신 뒤 다음 구간 안내 시작 버튼을 눌러 주세요."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "After getting off, press Start next segment guidance."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Al bajar, pulse Iniciar guía del tramo siguiente."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une fois descendu, appuyez sur Démarrer le guidage du segment suivant."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dopo essere sceso, premi Avvia la guida della tratta successiva."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "降りたら「次の区間の案内を開始」を押してください。"
           }
         }
       }
@@ -56576,37 +56776,37 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "내리셨으면 다음 구간 버튼을 눌러 주세요."
+            "value": "내리셨으면 다음 구간 안내 시작 버튼을 눌러 주세요."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "If you got off, press Next segment."
+            "value": "If you got off, press Start next segment guidance."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Si has bajado, pulsa Siguiente tramo."
+            "value": "Si ha bajado, pulse Iniciar guía del tramo siguiente."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Si vous êtes descendu, appuyez sur Segment suivant."
+            "value": "Si vous êtes descendu, appuyez sur Démarrer le guidage du segment suivant."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Se sei sceso, premi Tratta successiva."
+            "value": "Se sei sceso, premi Avvia la guida della tratta successiva."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "降りていれば「次の区間」を押してください。"
+            "value": "降りていれば「次の区間の案内を開始」を押してください。"
           }
         }
       }
@@ -59096,37 +59296,37 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@. %2$@, %3$@에서 %4$@까지"
+            "value": "%1$@, %2$@에서 %3$@까지"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@. %2$@, %3$@ to %4$@"
+            "value": "%1$@, %2$@ to %3$@"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@. %2$@, de %3$@ a %4$@"
+            "value": "%1$@, de %2$@ a %3$@"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@. %2$@, de %3$@ à %4$@"
+            "value": "%1$@, de %2$@ à %3$@"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@. %2$@, da %3$@ a %4$@"
+            "value": "%1$@, da %2$@ a %3$@"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@. %2$@、%3$@から%4$@まで"
+            "value": "%1$@、%2$@から%3$@まで"
           }
         }
       }
@@ -59194,7 +59394,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "terminée"
+            "value": "terminé"
           }
         },
         "it": {
@@ -59262,7 +59462,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Leg %2$@ of %1$@."
+            "value": "Segment %2$@ of %1$@."
           }
         },
         "es": {
@@ -59274,7 +59474,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Étape %2$@ sur %1$@."
+            "value": "Segment %2$@ sur %1$@."
           }
         },
         "it": {
@@ -60407,6 +60607,86 @@
           "stringUnit": {
             "state": "translated",
             "value": "リアルタイム信号が回復しました。"
+          }
+        }
+      }
+    },
+    "transitGuide.startNextLeg": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다음 구간 안내 시작"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start next segment guidance"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iniciar guía del tramo siguiente"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Démarrer le guidage du segment suivant"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avvia la guida della tratta successiva"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "次の区間の案内を開始"
+          }
+        }
+      }
+    },
+    "transitGuide.startThisLeg": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 구간 안내 시작"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start guidance for this segment"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iniciar guía de este tramo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Démarrer le guidage de ce segment"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avvia la guida di questa tratta"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この区間の案内を開始"
           }
         }
       }
@@ -61927,6 +62207,86 @@
           "stringUnit": {
             "state": "translated",
             "value": "ほかの経路を見る"
+          }
+        }
+      }
+    },
+    "transitGuide.viewNextLeg": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다음 구간 보기"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View next segment"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ver el tramo siguiente"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voir le segment suivant"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vedi la tratta successiva"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "次の区間を見る"
+          }
+        }
+      }
+    },
+    "transitGuide.viewPrevLeg": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이전 구간 보기"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View previous segment"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ver el tramo anterior"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voir le segment précédent"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vedi la tratta precedente"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "前の区間を見る"
           }
         }
       }
