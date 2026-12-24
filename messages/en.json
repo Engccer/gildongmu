@@ -275,7 +275,7 @@
       "elevatorLocation": "Elevator locations"
     },
     "supplementFailed": "Some facility info couldn't be loaded.",
-    "voiceGuideSource": "Audio guidance beacons: provided by Seoul Metro (as of 2025-08)",
+    "voiceGuideSource": "Audio guidance beacons: provided by Seoul Metro (as of 2026-09)",
     "source": "Source: Seoul Metro accessibility facility data (Seoul lines 1–8).",
     "direction": {
       "n": "north",

@@ -1,7 +1,7 @@
 import rawGuides from "./data/voice-guides.json";
 
 /**
- * 서울교통공사 음성유도기 설치 위치 정적 seed(OA-22526 CSV → build-voice-guides.py).
+ * 서울교통공사 음성유도기 설치 위치 정적 seed(공공데이터포털 15100171 CSV → build-voice-guides.py).
  * 서버 전용 import(클라이언트 번들 제외, subway-stations 동형). 키는
  * normalizeStationName 결과와 동일 규칙으로 빌드 시 사전 계산돼 있다.
  */

@@ -275,7 +275,7 @@
       "elevatorLocation": "Emplacements des ascenseurs"
     },
     "supplementFailed": "Certaines informations sur les équipements n'ont pas pu être chargées.",
-    "voiceGuideSource": "Balises de guidage sonore : données de Seoul Metro (en date de 2025-08)",
+    "voiceGuideSource": "Balises de guidage sonore : données de Seoul Metro (en date de 2026-09)",
     "source": "Source : données d'équipements d'accessibilité de Seoul Metro (lignes 1 à 8 de Seoul).",
     "direction": {
       "n": "nord",

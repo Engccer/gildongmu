@@ -1289,7 +1289,7 @@
     <string name="subway_source">Fuente: datos de instalaciones de accesibilidad de Seoul Metro (líneas 1–8 de Seoul).</string>
     <string name="subway_stoppedCount">%1$s fuera de servicio</string>
     <string name="subway_supplementFailed">No se pudo cargar parte de la información de las instalaciones.</string>
-    <string name="subway_voiceGuideSource">Balizas de guía sonora: datos de Seoul Metro (a partir de 2025-08)</string>
+    <string name="subway_voiceGuideSource">Balizas de guía sonora: datos de Seoul Metro (a partir de 2026-09)</string>
     <string name="subway_wheelchairAccessible">Accesible en silla de ruedas</string>
     <string name="subwayArrival_approaching">Llegando a %1$s.</string>
     <string name="subwayArrival_arrived">Llegó a %1$s.</string>

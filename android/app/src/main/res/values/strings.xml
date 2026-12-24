@@ -1374,7 +1374,7 @@
     <string name="subway_source">출처: 서울교통공사 교통약자이용정보(서울 1~8호선).</string>
     <string name="subway_stoppedCount">운행 중지 %1$s곳</string>
     <string name="subway_supplementFailed">일부 시설 정보를 불러오지 못했습니다.</string>
-    <string name="subway_voiceGuideSource">음성유도기: 서울교통공사 제공(2025-08 기준)</string>
+    <string name="subway_voiceGuideSource">음성유도기: 서울교통공사 제공(2026-09 기준)</string>
     <string name="subway_wheelchairAccessible">휠체어 접근 가능</string>
     <string name="subwayArrival_approaching">%1$s 진입.</string>
     <string name="subwayArrival_arrived">%1$s 도착.</string>

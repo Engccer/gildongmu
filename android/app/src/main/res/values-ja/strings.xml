@@ -1289,7 +1289,7 @@
     <string name="subway_source">出典: ソウル交通公社バリアフリー利用情報(ソウル1〜8号線)。</string>
     <string name="subway_stoppedCount">稼働停止%1$sか所</string>
     <string name="subway_supplementFailed">一部の設備情報を取得できませんでした。</string>
-    <string name="subway_voiceGuideSource">音声誘導装置: ソウル交通公社提供(2025年8月時点)</string>
+    <string name="subway_voiceGuideSource">音声誘導装置: ソウル交通公社提供(2026年9月時点)</string>
     <string name="subway_wheelchairAccessible">車いす利用可</string>
     <string name="subwayArrival_approaching">%1$sに進入。</string>
     <string name="subwayArrival_arrived">%1$sに到着。</string>

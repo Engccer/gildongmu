@@ -917,7 +917,7 @@ A52·A53·A55에서 정한 것: CLI 포매터의 도보 줄은 한국어 고정 
 
 ### 서울 지하철역 시설
 
-도시철도 보완, `stnNm` 포함필터→정확매칭 제외, `totalCount>300` throw. **보강 그룹 2종**(2026-07-22): 음성유도기 정적 seed(OA-22526 CSV cp949, `build-voice-guides.py`, 1~8호선 211역)+엘리베이터 위치 폴백(OA-21212 `tbTraficElvtr`, **wksn 엘베 부재 시만** — 9호선·우이신설 커버, 최근접 seed 좌표 기준 방위·거리 ko 합성). 보강 실패는 `supplementFailed`로 표기(groups 전멸 시에도 보존 — 실패 은폐 금지)
+도시철도 보완, `stnNm` 포함필터→정확매칭 제외, `totalCount>300` throw. **보강 그룹 2종**(2026-07-22): 음성유도기 정적 seed(공공데이터포털 15100171 CSV cp949, 반기 갱신, `build-voice-guides.py`, 1~8호선 역명 216개. 원본이 잘라 적은 역명 셋은 스크립트 `ALIASES`가 고치고, 역 seed와 짝이 없는 키는 `voice-guides.test.ts`가 잡는다)+엘리베이터 위치 폴백(OA-21212 `tbTraficElvtr`, **wksn 엘베 부재 시만** — 9호선·우이신설 커버, 최근접 seed 좌표 기준 방위·거리 ko 합성). 보강 실패는 `supplementFailed`로 표기(groups 전멸 시에도 보존 — 실패 은폐 금지)
 
 ### 역 첫차·막차 (전국)
 

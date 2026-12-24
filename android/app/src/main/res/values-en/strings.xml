@@ -1289,7 +1289,7 @@
     <string name="subway_source">Source: Seoul Metro accessibility facility data (Seoul lines 1–8).</string>
     <string name="subway_stoppedCount">%1$s out of service</string>
     <string name="subway_supplementFailed">Some facility info couldn\'t be loaded.</string>
-    <string name="subway_voiceGuideSource">Audio guidance beacons: provided by Seoul Metro (as of 2025-08)</string>
+    <string name="subway_voiceGuideSource">Audio guidance beacons: provided by Seoul Metro (as of 2026-09)</string>
     <string name="subway_wheelchairAccessible">Wheelchair accessible</string>
     <string name="subwayArrival_approaching">Arriving at %1$s.</string>
     <string name="subwayArrival_arrived">Arrived at %1$s.</string>
