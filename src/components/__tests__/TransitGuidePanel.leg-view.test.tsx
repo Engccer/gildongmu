@@ -162,6 +162,17 @@ describe("구간 보기(A93 D1~D3)", () => {
     expect(live()).not.toContain("waitContextWalk");
   });
 
+  it("「이미 탔어요」 역 고르기를 연 채 다른 구간을 시작하면 새 구간은 대기 목록부터다", async () => {
+    stubFetch();
+    start(TWO);
+    fireEvent.click(await screen.findByRole("button", { name: "transitGuide.boardAlready" }));
+    expect(screen.getByRole("heading", { name: "transitGuide.aboardStationPrompt" })).toBeTruthy();
+    press("viewNextLeg");
+    press("startThisLeg");
+    expect(await screen.findByRole("button", { name: "transitGuide.boardAlready" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "transitGuide.aboardStationPrompt" })).toBeNull();
+  });
+
   it("승차 전 도보가 있던 첫 구간으로 돌아가도 그 도보를 다시 말하지 않는다", async () => {
     stubFetch();
     // 역 좌표가 없으면 승차 전 도보 안내를 거치지 않고 바로 대기한다 — 도보 문맥이 남은 채 시작하는 갈래다.
