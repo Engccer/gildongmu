@@ -1087,9 +1087,11 @@ export function useTransitGuide(
       if (next.phase !== "riding") setReboardPickerActive(false);
       // 정류장 재기준 원본(E76 후속 ⓔ)의 수명은 그 대기 국면 하나다 — 잠금으로 대기를 벗어난 뒤 [다른 차량 선택]→[취소]가
       // 옛 정류장 leg를 되살리면 새 정류장에서 고른 차량을 옛 정류장 기준으로 추적한다(코드 리뷰 MAJOR, iOS dispatch 동형).
-      if (next.phase !== "waiting") reanchorRef.current = null;
-      // "이미 탑승" 흐름은 대기 국면 전용 UI — 국면이 바뀌면 소거(같은 국면 기반 규칙).
-      if (next.phase !== "waiting") setAboardStep(null);
+      // "이미 탑승" 흐름도 대기 국면 전용 UI다. 다른 구간을 바로 시작하면 대기 → 대기라 국면만 보면 둘 다 새 구간에 남는다(A93).
+      if (next.phase !== "waiting" || next.legIndex !== s.legIndex) {
+        reanchorRef.current = null;
+        setAboardStep(null);
+      }
       // boarding 수동 진행 수단의 래치(N3 ①): 국면에 **들어올 때** 지우고(재진입 = 새 차량 대기),
       // 그 국면 안에서 관측이 끝나면 세운다. 국면 밖에선 언제나 false.
       if (next.phase !== "boarding" || s.phase !== "boarding") setBoardingManualAvailable(false);
