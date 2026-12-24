@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("next/cache", () => ({ unstable_cache: (fn: unknown) => fn }));
+
 const fetchMock = vi.fn();
 vi.stubGlobal("fetch", fetchMock);
 

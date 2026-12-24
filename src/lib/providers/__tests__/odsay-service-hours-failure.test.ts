@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("next/cache", () => ({ unstable_cache: (fn: unknown) => fn }));
+
 // env는 키 보유 상태로 고정한다(게이트 때문에 조회가 건너뛰어지면 실패 격리를 검증할 수 없다).
 vi.mock("../../env", () => ({
   env: { ODSAY_API_KEY: "test-odsay-key", DATA_GO_KR_API_KEY: "test-datagokr-key" },

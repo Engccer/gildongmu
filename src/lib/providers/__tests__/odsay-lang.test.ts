@@ -1,4 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("next/cache", () => ({ unstable_cache: (fn: unknown) => fn }));
 import lang1 from "../../__tests__/fixtures/odsay-lang1.json";
 import type { OdsayResponse } from "../odsay";
 

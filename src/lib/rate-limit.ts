@@ -203,6 +203,7 @@ export function checkSuggestionsRateLimit(ip: string, now: number): boolean {
 export const JOURNEY_TMAP_IP_LIMIT = 16;
 export const JOURNEY_TMAP_DAILY_CAP = 200;
 const KST_OFFSET_MS = 9 * 3_600_000;
+const kstDay = (now: number) => Math.floor((now + KST_OFFSET_MS) / 86_400_000);
 
 export type JourneyReserveResult = "ok" | "rateLimited" | "budgetExhausted";
 
@@ -211,7 +212,6 @@ export function createJourneyTmapBudget() {
   const ipStore = new Map<string, RateLimitEntry>();
   let day = -1;
   let used = 0;
-  const kstDay = (now: number) => Math.floor((now + KST_OFFSET_MS) / 86_400_000);
   const rollDay = (now: number) => {
     const d = kstDay(now);
     if (d !== day) {
@@ -319,4 +319,32 @@ export function checkVergiliusRateLimit(ip: string, now: number): boolean {
 /** /api/vergilius/ask 전용 인스턴스 하루 상한 예약(요청당 한 칸). 남은 칸이 없으면 false. */
 export function reserveVergiliusDaily(now: number): boolean {
   return vergiliusBudget.reserveDaily(now);
+}
+
+// ODsay는 호출 한 건이 27.5원(VAT 포함)이고 ODsay 쪽에는 과금 상한 설정이 없다(E49, 2026-12-25 재확인).
+// IP별 제한은 느린 반복·여러 IP의 합계를 막지 못하므로 전체 호출 수로 막는다. 200건 = 하루 5,500원.
+// ⚠ 머리 주석의 한계 그대로 인스턴스별이다(여러 대면 각각 200건, 인스턴스가 새로 뜨면 0부터).
+export const ODSAY_DAILY_CAP = 200;
+
+/** 하루(KST) 호출 수 상한. 칸이 남았으면 하나 쓰고 true, 다 썼으면 false(테스트가 새 인스턴스를 만든다). */
+export function createDailyCallBudget(cap: number) {
+  let day = -1;
+  let used = 0;
+  return (now: number): boolean => {
+    const d = kstDay(now);
+    if (d !== day) {
+      day = d;
+      used = 0;
+    }
+    if (used >= cap) return false;
+    used += 1;
+    return true;
+  };
+}
+
+const odsayDailyBudget = createDailyCallBudget(ODSAY_DAILY_CAP);
+
+/** ODsay 실호출 한 건 예약 — `odsay-fetch.ts`가 캐시 안쪽에서만 부른다(캐시 적중은 세지 않는다). */
+export function reserveOdsayCall(now: number): boolean {
+  return odsayDailyBudget(now);
 }
