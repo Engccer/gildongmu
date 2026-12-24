@@ -372,7 +372,8 @@
    "outcome": {
     "kind": "found",
     "station": "천호(풍납토성)",
-    "dataAgeSeconds": 40
+    "dataAgeSeconds": 40,
+    "trainStatus": null
    },
    "now": 1000000,
    "expected": {
@@ -412,7 +413,8 @@
    "outcome": {
     "kind": "found",
     "station": "천호",
-    "dataAgeSeconds": 40
+    "dataAgeSeconds": 40,
+    "trainStatus": null
    },
    "now": 1000000,
    "expected": null
@@ -452,7 +454,8 @@
    "outcome": {
     "kind": "found",
     "station": "군자",
-    "dataAgeSeconds": 40
+    "dataAgeSeconds": 40,
+    "trainStatus": null
    },
    "now": 1000000,
    "expected": {
@@ -492,7 +495,8 @@
    "outcome": {
     "kind": "found",
     "station": "천호",
-    "dataAgeSeconds": 301
+    "dataAgeSeconds": 301,
+    "trainStatus": null
    },
    "now": 1000000,
    "expected": {
@@ -532,7 +536,8 @@
    "outcome": {
     "kind": "found",
     "station": "천호",
-    "dataAgeSeconds": 300
+    "dataAgeSeconds": 300,
+    "trainStatus": null
    },
    "now": 1000000,
    "expected": {
@@ -572,7 +577,8 @@
    "outcome": {
     "kind": "found",
     "station": "천호",
-    "dataAgeSeconds": null
+    "dataAgeSeconds": null,
+    "trainStatus": null
    },
    "now": 1000000,
    "expected": {
@@ -622,7 +628,8 @@
    "outcome": {
     "kind": "found",
     "station": "상일동",
-    "dataAgeSeconds": 40
+    "dataAgeSeconds": 40,
+    "trainStatus": null
    },
    "now": 1000000,
    "expected": {
@@ -669,7 +676,8 @@
    "outcome": {
     "kind": "found",
     "station": "신도림",
-    "dataAgeSeconds": 40
+    "dataAgeSeconds": 40,
+    "trainStatus": null
    },
    "now": 1000000,
    "expected": {
@@ -719,7 +727,8 @@
    "outcome": {
     "kind": "found",
     "station": "천호",
-    "dataAgeSeconds": 40
+    "dataAgeSeconds": 40,
+    "trainStatus": null
    },
    "now": 1000000,
    "expected": {
@@ -769,7 +778,8 @@
    "outcome": {
     "kind": "found",
     "station": "천호",
-    "dataAgeSeconds": 40
+    "dataAgeSeconds": 40,
+    "trainStatus": null
    },
    "now": 1000000,
    "expected": {
@@ -819,7 +829,8 @@
    "outcome": {
     "kind": "found",
     "station": "천호",
-    "dataAgeSeconds": 40
+    "dataAgeSeconds": 40,
+    "trainStatus": null
    },
    "now": 1000000,
    "expected": {
@@ -869,7 +880,8 @@
    "outcome": {
     "kind": "found",
     "station": "아차산",
-    "dataAgeSeconds": 40
+    "dataAgeSeconds": 40,
+    "trainStatus": null
    },
    "now": 1000000,
    "expected": {
@@ -919,7 +931,8 @@
    "outcome": {
     "kind": "found",
     "station": "천호",
-    "dataAgeSeconds": 40
+    "dataAgeSeconds": 40,
+    "trainStatus": null
    },
    "now": 1000000,
    "expected": {
@@ -1251,7 +1264,8 @@
    "outcome": {
     "kind": "found",
     "station": "천호",
-    "dataAgeSeconds": 40
+    "dataAgeSeconds": 40,
+    "trainStatus": null
    },
    "now": 1000000,
    "expected": {
@@ -1291,7 +1305,8 @@
    "outcome": {
     "kind": "found",
     "station": "천호",
-    "dataAgeSeconds": 40
+    "dataAgeSeconds": 40,
+    "trainStatus": null
    },
    "now": 1000000,
    "expected": null
@@ -2728,6 +2743,887 @@
    "position": null,
    "now": 1000000,
    "expected": "drop"
+  },
+  {
+   "name": "하차역 도착(1)",
+   "fn": "alightPresumed",
+   "state": {
+    "legIndex": 0,
+    "phase": "riding",
+    "phaseGen": 5,
+    "signal": "notYetVisible",
+    "lock": {
+     "mode": "subway",
+     "routeId": "1005",
+     "direction": "하행",
+     "vehicleId": "5105"
+    },
+    "currentLocation": null
+   },
+   "position": null,
+   "requested": {
+    "legIndex": 0,
+    "phaseGen": 5,
+    "vehicleId": "5105"
+   },
+   "outcome": {
+    "kind": "found",
+    "station": "군자",
+    "dataAgeSeconds": 40,
+    "trainStatus": "1"
+   },
+   "now": 1000000,
+   "expected": true
+  },
+  {
+   "name": "하차역 출발(2), 부역명 포함",
+   "fn": "alightPresumed",
+   "state": {
+    "legIndex": 0,
+    "phase": "riding",
+    "phaseGen": 5,
+    "signal": "notYetVisible",
+    "lock": {
+     "mode": "subway",
+     "routeId": "1005",
+     "direction": "하행",
+     "vehicleId": "5105"
+    },
+    "currentLocation": null
+   },
+   "position": null,
+   "requested": {
+    "legIndex": 0,
+    "phaseGen": 5,
+    "vehicleId": "5105"
+   },
+   "outcome": {
+    "kind": "found",
+    "station": "군자(능동)",
+    "dataAgeSeconds": 40,
+    "trainStatus": "2"
+   },
+   "now": 1000000,
+   "expected": true
+  },
+  {
+   "name": "neverSeen에서도 참",
+   "fn": "alightPresumed",
+   "state": {
+    "legIndex": 0,
+    "phase": "riding",
+    "phaseGen": 5,
+    "signal": "neverSeen",
+    "lock": {
+     "mode": "subway",
+     "routeId": "1005",
+     "direction": "하행",
+     "vehicleId": "5105"
+    },
+    "currentLocation": null
+   },
+   "position": null,
+   "requested": {
+    "legIndex": 0,
+    "phaseGen": 5,
+    "vehicleId": "5105"
+   },
+   "outcome": {
+    "kind": "found",
+    "station": "군자",
+    "dataAgeSeconds": 40,
+    "trainStatus": "1"
+   },
+   "now": 1000000,
+   "expected": true
+  },
+  {
+   "name": "하차역 진입(0)은 아직 아니다",
+   "fn": "alightPresumed",
+   "state": {
+    "legIndex": 0,
+    "phase": "riding",
+    "phaseGen": 5,
+    "signal": "notYetVisible",
+    "lock": {
+     "mode": "subway",
+     "routeId": "1005",
+     "direction": "하행",
+     "vehicleId": "5105"
+    },
+    "currentLocation": null
+   },
+   "position": null,
+   "requested": {
+    "legIndex": 0,
+    "phaseGen": 5,
+    "vehicleId": "5105"
+   },
+   "outcome": {
+    "kind": "found",
+    "station": "군자",
+    "dataAgeSeconds": 40,
+    "trainStatus": "0"
+   },
+   "now": 1000000,
+   "expected": false
+  },
+  {
+   "name": "전역 출발(3)은 아직 아니다",
+   "fn": "alightPresumed",
+   "state": {
+    "legIndex": 0,
+    "phase": "riding",
+    "phaseGen": 5,
+    "signal": "notYetVisible",
+    "lock": {
+     "mode": "subway",
+     "routeId": "1005",
+     "direction": "하행",
+     "vehicleId": "5105"
+    },
+    "currentLocation": null
+   },
+   "position": null,
+   "requested": {
+    "legIndex": 0,
+    "phaseGen": 5,
+    "vehicleId": "5105"
+   },
+   "outcome": {
+    "kind": "found",
+    "station": "군자",
+    "dataAgeSeconds": 40,
+    "trainStatus": "3"
+   },
+   "now": 1000000,
+   "expected": false
+  },
+  {
+   "name": "상태값 결측",
+   "fn": "alightPresumed",
+   "state": {
+    "legIndex": 0,
+    "phase": "riding",
+    "phaseGen": 5,
+    "signal": "notYetVisible",
+    "lock": {
+     "mode": "subway",
+     "routeId": "1005",
+     "direction": "하행",
+     "vehicleId": "5105"
+    },
+    "currentLocation": null
+   },
+   "position": null,
+   "requested": {
+    "legIndex": 0,
+    "phaseGen": 5,
+    "vehicleId": "5105"
+   },
+   "outcome": {
+    "kind": "found",
+    "station": "군자",
+    "dataAgeSeconds": 40,
+    "trainStatus": null
+   },
+   "now": 1000000,
+   "expected": false
+  },
+  {
+   "name": "자료 나이 300초는 경계 안",
+   "fn": "alightPresumed",
+   "state": {
+    "legIndex": 0,
+    "phase": "riding",
+    "phaseGen": 5,
+    "signal": "notYetVisible",
+    "lock": {
+     "mode": "subway",
+     "routeId": "1005",
+     "direction": "하행",
+     "vehicleId": "5105"
+    },
+    "currentLocation": null
+   },
+   "position": null,
+   "requested": {
+    "legIndex": 0,
+    "phaseGen": 5,
+    "vehicleId": "5105"
+   },
+   "outcome": {
+    "kind": "found",
+    "station": "군자",
+    "dataAgeSeconds": 300,
+    "trainStatus": "1"
+   },
+   "now": 1000000,
+   "expected": true
+  },
+  {
+   "name": "자료 나이 301초는 동결",
+   "fn": "alightPresumed",
+   "state": {
+    "legIndex": 0,
+    "phase": "riding",
+    "phaseGen": 5,
+    "signal": "notYetVisible",
+    "lock": {
+     "mode": "subway",
+     "routeId": "1005",
+     "direction": "하행",
+     "vehicleId": "5105"
+    },
+    "currentLocation": null
+   },
+   "position": null,
+   "requested": {
+    "legIndex": 0,
+    "phaseGen": 5,
+    "vehicleId": "5105"
+   },
+   "outcome": {
+    "kind": "found",
+    "station": "군자",
+    "dataAgeSeconds": 301,
+    "trainStatus": "1"
+   },
+   "now": 1000000,
+   "expected": false
+  },
+  {
+   "name": "자료 나이 결측",
+   "fn": "alightPresumed",
+   "state": {
+    "legIndex": 0,
+    "phase": "riding",
+    "phaseGen": 5,
+    "signal": "notYetVisible",
+    "lock": {
+     "mode": "subway",
+     "routeId": "1005",
+     "direction": "하행",
+     "vehicleId": "5105"
+    },
+    "currentLocation": null
+   },
+   "position": null,
+   "requested": {
+    "legIndex": 0,
+    "phaseGen": 5,
+    "vehicleId": "5105"
+   },
+   "outcome": {
+    "kind": "found",
+    "station": "군자",
+    "dataAgeSeconds": null,
+    "trainStatus": "1"
+   },
+   "now": 1000000,
+   "expected": false
+  },
+  {
+   "name": "하차역 앞 역 도착",
+   "fn": "alightPresumed",
+   "state": {
+    "legIndex": 0,
+    "phase": "riding",
+    "phaseGen": 5,
+    "signal": "notYetVisible",
+    "lock": {
+     "mode": "subway",
+     "routeId": "1005",
+     "direction": "하행",
+     "vehicleId": "5105"
+    },
+    "currentLocation": null
+   },
+   "position": null,
+   "requested": {
+    "legIndex": 0,
+    "phaseGen": 5,
+    "vehicleId": "5105"
+   },
+   "outcome": {
+    "kind": "found",
+    "station": "아차산",
+    "dataAgeSeconds": 40,
+    "trainStatus": "1"
+   },
+   "now": 1000000,
+   "expected": false
+  },
+  {
+   "name": "하차역 이름이 목록에 두 번이면 모호",
+   "fn": "alightPresumed",
+   "state": {
+    "legIndex": 0,
+    "phase": "riding",
+    "phaseGen": 5,
+    "signal": "notYetVisible",
+    "lock": {
+     "mode": "subway",
+     "routeId": "1005",
+     "direction": "하행",
+     "vehicleId": "5105"
+    },
+    "currentLocation": null
+   },
+   "position": null,
+   "requested": {
+    "legIndex": 0,
+    "phaseGen": 5,
+    "vehicleId": "5105"
+   },
+   "outcome": {
+    "kind": "found",
+    "station": "군자",
+    "dataAgeSeconds": 40,
+    "trainStatus": "1"
+   },
+   "now": 1000000,
+   "expected": false,
+   "leg": {
+    "viaStops": [
+     "강동",
+     "천호",
+     "군자",
+     "아차산",
+     "군자"
+    ]
+   }
+  },
+  {
+   "name": "지나감: 래치가 하차역 + 목록 밖 역",
+   "fn": "alightPresumed",
+   "state": {
+    "legIndex": 0,
+    "phase": "riding",
+    "phaseGen": 5,
+    "signal": "notYetVisible",
+    "lock": {
+     "mode": "subway",
+     "routeId": "1005",
+     "direction": "하행",
+     "vehicleId": "5105"
+    },
+    "currentLocation": null
+   },
+   "position": {
+    "legIndex": 0,
+    "phaseGen": 5,
+    "vehicleId": "5105",
+    "stopIndex": 4,
+    "lastFoundAt": 1000000,
+    "lookups": 5,
+    "behind": 0,
+    "emptyLine": 0,
+    "stopped": false
+   },
+   "requested": {
+    "legIndex": 0,
+    "phaseGen": 5,
+    "vehicleId": "5105"
+   },
+   "outcome": {
+    "kind": "found",
+    "station": "중곡",
+    "dataAgeSeconds": 40,
+    "trainStatus": "3"
+   },
+   "now": 1000000,
+   "expected": true
+  },
+  {
+   "name": "지나감: 보존 창 경계(180초)",
+   "fn": "alightPresumed",
+   "state": {
+    "legIndex": 0,
+    "phase": "riding",
+    "phaseGen": 5,
+    "signal": "notYetVisible",
+    "lock": {
+     "mode": "subway",
+     "routeId": "1005",
+     "direction": "하행",
+     "vehicleId": "5105"
+    },
+    "currentLocation": null
+   },
+   "position": {
+    "legIndex": 0,
+    "phaseGen": 5,
+    "vehicleId": "5105",
+    "stopIndex": 4,
+    "lastFoundAt": 820000,
+    "lookups": 5,
+    "behind": 0,
+    "emptyLine": 0,
+    "stopped": false
+   },
+   "requested": {
+    "legIndex": 0,
+    "phaseGen": 5,
+    "vehicleId": "5105"
+   },
+   "outcome": {
+    "kind": "found",
+    "station": "중곡",
+    "dataAgeSeconds": 40,
+    "trainStatus": "3"
+   },
+   "now": 1000000,
+   "expected": true
+  },
+  {
+   "name": "지나감: 보존 창이 지났으면 거짓",
+   "fn": "alightPresumed",
+   "state": {
+    "legIndex": 0,
+    "phase": "riding",
+    "phaseGen": 5,
+    "signal": "notYetVisible",
+    "lock": {
+     "mode": "subway",
+     "routeId": "1005",
+     "direction": "하행",
+     "vehicleId": "5105"
+    },
+    "currentLocation": null
+   },
+   "position": {
+    "legIndex": 0,
+    "phaseGen": 5,
+    "vehicleId": "5105",
+    "stopIndex": 4,
+    "lastFoundAt": 819999,
+    "lookups": 5,
+    "behind": 0,
+    "emptyLine": 0,
+    "stopped": false
+   },
+   "requested": {
+    "legIndex": 0,
+    "phaseGen": 5,
+    "vehicleId": "5105"
+   },
+   "outcome": {
+    "kind": "found",
+    "station": "중곡",
+    "dataAgeSeconds": 40,
+    "trainStatus": "3"
+   },
+   "now": 1000000,
+   "expected": false
+  },
+  {
+   "name": "지나감: 자료 나이 초과",
+   "fn": "alightPresumed",
+   "state": {
+    "legIndex": 0,
+    "phase": "riding",
+    "phaseGen": 5,
+    "signal": "notYetVisible",
+    "lock": {
+     "mode": "subway",
+     "routeId": "1005",
+     "direction": "하행",
+     "vehicleId": "5105"
+    },
+    "currentLocation": null
+   },
+   "position": {
+    "legIndex": 0,
+    "phaseGen": 5,
+    "vehicleId": "5105",
+    "stopIndex": 4,
+    "lastFoundAt": 1000000,
+    "lookups": 5,
+    "behind": 0,
+    "emptyLine": 0,
+    "stopped": false
+   },
+   "requested": {
+    "legIndex": 0,
+    "phaseGen": 5,
+    "vehicleId": "5105"
+   },
+   "outcome": {
+    "kind": "found",
+    "station": "중곡",
+    "dataAgeSeconds": 301,
+    "trainStatus": "3"
+   },
+   "now": 1000000,
+   "expected": false
+  },
+  {
+   "name": "래치가 하차역 앞이면 목록 밖 역은 표기 불일치일 수 있다",
+   "fn": "alightPresumed",
+   "state": {
+    "legIndex": 0,
+    "phase": "riding",
+    "phaseGen": 5,
+    "signal": "notYetVisible",
+    "lock": {
+     "mode": "subway",
+     "routeId": "1005",
+     "direction": "하행",
+     "vehicleId": "5105"
+    },
+    "currentLocation": null
+   },
+   "position": {
+    "legIndex": 0,
+    "phaseGen": 5,
+    "vehicleId": "5105",
+    "stopIndex": 3,
+    "lastFoundAt": 1000000,
+    "lookups": 5,
+    "behind": 0,
+    "emptyLine": 0,
+    "stopped": false
+   },
+   "requested": {
+    "legIndex": 0,
+    "phaseGen": 5,
+    "vehicleId": "5105"
+   },
+   "outcome": {
+    "kind": "found",
+    "station": "중곡",
+    "dataAgeSeconds": 40,
+    "trainStatus": "1"
+   },
+   "now": 1000000,
+   "expected": false
+  },
+  {
+   "name": "래치 없이 목록 밖 역",
+   "fn": "alightPresumed",
+   "state": {
+    "legIndex": 0,
+    "phase": "riding",
+    "phaseGen": 5,
+    "signal": "notYetVisible",
+    "lock": {
+     "mode": "subway",
+     "routeId": "1005",
+     "direction": "하행",
+     "vehicleId": "5105"
+    },
+    "currentLocation": null
+   },
+   "position": null,
+   "requested": {
+    "legIndex": 0,
+    "phaseGen": 5,
+    "vehicleId": "5105"
+   },
+   "outcome": {
+    "kind": "found",
+    "station": "중곡",
+    "dataAgeSeconds": 40,
+    "trainStatus": "1"
+   },
+   "now": 1000000,
+   "expected": false
+  },
+  {
+   "name": "래치가 하차역 + 목록에 두 번 나오는 역은 모호이지 지나감이 아니다",
+   "fn": "alightPresumed",
+   "state": {
+    "legIndex": 0,
+    "phase": "riding",
+    "phaseGen": 5,
+    "signal": "notYetVisible",
+    "lock": {
+     "mode": "subway",
+     "routeId": "1005",
+     "direction": "하행",
+     "vehicleId": "5105"
+    },
+    "currentLocation": null
+   },
+   "position": {
+    "legIndex": 0,
+    "phaseGen": 5,
+    "vehicleId": "5105",
+    "stopIndex": 4,
+    "lastFoundAt": 1000000,
+    "lookups": 5,
+    "behind": 0,
+    "emptyLine": 0,
+    "stopped": false
+   },
+   "requested": {
+    "legIndex": 0,
+    "phaseGen": 5,
+    "vehicleId": "5105"
+   },
+   "outcome": {
+    "kind": "found",
+    "station": "천호",
+    "dataAgeSeconds": 40,
+    "trainStatus": "1"
+   },
+   "now": 1000000,
+   "expected": false,
+   "leg": {
+    "viaStops": [
+     "강동",
+     "천호",
+     "광나루",
+     "천호",
+     "군자"
+    ]
+   }
+  },
+  {
+   "name": "옛 열차의 래치는 쓰지 않는다",
+   "fn": "alightPresumed",
+   "state": {
+    "legIndex": 0,
+    "phase": "riding",
+    "phaseGen": 5,
+    "signal": "notYetVisible",
+    "lock": {
+     "mode": "subway",
+     "routeId": "1005",
+     "direction": "하행",
+     "vehicleId": "5105"
+    },
+    "currentLocation": null
+   },
+   "position": {
+    "legIndex": 0,
+    "phaseGen": 5,
+    "vehicleId": "5999",
+    "stopIndex": 4,
+    "lastFoundAt": 1000000,
+    "lookups": 5,
+    "behind": 0,
+    "emptyLine": 0,
+    "stopped": false
+   },
+   "requested": {
+    "legIndex": 0,
+    "phaseGen": 5,
+    "vehicleId": "5105"
+   },
+   "outcome": {
+    "kind": "found",
+    "station": "중곡",
+    "dataAgeSeconds": 40,
+    "trainStatus": "1"
+   },
+   "now": 1000000,
+   "expected": false
+  },
+  {
+   "name": "요청 결박 불일치(탑승 변경 뒤 늦은 응답)",
+   "fn": "alightPresumed",
+   "state": {
+    "legIndex": 0,
+    "phase": "riding",
+    "phaseGen": 5,
+    "signal": "notYetVisible",
+    "lock": {
+     "mode": "subway",
+     "routeId": "1005",
+     "direction": "하행",
+     "vehicleId": "5105"
+    },
+    "currentLocation": null
+   },
+   "position": null,
+   "requested": {
+    "legIndex": 0,
+    "phaseGen": 4,
+    "vehicleId": "5105"
+   },
+   "outcome": {
+    "kind": "found",
+    "station": "군자",
+    "dataAgeSeconds": 40,
+    "trainStatus": "1"
+   },
+   "now": 1000000,
+   "expected": false
+  },
+  {
+   "name": "도착 피드가 이미 추적 중",
+   "fn": "alightPresumed",
+   "state": {
+    "legIndex": 0,
+    "phase": "riding",
+    "phaseGen": 5,
+    "signal": "tracking",
+    "lock": {
+     "mode": "subway",
+     "routeId": "1005",
+     "direction": "하행",
+     "vehicleId": "5105"
+    },
+    "currentLocation": null
+   },
+   "position": null,
+   "requested": {
+    "legIndex": 0,
+    "phaseGen": 5,
+    "vehicleId": "5105"
+   },
+   "outcome": {
+    "kind": "found",
+    "station": "군자",
+    "dataAgeSeconds": 40,
+    "trainStatus": "1"
+   },
+   "now": 1000000,
+   "expected": false
+  },
+  {
+   "name": "승차 중이 아님",
+   "fn": "alightPresumed",
+   "state": {
+    "legIndex": 0,
+    "phase": "arrived",
+    "phaseGen": 5,
+    "signal": "notYetVisible",
+    "lock": {
+     "mode": "subway",
+     "routeId": "1005",
+     "direction": "하행",
+     "vehicleId": "5105"
+    },
+    "currentLocation": null
+   },
+   "position": null,
+   "requested": {
+    "legIndex": 0,
+    "phaseGen": 5,
+    "vehicleId": "5105"
+   },
+   "outcome": {
+    "kind": "found",
+    "station": "군자",
+    "dataAgeSeconds": 40,
+    "trainStatus": "1"
+   },
+   "now": 1000000,
+   "expected": false
+  },
+  {
+   "name": "조회 실패",
+   "fn": "alightPresumed",
+   "state": {
+    "legIndex": 0,
+    "phase": "riding",
+    "phaseGen": 5,
+    "signal": "notYetVisible",
+    "lock": {
+     "mode": "subway",
+     "routeId": "1005",
+     "direction": "하행",
+     "vehicleId": "5105"
+    },
+    "currentLocation": null
+   },
+   "position": {
+    "legIndex": 0,
+    "phaseGen": 5,
+    "vehicleId": "5105",
+    "stopIndex": 4,
+    "lastFoundAt": 1000000,
+    "lookups": 5,
+    "behind": 0,
+    "emptyLine": 0,
+    "stopped": false
+   },
+   "requested": {
+    "legIndex": 0,
+    "phaseGen": 5,
+    "vehicleId": "5105"
+   },
+   "outcome": {
+    "kind": "failed"
+   },
+   "now": 1000000,
+   "expected": false
+  },
+  {
+   "name": "목록에 없음",
+   "fn": "alightPresumed",
+   "state": {
+    "legIndex": 0,
+    "phase": "riding",
+    "phaseGen": 5,
+    "signal": "notYetVisible",
+    "lock": {
+     "mode": "subway",
+     "routeId": "1005",
+     "direction": "하행",
+     "vehicleId": "5105"
+    },
+    "currentLocation": null
+   },
+   "position": {
+    "legIndex": 0,
+    "phaseGen": 5,
+    "vehicleId": "5105",
+    "stopIndex": 4,
+    "lastFoundAt": 1000000,
+    "lookups": 5,
+    "behind": 0,
+    "emptyLine": 0,
+    "stopped": false
+   },
+   "requested": {
+    "legIndex": 0,
+    "phaseGen": 5,
+    "vehicleId": "5105"
+   },
+   "outcome": {
+    "kind": "notFound",
+    "lineEmpty": false
+   },
+   "now": 1000000,
+   "expected": false
+  },
+  {
+   "name": "정차역 목록이 비면 거짓",
+   "fn": "alightPresumed",
+   "state": {
+    "legIndex": 0,
+    "phase": "riding",
+    "phaseGen": 5,
+    "signal": "notYetVisible",
+    "lock": {
+     "mode": "subway",
+     "routeId": "1005",
+     "direction": "하행",
+     "vehicleId": "5105"
+    },
+    "currentLocation": null
+   },
+   "position": null,
+   "requested": {
+    "legIndex": 0,
+    "phaseGen": 5,
+    "vehicleId": "5105"
+   },
+   "outcome": {
+    "kind": "found",
+    "station": "군자",
+    "dataAgeSeconds": 40,
+    "trainStatus": "1"
+   },
+   "now": 1000000,
+   "expected": false,
+   "leg": {
+    "viaStops": []
+   }
   }
  ]
 }
