@@ -62,8 +62,8 @@ describe("E70 여정 확정 문장(위원장 판정 2026-10-17)", () => {
 
   it("재사용하는 기존 문장(판정 4·6·9)은 그대로다", () => {
     expect(MESSAGES_KO.directions.readySummary).toBe("{count}개 수단의 경로 안내가 준비되었습니다.");
-    expect(MESSAGES_KO.transitGuide.arrived).toBe("내리신 뒤 다음 구간 버튼을 눌러 주세요.");
-    expect(MESSAGES_KO.transitGuide.advance).toBe("다음 구간");
+    expect(MESSAGES_KO.transitGuide.arrived).toBe("내리신 뒤 다음 구간 안내 시작 버튼을 눌러 주세요.");
+    expect(MESSAGES_KO.transitGuide.startNextLeg).toBe("다음 구간 안내 시작");
     expect(MESSAGES_KO.transitGuide.prewalkUnavailable).toBe("도보 안내를 시작할 수 없어 승차 대기로 바로 넘어갑니다.");
   });
 });

@@ -1494,10 +1494,15 @@
     <string name="transitGuide_approxNote">가장 가까운 버스 기준 추정입니다.</string>
     <string name="transitGuide_approxNoteLanes">추천 노선 중 가장 가까운 버스 기준 추정입니다.</string>
     <string name="transitGuide_approxVehicleChanged">다른 차량 기준으로 바뀌었습니다.</string>
-    <string name="transitGuide_arrived">내리신 뒤 다음 구간 버튼을 눌러 주세요.</string>
+    <string name="transitGuide_arrivalAskNext">다음 구간으로 넘어갈까요?</string>
+    <string name="transitGuide_arrivalAskStop">안내를 종료할까요?</string>
+    <string name="transitGuide_arrivalLater">나중에</string>
+    <string name="transitGuide_arrivalTitle">%1$s에 도착했습니다.</string>
+    <string name="transitGuide_arrivalTitleGuess">%1$s에 도착한 것 같습니다.</string>
+    <string name="transitGuide_arrived">내리신 뒤 다음 구간 안내 시작 버튼을 눌러 주세요.</string>
     <string name="transitGuide_arrivedAtBoardStop">%1$s 도착. 탑승하세요.</string>
     <string name="transitGuide_arrivedAtBoardStopBus">%1$s번 버스 도착. 탑승하세요.</string>
-    <string name="transitGuide_arrivedGuess">내리셨으면 다음 구간 버튼을 눌러 주세요.</string>
+    <string name="transitGuide_arrivedGuess">내리셨으면 다음 구간 안내 시작 버튼을 눌러 주세요.</string>
     <string name="transitGuide_arrivedGuessWalkNext">내리셨으면 남은 도보 안내 시작 버튼을 눌러 주세요. 목적지까지 도보 %1$s분.</string>
     <string name="transitGuide_arrivedWalkNext">내리신 뒤 남은 도보 안내 시작 버튼을 눌러 주세요. 목적지까지 도보 %1$s분.</string>
     <string name="transitGuide_arrivingAtAlightStop">다음 정류장 %1$s에서 내리세요.</string>
@@ -1560,7 +1565,7 @@
     <string name="transitGuide_noCandidatesFiltered">이 노선이 아닌 차량만 조회되고 있습니다</string>
     <string name="transitGuide_noCandidatesUnavailable">실시간 목록을 조회하지 못했습니다</string>
     <string name="transitGuide_openStation">%1$s 상세 보기</string>
-    <string name="transitGuide_overviewLeg">%1$s. %2$s, %3$s에서 %4$s까지</string>
+    <string name="transitGuide_overviewLeg">%1$s, %2$s에서 %3$s까지</string>
     <string name="transitGuide_overviewLegCurrent">지금 이 구간</string>
     <string name="transitGuide_overviewLegDone">완료</string>
     <string name="transitGuide_overviewLegUpcoming">예정</string>
@@ -1593,6 +1598,8 @@
     <string name="transitGuide_selectedVehicle">선택한 차량: %1$s.</string>
     <string name="transitGuide_signalLost">차량 신호를 찾지 못하고 있습니다.</string>
     <string name="transitGuide_signalRecovered">실시간 신호가 회복되었습니다.</string>
+    <string name="transitGuide_startNextLeg">다음 구간 안내 시작</string>
+    <string name="transitGuide_startThisLeg">이 구간 안내 시작</string>
     <string name="transitGuide_started">대중교통 안내를 시작합니다. 탑승 구간 %1$s개.</string>
     <string name="transitGuide_startedAt">%1$s까지 대중교통 안내를 시작합니다. 탑승 구간 %2$s개.</string>
     <string name="transitGuide_stateApproaching">차량 접근 중.</string>
@@ -1631,6 +1638,8 @@
     <string name="transitGuide_viaStopsBus">경유 정류장 %1$s개</string>
     <string name="transitGuide_viaStopsTrain">경유역 %1$s개</string>
     <string name="transitGuide_viewAlternatives">다른 경로 보기</string>
+    <string name="transitGuide_viewNextLeg">다음 구간 보기</string>
+    <string name="transitGuide_viewPrevLeg">이전 구간 보기</string>
     <string name="transitGuide_waitContext">%1$s에서 %2$s 탑승.</string>
     <string name="transitGuide_waitContextBus">%1$s에서 %2$s번 버스 탑승.</string>
     <string name="transitGuide_waitContextWalk">도보 %1$s분 이동 후 %2$s에서 %3$s 탑승.</string>

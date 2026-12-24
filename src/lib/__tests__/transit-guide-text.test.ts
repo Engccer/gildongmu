@@ -13,6 +13,7 @@ import {
   candidateDescLine,
   contextLine,
   currentStationLine,
+  arrivalTitleLine,
   overviewLegLine,
   prewalkArrivedButtonLine,
   openStationLine,
@@ -235,8 +236,23 @@ const CASES: {
   },
   {
     fn: overviewLegLine, name: "overviewLegLine",
-    run: (e) => overviewLegLine(e, 2, LEG.line, LEG.board, LEG.alight),
-    en: { parts: [{ key: "overviewLeg", args: ["2", "Line 5", "Cheonho", "Gwanghwamun"] }], lang: "en" },
+    run: (e) => overviewLegLine(e, LEG.line, LEG.board, LEG.alight),
+    en: { parts: [{ key: "overviewLeg", args: ["Line 5", "Cheonho", "Gwanghwamun"] }], lang: "en" },
+  },
+  {
+    fn: arrivalTitleLine, name: "arrivalTitleLine(확정)",
+    run: (e) => arrivalTitleLine(e, LEG.alight, true),
+    en: { parts: [{ key: "arrivalTitle", args: ["Gwanghwamun"] }], lang: "en" },
+  },
+  {
+    fn: arrivalTitleLine, name: "arrivalTitleLine(추정)",
+    run: (e) => arrivalTitleLine(e, LEG.alight, false),
+    en: { parts: [{ key: "arrivalTitleGuess", args: ["Gwanghwamun"] }], lang: "en" },
+  },
+  {
+    fn: arrivalTitleLine, name: "arrivalTitleLine(이름 없음)",
+    run: (e) => arrivalTitleLine(e, { ko: "" }, true),
+    en: { parts: [{ key: "stateArrived", args: [] }], lang: "en" },
   },
   {
     fn: prewalkStartLine, name: "prewalkStartLine",
@@ -407,7 +423,7 @@ interface FixtureCase {
   sentence?: boolean;
   departedMinutes?: number | null;
   minutes?: number;
-  n?: number;
+  certain?: boolean;
   line?: TransitLabel;
   board?: TransitLabel;
   alight?: TransitLabel;
@@ -451,7 +467,8 @@ function runFixtureCase(c: FixtureCase): TransitTextLine {
     case "expressStatus": return expressStatusLine(e, c.leg!, c.express ?? null);
     case "exitBound": return exitBoundLine(e, c.exit!, c.sentence ?? false);
     case "viaStop": return viaStopLine(e, c.stop!, c.role!, c.here!, c.exit ?? null);
-    case "overviewLeg": return overviewLegLine(e, c.n!, c.line!, c.board!, c.alight!);
+    case "overviewLeg": return overviewLegLine(e, c.line!, c.board!, c.alight!);
+    case "arrivalTitle": return arrivalTitleLine(e, c.station!, c.certain!);
     case "prewalkStart": return prewalkStartLine(e, c.station!, c.minutes!);
     case "prewalkArrived": return prewalkArrivedLine(e, c.station!);
     case "prewalkArrivedButton": return prewalkArrivedButtonLine(e, c.station!);

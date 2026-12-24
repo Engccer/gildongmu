@@ -1448,6 +1448,12 @@
     "stop",
     "message"
   ],
+  "transitGuide.arrivalTitle": [
+    "station"
+  ],
+  "transitGuide.arrivalTitleGuess": [
+    "station"
+  ],
   "transitGuide.arrivedAtBoardStop": [
     "line"
   ],
@@ -1553,7 +1559,6 @@
     "station"
   ],
   "transitGuide.overviewLeg": [
-    "n",
     "line",
     "board",
     "alight"

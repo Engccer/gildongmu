@@ -4,14 +4,17 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { FocusEvent } from "react";
 import { useTranslations } from "next-intl";
 import { useTransitGuide } from "@/hooks/useTransitGuide";
-import { isApproxTransitLock, laneForItem, needsExpressPrompt } from "@/lib/transit-guide";
+import { laneForItem, needsExpressPrompt } from "@/lib/transit-guide";
 import type { TransitGuideLeg, TransitPrewalkTarget } from "@/lib/transit-guide";
+import { transitLegViewStep, type TransitViewed } from "@/lib/transit-leg-view";
 import type { TransitRoute } from "@/lib/types";
 import { joinText } from "@/lib/format";
 import { laneLabel, transitDisplayItem, transitDisplayLeg, type TransitLabel } from "@/lib/transit-display";
 import {
   candidateDescLine,
+  exitBoundLine,
   expressSkipsAlightLine,
+  overviewLegLine,
   prewalkArrivedButtonLine,
   prewalkStartLine,
   terminatesEarlyLine,
@@ -24,6 +27,7 @@ import { prefersEnglish } from "@/lib/data-locale";
 import { useLocale } from "next-intl";
 import { alightLineText } from "@/lib/transit-exit-lines";
 import { DistanceBeacon } from "./DistanceBeacon";
+import { TransitArrivalDialog } from "./TransitArrivalDialog";
 
 /**
  * 대중교통 실시간 안내 패널(B2 §3.2·§5) — DistanceBeacon과 같은 disclosure
@@ -38,8 +42,8 @@ import { DistanceBeacon } from "./DistanceBeacon";
  *   (묶음 A 계약 재사용) — 무통지 구간에도 "무엇을 기다리는지"를 답한다(§6.1).
  * - 대기 목록 항목 정체성은 차량·열차 식별자(폴링 갱신이 포커스를 흔들지
  *   않게, §5.1). 항목 라벨은 행위구("…에 탑승").
- * - arrived로 국면이 바뀌면 "다음 구간" 버튼으로 포커스 선점(사라지는 컨트롤
- *   대신 다음 행동이 있는 곳, 헌장 §5).
+ * - 도착하면 넘어갈지 묻는 창이 선다(A93 D5, `TransitArrivalDialog`). 창이 닫히면 상태 문장에 착지한다.
+ * - 이웃 구간은 안내를 그대로 둔 채 넘겨 볼 수 있다(A93 D1~D3). 보는 구간은 이 패널의 화면 상태다.
  */
 export function TransitGuidePanel({
   route,
@@ -52,6 +56,7 @@ export function TransitGuidePanel({
   onRideCompleted,
   onStopped,
   destinationLabel,
+  nextStepLine,
   showTrigger = true,
 }: {
   route: TransitRoute;
@@ -86,12 +91,13 @@ export function TransitGuidePanel({
   onStopped?: () => void;
   /** 시작 통지의 목적지(E40) — `dest` 없이(말미 도보 인계 없이) 목적지를 말할 때. `dest.name`이 있으면 그것이 이긴다. */
   destinationLabel?: string;
+  /** 복합 경로 마지막 승차 뒤의 다음 단계 한 줄(결과 화면의 출구 선택 줄, A93 D2). */
+  nextStepLine?: string;
   /** 세션이 없을 때의 시작 트리거를 보인다(기본 참). 끝난 여정의 남은 패널은 끈다(E70-f). */
   showTrigger?: boolean;
 }) {
   const t = useTranslations("transitGuide");
   const tBeacon = useTranslations("beacon");
-  const tGuide = useTranslations("guide");
   // 빠른하차 문구는 경로 브리핑과 같은 카탈로그를 쓴다 — 두 화면이 같은 사실을
   // 다른 문장으로 말하면 같은 정보인지 알 수 없다.
   const tTransitRoute = useTranslations("route.transit");
@@ -100,6 +106,7 @@ export function TransitGuidePanel({
   const guide = useTransitGuide(route, {
     walkHandoffAvailable: dest != null,
     ...(dest?.name ? { destinationLabel: dest.name } : destinationLabel ? { destinationLabel } : {}),
+    ...(nextStepLine ? { nextStepLine } : {}),
     ...(onRideCompleted
       ? {
           onRideCompleted: () => {
@@ -219,19 +226,20 @@ export function TransitGuidePanel({
     setPrewalk(null);
     guide.setLiveMessage(t("prewalkCancelled"));
   };
-  // 하차역명은 **표시 라벨**이다(E27 잔여 ①) — 영문이 없으면 하차 준비 줄만 ko로 태그한다.
-  const alightLabel = leg ? transitDisplayLeg(leg, null).alight : null;
-  const quickExitLang = isEn && alightLabel && !alightLabel.en ? "ko" : undefined;
-  // 하차 준비 줄(E84): 길찾기 결과의 하차 줄과 같은 함수·같은 문장. 역 이름은 표시 라벨, lang은 위 판정이다.
-  const alightPrep = leg
-    ? alightLineText(
-        tTransitRoute,
-        t,
-        alightLabel ? (isEn ? (alightLabel.en ?? alightLabel.ko) : alightLabel.ko) : "",
-        leg.quickExit,
-        transitDisplayLeg(leg, null).exitAlight,
-      )
-    : null;
+  // 하차 준비 줄(E84): 길찾기 결과의 하차 줄과 같은 함수·같은 문장. 역 이름은 표시 라벨, lang은 이름 폴백 여부다.
+  const alightPrepOf = (l: TransitGuideLeg): { text: string; lang?: "ko" } | null => {
+    const display = transitDisplayLeg(l, null);
+    const label = display.alight;
+    const text = alightLineText(
+      tTransitRoute,
+      t,
+      isEn ? (label.en ?? label.ko) : label.ko,
+      l.quickExit,
+      display.exitAlight,
+    );
+    return text ? { text, ...(isEn && !label.en ? { lang: "ko" as const } : {}) } : null;
+  };
+  const alightPrep = leg ? alightPrepOf(leg) : null;
 
   // 세션 활성 전이를 부모에 통지(식별자는 ref로 고정 — 부모 인라인 콜백이
   // 렌더마다 새 함수여도 effect가 재발화하지 않는다). unmount 시 false 정리.
@@ -281,17 +289,57 @@ export function TransitGuidePanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // 경유역 목록 disclosure(§14.1) — 정적 표시 1단계, leg가 바뀌면 접는다
+  // 경유역 목록 disclosure(§14.1) — 정적 표시 1단계, 보는 구간이 바뀌면 접는다
   // (렌더 중 파생 상태 조정 — effect 내 동기 setState의 캐스케이드 회피).
   const [viaOpen, setViaOpen] = useState(false);
   const legIndex = state?.legIndex ?? null;
-  /** E34 조건 — 훅과 같은 축(도착 문장·버튼 라벨이 갈리지 않게). */
-  const handoffNow = guide.handoffNow;
-  const [prevLegIndex, setPrevLegIndex] = useState(legIndex);
-  if (legIndex !== prevLegIndex) {
-    setPrevLegIndex(legIndex);
+  /** 넘겨 본 자리(A93 D1). null이면 안내 중인 구간이다. 안내·통지·폴은 이 값을 모른다. */
+  const [viewed, setViewed] = useState<TransitViewed | null>(null);
+  const promptOpen = guide.arrivalPrompt !== null;
+  // 안내 구간이 바뀌거나 도착 창이 서면 안내 중인 구간으로 돌아온다.
+  const viewKey = `${legIndex}|${promptOpen}`;
+  const [prevViewKey, setPrevViewKey] = useState(viewKey);
+  if (viewKey !== prevViewKey) {
+    setPrevViewKey(viewKey);
     setViaOpen(false);
+    setViewed(null);
   }
+  const legCount = guide.guideRoute?.legs.length ?? 0;
+  const step = transitLegViewStep({
+    viewed,
+    current: legIndex ?? 0,
+    legCount,
+    hasAfterRide: guide.afterRide !== null,
+  });
+  /** 넘겨 보기 — 안내 중인 구간으로 되짚어 오면 null로 저장한다. */
+  const view = (target: TransitViewed) => {
+    setViaOpen(false);
+    setViewed(target.kind === "leg" && target.index === legIndex ? null : target);
+    viewMovedRef.current = true;
+  };
+  const viewedLeg = viewed?.kind === "leg" ? (guide.guideRoute?.legs[viewed.index] ?? null) : null;
+  /** 마지막 승차 뒤로 넘어가는 버튼 이름 — 말미 도보면 도보 안내, 복합 경로면 다음 단계다. */
+  const startAfterLabel = (index: number) =>
+    index === legCount && guide.afterRide === "walk" ? t("walkHandoffStart") : null;
+  const stopGuide = () => {
+    guide.stop();
+    guide.setLiveMessage(tBeacon("stopped"));
+  };
+  const viewLineRef = useRef<HTMLParagraphElement>(null);
+  /** 보기 버튼을 누른 커밋 — 누른 버튼의 뜻이 바뀌므로 구간 줄에 착지한다(통지는 없다). */
+  const viewMovedRef = useRef(false);
+  useLayoutEffect(() => {
+    if (!viewMovedRef.current) return;
+    viewMovedRef.current = false;
+    (viewed ? viewLineRef : statusRef).current?.focus();
+  }, [viewed]);
+  // 도착 창이 닫히면(「나중에」·Esc) 상태 문장에 착지한다. 국면이 함께 바뀐 닫힘은 아래 국면 전이 착지가 맡는다.
+  const prevPromptRef = useRef(false);
+  useLayoutEffect(() => {
+    const closed = prevPromptRef.current && !promptOpen;
+    prevPromptRef.current = promptOpen;
+    if (closed && state?.phase === "arrived") statusRef.current?.focus();
+  }, [promptOpen, state?.phase]);
 
   /**
    * 국면 전이 착지(E38 위원장 판정 2026-09-12, iOS `phaseTransitionLanding` 미러) — **기본 대상은
@@ -320,6 +368,8 @@ export function TransitGuidePanel({
       }
       return;
     }
+    // 도착 창이 선 동안은 착지하지 않는다 — 창이 첫 버튼에 포커스를 준다(A93 D6).
+    if (promptOpen) return;
     // 탑승 변경·다른 차량 선택·다음 구간(→waiting): 누른 버튼이 섹션째 사라지고 도착하는 곳은 차량 선택
     // 목록이다 — **그 화면의 질문 라벨**에 앉는다(위원장 판정 2026-09-12: "이미 탑승" 흐름이 같은 목록에
     // 다른 문으로 들어가면서 라벨에 착지하므로 두 문을 맞춘다). 목록이 서지 않는 갈래(지방버스·추적 불가)엔
@@ -332,10 +382,10 @@ export function TransitGuidePanel({
       previous === null ||
       // 사용자 입력 유래 전이(A47): 차량 선택·선언·직행·탑승 변경 취소·하차역 선언 — 누른 버튼이 사라진다.
       byUser ||
-      // 관측 도착 — [다음 구간]이 아니라 도착을 말하는 문장이 착지점이다(E38 판정 문언).
+      // 관측 도착 — 버튼이 아니라 도착을 말하는 문장이 착지점이다(E38 판정 문언).
       (phase === "arrived" && previous !== "arrived") ||
       // 관측 전이가 커서를 쥔 버튼을 없앴다(boarding의 [선택한 열차에 탔어요]·[다른 차량 선택] 위에서 승격,
-      // 추정 도착의 [다음 구간] 위에서 재관측) — 강탈이 아니라 **잃은 포커스의 복구**다(헌장 §5, a11y 감사 M1).
+      // 도착 창·추정 도착의 [다음 구간 안내 시작] 위에서 재관측) — 강탈이 아니라 **잃은 포커스의 복구**다(헌장 §5, a11y 감사 M1).
       // 레이아웃 effect는 DOM 커밋 뒤라 제거된 버튼의 포커스는 이미 body에 있다. 남은 컨트롤 위의 커서는 그대로.
       // ⚠ 국면이 바뀔 때만 본다 — 국면 안에서 버튼이 사라지는 전이가 생기면 이 절로는 복구되지 않는다.
       (phase !== previous && focusLost);
@@ -344,7 +394,7 @@ export function TransitGuidePanel({
     } else if (lands) {
       statusRef.current?.focus();
     }
-  }, [state?.phase, guide.userTransitionSeq]);
+  }, [state?.phase, guide.userTransitionSeq, promptOpen]);
 
   // 역 재선택 진입(A16 L3): 누른 버튼이 사라지는 전이라 방치하면 커서가 body로
   // 떨어진다(헌장 §5). 프롬프트 heading으로 선점 — 목록 첫 항목이 아니라 heading인
@@ -386,6 +436,23 @@ export function TransitGuidePanel({
   }, [optionKeys]);
 
   if (!guide.startable) return null;
+
+  /** 「다음 구간 안내 시작」 — 도착 국면의 버튼과 도착 창이 같은 함수·같은 이름을 쓴다. */
+  const startNext = () => {
+    if (legIndex !== null) guide.startLeg(legIndex + 1);
+  };
+  const startNextLabel = startAfterLabel((legIndex ?? 0) + 1) ?? t("startNextLeg");
+  /** 마지막 승차 뒤 한 줄 — 복합 경로는 결과 화면의 출구 선택 줄, 말미 도보는 분과 하차 출구. */
+  const lastLeg = guide.guideRoute?.legs.at(-1);
+  const lastExit = lastLeg ? transitDisplayLeg(lastLeg, null).exitAlight : null;
+  const walkAfter = guide.guideRoute?.walkAfterMinutes;
+  const afterRideLine =
+    guide.afterRide === "nextStep"
+      ? (nextStepLine ?? t("startNextLeg"))
+      : joinText(
+          walkAfter != null ? tTransitRoute("legWalkToDestNoDistance", { minutes: walkAfter }) : null,
+          lastExit ? render(exitBoundLine(isEn, lastExit)) : null,
+        );
 
   return (
     <div className="mt-1">
@@ -431,7 +498,47 @@ export function TransitGuidePanel({
         </div>
       )}
 
-      {open && state && leg && (
+      {open && state && leg && viewed && (
+        // 넘겨 본 화면(A93 D2) — 이미 받은 경로 정보만 보인다(추가 조회 0건, 실시간 줄 없음).
+        <div className="rounded-md border border-gray-300 p-3">
+          {viewedLeg && viewed.kind === "leg" ? (
+            <ViewedLegLines
+              lineRef={viewLineRef}
+              leg={viewedLeg}
+              ordinal={t("overviewOrdinal", { count: legCount, n: viewed.index + 1 })}
+              status={t(viewed.index < state.legIndex ? "overviewLegDone" : "overviewLegUpcoming")}
+              alightPrep={alightPrepOf(viewedLeg)}
+              viaOpen={viaOpen}
+              onToggleVia={() => setViaOpen((v) => !v)}
+              render={render}
+              langOf={langOf}
+            />
+          ) : (
+            <p ref={viewLineRef} tabIndex={-1} className="text-sm">
+              {afterRideLine}
+            </p>
+          )}
+          <div className="mt-2 flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => guide.startLeg(viewed.kind === "leg" ? viewed.index : legCount)}
+              className="min-h-11 rounded-md border border-blue-700 px-3 text-sm text-blue-700 dark:text-blue-300"
+            >
+              {viewed.kind === "leg" ? t("startThisLeg") : (startAfterLabel(legCount) ?? t("startNextLeg"))}
+            </button>
+            <ViewButtons step={step} onView={view} showNext />
+          </div>
+          <button
+            type="button"
+            onClick={stopGuide}
+            className="mt-2 min-h-11 rounded-md border border-gray-400 px-3 text-sm"
+          >
+            {tBeacon("stop")}
+          </button>
+        </div>
+      )}
+
+      {open && state && leg && !viewed && (
         <div className="rounded-md border border-gray-300 p-3">
           {/* 상시 표시(live region 밖, 묶음 A 계약) — 통지와 같은 조립기를
               공유한다(§12.3: 완성 문장 공백 연결, 쉼표 조립(joinText) 폐기 —
@@ -439,71 +546,19 @@ export function TransitGuidePanel({
           <p ref={statusRef} tabIndex={-1} className="text-sm" lang={guide.statusLang}>
             {guide.statusText}
           </p>
-          {/* 남은 정거장·환승·시간(E95 ③) — 상태 문장 바로 다음 한 줄. 조회형 정보라 통지하지 않는다
-              (진행 상황 버튼의 통지가 끝에 같은 줄을 싣는다). */}
+          {/* 남은 정거장·환승·시간(E95 ③) — 상태 문장 바로 다음 한 줄. 조회형 정보라 통지하지 않는다. */}
           {guide.remainingText && <p className="text-sm">{guide.remainingText}</p>}
 
-          {/* 경유역 목록 1단계(§14.1, 피드백 #3): 기보유 viaStops의 정적 표시 —
-              추가 upstream 0회. 항목 무헤딩(도착편 관례)·단일 텍스트, 승차·하차
-              라벨과 현재 위치(arvlMsg3 매칭, 지하철 잠금 추적에서만)를 쉼표로
-              흡수한다. 단계 공개(더 보기)는 비적용 — 정적 텍스트라 절단 너머가
-              행동을 바꾸지 않고(교통 목록 비적용 판정 동형) 펼침 자체가 명시 행동. */}
-          {leg.viaStops.length > 0 && (
-            <div className="mt-1">
-              <button
-                type="button"
-                onClick={() => setViaOpen((v) => !v)}
-                aria-expanded={viaOpen}
-                className="min-h-11 rounded-md border border-gray-400 px-3 text-sm"
-              >
-                {/* 개수는 이동 역 수(승차역 제외 = viaStops − 1) — 목록은 승차·하차역을 다 싣지만
-                    "경유역 N개"의 관례와 경로 브리핑의 ODsay `stationCount`가 이 수다(두 화면 숫자 일치). */}
-                {leg.mode === "subway"
-                  ? t("viaStopsTrain", { count: Math.max(0, leg.viaStops.length - 1) })
-                  : t("viaStopsBus", { count: Math.max(0, leg.viaStops.length - 1) })}
-              </button>
-              {viaOpen &&
-                (() => {
-                  // 현재역 인덱스(E35): 도착 `arvlMsg3`와 실시간 열차 위치 중 큰 값 — 판정은 훅 한 곳(조인은 한국어 원문).
-                  const currentIndex = guide.viaStopHere;
-                  const display = transitDisplayLeg(leg, null);
-                  return (
-                    <ul className="mt-1">
-                      {display.stops.map((stop, index) => {
-                        const isAlight = index === display.stops.length - 1;
-                        const line = viaStopLine(
-                          isEn,
-                          stop,
-                          index === 0 ? "board" : isAlight ? "alight" : "via",
-                          index === currentIndex,
-                          // 하차역 행에 출구 번호 병기(E25) — 정적 표시.
-                          isAlight ? (display.exitAlight ?? null) : null,
-                        );
-                        return (
-                          <li key={`${index}-${stop.ko}`} className="text-sm" lang={langOf(line)}>
-                            {render(line)}
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  );
-                })()}
-            </div>
-          )}
+          <ViaStops
+            leg={leg}
+            currentIndex={guide.viaStopHere}
+            open={viaOpen}
+            onToggle={() => setViaOpen((v) => !v)}
+            render={render}
+            langOf={langOf}
+          />
 
-          {state.signal === "untrackable" && (
-            <>
-              <p className="mt-1 text-sm">{t("untrackable")}</p>
-              {/* 마지막 leg면 라벨이 인계 자체(E34). */}
-              <button
-                type="button"
-                onClick={handoffNow ? () => guide.advanceIntoWalkHandoff() : guide.advance}
-                className="mt-1 min-h-11 rounded-md border border-blue-700 px-3 text-sm text-blue-700 dark:text-blue-300"
-              >
-                {handoffNow ? t("walkHandoffStart") : t("advanceUntrackable")}
-              </button>
-            </>
-          )}
+          {state.signal === "untrackable" && <p className="mt-1 text-sm">{t("untrackable")}</p>}
 
           {state.phase === "waiting" && state.signal !== "untrackable" && (
             <div className="mt-1">
@@ -749,42 +804,37 @@ export function TransitGuidePanel({
             </div>
           )}
 
-          {(state.phase === "riding" || state.phase === "arrived") && (
-            <div className="mt-1 flex flex-wrap gap-2">
-              {/* 근사 잠금은 advance 상시(§13.2 소비 한계 — arrived 전이가 없다). */}
-              {(state.phase === "arrived" ||
-                (state.lock != null && isApproxTransitLock(state.lock))) && (
-                // 마지막 leg + 말미 도보(E34): 버튼 하나, 라벨이 처음부터 "남은 도보 안내 시작" — 한 번 누르면
-                // leg 종료와 도보 시작(아래 DistanceBeacon autoStart)이 함께. 그 밖은 종전 [다음 구간].
-                <button
-                  type="button"
-                  onClick={handoffNow ? () => guide.advanceIntoWalkHandoff() : guide.advance}
-                  className="min-h-11 rounded-md border border-blue-700 px-3 text-sm text-blue-700 dark:text-blue-300"
-                >
-                  {handoffNow ? t("walkHandoffStart") : t("advance")}
-                </button>
-              )}
-              {state.phase === "riding" &&
-                leg.trackMode !== "tagoBus" &&
-                !guide.reboardPickerActive && (
-                  <button
-                    type="button"
-                    onClick={guide.beginReboard}
-                    className="min-h-11 rounded-md border border-gray-400 px-3 text-sm"
-                  >
-                    {t("changeBoarding")}
-                  </button>
-                )}
-            </div>
-          )}
+          {/* 구간 옮기기(A93 D3) — 도착 전에는 보기만, 도착하면 같은 자리가 안내 시작이다. 근사 잠금·추적 불가도 보기로
+              시작한다: 한 번 눌러 옮기면 하차 정류장 알림이 끊긴다. */}
+          <div className="mt-1 flex flex-wrap gap-2">
+            {state.phase === "riding" && leg.trackMode !== "tagoBus" && !guide.reboardPickerActive && (
+              <button
+                type="button"
+                onClick={guide.beginReboard}
+                className="min-h-11 rounded-md border border-gray-400 px-3 text-sm"
+              >
+                {t("changeBoarding")}
+              </button>
+            )}
+            {state.phase === "arrived" && step.next && (
+              <button
+                type="button"
+                onClick={startNext}
+                className="min-h-11 rounded-md border border-blue-700 px-3 text-sm text-blue-700 dark:text-blue-300"
+              >
+                {startNextLabel}
+              </button>
+            )}
+            <ViewButtons step={step} onView={view} showNext={state.phase !== "arrived"} />
+          </div>
 
           {/*
             하차 준비 줄(E84): 타려는 순간과 타고 가는 동안, 내릴 문과 나갈 출구를 한 줄로(국면 버튼 다음). 정적 정보라
             통지하지 않는다. 대기 국면은 열차 목록 앞 빠른 하차 줄이, 도착 국면은 도착 통지가 맡는다.
           */}
           {(state.phase === "boarding" || state.phase === "riding") && alightPrep && (
-            <p className="mt-2 text-sm" lang={quickExitLang}>
-              {alightPrep}
+            <p className="mt-2 text-sm" lang={alightPrep.lang}>
+              {alightPrep.text}
             </p>
           )}
 
@@ -815,25 +865,24 @@ export function TransitGuidePanel({
             />
           )}
 
-          {/* 진행 상황(§3.2 공통 컨트롤): 자동 통지를 기다리지 않는 임의 시점 조회. */}
           <button
             type="button"
-            onClick={guide.announceProgress}
-            className="mt-2 mr-2 min-h-11 rounded-md border border-gray-400 px-3 text-sm"
-          >
-            {tGuide("progressButton")}
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              guide.stop();
-              guide.setLiveMessage(tBeacon("stopped"));
-            }}
+            onClick={stopGuide}
             className="mt-2 min-h-11 rounded-md border border-gray-400 px-3 text-sm"
           >
             {tBeacon("stop")}
           </button>
         </div>
+      )}
+
+      {open && guide.arrivalPrompt && (
+        <TransitArrivalDialog
+          text={guide.arrivalPrompt.text}
+          lang={guide.arrivalPrompt.lang}
+          actionLabel={step.next ? startNextLabel : tBeacon("stop")}
+          onAction={step.next ? startNext : stopGuide}
+          onLater={guide.answerArrivalPrompt}
+        />
       )}
 
       {/* 완료 후 도보 핸드오프 A안(§14.2, 피드백 #6): 말미 도보가 있으면 도보
@@ -855,6 +904,144 @@ export function TransitGuidePanel({
           exitLead={guide.doneHandoff.exitAlight}
           triggerLabel={t("walkHandoffStart")}
         />
+      )}
+    </div>
+  );
+}
+
+/** 이웃 구간 보기 버튼(A93 D3) — 없는 쪽은 그리지 않는다. */
+function ViewButtons({
+  step,
+  onView,
+  showNext,
+}: {
+  step: ReturnType<typeof transitLegViewStep>;
+  onView: (target: TransitViewed) => void;
+  /** 도착 국면에는 앞으로 버튼이 「안내 시작」이라 보기를 내지 않는다. */
+  showNext: boolean;
+}) {
+  const t = useTranslations("transitGuide");
+  const { previous, next } = step;
+  const className = "min-h-11 rounded-md border border-gray-400 px-3 text-sm";
+  return (
+    <>
+      {showNext && next && (
+        <button type="button" onClick={() => onView(next)} className={className}>
+          {t("viewNextLeg")}
+        </button>
+      )}
+      {previous && (
+        <button type="button" onClick={() => onView(previous)} className={className}>
+          {t("viewPrevLeg")}
+        </button>
+      )}
+    </>
+  );
+}
+
+/** 넘겨 본 구간의 정보(A93 D2) — 구간 줄(착지 대상), 정차역 목록, 하차 준비 줄. */
+function ViewedLegLines({
+  lineRef,
+  leg,
+  ordinal,
+  status,
+  alightPrep,
+  viaOpen,
+  onToggleVia,
+  render,
+  langOf,
+}: {
+  lineRef: React.RefObject<HTMLParagraphElement | null>;
+  leg: TransitGuideLeg;
+  ordinal: string;
+  status: string;
+  alightPrep: { text: string; lang?: "ko" } | null;
+  viaOpen: boolean;
+  onToggleVia: () => void;
+  render: (d: TransitTextLine) => string;
+  langOf: (d: TransitTextLine) => "ko" | undefined;
+}) {
+  const t = useTranslations("transitGuide");
+  const display = transitDisplayLeg(leg, null);
+  const line = overviewLegLine(prefersEnglish(useLocale()), display.line, display.board, display.alight);
+  return (
+    <>
+      <p ref={lineRef} tabIndex={-1} className="text-sm" lang={langOf(line)}>
+        {[
+          ordinal,
+          `${joinText(render(line), status)}.`,
+          leg.stationCount != null ? t("stationCountAbout", { count: leg.stationCount }) : "",
+        ]
+          .filter(Boolean)
+          .join(" ")}
+      </p>
+      <ViaStops leg={leg} currentIndex={null} open={viaOpen} onToggle={onToggleVia} render={render} langOf={langOf} />
+      {alightPrep && (
+        <p className="mt-2 text-sm" lang={alightPrep.lang}>
+          {alightPrep.text}
+        </p>
+      )}
+    </>
+  );
+}
+
+/**
+ * 경유역 목록 1단계(§14.1, 피드백 #3): 기보유 viaStops의 정적 표시 — 추가 upstream 0회. 항목 무헤딩(도착편 관례)·단일
+ * 텍스트, 승차·하차 라벨과 현재 위치를 쉼표로 흡수한다. 단계 공개(더 보기)는 비적용 — 정적 텍스트라 절단 너머가 행동을
+ * 바꾸지 않고(교통 목록 비적용 판정 동형) 펼침 자체가 명시 행동.
+ */
+function ViaStops({
+  leg,
+  currentIndex,
+  open,
+  onToggle,
+  render,
+  langOf,
+}: {
+  leg: TransitGuideLeg;
+  /** 현재역 인덱스(E35) — 판정은 훅 한 곳(조인은 한국어 원문). 안내 중이 아닌 구간은 null. */
+  currentIndex: number | null;
+  open: boolean;
+  onToggle: () => void;
+  render: (d: TransitTextLine) => string;
+  langOf: (d: TransitTextLine) => "ko" | undefined;
+}) {
+  const t = useTranslations("transitGuide");
+  const isEn = prefersEnglish(useLocale());
+  if (leg.viaStops.length === 0) return null;
+  const display = transitDisplayLeg(leg, null);
+  // 개수는 이동 역 수(승차역 제외 = viaStops − 1) — 목록은 승차·하차역을 다 싣지만 "경유역 N개"의 관례와 경로 브리핑의
+  // ODsay `stationCount`가 이 수다(두 화면 숫자 일치).
+  const count = Math.max(0, leg.viaStops.length - 1);
+  return (
+    <div className="mt-1">
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={open}
+        className="min-h-11 rounded-md border border-gray-400 px-3 text-sm"
+      >
+        {t(leg.mode === "subway" ? "viaStopsTrain" : "viaStopsBus", { count })}
+      </button>
+      {open && (
+        <ul className="mt-1">
+          {display.stops.map((stop, index) => {
+            const isAlight = index === display.stops.length - 1;
+            const line = viaStopLine(
+              isEn,
+              stop,
+              index === 0 ? "board" : isAlight ? "alight" : "via",
+              index === currentIndex,
+              // 하차역 행에 출구 번호 병기(E25) — 정적 표시.
+              isAlight ? (display.exitAlight ?? null) : null,
+            );
+            return (
+              <li key={`${index}-${stop.ko}`} className="text-sm" lang={langOf(line)}>
+                {render(line)}
+              </li>
+            );
+          })}
+        </ul>
       )}
     </div>
   );

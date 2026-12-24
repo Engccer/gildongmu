@@ -15,7 +15,7 @@ import {
 import { getGeolocationSnapshot } from "@/lib/geolocation";
 import { haversineMeters } from "@/lib/geo";
 import { displayStationName } from "@/lib/journey/display";
-import { alightsAtBusStop, boardsAtBusStop } from "@/lib/journey/journey-lines";
+import { alightsAtBusStop, boardsAtBusStop, journeyEgressLine } from "@/lib/journey/journey-lines";
 import {
   JOURNEY_ACCESS_WALK_MIN_M,
   JOURNEY_BRIDGE_DELAY_MS,
@@ -284,6 +284,8 @@ export function JourneyGuide({
         autoStart={tk !== null}
         // 끝난 뒤 남은 패널의 자체 [안내 시작]은 여정의 [안내 시작]과 다른 것을 시작한다 — 숨긴다(리뷰 m9).
         showTrigger={tk !== null}
+        // 하차 뒤 다음 단계(출구 도보·택시)는 결과 화면의 출구 선택 줄로 말한다(A93 D2).
+        {...(plan.alightDesignated && plan.egress ? { nextStepLine: journeyEgressLine(variant, plan.egress, t) } : {})}
         {...(tk && plan.alightDesignated ? { onRideCompleted: () => act({ kind: "rideCompleted" }, tk) } : {})}
         {...(tk ? { onStopped: () => act({ kind: "transitStopped" }, tk) } : {})}
       />
