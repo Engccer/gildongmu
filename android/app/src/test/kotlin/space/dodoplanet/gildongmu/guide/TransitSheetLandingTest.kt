@@ -230,6 +230,26 @@ class TransitSheetLandingTest {
         assertTrue(h.last.contains("skipped=emptyText"), h.last)
     }
 
+    @Test fun `화면이 통째로 바뀌면 시스템 배치의 둘째 이벤트가 0_5초를 넘겨 온다(A93)`() = runTest {
+        // 한소네 실측: 「이 구간 안내 시작」 뒤 첫 이동은 이웃 버튼, 540ms에 시트 제목.
+        val h = H(this)
+        h.settled = false
+        h.landing.land(TransitSheetControl.waitingLabel, "transition", expectsSystemPlacement = true)
+        advanceTimeBy(100); h.landing.onA11yFocus("guide-stop")
+        advanceTimeBy(440); h.landing.onA11yFocus("guide-title")
+        h.settled = true
+        advanceUntilIdle()
+        assertEquals(listOf(TransitSheetControl.waitingLabel), h.focused)
+        // 그 뒤의 이동은 사용자다.
+        h.settled = false
+        h.landing.land(TransitSheetControl.waitingLabel, "transition", expectsSystemPlacement = true)
+        advanceTimeBy(100); h.landing.onA11yFocus("guide-stop")
+        advanceTimeBy(1_000); h.landing.onA11yFocus("transit-view-next")
+        h.settled = true
+        advanceUntilIdle()
+        assertEquals(listOf(TransitSheetControl.waitingLabel), h.focused)
+    }
+
     @Test fun `넘겨 보는 동안 상태 문장 착지는 구간 줄로 온다(A93)`() = runTest {
         val h = H(this)
         h.present += TransitSheetControl.legLine
