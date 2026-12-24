@@ -8993,6 +8993,1022 @@
      }
     }
    ]
+  },
+  {
+   "name": "startLeg(A93): 대기에서 다음 구간 시작, 같은 구간·범위 밖은 무시, 뒤로 돌아옴",
+   "route": "twoLegs",
+   "steps": [
+    {
+     "at": 0,
+     "input": {
+      "kind": "startLeg",
+      "index": 0
+     },
+     "expect": {
+      "phase": "waiting",
+      "legIndex": 0,
+      "event": null
+     }
+    },
+    {
+     "at": 0,
+     "input": {
+      "kind": "startLeg",
+      "index": -1
+     },
+     "expect": {
+      "phase": "waiting",
+      "legIndex": 0,
+      "event": null
+     }
+    },
+    {
+     "at": 0,
+     "input": {
+      "kind": "startLeg",
+      "index": 3
+     },
+     "expect": {
+      "phase": "waiting",
+      "legIndex": 0,
+      "event": null
+     }
+    },
+    {
+     "at": 0,
+     "input": {
+      "kind": "startLeg",
+      "index": 1
+     },
+     "expect": {
+      "phase": "waiting",
+      "signal": "notYetVisible",
+      "legIndex": 1,
+      "event": {
+       "kind": "legAdvanced",
+       "legIndex": 1,
+       "final": false
+      }
+     }
+    },
+    {
+     "at": 0,
+     "input": {
+      "kind": "startLeg",
+      "index": 0
+     },
+     "expect": {
+      "phase": "waiting",
+      "signal": "notYetVisible",
+      "legIndex": 0,
+      "event": {
+       "kind": "legAdvanced",
+       "legIndex": 0,
+       "final": false
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "startLeg(A93): 승차 확인·승차 중에서 시작하면 잠금이 풀리고 옛 세대 폴은 버려진다",
+   "route": "twoLegs",
+   "steps": [
+    {
+     "at": 0,
+     "input": {
+      "kind": "board",
+      "lock": "seoulBusV1"
+     },
+     "expect": {
+      "phase": "boarding"
+     }
+    },
+    {
+     "at": 0,
+     "input": {
+      "kind": "startLeg",
+      "index": 1
+     },
+     "expect": {
+      "phase": "waiting",
+      "legIndex": 1,
+      "previousLock": null,
+      "event": {
+       "kind": "legAdvanced",
+       "legIndex": 1,
+       "final": false
+      }
+     }
+    },
+    {
+     "at": 0,
+     "input": {
+      "kind": "startLeg",
+      "index": 0
+     },
+     "expect": {
+      "phase": "waiting",
+      "legIndex": 0
+     }
+    },
+    {
+     "at": 0,
+     "input": {
+      "kind": "board",
+      "lock": "seoulBusV1"
+     },
+     "expect": {
+      "phase": "boarding"
+     }
+    },
+    {
+     "at": 0,
+     "input": {
+      "kind": "confirmBoarded"
+     },
+     "expect": {
+      "phase": "riding"
+     }
+    },
+    {
+     "at": 15000,
+     "input": {
+      "kind": "poll",
+      "seq": 1,
+      "phaseGen": 5,
+      "poll": {
+       "kind": "ok",
+       "items": [
+        {
+         "vehicleId": "111033479",
+         "direction": "",
+         "message": "5분후[2번째 전]",
+         "remainingStops": 2,
+         "destinationName": null,
+         "express": false,
+         "arrivalCode": null
+        }
+       ]
+      }
+     },
+     "expect": {
+      "signal": "tracking",
+      "remaining": 2
+     }
+    },
+    {
+     "at": 15000,
+     "input": {
+      "kind": "startLeg",
+      "index": 1
+     },
+     "expect": {
+      "phase": "waiting",
+      "signal": "notYetVisible",
+      "legIndex": 1,
+      "remaining": null,
+      "event": {
+       "kind": "legAdvanced",
+       "legIndex": 1,
+       "final": false
+      }
+     }
+    },
+    {
+     "at": 16000,
+     "input": {
+      "kind": "poll",
+      "seq": 2,
+      "phaseGen": 5,
+      "poll": {
+       "kind": "ok",
+       "items": [
+        {
+         "vehicleId": "111033479",
+         "direction": "",
+         "message": "3분후[1번째 전]",
+         "remainingStops": 1,
+         "destinationName": null,
+         "express": false,
+         "arrivalCode": null
+        }
+       ]
+      }
+     },
+     "expect": {
+      "phase": "waiting",
+      "legIndex": 1,
+      "remaining": null,
+      "event": null
+     }
+    }
+   ]
+  },
+  {
+   "name": "startLeg(A93): 도착 뒤 다음 구간, 마지막을 넘기면 종료, 종료 뒤는 무시",
+   "route": "twoLegs",
+   "steps": [
+    {
+     "at": 0,
+     "input": {
+      "kind": "declareArrived"
+     },
+     "expect": {
+      "phase": "arrived"
+     }
+    },
+    {
+     "at": 0,
+     "input": {
+      "kind": "startLeg",
+      "index": 1
+     },
+     "expect": {
+      "phase": "waiting",
+      "legIndex": 1,
+      "event": {
+       "kind": "legAdvanced",
+       "legIndex": 1,
+       "final": false
+      }
+     }
+    },
+    {
+     "at": 0,
+     "input": {
+      "kind": "startLeg",
+      "index": 2
+     },
+     "expect": {
+      "phase": "done",
+      "legIndex": 1,
+      "event": {
+       "kind": "legAdvanced",
+       "legIndex": 1,
+       "final": true
+      }
+     }
+    },
+    {
+     "at": 0,
+     "input": {
+      "kind": "startLeg",
+      "index": 0
+     },
+     "expect": {
+      "phase": "done",
+      "legIndex": 1,
+      "event": null
+     }
+    }
+   ]
+  },
+  {
+   "name": "startLeg(A93): 추적 불가 구간에서도 종료로 넘어간다",
+   "route": "untrackableSubway",
+   "steps": [
+    {
+     "at": 0,
+     "input": {
+      "kind": "startLeg",
+      "index": 1
+     },
+     "expect": {
+      "phase": "done",
+      "event": {
+       "kind": "legAdvanced",
+       "legIndex": 0,
+       "final": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "alightPresumed(A93): 미관측 승차 중에만 추정 도착, 낡은 세대·대기·승차 확인은 무시",
+   "route": "subwaySingle",
+   "steps": [
+    {
+     "at": 0,
+     "input": {
+      "kind": "alightPresumed",
+      "phaseGen": 0
+     },
+     "expect": {
+      "phase": "waiting",
+      "event": null
+     }
+    },
+    {
+     "at": 0,
+     "input": {
+      "kind": "board",
+      "lock": "subway5696"
+     },
+     "expect": {
+      "phase": "boarding"
+     }
+    },
+    {
+     "at": 0,
+     "input": {
+      "kind": "alightPresumed",
+      "phaseGen": 1
+     },
+     "expect": {
+      "phase": "boarding",
+      "event": null
+     }
+    },
+    {
+     "at": 0,
+     "input": {
+      "kind": "confirmBoarded"
+     },
+     "expect": {
+      "phase": "riding"
+     }
+    },
+    {
+     "at": 1000,
+     "input": {
+      "kind": "alightPresumed",
+      "phaseGen": 1
+     },
+     "expect": {
+      "phase": "riding",
+      "event": null
+     }
+    },
+    {
+     "at": 60000,
+     "input": {
+      "kind": "alightPresumed",
+      "phaseGen": 2
+     },
+     "expect": {
+      "phase": "arrived",
+      "event": {
+       "kind": "arrived",
+       "certain": false
+      }
+     }
+    },
+    {
+     "at": 61000,
+     "input": {
+      "kind": "alightPresumed",
+      "phaseGen": 2
+     },
+     "expect": {
+      "phase": "arrived",
+      "event": null
+     }
+    },
+    {
+     "at": 120000,
+     "input": {
+      "kind": "poll",
+      "seq": 1,
+      "phaseGen": 2,
+      "poll": {
+       "kind": "empty"
+      }
+     },
+     "expect": {
+      "phase": "arrived",
+      "event": null
+     }
+    }
+   ]
+  },
+  {
+   "name": "alightPresumed(A93): 10폴 미관측(neverSeen) 뒤에도 받는다",
+   "route": "subwaySingle",
+   "steps": [
+    {
+     "at": 0,
+     "input": {
+      "kind": "board",
+      "lock": "subway5696"
+     },
+     "expect": {
+      "phase": "boarding"
+     }
+    },
+    {
+     "at": 0,
+     "input": {
+      "kind": "confirmBoarded"
+     },
+     "expect": {
+      "phase": "riding"
+     }
+    },
+    {
+     "at": 60000,
+     "input": {
+      "kind": "poll",
+      "seq": 1,
+      "phaseGen": 2,
+      "poll": {
+       "kind": "empty"
+      }
+     },
+     "expect": {
+      "phase": "riding"
+     }
+    },
+    {
+     "at": 120000,
+     "input": {
+      "kind": "poll",
+      "seq": 2,
+      "phaseGen": 2,
+      "poll": {
+       "kind": "empty"
+      }
+     },
+     "expect": {
+      "phase": "riding"
+     }
+    },
+    {
+     "at": 180000,
+     "input": {
+      "kind": "poll",
+      "seq": 3,
+      "phaseGen": 2,
+      "poll": {
+       "kind": "empty"
+      }
+     },
+     "expect": {
+      "phase": "riding"
+     }
+    },
+    {
+     "at": 240000,
+     "input": {
+      "kind": "poll",
+      "seq": 4,
+      "phaseGen": 2,
+      "poll": {
+       "kind": "empty"
+      }
+     },
+     "expect": {
+      "phase": "riding"
+     }
+    },
+    {
+     "at": 300000,
+     "input": {
+      "kind": "poll",
+      "seq": 5,
+      "phaseGen": 2,
+      "poll": {
+       "kind": "empty"
+      }
+     },
+     "expect": {
+      "phase": "riding"
+     }
+    },
+    {
+     "at": 360000,
+     "input": {
+      "kind": "poll",
+      "seq": 6,
+      "phaseGen": 2,
+      "poll": {
+       "kind": "empty"
+      }
+     },
+     "expect": {
+      "phase": "riding"
+     }
+    },
+    {
+     "at": 420000,
+     "input": {
+      "kind": "poll",
+      "seq": 7,
+      "phaseGen": 2,
+      "poll": {
+       "kind": "empty"
+      }
+     },
+     "expect": {
+      "phase": "riding"
+     }
+    },
+    {
+     "at": 480000,
+     "input": {
+      "kind": "poll",
+      "seq": 8,
+      "phaseGen": 2,
+      "poll": {
+       "kind": "empty"
+      }
+     },
+     "expect": {
+      "phase": "riding"
+     }
+    },
+    {
+     "at": 540000,
+     "input": {
+      "kind": "poll",
+      "seq": 9,
+      "phaseGen": 2,
+      "poll": {
+       "kind": "empty"
+      }
+     },
+     "expect": {
+      "phase": "riding"
+     }
+    },
+    {
+     "at": 600000,
+     "input": {
+      "kind": "poll",
+      "seq": 10,
+      "phaseGen": 2,
+      "poll": {
+       "kind": "empty"
+      }
+     },
+     "expect": {
+      "phase": "riding"
+     }
+    },
+    {
+     "at": 601000,
+     "input": {
+      "kind": "alightPresumed",
+      "phaseGen": 2
+     },
+     "expect": {
+      "phase": "arrived",
+      "event": {
+       "kind": "arrived",
+       "certain": false
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "alightPresumed(A93): 추적 중·신호 소실은 무시",
+   "route": "subwaySingle",
+   "steps": [
+    {
+     "at": 0,
+     "input": {
+      "kind": "board",
+      "lock": "subway5696"
+     },
+     "expect": {
+      "phase": "boarding"
+     }
+    },
+    {
+     "at": 0,
+     "input": {
+      "kind": "confirmBoarded"
+     },
+     "expect": {
+      "phase": "riding"
+     }
+    },
+    {
+     "at": 15000,
+     "input": {
+      "kind": "poll",
+      "seq": 1,
+      "phaseGen": 2,
+      "poll": {
+       "kind": "ok",
+       "items": [
+        {
+         "vehicleId": "5696",
+         "direction": "하행",
+         "message": "[5]번째 전역",
+         "remainingStops": 5,
+         "destinationName": "하남검단산",
+         "express": false,
+         "arrivalCode": "99"
+        }
+       ]
+      }
+     },
+     "expect": {
+      "signal": "tracking"
+     }
+    },
+    {
+     "at": 16000,
+     "input": {
+      "kind": "alightPresumed",
+      "phaseGen": 2
+     },
+     "expect": {
+      "phase": "riding",
+      "event": null
+     }
+    },
+    {
+     "at": 30000,
+     "input": {
+      "kind": "poll",
+      "seq": 2,
+      "phaseGen": 2,
+      "poll": {
+       "kind": "empty"
+      }
+     },
+     "expect": {
+      "phase": "riding"
+     }
+    },
+    {
+     "at": 45000,
+     "input": {
+      "kind": "poll",
+      "seq": 3,
+      "phaseGen": 2,
+      "poll": {
+       "kind": "empty"
+      }
+     },
+     "expect": {
+      "phase": "riding"
+     }
+    },
+    {
+     "at": 60000,
+     "input": {
+      "kind": "poll",
+      "seq": 4,
+      "phaseGen": 2,
+      "poll": {
+       "kind": "empty"
+      }
+     },
+     "expect": {
+      "phase": "riding"
+     }
+    },
+    {
+     "at": 61000,
+     "input": {
+      "kind": "alightPresumed",
+      "phaseGen": 2
+     },
+     "expect": {
+      "phase": "riding",
+      "signal": "signalLost",
+      "event": null
+     }
+    }
+   ]
+  },
+  {
+   "name": "alightPresumed(A93): 버스는 무시",
+   "route": "seoulBusSingle",
+   "steps": [
+    {
+     "at": 0,
+     "input": {
+      "kind": "board",
+      "lock": "seoulBusV1"
+     },
+     "expect": {
+      "phase": "boarding"
+     }
+    },
+    {
+     "at": 0,
+     "input": {
+      "kind": "confirmBoarded"
+     },
+     "expect": {
+      "phase": "riding"
+     }
+    },
+    {
+     "at": 1000,
+     "input": {
+      "kind": "alightPresumed",
+      "phaseGen": 2
+     },
+     "expect": {
+      "phase": "riding",
+      "event": null
+     }
+    }
+   ]
+  },
+  {
+   "name": "alightPresumed(A93): 근사·비관측 지하철 잠금은 무시",
+   "route": "subwaySingle",
+   "steps": [
+    {
+     "at": 0,
+     "input": {
+      "kind": "board",
+      "lock": "subwayApproxDown"
+     },
+     "expect": {
+      "phase": "riding"
+     }
+    },
+    {
+     "at": 1000,
+     "input": {
+      "kind": "alightPresumed",
+      "phaseGen": 1
+     },
+     "expect": {
+      "phase": "riding",
+      "event": null
+     }
+    }
+   ]
+  },
+  {
+   "name": "추정 도착 뒤 하차역 도착(코드 1) 재관측은 사건 없이 확정(A93 D7)",
+   "route": "subwaySingle",
+   "steps": [
+    {
+     "at": 0,
+     "input": {
+      "kind": "board",
+      "lock": "subway5696"
+     },
+     "expect": {
+      "phase": "boarding"
+     }
+    },
+    {
+     "at": 0,
+     "input": {
+      "kind": "confirmBoarded"
+     },
+     "expect": {
+      "phase": "riding"
+     }
+    },
+    {
+     "at": 60000,
+     "input": {
+      "kind": "alightPresumed",
+      "phaseGen": 2
+     },
+     "expect": {
+      "phase": "arrived",
+      "event": {
+       "kind": "arrived",
+       "certain": false
+      }
+     }
+    },
+    {
+     "at": 120000,
+     "input": {
+      "kind": "poll",
+      "seq": 1,
+      "phaseGen": 2,
+      "poll": {
+       "kind": "ok",
+       "items": [
+        {
+         "vehicleId": "5696",
+         "direction": "하행",
+         "message": "여의도 도착",
+         "remainingStops": 0,
+         "destinationName": "하남검단산",
+         "express": false,
+         "arrivalCode": "1"
+        }
+       ]
+      }
+     },
+     "expect": {
+      "phase": "arrived",
+      "event": null,
+      "arrivedCertain": true
+     }
+    }
+   ]
+  },
+  {
+   "name": "추정 도착 뒤 하차역 출발(코드 2) 재관측은 사건 없이 확정(A93 D7)",
+   "route": "subwaySingle",
+   "steps": [
+    {
+     "at": 0,
+     "input": {
+      "kind": "board",
+      "lock": "subway5696"
+     },
+     "expect": {
+      "phase": "boarding"
+     }
+    },
+    {
+     "at": 0,
+     "input": {
+      "kind": "confirmBoarded"
+     },
+     "expect": {
+      "phase": "riding"
+     }
+    },
+    {
+     "at": 60000,
+     "input": {
+      "kind": "alightPresumed",
+      "phaseGen": 2
+     },
+     "expect": {
+      "phase": "arrived",
+      "event": {
+       "kind": "arrived",
+       "certain": false
+      }
+     }
+    },
+    {
+     "at": 120000,
+     "input": {
+      "kind": "poll",
+      "seq": 1,
+      "phaseGen": 2,
+      "poll": {
+       "kind": "ok",
+       "items": [
+        {
+         "vehicleId": "5696",
+         "direction": "하행",
+         "message": "여의도 도착",
+         "remainingStops": 0,
+         "destinationName": "하남검단산",
+         "express": false,
+         "arrivalCode": "2"
+        }
+       ]
+      }
+     },
+     "expect": {
+      "phase": "arrived",
+      "event": null,
+      "arrivedCertain": true
+     }
+    }
+   ]
+  },
+  {
+   "name": "추정 도착 뒤 코드 3 재관측은 승차 중으로 되돌린다(A93 D7)",
+   "route": "subwaySingle",
+   "steps": [
+    {
+     "at": 0,
+     "input": {
+      "kind": "board",
+      "lock": "subway5696"
+     },
+     "expect": {
+      "phase": "boarding"
+     }
+    },
+    {
+     "at": 0,
+     "input": {
+      "kind": "confirmBoarded"
+     },
+     "expect": {
+      "phase": "riding"
+     }
+    },
+    {
+     "at": 60000,
+     "input": {
+      "kind": "alightPresumed",
+      "phaseGen": 2
+     },
+     "expect": {
+      "phase": "arrived",
+      "event": {
+       "kind": "arrived",
+       "certain": false
+      },
+      "arrivedCertain": false
+     }
+    },
+    {
+     "at": 120000,
+     "input": {
+      "kind": "poll",
+      "seq": 1,
+      "phaseGen": 2,
+      "poll": {
+       "kind": "ok",
+       "items": [
+        {
+         "vehicleId": "5696",
+         "direction": "하행",
+         "message": "전역 출발",
+         "remainingStops": 1,
+         "destinationName": "하남검단산",
+         "express": false,
+         "arrivalCode": "3"
+        }
+       ]
+      }
+     },
+     "expect": {
+      "phase": "riding",
+      "event": {
+       "kind": "backOnTrack"
+      },
+      "arrivedCertain": false
+     }
+    }
+   ]
+  },
+  {
+   "name": "추정 도착 뒤 코드 99 재관측은 승차 중으로 되돌린다(A93 D7)",
+   "route": "subwaySingle",
+   "steps": [
+    {
+     "at": 0,
+     "input": {
+      "kind": "board",
+      "lock": "subway5696"
+     },
+     "expect": {
+      "phase": "boarding"
+     }
+    },
+    {
+     "at": 0,
+     "input": {
+      "kind": "confirmBoarded"
+     },
+     "expect": {
+      "phase": "riding"
+     }
+    },
+    {
+     "at": 60000,
+     "input": {
+      "kind": "alightPresumed",
+      "phaseGen": 2
+     },
+     "expect": {
+      "phase": "arrived",
+      "event": {
+       "kind": "arrived",
+       "certain": false
+      },
+      "arrivedCertain": false
+     }
+    },
+    {
+     "at": 120000,
+     "input": {
+      "kind": "poll",
+      "seq": 1,
+      "phaseGen": 2,
+      "poll": {
+       "kind": "ok",
+       "items": [
+        {
+         "vehicleId": "5696",
+         "direction": "하행",
+         "message": "전역 출발",
+         "remainingStops": 1,
+         "destinationName": "하남검단산",
+         "express": false,
+         "arrivalCode": "99"
+        }
+       ]
+      }
+     },
+     "expect": {
+      "phase": "riding",
+      "event": {
+       "kind": "backOnTrack"
+      },
+      "arrivedCertain": false
+     }
+    }
+   ]
   }
  ]
 }

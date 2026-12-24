@@ -447,7 +447,11 @@ export type TransitInput =
   /** 하차역 선언(A37 ②, 2026-09-11): 역 선택에서 하차역을 고르면 그 leg를 확정 도착으로 끝낸다. */
   | { kind: "declareArrived" }
   /** "이미 탔어요" 흐름의 식별 잠금(A34 ②): 지나는 역 목록의 열차로 waiting → riding(declared) 직행. */
-  | { kind: "boardAboard"; lock: TransitLock };
+  | { kind: "boardAboard"; lock: TransitLock }
+  /** 구간 직접 시작(A93 D4) — 넘겨 본 구간에서 안내를 시작한다. 국면과 무관하고 뒤로도 간다. `legs.length`는 승차 종료. */
+  | { kind: "startLeg"; index: number }
+  /** 하차역에 온 것으로 보인다(A93 D7) — 판정은 이 머신 밖이 하고, 여기서는 받을 수 있는 상태인지만 본다. */
+  | { kind: "alightPresumed"; phaseGen: number };
 
 /**
  * riding 진입 경위 — observed=승차 정류소 도착 관측(지하철 진입 0·도착 1), declared=사용자 선언·근사 잠금,
@@ -857,9 +861,15 @@ export function transitPrewalkTarget(route: TransitGuideRoute): TransitPrewalkTa
  * 대기 문맥·조망·legAdvanced가 같은 필드를 읽으므로 한 곳에서 지운다(문장마다 분기 금지).
  */
 export function withoutPrewalk(route: TransitGuideRoute): TransitGuideRoute {
-  if (route.legs.length === 0) return { ...route, legs: [] };
-  const [first, ...rest] = route.legs;
-  return { ...route, legs: [{ ...first, walkBeforeMinutes: null }, ...rest] };
+  return withoutWalkBefore(route, 0);
+}
+
+/**
+ * 구간 `legIndex` 앞 도보를 지운 경로(Kit 동명 미러). 이전 구간으로 돌아갈 때(A93 D4) 그 승차역까지는 이미 걸었으므로
+ * 「도보 N분 이동 후」를 다시 말하지 않게 한다. 범위 밖이면 그대로.
+ */
+export function withoutWalkBefore(route: TransitGuideRoute, legIndex: number): TransitGuideRoute {
+  return { ...route, legs: route.legs.map((l, i) => (i === legIndex ? { ...l, walkBeforeMinutes: null } : l)) };
 }
 
 // === 열차 선택 목록 필터 (§5.1) — 순수 판정, UI가 소비 ===
@@ -1105,6 +1115,10 @@ export function transitGuideStep(
       return handleChangeBoarding(state);
     case "advance":
       return handleAdvance(state, route);
+    case "startLeg":
+      return handleStartLeg(state, route, input.index);
+    case "alightPresumed":
+      return handleAlightPresumed(state, input.phaseGen);
     case "declareArrived":
       return handleDeclareArrived(state);
     case "boardAboard":
@@ -1287,7 +1301,43 @@ function canAdvance(state: TransitGuideState, _route: TransitGuideRoute): boolea
  */
 function handleAdvance(state: TransitGuideState, route: TransitGuideRoute): TransitStepResult {
   if (state.phase === "done" || !canAdvance(state, route)) return { state, event: null };
-  const nextIndex = state.legIndex + 1;
+  return enterLeg(state, route, state.legIndex + 1);
+}
+
+/**
+ * 구간 직접 시작(A93 D4) — `advance`와 달리 국면을 묻지 않는다. 도착이 관측되지 않아도 사용자가 구간을 정할 수 있어야
+ * 하기 때문이다. 지금 구간·범위 밖은 no-op, `legs.length`는 승차 종료다. Kit `handleStartLeg` 미러.
+ */
+function handleStartLeg(state: TransitGuideState, route: TransitGuideRoute, index: number): TransitStepResult {
+  if (state.phase === "done" || index === state.legIndex || index < 0 || index > route.legs.length) {
+    return { state, event: null };
+  }
+  return enterLeg(state, route, index);
+}
+
+/**
+ * 추정 도착(A93 D7) — 도착 피드가 그 열차를 한 번도 못 본 식별 잠금 지하철에서만 받는다. 세대는 올리지 않는다(소실로 난
+ * 추정 도착과 같다): 뒤의 폴이 재관측으로 확정하거나 되돌린다. Kit `handleAlightPresumed` 미러.
+ */
+function handleAlightPresumed(state: TransitGuideState, phaseGen: number): TransitStepResult {
+  const lock = state.lock;
+  if (
+    state.phase !== "riding" ||
+    phaseGen !== state.phaseGen ||
+    (state.signal !== "notYetVisible" && state.signal !== "neverSeen") ||
+    lock?.mode !== "subway" ||
+    isApproxTransitLock(lock)
+  ) {
+    return { state, event: null };
+  }
+  return {
+    state: { ...state, phase: "arrived", arrivedCertain: false },
+    event: { kind: "arrived", certain: false },
+  };
+}
+
+/** 구간 진입의 리셋 본체 — `advance`와 `startLeg`가 공유한다. `nextIndex`가 끝을 넘으면 승차 종료. */
+function enterLeg(state: TransitGuideState, route: TransitGuideRoute, nextIndex: number): TransitStepResult {
   const final = nextIndex >= route.legs.length;
   const nextLeg = final ? null : route.legs[nextIndex];
   return {
@@ -1710,6 +1760,12 @@ function commitMatched(
 
   // 도착 추정 상태에서 재관측 — riding 복귀(추정은 가역, §4.2).
   if (base.phase === "arrived" && !base.arrivedCertain) {
+    // 지하철은 조회 역이 하차역이라 도착(1)·출발(2)이면 추정이 맞았던 것이다 — 되돌리지 않고 확정한다. 이미 한 번
+    // 알렸으므로 사건은 없다(A93 D7).
+    if (base.lock?.mode === "subway" && (item.arrivalCode === "1" || item.arrivalCode === "2")) {
+      next.arrivedCertain = true;
+      return { state: next, event: carriedEvent };
+    }
     next.phase = "riding";
     return {
       state: next,
