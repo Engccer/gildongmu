@@ -346,7 +346,7 @@
     <string name="android_releaseNotice_head2">Ten en cuenta</string>
     <string name="android_releaseNotice_head3">Novedades de Gildongmu 3</string>
     <string name="android_releaseNotice_intro">Gildongmu es una app para buscar lugares, consultar rutas y recibir guía en tiempo real.</string>
-    <string name="android_releaseNotice_title">Gracias por instalar Gildongmu 3.1</string>
+    <string name="android_releaseNotice_title">Gracias por instalar Gildongmu 3</string>
     <string name="android_reorder_down">Bajar</string>
     <string name="android_reorder_moved">Ahora en la posición %1$s</string>
     <string name="android_reorder_toTop">Mover al principio</string>
