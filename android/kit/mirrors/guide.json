@@ -235,6 +235,13 @@
       "test": "android/kit/src/test/kotlin/space/dodoplanet/gildongmu/kit/TransitIdleTest.kt"
     },
     {
+      "swift": "TransitLegView.swift",
+      "status": "ported",
+      "kotlin": "android/kit/src/main/kotlin/space/dodoplanet/gildongmu/kit/TransitLegView.kt",
+      "test": "android/kit/src/test/kotlin/space/dodoplanet/gildongmu/kit/TransitLegViewTest.kt",
+      "note": "A93. TransitViewed는 sealed interface, 튜플 반환은 TransitLegViewStep"
+    },
+    {
       "swift": "TransitProgressOverview.swift",
       "status": "ported",
       "kotlin": "android/kit/src/main/kotlin/space/dodoplanet/gildongmu/kit/TransitProgressOverview.kt",

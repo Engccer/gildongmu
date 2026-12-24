@@ -28,6 +28,7 @@ private struct FixtureOutcome: Decodable {
     let station: String?
     let dataAgeSeconds: Int?
     let lineEmpty: Bool?
+    let trainStatus: String?
 }
 private struct Case: Decodable {
     let name: String
@@ -65,7 +66,7 @@ private struct Case: Decodable {
         now = try c.decodeIfPresent(Double.self, forKey: .now)
         overview = try c.decodeIfPresent(TransitOverview.self, forKey: .overview)
         expectedIsNull = try c.decodeNil(forKey: .expected)
-        expectedBool = fn == "lookupDue" ? try c.decode(Bool.self, forKey: .expected) : nil
+        expectedBool = ["lookupDue", "alightPresumed"].contains(fn) ? try c.decode(Bool.self, forKey: .expected) : nil
         expectedInt = ["shown", "viaHere", "statusIndex"].contains(fn) && !expectedIsNull
             ? try c.decode(Int.self, forKey: .expected) : nil
         expectedPosition = fn == "step" && !expectedIsNull
@@ -117,7 +118,8 @@ private func makeState(_ s: FixtureState, route: TransitGuideRoute) throws -> Tr
 
 private func makeOutcome(_ o: FixtureOutcome) throws -> TransitPositionOutcome {
     switch o.kind {
-    case "found": .found(station: try #require(o.station), dataAgeSeconds: o.dataAgeSeconds)
+    case "found": .found(
+        station: try #require(o.station), dataAgeSeconds: o.dataAgeSeconds, trainStatus: o.trainStatus)
     case "notFound": .notFound(lineEmpty: try #require(o.lineEmpty as Bool?))
     case "unsupported": .unsupported
     case "failed": .failed
@@ -142,6 +144,11 @@ private func makeOutcome(_ o: FixtureOutcome) throws -> TransitPositionOutcome {
                 c.position, state: state, leg: leg, requested: try #require(c.requested),
                 outcome: try makeOutcome(try #require(c.outcome)), now: now)
             #expect(out == c.expectedPosition, "\(c.name)")
+        case "alightPresumed":
+            let out = transitAlightPresumed(
+                prev: c.position, state: state, leg: leg, requested: try #require(c.requested),
+                outcome: try makeOutcome(try #require(c.outcome)), now: now)
+            #expect(out == c.expectedBool, "\(c.name)")
         case "shown":
             #expect(transitPositionShownIndex(state: state, position: c.position, now: now) == c.expectedInt, "\(c.name)")
         case "viaHere":
@@ -171,9 +178,9 @@ private func makeOutcome(_ o: FixtureOutcome) throws -> TransitPositionOutcome {
     }
     #expect(TransitPositionService.outcome(from: try env(
         #"{"status":"found","station":"길동","trainStatus":"3","dataStamp":"2026-09-23 14:49:20","dataAgeSeconds":40}"#
-    )) == .found(station: "길동", dataAgeSeconds: 40))
+    )) == .found(station: "길동", dataAgeSeconds: 40, trainStatus: "3"))
     #expect(TransitPositionService.outcome(from: try env(#"{"status":"found","station":"길동","dataAgeSeconds":null}"#))
-        == .found(station: "길동", dataAgeSeconds: nil))
+        == .found(station: "길동", dataAgeSeconds: nil, trainStatus: nil))
     #expect(TransitPositionService.outcome(from: try env(#"{"status":"found","station":""}"#)) == .failed)
     #expect(TransitPositionService.outcome(from: try env(#"{"status":"notFound","total":33}"#)) == .notFound(lineEmpty: false))
     #expect(TransitPositionService.outcome(from: try env(#"{"status":"notFound","total":0}"#)) == .notFound(lineEmpty: true))

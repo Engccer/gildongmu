@@ -423,10 +423,20 @@ public func transitViaStopLine(
     return TransitTextLine(parts: parts, lang: picked.lang)
 }
 
+/// 넘겨 본 구간의 요약(A93) — "{line}, {board}에서 {alight}까지". 순번은 `overviewOrdinal`이 말한다.
 public func transitOverviewLegLine(
-    isEn: Bool, n: Int, line: TransitLabel, board: TransitLabel, alight: TransitLabel
+    isEn: Bool, line: TransitLabel, board: TransitLabel, alight: TransitLabel
 ) -> TransitTextLine {
-    makeLine(isEn, "overviewLeg", [line, board, alight]) { [String(n), $0[0], $0[1], $0[2]] }
+    makeLine(isEn, "overviewLeg", [line, board, alight]) { $0 }
+}
+
+/// 도착 창의 첫 문장(A93 D5) — 확정은 "{역}에 도착했습니다.", 추정은 "{역}에 도착한 것 같습니다.". 하차역 이름이 비면 깨진
+/// 문장 대신 이름 없는 상태 문장을 쓴다. 웹 `arrivalTitleLine` 미러.
+public func transitArrivalTitleLine(isEn: Bool, station: TransitLabel, certain: Bool) -> TransitTextLine {
+    guard !station.ko.isEmpty else {
+        return TransitTextLine(parts: [.key("stateArrived")], lang: isEn ? "en" : "ko")
+    }
+    return makeLine(isEn, certain ? "arrivalTitle" : "arrivalTitleGuess", [station]) { $0 }
 }
 
 // MARK: - 승차 전 도보(A25)
@@ -491,6 +501,7 @@ public let transitTextKeys: [String] = [
     "currentStation",
     "bound", "expressCheck", "expressStopsAt", "expressSkipsAlight", "exitBound", "exitBoundSentence", "departed", "terminatesEarly",
     "viaBoard", "viaAlight", "viaCurrent", "overviewLeg",
+    "arrivalTitle", "arrivalTitleGuess", "stateArrived",
     "prewalkStart", "prewalkArrived", "prewalkArrivedButton",
     "openStation",
     "remainingStops", "remainingTransfers", "remainingNoTransfers", "remainingMinutes",

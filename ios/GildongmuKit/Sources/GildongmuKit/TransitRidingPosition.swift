@@ -6,7 +6,9 @@ import Foundation
 ///
 /// ⚠ 이 상태는 승차 상태 머신(`TransitGuide.swift` 리듀서) **밖**에 있다. 리듀서는 이 파일을 모르고
 /// (소스 가드 `transit-riding-position-guard.test.ts`), 도착·승격·하차·neverSeen 판정은 도착 API가 한다
-/// (판정서 2026-08-23 §3). 위치는 화면·문장의 "현재 위치"만 채운다.
+/// (판정서 2026-08-23 §3). 위치는 화면·문장의 "현재 위치"만 채운다. 좁은 예외 하나: 도착 API가 그 열차를 한 번도
+/// 못 본 구간의 **추정** 도착(`transitAlightPresumed`, A93 D7 — 리듀서에는 위치라는 말이 없는 입력
+/// `alightPresumed`로만 간다).
 ///
 /// 불변식: 표식은 "있다"만 주장한다. 조인 실패·결측·조회 실패·동결은 모두 표식 부재로 나가고(새 문구 없음),
 /// 사유는 계측 로그가 가른다.
@@ -29,7 +31,8 @@ public let transitPositionEmptyLineStop = 3
 
 /// `/api/transit/position` 결과의 소비 형태. 429·5xx·네트워크 오류는 `failed`, 그 밖의 4xx는 `unsupported`.
 public enum TransitPositionOutcome: Sendable, Equatable {
-    case found(station: String, dataAgeSeconds: Int?)
+    /// `trainStatus`: 0 진입 · 1 도착 · 2 출발 · 3 전역 출발. 결측은 nil.
+    case found(station: String, dataAgeSeconds: Int?, trainStatus: String?)
     /// `lineEmpty`: 노선 목록 자체가 0행(INFO-200). 목록은 있는데 그 열차만 없으면 false.
     case notFound(lineEmpty: Bool)
     case unsupported
@@ -143,7 +146,7 @@ public func transitRidingPositionStep(
         next.emptyLine = lineEmpty ? next.emptyLine + 1 : 0
         next.stopped = next.emptyLine >= transitPositionEmptyLineStop
         return next
-    case let .found(station, dataAgeSeconds):
+    case let .found(station, dataAgeSeconds, _):
         next.lookups += 1
         next.emptyLine = 0
         guard let age = dataAgeSeconds, age <= transitPositionMaxAgeSeconds,
@@ -159,6 +162,30 @@ public func transitRidingPositionStep(
         next.behind = 0
         return next
     }
+}
+
+/// 하차역에 온 것으로 보이는가(A93 D7). `prev`는 이번 결과를 반영하기 **전** 위치 상태다.
+/// ① 지금 역이 하차역이고 열차가 도착(1)·출발(2)했다 — 진입(0)·전역 출발(3)은 아직 내릴 수 없다.
+/// ② 직전 관측이 하차역이었는데 지금 역이 정차역 목록에 없다 — 조회 사이에 하차역을 지나갔다. 목록에 두 번 있는
+///    이름은 "없음"이 아니라 모호이고, 래치가 하차역 앞이면 역 이름 표기 불일치일 수 있어 둘 다 거짓이다.
+public func transitAlightPresumed(
+    prev: TransitRidingPosition?, state: TransitGuideState, leg: TransitGuideLeg,
+    requested: TransitPositionBinding, outcome: TransitPositionOutcome, now: Double
+) -> Bool {
+    guard case let .found(station, dataAgeSeconds, trainStatus) = outcome, isPreTracking(state),
+          let binding = transitPositionBinding(of: state), requested == binding,
+          let age = dataAgeSeconds, age <= transitPositionMaxAgeSeconds
+    else { return false }
+    let alight = leg.viaStops.count - 1
+    guard alight >= 0 else { return false }
+    if uniqueViaStopIndex(leg: leg, currentLocation: station) == alight {
+        return trainStatus == "1" || trainStatus == "2"
+    }
+    guard let prev, prev.binding == binding, prev.stopIndex == alight, let at = prev.lastFoundAt,
+          now - at <= transitPositionHoldMs
+    else { return false }
+    let name = normalizeStopName(station)
+    return !name.isEmpty && leg.viaStops.allSatisfy { normalizeStopName($0.name) != name }
 }
 
 /// 표식을 낼 수 있는 위치 index — 결박·riding·보존 창 안일 때만.
@@ -290,6 +317,7 @@ public struct TransitPositionEnvelope: Codable, Sendable {
     public let status: String
     public let station: String?
     public let dataAgeSeconds: Int?
+    public let trainStatus: String?
     public let total: Int?
 }
 
@@ -311,7 +339,8 @@ public struct TransitPositionService: Sendable {
         switch envelope.status {
         case "found":
             guard let station = envelope.station, !station.isEmpty else { return .failed }
-            return .found(station: station, dataAgeSeconds: envelope.dataAgeSeconds)
+            return .found(
+                station: station, dataAgeSeconds: envelope.dataAgeSeconds, trainStatus: envelope.trainStatus)
         case "notFound": return .notFound(lineEmpty: envelope.total == 0)
         case "unsupported": return .unsupported
         default: return .failed
