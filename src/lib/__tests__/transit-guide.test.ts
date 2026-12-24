@@ -81,6 +81,7 @@ describe("transitGuideStep — 공유 fixture 시나리오(B2 §8.1)", () => {
         if ("phase" in exp) expect(state.phase, ctx).toBe(exp.phase);
         if ("signal" in exp) expect(state.signal, ctx).toBe(exp.signal);
         if ("legIndex" in exp) expect(state.legIndex, ctx).toBe(exp.legIndex);
+        if ("arrivedCertain" in exp) expect(state.arrivedCertain, ctx).toBe(exp.arrivedCertain);
         if ("remaining" in exp) expect(state.remaining, ctx).toBe(exp.remaining);
         if ("dataAgeSeconds" in exp) expect(state.dataAgeSeconds, ctx).toBe(exp.dataAgeSeconds);
         // A36 ①: 미관측 상한 카운터는 발화 타이밍으로만 간접 관측되므로 직접 단언 키를 둔다(Kit 실행기 동형).

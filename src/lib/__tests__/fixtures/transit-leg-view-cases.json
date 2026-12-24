@@ -1,0 +1,207 @@
+{
+ "_doc": "A93 보는 구간·도착 창 조건(spec 2026-12-25 D1·D5). 웹 transit-leg-view.test.ts ↔ Kit TransitLegViewTests ↔ :kit TransitLegViewTest",
+ "cases": [
+  {
+   "name": "첫 구간: 앞은 둘째, 뒤는 없음",
+   "fn": "step",
+   "viewed": null,
+   "current": 0,
+   "legCount": 3,
+   "hasAfterRide": true,
+   "expected": {
+    "previous": null,
+    "next": {
+     "kind": "leg",
+     "index": 1
+    }
+   }
+  },
+  {
+   "name": "가운데 구간: 양쪽",
+   "fn": "step",
+   "viewed": null,
+   "current": 1,
+   "legCount": 3,
+   "hasAfterRide": true,
+   "expected": {
+    "previous": {
+     "kind": "leg",
+     "index": 0
+    },
+    "next": {
+     "kind": "leg",
+     "index": 2
+    }
+   }
+  },
+  {
+   "name": "마지막 구간 + 남은 단계 있음",
+   "fn": "step",
+   "viewed": null,
+   "current": 2,
+   "legCount": 3,
+   "hasAfterRide": true,
+   "expected": {
+    "previous": {
+     "kind": "leg",
+     "index": 1
+    },
+    "next": {
+     "kind": "afterRide"
+    }
+   }
+  },
+  {
+   "name": "마지막 구간 + 남은 단계 없음",
+   "fn": "step",
+   "viewed": null,
+   "current": 2,
+   "legCount": 3,
+   "hasAfterRide": false,
+   "expected": {
+    "previous": {
+     "kind": "leg",
+     "index": 1
+    },
+    "next": null
+   }
+  },
+  {
+   "name": "남은 단계를 보는 중: 뒤는 마지막 구간",
+   "fn": "step",
+   "viewed": {
+    "kind": "afterRide"
+   },
+   "current": 1,
+   "legCount": 3,
+   "hasAfterRide": true,
+   "expected": {
+    "previous": {
+     "kind": "leg",
+     "index": 2
+    },
+    "next": null
+   }
+  },
+  {
+   "name": "구간 하나, 남은 단계 없음: 둘 다 없음",
+   "fn": "step",
+   "viewed": null,
+   "current": 0,
+   "legCount": 1,
+   "hasAfterRide": false,
+   "expected": {
+    "previous": null,
+    "next": null
+   }
+  },
+  {
+   "name": "구간 하나, 남은 단계 있음",
+   "fn": "step",
+   "viewed": null,
+   "current": 0,
+   "legCount": 1,
+   "hasAfterRide": true,
+   "expected": {
+    "previous": null,
+    "next": {
+     "kind": "afterRide"
+    }
+   }
+  },
+  {
+   "name": "이웃이 안내 중인 구간이면 그 구간을 준다",
+   "fn": "step",
+   "viewed": {
+    "kind": "leg",
+    "index": 0
+   },
+   "current": 1,
+   "legCount": 3,
+   "hasAfterRide": true,
+   "expected": {
+    "previous": null,
+    "next": {
+     "kind": "leg",
+     "index": 1
+    }
+   }
+  },
+  {
+   "name": "보는 구간 기준으로 넘긴다(안내 구간 기준이 아님)",
+   "fn": "step",
+   "viewed": {
+    "kind": "leg",
+    "index": 2
+   },
+   "current": 0,
+   "legCount": 3,
+   "hasAfterRide": true,
+   "expected": {
+    "previous": {
+     "kind": "leg",
+     "index": 1
+    },
+    "next": {
+     "kind": "afterRide"
+    }
+   }
+  },
+  {
+   "name": "도착·미답변",
+   "fn": "promptDue",
+   "phase": "arrived",
+   "answered": false,
+   "recoveryPending": false,
+   "expected": true
+  },
+  {
+   "name": "이미 답함",
+   "fn": "promptDue",
+   "phase": "arrived",
+   "answered": true,
+   "recoveryPending": false,
+   "expected": false
+  },
+  {
+   "name": "잘못 내림 복구 중",
+   "fn": "promptDue",
+   "phase": "arrived",
+   "answered": false,
+   "recoveryPending": true,
+   "expected": false
+  },
+  {
+   "name": "도착 아님: waiting",
+   "fn": "promptDue",
+   "phase": "waiting",
+   "answered": false,
+   "recoveryPending": false,
+   "expected": false
+  },
+  {
+   "name": "도착 아님: boarding",
+   "fn": "promptDue",
+   "phase": "boarding",
+   "answered": false,
+   "recoveryPending": false,
+   "expected": false
+  },
+  {
+   "name": "도착 아님: riding",
+   "fn": "promptDue",
+   "phase": "riding",
+   "answered": false,
+   "recoveryPending": false,
+   "expected": false
+  },
+  {
+   "name": "도착 아님: done",
+   "fn": "promptDue",
+   "phase": "done",
+   "answered": false,
+   "recoveryPending": false,
+   "expected": false
+  }
+ ]
+}
