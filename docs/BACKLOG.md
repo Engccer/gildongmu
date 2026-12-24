@@ -1417,6 +1417,8 @@ spec `docs/superpowers/specs/2026-08-29-webmcp-wave2-design.md`(정본). 오전�
 
 
 
+- [ ] **D39 안드로이드 `:app:lintDebug` 오류 89건** (2026-12-25 A93 작업 중 발견, `main`에도 있던 것). 85건은 한국어 전용인 복합 경로 문자열(`android_journey_*`)이 다른 다섯 언어에 없다는 `MissingTranslation`이라 문자열 생성기가 `translatable="false"`를 붙이면 사라진다. 나머지 4건은 `StateFlow.value`를 구성 중에 읽는 `GuideHereButtons`, `context.getString`을 쓰는 `TransitGuideSheet`·`TransitSheetRows`의 역 전화 결과, 계측 테스트 `JourneyResultRowsA11yTest`다. lint가 게이트에 없어 D31 정리 뒤 다시 쌓였다. **얹힐 곳**: 안드로이드 문자열 생성기(`messages-to-android-strings.mjs`)를 고치거나 안드로이드 릴리스를 준비하는 작업.
+
 (D11 이탈 표결 절반·D31은 2026-10-04 종결, 아래 종결 표.)
 
 ---
