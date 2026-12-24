@@ -10,7 +10,7 @@ import { fetchSubwayLinePositions } from "./providers/seoul-subway-position";
  * — 이 구간에선 다시 묻지 않는다) · throw(조회 실패 → 라우트 502).
  *
  * ⚠ **표시 전용**: 이 결과는 승차 상태 머신의 입력이 아니다. 판정(도착·승격·하차·neverSeen)은
- * 도착 API가 한다(판정서 2026-08-23 §3).
+ * 도착 API가 한다(판정서 2026-08-23 §3). 예외는 미관측 구간의 추정 도착 하나다(`transitAlightPresumed`, A93).
  */
 export type TransitPositionResult =
   | {

@@ -12,6 +12,7 @@ import {
   positionShownIndex,
   positionStatusIndex,
   ridingPositionStep,
+  transitAlightPresumed,
   viaStopHereIndex,
   type TransitPositionBinding,
   type TransitPositionOutcome,
@@ -56,6 +57,7 @@ describe("transit-riding-position (shared fixture, E35 §4)", () => {
         switch (raw.fn) {
           case "lookupDue": return positionLookupDue(state, leg, position);
           case "step": return ridingPositionStep(position, state, leg, raw.requested!, raw.outcome!, now);
+          case "alightPresumed": return transitAlightPresumed(position, state, leg, raw.requested!, raw.outcome!, now);
           case "shown": return positionShownIndex(state, position, now);
           case "viaHere": return viaStopHereIndex(state, leg, position, now);
           case "statusIndex": return positionStatusIndex(state, position, now);
@@ -72,10 +74,10 @@ describe("transit-riding-position (shared fixture, E35 §4)", () => {
 
 describe("positionOutcomeFromBody — Kit TransitPositionService.outcome 미러", () => {
   it("found·notFound·unsupported·판정 불가", () => {
-    expect(positionOutcomeFromBody({ status: "found", station: "길동", dataAgeSeconds: 40 }))
-      .toEqual({ kind: "found", station: "길동", dataAgeSeconds: 40 });
+    expect(positionOutcomeFromBody({ status: "found", station: "길동", dataAgeSeconds: 40, trainStatus: "1" }))
+      .toEqual({ kind: "found", station: "길동", dataAgeSeconds: 40, trainStatus: "1" });
     expect(positionOutcomeFromBody({ status: "found", station: "길동", dataAgeSeconds: null }))
-      .toEqual({ kind: "found", station: "길동", dataAgeSeconds: null });
+      .toEqual({ kind: "found", station: "길동", dataAgeSeconds: null, trainStatus: null });
     expect(positionOutcomeFromBody({ status: "found", station: "" })).toEqual({ kind: "failed" });
     expect(positionOutcomeFromBody({ status: "notFound", total: 33 })).toEqual({ kind: "notFound", lineEmpty: false });
     expect(positionOutcomeFromBody({ status: "notFound", total: 0 })).toEqual({ kind: "notFound", lineEmpty: true });

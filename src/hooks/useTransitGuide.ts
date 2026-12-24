@@ -83,6 +83,7 @@ import {
   positionStatusIndex,
   POSITION_CLIENT_TIMEOUT_MS,
   ridingPositionStep,
+  transitAlightPresumed,
   type TransitPositionBinding,
   type TransitPositionOutcome,
   type TransitRidingPosition,
@@ -1054,7 +1055,8 @@ export function useTransitGuide(
       if (next.phase === "boarding" && boardingDeclareOffered(next)) {
         setBoardingManualAvailable(true);
       }
-      if (input.kind !== "poll" && next !== s) setUserTransitionSeq((n) => n + 1);
+      // `alightPresumed`는 폴이 부른 관측이라 사용자 전이가 아니다(A93).
+      if (input.kind !== "poll" && input.kind !== "alightPresumed" && next !== s) setUserTransitionSeq((n) => n + 1);
       commit(next);
       if (event) {
         // 승차 중 현재역(E35 §6 판정 2): `neverSeen` 순간 현재역이 잡혀 있으면 "찾지 못하고 있다"는 전제가
@@ -1158,8 +1160,12 @@ export function useTransitGuide(
       const stateNow = stateRef.current;
       const legNow = currentLeg();
       if (!stateNow || !legNow) return;
-      positionRef.current = ridingPositionStep(positionRef.current, stateNow, legNow, requested, outcome, Date.now());
+      const now = Date.now();
+      const alightPresumed = transitAlightPresumed(positionRef.current, stateNow, legNow, requested, outcome, now);
+      positionRef.current = ridingPositionStep(positionRef.current, stateNow, legNow, requested, outcome, now);
       setRidingPosition(positionRef.current);
+      // 하차역에 온 것으로 보이면 추정 도착(A93 D7) — 위치가 리듀서에 닿는 유일한 자리다(소스 가드).
+      if (alightPresumed) dispatch({ kind: "alightPresumed", phaseGen: requested.phaseGen });
     }
     setPositionClock(Date.now());
     // 보류한 경고의 처분 — 조회하지 않은 폴(상한·추적 시작)에서도 본다.
@@ -1170,7 +1176,7 @@ export function useTransitGuide(
       if (verdict !== "keep") neverSeenPendingRef.current = null;
       if (verdict === "fire") announceEvent({ kind: "neverSeen" });
     }
-  }, [announceEvent, currentLeg]);
+  }, [announceEvent, currentLeg, dispatch]);
 
   const pollOnce = useCallback(async (): Promise<void> => {
     const s = stateRef.current;

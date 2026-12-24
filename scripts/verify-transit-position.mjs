@@ -4,10 +4,11 @@
 // 무엇을 보나: 도착 API의 열차번호(`btrainNo`)로 **우리 라우트** `/api/transit/position`을 물었을 때
 // ① 그 열차가 found로 조인되는가(fixture가 아니라 실데이터 커버리지) ② 돌려받은 현재역이 그 노선의 seed
 // 역명과 정규화 일치하는가(표식 조인이 성립하는 표기인가) ③ 없는 열차는 notFound, 매핑 밖 노선은 unsupported
-// ④ 조회 창 밖이 있으면 upstream이 total로 말하는가(`truncated` 판정의 전제).
+// ④ 조회 창 밖이 있으면 upstream이 total로 말하는가(`truncated` 판정의 전제) ⑤ 상태값(`trainSttus`)이 실려 있고
+// 역마다 도착(1)·출발(2)이 보이는가(A93 추정 도착의 전제 — 셋 다 결측이면 그 기능이 조용히 죽는다).
 //
 // ⚠ 낮 시간대에 돌린다 — 심야에는 열차가 없어 결측과 운행 밖을 가를 수 없다.
-// upstream 호출: 도착 4 + 위치 4(노선 캐시로 노선당 1) + 창 확인 1 = 9건. ODsay는 부르지 않는다.
+// upstream 호출: 도착 4 + 위치 4(노선 캐시로 노선당 1) + 창 확인 1 + 상태값 4 = 13건. ODsay는 부르지 않는다.
 //
 // 사용법: (dev 서버를 띄운 뒤) node scripts/verify-transit-position.mjs [BASE_URL=http://localhost:3000] [--all-lines]
 // --all-lines는 매핑표 20노선의 제공 여부를 노선당 1건으로 더 본다(설계 리뷰 M5).
@@ -16,7 +17,7 @@ import { readFileSync } from "node:fs";
 try {
   for (const line of readFileSync(".env.local", "utf8").split("\n")) {
     const m = line.match(/^([A-Z_]+)=(.*)$/);
-    if (m && !process.env[m[1]]) process.env[m[1]] = m[2];
+    if (m && !process.env[m[1]]) process.env[m[1]] = m[2].replace(/^"(.*)"$/, "$1");
   }
 } catch { /* 환경변수 직접 주입 */ }
 
@@ -110,6 +111,24 @@ const small = await swopen(`realtimePosition/0/5/${encodeURIComponent("2호선")
 const rows = (small.realtimePositionList ?? []).length;
 const total = Number(small.errorMessage?.total ?? 0);
 check("조회 창 밖이 있으면 total이 받은 행보다 크다(truncated 전제)", rows <= 6 && total > rows, `rows=${rows} total=${total}`);
+
+// ⑤ 상태값 분포 — 20초 간격 두 스냅숏(2·5호선을 함께).
+await Promise.all(["2호선", "5호선"].map(async (line) => {
+  const counts = {};
+  let rowsSeen = 0;
+  for (let i = 0; i < 2; i += 1) {
+    if (i > 0) await new Promise((r) => setTimeout(r, 20000));
+    const j = await swopen(`realtimePosition/0/200/${encodeURIComponent(line)}`);
+    for (const r of j.realtimePositionList ?? []) {
+      rowsSeen += 1;
+      const k = r.trainSttus == null || r.trainSttus === "" ? "결측" : String(r.trainSttus);
+      counts[k] = (counts[k] ?? 0) + 1;
+    }
+  }
+  const unknown = Object.keys(counts).filter((k) => !["0", "1", "2", "3"].includes(k));
+  check(`${line} 상태값에 도착(1)·출발(2)이 보인다`, (counts["1"] ?? 0) + (counts["2"] ?? 0) > 0, `${rowsSeen}행 ${JSON.stringify(counts)}`);
+  check(`${line} 상태값이 0~3뿐이다`, rowsSeen > 0 && unknown.length === 0, unknown.join(",") || "전부 해석됨");
+}));
 
 // --all-lines: 매핑표 20노선 전부의 위치 API 제공 여부(설계 리뷰 M5). 노선당 1건 — 기본 게이트 밖이다.
 if (process.argv.includes("--all-lines")) {
