@@ -1888,8 +1888,12 @@ export function useTransitGuide(
         return;
       }
       const current = stateRef.current;
-      // 도착 창이 서 있으면 창이 지금 상태다 — 복귀 문장을 겹치지 않는다(A93 D6).
-      if (arrivalPromptOpenRef.current) return;
+      // 도착 창이 서 있으면 창이 지금 상태다 — 복귀 문장을 겹치지 않는다(A93 D6). 즉폴은 낸다: 숨김이 예약을 지웠으므로
+      // 여기서 돌아가면 추정 도착의 재관측이 영영 오지 않는다.
+      if (arrivalPromptOpenRef.current) {
+        requestImmediatePoll();
+        return;
+      }
       const legNow = currentLeg();
       // 숨김 동안 위치가 낡았을 수 있어 보존 창은 **지금** 시각으로 판정한다(렌더 시계는 숨김 전에 멈춰 있다).
       const located = current ? positionStatusIndex(current, positionRef.current, Date.now()) : null;

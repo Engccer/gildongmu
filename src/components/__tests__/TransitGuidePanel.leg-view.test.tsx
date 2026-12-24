@@ -345,6 +345,34 @@ describe("도착 창(A93 D5·D6)", () => {
     expect((await screen.findByRole("dialog")).textContent).toContain("transitGuide.arrivalTitle:왕십리");
   });
 
+  it("추정 도착 창이 선 채 탭을 떠났다 돌아와도 재관측 조회가 이어진다", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let visibility: DocumentVisibilityState = "visible";
+    vi.spyOn(document, "visibilityState", "get").mockImplementation(() => visibility);
+    const { alightPolls } = stubFetch((n) =>
+      n === 2 || n === 3
+        ? [trackItem({ vehicleId: "9999", remainingStops: 5 })]
+        : [trackItem({ message: "전역 출발", remainingStops: 1 })],
+    );
+    start(TWO);
+    await boardTrainAndTrack();
+    await waitFor(() => expect(alightPolls()).toBe(1));
+    for (let n = 2; n <= 3; n += 1) {
+      await vi.advanceTimersByTimeAsync(20_000);
+      await waitFor(() => expect(alightPolls()).toBe(n));
+    }
+    await screen.findByRole("dialog");
+    visibility = "hidden";
+    document.dispatchEvent(new Event("visibilitychange"));
+    await vi.advanceTimersByTimeAsync(130_000);
+    expect(alightPolls()).toBe(3);
+    visibility = "visible";
+    document.dispatchEvent(new Event("visibilitychange"));
+    await waitFor(() => expect(alightPolls()).toBe(4));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(live()).toContain("transitGuide.backOnTrack");
+  });
+
   it("이어질 안내가 없으면 안내를 종료할지 묻고, 그 버튼이 세션을 끝낸다", async () => {
     stubFetch(() => [ARRIVED]);
     start(ONE);
