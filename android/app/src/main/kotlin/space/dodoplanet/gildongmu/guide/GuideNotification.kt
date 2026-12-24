@@ -9,10 +9,12 @@ import android.content.Intent
 import space.dodoplanet.gildongmu.MainActivity
 import space.dodoplanet.gildongmu.R
 import space.dodoplanet.gildongmu.directions.Strings
+import space.dodoplanet.gildongmu.guide.ui.transitDisplayLabelText
 import space.dodoplanet.gildongmu.kit.GuideBandSummary
 import space.dodoplanet.gildongmu.kit.bilingualName
 import space.dodoplanet.gildongmu.kit.formatDistance
 import space.dodoplanet.gildongmu.kit.guideBandSummary
+import space.dodoplanet.gildongmu.kit.transitDisplayLeg
 import space.dodoplanet.gildongmu.kit.transitRideLineUnconfirmed
 import space.dodoplanet.gildongmu.kit.joinText
 
@@ -48,9 +50,9 @@ fun sheetTitleTexts(ui: WalkGuideUiState, lang: String, strings: Strings): Pair<
 
 /**
  * 대중교통 띠바 요약 한 줄(M5 §6-7, iOS `GildongmuApp` 띠바의 대중교통 갈래 그대로) — 판정은 Kit `guideBandSummary`, 노선을 모르면(E76 후속 ⓕ) 번호 자리가 없는
- * 전용 문장. 알림 본문(§6-4)과 띠바(단계 5)가 같은 문장을 쓴다.
+ * 전용 문장. 알림 본문(§6-4)과 띠바(단계 5)가 같은 문장을 쓴다. 도착 국면이 말하는 곳은 이 구간의 하차역이다 — 목적지로 말하면 갈아탈 역에서도 다 왔다고 들린다(A93).
  */
-fun transitBandSummaryText(ui: TransitGuideUiState, strings: Strings): String {
+fun transitBandSummaryText(ui: TransitGuideUiState, strings: Strings, isEn: Boolean): String {
     val state = ui.state
     val leg = state?.let { s -> ui.route?.legs?.getOrNull(s.legIndex) }
     val lineUnconfirmed = leg?.let { transitRideLineUnconfirmed(it, lock = state?.lock) } == true
@@ -72,7 +74,7 @@ fun transitBandSummaryText(ui: TransitGuideUiState, strings: Strings): String {
                 else -> strings.get("guide.band.transitRidingNoCount", summary.line)
             }
         }
-        GuideBandSummary.Arrived -> strings.get("guide.band.transitArrived", ui.destinationLabel)
+        GuideBandSummary.Arrived -> strings.get("guide.band.transitArrived", leg?.let { transitDisplayLabelText(transitDisplayLeg(it, boardOverrideIndex = null).alight, isEn) } ?: ui.destinationLabel)
         is GuideBandSummary.DestChangePending -> strings.get("guide.band.transitDestChangePending", summary.label)
         is GuideBandSummary.DestChangeFailed -> strings.get("guide.band.transitDestChangeFailed", summary.label)
         null -> ""

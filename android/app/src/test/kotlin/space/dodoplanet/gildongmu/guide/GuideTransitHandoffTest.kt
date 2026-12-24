@@ -137,7 +137,7 @@ class GuideTransitHandoffTest {
         t.model.start(transferRoute(), "여의도역", null, t.dest, accessible = false, aboard = null)
         settle()
         t.model.boardAlready(express = null)
-        t.model.advance()  // 훅 → GuideSession.transitTransferWalk
+        t.startNextLeg()  // 훅 → GuideSession.transitTransferWalk
         settle()
         assertFalse(t.model.isTracking)
         assertFalse(w.model.isTracking)
@@ -156,7 +156,7 @@ class GuideTransitHandoffTest {
         t.model.start(transferRoute(), "여의도역", null, t.dest, accessible = false, aboard = null)
         settle()
         t.model.boardAlready(express = null)
-        t.model.advance()
+        t.startNextLeg()
         settle()
         // 취소 게이트를 지나지 않는 점유(연결 없는 재시작 등)를 코디네이터 점유로 흉내 낸다.
         assertNotNull(w.coordinator.claim(stop = {}))
@@ -171,7 +171,7 @@ class GuideTransitHandoffTest {
         t.model.start(transferRoute(), "여의도역", null, t.dest, accessible = false, aboard = null)
         settle()
         t.model.boardAlready(express = null)
-        t.model.advance()
+        t.startNextLeg()
         settle()
         GuideSession.startWalk(w.request)
         settle()
@@ -192,7 +192,7 @@ class GuideTransitHandoffTest {
         t.model.start(route(subwayLeg("천호", "여의도", via = via, exit = TransitLegExit(alight = "3"))), "여의도역", null, t.dest, accessible = false, aboard = null)
         settle()
         t.model.boardAlready(express = null)
-        assertTrue(t.model.advanceIntoWalkHandoff())
+        assertTrue(t.startNextLeg())
         GuideSession.acceptWalkHandoff()
         settle()
         assertFalse(t.model.isTracking)
@@ -217,7 +217,7 @@ class GuideTransitHandoffTest {
         t.model.start(route(subwayLeg("천호", "여의도")), "여의도역", null, t.dest, accessible = accessible, aboard = null)
         settle()
         t.model.boardAlready(express = null)
-        assertTrue(t.model.advanceIntoWalkHandoff())
+        assertTrue(t.startNextLeg())
         GuideSession.acceptWalkHandoff()
         settle()
         after(610)
@@ -244,7 +244,7 @@ class GuideTransitHandoffTest {
         t.model.start(route(subwayLeg("천호", "여의도", via = via, exit = TransitLegExit(alight = "3"))), "여의도역", null, t.dest, accessible = false, aboard = null)
         settle()
         t.model.boardAlready(express = null)
-        assertTrue(t.model.advanceIntoWalkHandoff())
+        assertTrue(t.startNextLeg())
         w.tones.isSilenced = true
         GuideSession.acceptWalkHandoff()
         settle()
@@ -301,7 +301,7 @@ class GuideTransitHandoffTest {
         t.model.start(route(subwayLeg("천호", "여의도")), "여의도역", null, t.dest, accessible = false, aboard = null)
         settle()
         t.model.boardAlready(express = null)
-        assertTrue(t.model.advanceIntoWalkHandoff())
+        assertTrue(t.startNextLeg())
         w.perms.location = LocationPermission.Coarse
         GuideSession.acceptWalkHandoff()
         settle()

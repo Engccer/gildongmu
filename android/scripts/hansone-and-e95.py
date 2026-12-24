@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""한소네 7 점검(and-e95: B31 대중교통 안내 E95 배선 — 남은 줄·탈 칸·진행 상황 전 과정 브리핑).
+"""한소네 7 점검(and-e95: B31 대중교통 안내 E95 배선 — 남은 줄·탈 칸).
 
 `hansone-and-m5-transit-5.py`의 단계(새 소식·검색·시작 버튼·시트 착지)를 그대로 불러 쓰고, 시트가 선 뒤 E95 줄만 본다.
 
@@ -21,8 +21,6 @@ smoke, record, find, enter, press, current = t.smoke, t.record, t.find, t.enter,
 L_REMAINING = "목적지까지"  # transitGuide_remainingStops 줄 머리(대기 중엔 도착 시각 없음)
 L_REMAINING_WALK = "남은 도보"  # transitGuide_remainingWalk
 L_QUICK = (" 문.",)  # route_transit_quickBoard* 「빠른 환승 8-4 문.」·「엘리베이터 3-3 문, 계단 2-4 문.」
-L_PAST = "지난 구간"  # transitGuide_briefingPast
-L_CURRENT = "지금 구간"  # transitGuide_briefingCurrent
 L_OLD_QUICK_EXIT = "빠른 하차"  # 옛 대기 목록 줄(E95 ①에서 뺐다)
 
 
@@ -49,29 +47,6 @@ def check_e95_sheet() -> None:
     record("FAIL" if old else "PASS", "① 대기 목록의 옛 빠른 하차 줄 없음", old[0][:60] if old else "")
     twice = [l for l in lines if t.doubled(l)]
     record("FAIL" if twice else "PASS", "시트 줄 한 번 출력", twice[0][:60] if twice else "")
-
-
-def check_e95_overview() -> None:
-    if not t.guard("진행 상황"):
-        return
-    btn = find(t.L_PROGRESS, first="prev", limit=t.SCAN_LIMIT)
-    if not btn:
-        record("WARN", "「진행 상황」 단추", "못 찾음")
-        return
-    enter(5)
-    rows = []
-    for _ in range(14):
-        line = current(press("space 4", label="조망 줄"))
-        if rows and line == rows[-1]:
-            break
-        if line:
-            rows.append(line)
-    for r in rows:
-        print(f"   | {r}", flush=True)
-    first_body = next((r for r in rows if not r.startswith("BT ") and "닫기" not in r), "")
-    record("PASS" if any(r.startswith(L_REMAINING) or r.startswith(L_REMAINING_WALK) for r in rows[:4]) else "FAIL", "③ 조망 머리 다음 첫 행이 남은 줄", first_body[:70])
-    record("PASS" if any(r.startswith(L_CURRENT) or r.startswith(L_PAST) for r in rows) else "FAIL", "④ 전 과정 브리핑의 지난·지금 표식", next((r for r in rows if L_CURRENT in r or L_PAST in r), "")[:70])
-    t.sh("input", "keyevent", "4")  # 뒤로 가기(조망 닫기)
 
 
 L_WELCOME = "설치해 주셔서 감사합니다"  # 첫 설치 환영 창(android_releaseNotice_welcome*)
@@ -102,7 +77,6 @@ def run(query: str) -> None:
         t.check_stop()
         return
     check_e95_sheet()
-    check_e95_overview()
     t.check_stop()
 
 

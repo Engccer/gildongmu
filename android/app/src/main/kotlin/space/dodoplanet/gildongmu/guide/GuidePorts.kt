@@ -143,4 +143,7 @@ interface StepCounter {
 interface GuideEnvironment {
     /** 앱 Activity가 STARTED인가. */
     fun isForeground(): Boolean
+
+    /** 화면 읽기 프로그램(음성·점자)이 켜져 있는가 — 도착 창이 읽어 주는가를 가른다(A93 D6, iOS `UIAccessibility.isVoiceOverRunning`). 기본 구현 없음. */
+    fun isScreenReaderOn(): Boolean
 }

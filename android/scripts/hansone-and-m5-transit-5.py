@@ -10,7 +10,7 @@
 판정은 점자·화면 출력 기록(LCD)과 `dumpsys`(창 초점·알림·화면 상태)만 쓴다. uiautomator·layout 덤프는 쓰지 않는다.
 각 단계의 LCD 원문은 `   > ` 접두로 출력한다(주 세션이 로그로 판정). 실제 승차 없이 닿는 범위까지만 본다.
 실행 순서: 새 소식 → 검색·길찾기 → 시작 버튼 → 시트 착지·줄 순서 → 띠바 → 차량 후보 20초 → 승차(이미 탔어요 → 역 → 차량)
-→ 갈래 H7_PHASE=ride(기본): 화면 끔 15초 → 탑승 변경으로 하차역 → 알림 → 남은 도보 안내 시작 / nav: 경유역 상세 왕복 → 탭 왕복 → 앱 밖 왕복
+→ 갈래 H7_PHASE=ride(기본): 구간 보기 왕복 → 화면 끔 15초 → 탑승 변경으로 하차역 → 도착 창(A93) → 알림 → 남은 도보 안내 시작 / nav: 경유역 상세 왕복 → 탭 왕복 → 앱 밖 왕복
 → 안내 종료. 한 번에 다 돌면 10분을 넘으므로 갈래를 나눠 점유를 따로 잡는다.
 종료 코드: 0 통과, 1 실패, 2 시작 조건 미충족. 전체 10분 안에 끝나게 시간 예산(BUDGET)을 둔다.
 """
@@ -71,9 +71,12 @@ L_STOP = "안내 종료"  # beacon_stop
 L_MINIMIZE = "안내 시트 접기"  # guide_minimize
 L_RESTORE = "안내 시트 펼치기"  # guide_band_return
 L_BOARD_ALREADY = "이미 탔어요"  # transitGuide_boardAlready / boardApprox
-L_ADVANCE = "다음 구간"  # transitGuide_advance (하차 뒤 누르는 버튼; 「내렸어요」 버튼은 없다)
+L_ADVANCE = "다음 구간 안내 시작"  # transitGuide_startNextLeg (도착 국면에 갈아탈 구간이 남았을 때의 버튼)
+L_VIEW_NEXT = "다음 구간 보기"  # transitGuide_viewNextLeg
+L_VIEW_PREV = "이전 구간 보기"  # transitGuide_viewPrevLeg
+L_ARRIVAL_ASK = ("다음 구간으로 넘어갈까요?", "안내를 종료할까요?")  # transitGuide_arrivalAskNext · arrivalAskStop
+L_LATER = "나중에"  # transitGuide_arrivalLater
 L_VIA = "경유"  # transitGuide_viaStopsTrain 「경유역 N개」 / viaStopsBus 「경유 정류장 N개」
-L_PROGRESS = "진행 상황"  # guide_progressButton
 L_ABOARD_PROMPT = "지금 어느 역을 지나고 계신가요?"  # transitGuide_aboardStationPrompt
 L_ABOARD_VEHICLE = "타고 계신 차량을 선택하세요"  # transitGuide_waitingLabelAboard
 L_SELECT_TRAIN = "이 열차 선택"  # transitGuide_selectTrain
@@ -569,6 +572,46 @@ def check_screen_off(boarded: bool) -> None:
     record("PASS" if title else "FAIL", "화면 켠 뒤 시트가 남음", (title or "시트 제목 못 찾음")[:50])
 
 
+# ── 6c. 도착 창(A93 D5) ─────────────────────────────────────────────
+def check_arrival_prompt(out: list[str]) -> bool:
+    """도착 창이 열리면 「{역}에 도착했습니다. … 넘어갈까요?」 전체가 한 번 나오고, 「나중에」 뒤에는 상태 문장에 앉는다."""
+    asked = [o for o in out if any(a in o for a in L_ARRIVAL_ASK)]
+    count = sum(o.count(a) for o in asked for a in L_ARRIVAL_ASK)
+    record("PASS" if asked and "도착했습니다" in asked[0] else "FAIL", "도착 창이 열릴 때 전체 문장이 나옴", (asked[0] if asked else current(out))[:160])
+    record("PASS" if count == 1 else "FAIL", "도착 창 문장은 한 번만 나옴", f"{count}번")
+    if not find(L_LATER, limit=8):
+        record("FAIL", "도착 창의 「나중에」 못 찾음")
+        return False
+    started = h7.now()
+    enter(4)
+    landing = current(land_after(started, 3))
+    record("PASS" if any(h in landing for h in L_ARRIVED) else "FAIL", "「나중에」 뒤 상태 문장에 앉음", landing[:60])
+    return True
+
+
+# ── 6d. 구간 보기(A93 D1~D3) ────────────────────────────────────────
+def check_leg_view() -> None:
+    if not guard("구간 보기"):
+        return
+    if not find(L_VIEW_NEXT, limit=SCAN_LIMIT):
+        record("INFO", "「다음 구간 보기」 없음", "넘겨 볼 구간도 말미 도보도 없는 경로일 수 있음")
+        return
+    started = h7.now()
+    enter(3)
+    line = current(land_after(started, 3))
+    record("PASS" if line and "버튼" not in line and "탑승 중" not in line else "FAIL", "「다음 구간 보기」 → 그 구간의 줄에 앉음", line[:80])
+    lines = sheet_lines(20)
+    say(lines, 20)
+    record("PASS" if not any(L_CHANGE_BOARDING in l for l in lines) else "FAIL", "넘겨 보는 동안 안내 중인 구간의 버튼이 없음", "")
+    if not find(L_VIEW_PREV, first="prev", limit=24):
+        record("FAIL", "「이전 구간 보기」 못 찾음")
+        return
+    started = h7.now()
+    enter(3)
+    line = current(land_after(started, 3))
+    record("PASS" if "탑승 중" in line else "FAIL", "안내 중인 구간으로 되짚으면 상태 문장에 앉음", line[:80])
+
+
 # ── 6b. 하차(승차 중 「탑승 변경」에서 하차역)와 알림 ──────────────
 def check_alight() -> bool:
     if not guard("하차"):
@@ -586,8 +629,8 @@ def check_alight() -> bool:
     if not started:
         return False
     out = land_after(started, 5)
-    ok = any(h in o for o in out for h in L_ARRIVED)
-    record("PASS" if ok else "FAIL", "하차역을 고르면 하차 상태 문장에 착지", current(out)[:60])
+    if not check_arrival_prompt(out):
+        return False
     time.sleep(4)
     notes = guide_notification_lines()
     record("PASS" if not notes else "FAIL", "하차(arrived) 직후 안내 알림이 남지 않음", f"알림 줄 {len(notes)}개")
@@ -595,7 +638,7 @@ def check_alight() -> bool:
     lines = sheet_lines(40)
     say(lines, 40)
     record("PASS" if not any(doubled(l) for l in lines) else "WARN", "하차 뒤 시트 줄 한 번 출력", "")
-    return ok
+    return True
 
 
 def check_walk_handoff() -> None:
@@ -710,6 +753,7 @@ def run(query: str) -> None:
         check_tab_return()
         check_leave_and_return()
     else:
+        check_leg_view()
         if "screenoff" not in SKIP:
             check_screen_off(boarded=True)
         if check_alight():

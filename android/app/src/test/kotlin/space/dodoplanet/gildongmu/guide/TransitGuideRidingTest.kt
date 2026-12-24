@@ -125,12 +125,7 @@ class TransitGuideRidingTest {
         val expected = h.catalog.get("transitGuide.currentStation", "강동")
         assertEquals(expected, h.model.positionStatusText(s, leg, h.model.ui.value.positionClock))
         assertEquals(1, h.model.viaStopHereIndex, "경유역 목록의 현재 위치도 같은 값")
-        assertTrue(h.model.statusLineText(s, leg, h.model.ui.value.positionClock, speaksLocated = true).contains(expected))
-        assertFalse(h.model.statusLineText(s, leg, h.model.ui.value.positionClock, speaksLocated = false).contains(expected), "조망 머리 문장은 현재역을 싣지 않는다")
-        h.speaker.spoken.clear()
-        h.model.announceProgress()
-        settle()
-        assertTrue(h.speaker.texts.any { it.contains(expected) }, "진행 상황 낭독이 현재역을 말한다: ${h.speaker.texts}")
+        assertTrue(h.model.statusLineText(s, leg, h.model.ui.value.positionClock).contains(expected))
     }
 
     @Test fun `조회 중 탑승 변경으로 결박이 바뀐 뒤의 늦은 응답은 버린다`() = transitTest(dispatcher) { h ->

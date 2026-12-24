@@ -9,6 +9,7 @@ import space.dodoplanet.gildongmu.kit.TransitRidingPosition
 import space.dodoplanet.gildongmu.kit.TransitTrackItem
 import space.dodoplanet.gildongmu.kit.TransitWaitingEmptyReason
 import space.dodoplanet.gildongmu.kit.models.TransitRouteResult
+import space.dodoplanet.gildongmu.kit.transitArrivalPromptDue
 
 /** 대기 목록에서 사라진(떠난 것으로 본) 항목과 마지막 관측으로부터 지난 분(iOS `waitingDeparted` 튜플, A74). */
 data class TransitDepartedItem(val item: TransitTrackItem, val minutes: Int)
@@ -139,6 +140,24 @@ data class TransitGuideUiState(
     val recoveryOutcome: RecoveryOutcome? = null,
     val pendingDestChange: PendingDestChange? = null,
     val pendingAltRoutes: PendingAltRoutes? = null,
+    /** 경로 세대 — 세션 시작·경로 교체마다 오른다. 복구 커밋 가드(「누른 시점의 경로 그대로」)와 시트의 보는 구간 되돌림(A93)이 본다. */
+    val routeGen: Int = 0,
+    // ── 도착 창(A93 D5·D6) ──
+    /** 도착 창에 답했는가 — 창은 상태에서 유도하고 저장하는 것은 이 값이다. 시트를 접었다 펴거나 장소 상세를 다녀와도 다시 묻지 않게 모델이 든다. */
+    val arrivalAnswered: Boolean = false,
+    /** 도착에 들어설 때의 확정 여부. 추정이 확정으로 바뀌어도 이미 선 창의 글은 바꾸지 않는다. */
+    val arrivalPromptCertain: Boolean = false,
+    /** 도착 소리가 끝나 창을 세워도 되는가 — 도착 문장의 게시 시점(또는 그 문장이 버려진 시점)에 선다. */
+    val arrivalSettled: Boolean = false,
+    /** 안내 시트가 지금 알림창을 세울 수 있는가(펼쳐져 있고 그 위에 다른 창이 없다) — 시트만 아는 값이라 시트가 알린다. */
+    val arrivalPromptHostReady: Boolean = false,
 ) {
     val isTracking: Boolean get() = state != null
+
+    /** 물을 도착이 있는가. 참인 동안 시트는 착지하지 않는다(창이 서 있거나 곧 선다). */
+    val arrivalPromptDue: Boolean
+        get() = state?.let { transitArrivalPromptDue(it.phase, answered = arrivalAnswered, recoveryPending = pendingRecovery != null) } ?: false
+
+    /** 전경·시트 펼침만 남은 창 조건 — 모델(`arrivalPromptPresented`)과 시트가 각자 아는 두 값을 더한다. */
+    val arrivalPromptReady: Boolean get() = arrivalPromptDue && arrivalSettled && arrivalPromptHostReady
 }

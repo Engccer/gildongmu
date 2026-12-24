@@ -62,10 +62,10 @@ class TransitGuideE95Test {
         val state = assertNotNull(ui.state)
         assertEquals(TransitPhase.waiting, state.phase)
         val leg = assertNotNull(h.model.currentLeg)
-        val status = h.model.statusLineText(state, leg, now = ui.positionClock, speaksLocated = true)
+        val status = h.model.statusLineText(state, leg, now = ui.positionClock)
         assertTrue(status.contains("엘리베이터 3-3 문, 계단 2-4 문."), status)
         // 승차 대기·승차 중은 하차 준비 줄이 같은 문을 말한다 — 상태 문장엔 없다.
-        val boarding = h.model.statusLineText(state.copy(phase = TransitPhase.boarding), leg, now = ui.positionClock, speaksLocated = true)
+        val boarding = h.model.statusLineText(state.copy(phase = TransitPhase.boarding), leg, now = ui.positionClock)
         assertFalse(boarding.contains("3-3"), boarding)
     }
 
@@ -84,16 +84,5 @@ class TransitGuideE95Test {
         val now = h.model.ui.value.positionClock
         // 앞 도보 3분 + 탑승 20분 + 마지막 도보 5분. 차를 고르기 전이라 기다리는 시간을 몰라 시각을 말하지 않는다(2026-12-05 판정).
         assertEquals("목적지까지 정거장 8개, 환승 없음, 약 28분", h.model.remainingText(now))
-    }
-
-    @Test fun `조망 첫 행은 남은 줄이다`() = transitTest(dispatcher) { h ->
-        h.model.start(h.subwayRoute(), "여의도역", null, h.dest, accessible = false, aboard = null)
-        settle()
-        val ui = h.model.ui.value
-        val rows = space.dodoplanet.gildongmu.guide.ui.transitOverviewRows(
-            h.model, ui, h.catalog, isEn = false, latch = space.dodoplanet.gildongmu.guide.ui.TransitOverviewLatch(), nowMs = ui.positionClock, routeStrings = h.catalog, lang = "ko", dataLocale = space.dodoplanet.gildongmu.kit.DataLocale.ko,
-        )
-        assertEquals(space.dodoplanet.gildongmu.guide.ui.TRANSIT_OVERVIEW_REMAINING_ID, rows.first().id)
-        assertEquals(h.model.remainingText(ui.positionClock), (rows.first() as space.dodoplanet.gildongmu.guide.ui.TransitOverviewItem.Text).text)
     }
 }

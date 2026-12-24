@@ -31,6 +31,7 @@ import space.dodoplanet.gildongmu.audio.ResultHaptic
 import space.dodoplanet.gildongmu.audio.TtsGuideSpeaker
 import space.dodoplanet.gildongmu.audio.handlerPostDelayed
 import space.dodoplanet.gildongmu.audio.toneAudioAttributes
+import space.dodoplanet.gildongmu.directions.journeyEgressLine
 import space.dodoplanet.gildongmu.i18n.AppLocale
 import space.dodoplanet.gildongmu.nearby.SceneLookup
 import space.dodoplanet.gildongmu.kit.WalkRouteVariant
@@ -258,7 +259,7 @@ object GuideSession {
     fun attach(app: Context) {
         if (::walk.isInitialized) return
         val context = app.applicationContext
-        val env = AndroidGuideEnvironment().also { it.foreground = inForeground }
+        val env = AndroidGuideEnvironment(context).also { it.foreground = inForeground }
         environment = env
         permissions = GuidePermissionsImpl(context)
         val main = Handler(Looper.getMainLooper())
@@ -687,7 +688,7 @@ object GuideSession {
     }
 
     /**
-     * 대중교통 완료 뒤 도보 인계 수락(E34·E84, iOS `acceptWalkHandoff`) — 마지막 구간 시트의 「남은 도보 안내 시작」이 `transit.advanceIntoWalkHandoff()`가 참일 때
+     * 대중교통 완료 뒤 도보 인계 수락(E34·E84, iOS `acceptWalkHandoff`) — 마지막 구간 시트의 「남은 도보 안내 시작」과 도착 창에서 `transit.startLeg(구간 수)`가 참일 때
      * 부른다. 한 전이: 출구를 **인계 값에서** 읽고(`stop()`·`clearWalkHandoff()`가 지우기 전) → 대중교통 종료(이미 끝났으면 no-op) → 제안 소거 → 600ms 뒤 공개
      * `startWalk`(대중교통이 이미 끝나 거부 판정을 그대로 지난다). 잘못 내림 복구의 「걸어가기」처럼 인계 값 없이 들어오면 출구가 실리지 않는다(iOS 동형).
      */
@@ -903,7 +904,7 @@ object GuideSession {
                 transit.onJourneyIdlePaused = ::releaseJourneyService
                 if (shape.alightDesignated) {
                     transit.onJourneyRideCompleted = { advanceJourney(JourneyEvent.RideCompleted, token) }
-                    transit.journeyNextIsWalk = shape.hasEgressWalk
+                    transit.journeyNextStepLine = plan.egress?.let { journeyEgressLine(it, plan.variant, walk.strings, lang = "ko") }  // 여정은 ko 전용
                 }
                 // 역 B를 지정했으면 대중교통 구간의 끝은 그 역이다(말미 도보는 출구 도보·택시가 잇는다).
                 val alight = if (shape.alightDesignated) plan.variant.alightStation else null
@@ -988,7 +989,7 @@ object GuideSession {
         if (hasTransit) {
             transit.onJourneyRideCompleted = null
             transit.onJourneyStopped = null
-            transit.journeyNextIsWalk = null
+            transit.journeyNextStepLine = null
             transit.onJourneyIdlePaused = null
         }
         releaseJourneyService()
@@ -1032,8 +1033,11 @@ object GuideSession {
 
         /** 대기 중인 대중교통 단계면 그 세션의 문장, 아니면 채널 이름과 여정 상태 문장. */
         override fun notificationText(strings: space.dodoplanet.gildongmu.directions.Strings): Pair<String, String> {
-            val transitUi = GuideSession.transitModel?.ui?.value
-            if (transitUi != null && transitUi.isTracking) return transitNotificationTitleText(transitUi, strings) to transitBandSummaryText(transitUi, strings)
+            val transitModel = GuideSession.transitModel
+            val transitUi = transitModel?.ui?.value
+            if (transitUi != null && transitUi.isTracking) {
+                return transitNotificationTitleText(transitUi, strings) to transitBandSummaryText(transitUi, strings, transitModel.transitGuideIsEn)
+            }
             return strings.get("android.guide.notificationChannel") to journeyStatusText(GuideSession._journeyUi.value, strings)
         }
 

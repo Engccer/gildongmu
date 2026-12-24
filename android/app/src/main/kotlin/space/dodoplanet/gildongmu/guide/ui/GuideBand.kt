@@ -9,8 +9,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -25,6 +27,9 @@ import space.dodoplanet.gildongmu.guide.TransitGuideUiState
 import space.dodoplanet.gildongmu.guide.WalkGuideUiState
 import space.dodoplanet.gildongmu.guide.bandSummaryText
 import space.dodoplanet.gildongmu.guide.transitBandSummaryText
+import space.dodoplanet.gildongmu.guide.transitGuideIsEn
+import space.dodoplanet.gildongmu.i18n.AppLocale
+import space.dodoplanet.gildongmu.kit.DataLocale
 import space.dodoplanet.gildongmu.kit.joinText
 
 /**
@@ -39,7 +44,9 @@ fun GuideBand(ui: WalkGuideUiState, strings: Strings, focus: FocusRequester) {
 /** 대중교통 띠바(M5 §6-7, iOS `GuideBandView` 대중교통 갈래) — 요약은 알림 본문과 같은 문장(`transitBandSummaryText`), 모양·착지·복귀는 도보 띠바 그대로. */
 @Composable
 fun TransitGuideBand(ui: TransitGuideUiState, strings: Strings, focus: FocusRequester) {
-    GuideBandRow(transitBandSummaryText(ui, strings), strings, focus)
+    val res = LocalContext.current.resources
+    val isEn = remember(res) { transitGuideIsEn(DataLocale.fromRawValue(AppLocale.dataLocale(res)) ?: DataLocale.ko) }
+    GuideBandRow(transitBandSummaryText(ui, strings, isEn), strings, focus)
 }
 
 /** 여정 띠바(B26 §7-5, iOS `GuideBandView` 여정 갈래) — 요약은 시트 상태 문장·알림 본문과 같은 문장(`journeyStatusText`), 모양·착지·복귀는 도보 띠바 그대로. */

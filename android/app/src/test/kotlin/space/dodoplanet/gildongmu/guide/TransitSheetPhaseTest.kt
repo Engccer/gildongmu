@@ -4,7 +4,7 @@ import space.dodoplanet.gildongmu.directions.CatalogStrings
 import space.dodoplanet.gildongmu.guide.ui.TRANSIT_CANDIDATE_TAG_PREFIX
 import space.dodoplanet.gildongmu.guide.ui.TransitCandidateRow
 import space.dodoplanet.gildongmu.guide.ui.TransitPhaseControls
-import space.dodoplanet.gildongmu.guide.ui.transitAdvanceLabelKey
+import space.dodoplanet.gildongmu.guide.ui.transitAlightPrepShown
 import space.dodoplanet.gildongmu.guide.ui.transitAlightPrepText
 import space.dodoplanet.gildongmu.guide.ui.TransitStatusStationAction
 import space.dodoplanet.gildongmu.guide.ui.transitStatusCallLabelKey
@@ -13,14 +13,11 @@ import space.dodoplanet.gildongmu.guide.ui.transitBoardSelectedKey
 import space.dodoplanet.gildongmu.guide.ui.transitCandidateRow
 import space.dodoplanet.gildongmu.guide.ui.transitCandidateRowId
 import space.dodoplanet.gildongmu.guide.ui.transitCandidateTag
-import space.dodoplanet.gildongmu.guide.ui.transitHandoffNow
-import space.dodoplanet.gildongmu.guide.ui.transitJourneyHandoff
 import space.dodoplanet.gildongmu.guide.ui.transitLostCandidateId
 import space.dodoplanet.gildongmu.guide.ui.transitPhaseControls
 import space.dodoplanet.gildongmu.guide.ui.transitReboardAsksStop
 import space.dodoplanet.gildongmu.guide.ui.transitReboardCancelKey
 import space.dodoplanet.gildongmu.guide.ui.transitReboardPromptKey
-import space.dodoplanet.gildongmu.guide.ui.transitUntrackableButtonKey
 import space.dodoplanet.gildongmu.guide.ui.transitVehicleDescLabel
 import space.dodoplanet.gildongmu.guide.ui.transitViaCallLabelKey
 import space.dodoplanet.gildongmu.guide.ui.transitViaCount
@@ -82,38 +79,17 @@ class TransitSheetPhaseTest {
         // 승차 대기: 선언 버튼은 래치가 선 뒤에만, 「다른 차량 선택」은 늘 선다.
         assertEquals(TransitPhaseControls.Boarding(boardSelectedOffered = false), transitPhaseControls(ui.inPhase(TransitPhase.boarding)))
         assertEquals(TransitPhaseControls.Boarding(boardSelectedOffered = true), transitPhaseControls(ui.inPhase(TransitPhase.boarding).copy(boardingManualAvailable = true)))
-        // 승차 중(관측 잠금): 다음 구간 없음(근사 잠금이 아니다), 탑승 변경만.
+        // 승차 중: 탑승 변경만. 안내를 다음 구간으로 옮기는 버튼은 이 묶음에 없다(A93 D3 — 근사 잠금도 같다).
         val riding = ui.inPhase(TransitPhase.riding).withTrackMode(TransitTrackMode.subway)
-        assertEquals(TransitPhaseControls.Active(advance = false, changeBoarding = true), transitPhaseControls(riding))
-        // 근사 잠금(vehicleId 빔)이면 승차 중에도 다음 구간이 상시.
+        assertEquals(TransitPhaseControls.Active(changeBoarding = true), transitPhaseControls(riding))
         val approx = riding.copy(state = riding.state!!.copy(lock = TransitLock(TransitTrackMode.subway, "5", "", "")))
-        assertEquals(TransitPhaseControls.Active(advance = true, changeBoarding = true), transitPhaseControls(approx))
+        assertEquals(TransitPhaseControls.Active(changeBoarding = true), transitPhaseControls(approx))
         // 지방버스 승차 중은 탑승 변경 자리가 없다.
-        assertEquals(TransitPhaseControls.Active(advance = false, changeBoarding = false), transitPhaseControls(riding.withTrackMode(TransitTrackMode.tagoBus)))
-        // 도착: 다음 구간, 탑승 변경 없음.
-        assertEquals(TransitPhaseControls.Active(advance = true, changeBoarding = false), transitPhaseControls(ui.inPhase(TransitPhase.arrived)))
+        assertEquals(TransitPhaseControls.Active(changeBoarding = false), transitPhaseControls(riding.withTrackMode(TransitTrackMode.tagoBus)))
+        // 도착: 탑승 변경 없음.
+        assertEquals(TransitPhaseControls.Active(changeBoarding = false), transitPhaseControls(ui.inPhase(TransitPhase.arrived)))
         // 추적 불가가 국면보다 앞이다.
         assertEquals(TransitPhaseControls.Untrackable, transitPhaseControls(ui.copy(state = ui.state!!.copy(signal = TransitSignal.untrackable))))
-    }
-
-    @Test fun `하차 인계 판정과 advance 자리 라벨 키`() {
-        // 일반 경로: 마지막 leg ∧ 말미 도보 ∧ 인계 가능.
-        assertTrue(transitHandoffNow(journeyNextIsWalk = null, isOnFinalLeg = true, finalLegWalkMinutes = 5, walkHandoffAvailable = true))
-        assertFalse(transitHandoffNow(null, true, null, true), "말미 도보가 없으면 인계가 아니다")
-        assertFalse(transitHandoffNow(null, true, 5, walkHandoffAvailable = false))
-        // 여정은 마지막 leg면 말미 도보 분이 없어도 선다.
-        assertTrue(transitHandoffNow(journeyNextIsWalk = false, isOnFinalLeg = true, finalLegWalkMinutes = null, walkHandoffAvailable = false))
-        assertFalse(transitHandoffNow(journeyNextIsWalk = true, isOnFinalLeg = false, finalLegWalkMinutes = 5, walkHandoffAvailable = true))
-        assertTrue(transitJourneyHandoff(handoffNow = true, journeyNextIsWalk = true))
-        assertFalse(transitJourneyHandoff(handoffNow = true, journeyNextIsWalk = null))
-        assertFalse(transitJourneyHandoff(handoffNow = false, journeyNextIsWalk = true))
-        // 라벨: 여정이면 항상 「다음 구간」, 일반 인계면 「남은 도보 안내 시작」.
-        assertEquals("transitGuide.advance", transitAdvanceLabelKey(journeyHandoff = true, handoffNow = true))
-        assertEquals("transitGuide.advance", transitAdvanceLabelKey(journeyHandoff = false, handoffNow = false))
-        assertEquals("transitGuide.walkHandoffStart", transitAdvanceLabelKey(journeyHandoff = false, handoffNow = true))
-        assertEquals("transitGuide.advance", transitUntrackableButtonKey(journeyHandoff = true, handoffNow = true))
-        assertEquals("transitGuide.walkHandoffStart", transitUntrackableButtonKey(journeyHandoff = false, handoffNow = true))
-        assertEquals("transitGuide.advanceUntrackable", transitUntrackableButtonKey(journeyHandoff = false, handoffNow = false))
     }
 
     @Test fun `역 선택 질문·취소 키 — 서울버스는 정류장, 이미 탑승 pickStation은 지나는 역`() {
@@ -189,17 +165,14 @@ class TransitSheetPhaseTest {
         assertNull(transitLostCandidateId(null, emptyList()))
     }
 
-    @Test fun `하차 준비 줄 — 승차 대기·승차 중에만, 문도 출구도 없으면 줄이 없다`() {
+    @Test fun `하차 준비 줄 — 안내 중엔 승차 대기·승차 중에만 서고, 문도 출구도 없으면 줄이 없다`() {
         val ui = waiting().copy(route = waiting().route!!.let { r -> r.copy(legs = r.legs.map { it.copy(exitAlight = "4") }) })
-        fun text(u: TransitGuideUiState) = transitAlightPrepText(u, transitDisplayLeg(u.route!!.legs[0], null), isEn = false, lang = "ko", strings = strings)
-        assertNull(text(ui), "대기 국면은 상태 문장이 탈 칸을 말한다(E95 ①)")
-        assertNull(text(ui.inPhase(TransitPhase.arrived)), "도착 국면은 통지가 출구를 말한다")
-        val boarding = text(ui.inPhase(TransitPhase.boarding))
-        assertNotNull(boarding)
-        assertTrue(boarding.contains(strings.get("transitGuide.exitBound", "4")), boarding)
-        assertEquals(boarding, text(ui.inPhase(TransitPhase.riding)))
+        fun text(u: TransitGuideUiState) = u.route!!.legs[0].let { transitAlightPrepText(it, transitDisplayLeg(it, null), isEn = false, lang = "ko", strings = strings) }
+        assertEquals(listOf(TransitPhase.boarding, TransitPhase.riding), TransitPhase.entries.filter(::transitAlightPrepShown))
+        val line = assertNotNull(text(ui))
+        assertTrue(line.contains(strings.get("transitGuide.exitBound", "4")), line)
         val none = ui.copy(route = ui.route!!.copy(legs = ui.route!!.legs.map { it.copy(exitAlight = null) }))
-        assertNull(text(none.inPhase(TransitPhase.riding)))
+        assertNull(text(none))
     }
 
     @Test fun `상태 문장 역 작업 메뉴는 역별로 상세 다음 전화이고 표시 라벨 없는 역은 둘 다 없다(E95 ②)`() {
@@ -235,9 +208,11 @@ class TransitSheetPhaseTest {
 
     @Test fun `국면 버튼 표식과 인계 배선 — 세 버튼 testTag, 인계는 모델 전이가 참일 때만`() {
         for (button in listOf("boardSelected", "reselect", "advance")) assertTrue(rows.contains("TransitPhaseButton.$button.tag"), button)
-        // 다음 구간 인계는 전이가 실제로 인계를 남겼을 때만 세션을 연다(iOS `if model.advanceIntoWalkHandoff() { onWalkHandoff?() }`).
-        assertTrue(Regex("""if \(c\.model\.advanceIntoWalkHandoff\(\)\) \{\s*GuideDiag\.log\([^)]*\)\s*GuideSession\.acceptWalkHandoff\(\)""").containsMatchIn(rows))
-        assertEquals(2, Regex("""GuideSession\.acceptWalkHandoff\(\)""").findAll(rows).count(), "다음 구간 인계와 복구 걷기, 두 자리")
+        // 구간을 시작하는 길은 시트의 `startLeg` 하나이고, 말미 도보 인계가 실제로 남았을 때만 세션을 연다(iOS `if model.startLeg(index) { onWalkHandoff?() }`).
+        assertTrue(sheet.contains("if (model.startLeg(index)) GuideSession.acceptWalkHandoff()"))
+        assertEquals(1, Regex("""\bmodel\.startLeg\(""").findAll(sheet + rows).count())
+        assertEquals(1, Regex("""GuideSession\.acceptWalkHandoff\(\)""").findAll(sheet).count())
+        assertEquals(1, Regex("""GuideSession\.acceptWalkHandoff\(\)""").findAll(rows).count(), "복구 걷기")
         assertFalse(rows.contains("WALK_HANDOFF_AVAILABLE"))
         assertTrue(rows.contains("RecoveryControls(c, leg)"))
         // 질문 화면 컨트롤은 렌더 조건(`exists`)을 지나고 착지 부착은 transitLandingRow 한 자리다 — focusRequester 직접 부착 없음.

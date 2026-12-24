@@ -343,6 +343,7 @@ private fun TrackingContent(ui: WalkGuideUiState, strings: Strings, nav: GuideNa
                             }
                         },
                         onDismissWithoutChoice = { landTitleSeq++ },
+                        onOpenChange = {},  // 도보 시트엔 저절로 서는 창이 없다
                     )
                 }
                 // 접기 버튼은 착지 대상이 아니다(E57 — 띠바 복귀도 첫 정보 행).
@@ -509,14 +510,19 @@ private fun InfoBandColumn(viewportHeight: Int, modifier: Modifier = Modifier, c
 
 /**
  * 제목 메뉴(iOS `GuideTitleMenu`): 제목 행이 **헤딩 + 버튼** 한 객체(라벨 = 종전 제목, 헤딩 점프 보존)이고 누르면 두 항목 메뉴. 고르지 않고 닫으면 호출부가
- * 제목으로 되돌린다(팝업이 닫힌 뒤 커서가 어디로 갈지 시스템에 맡기지 않는다). 착지 requester는 clickable의 focusable 앞.
+ * 제목으로 되돌린다(팝업이 닫힌 뒤 커서가 어디로 갈지 시스템에 맡기지 않는다). `onOpenChange`: 메뉴가 떠 있는가 — 대중교통 시트의 도착 창이 기다린다(A93). 착지 requester는 clickable의 focusable 앞.
  */
 @Composable
-internal fun GuideTitleMenu(title: String, spokenTitle: String? = null, strings: Strings, items: List<GuideTitleMenuItem>, focus: FocusRequester, onSelect: (GuideTitleMenuItem) -> Unit, onDismissWithoutChoice: () -> Unit) {
+internal fun GuideTitleMenu(title: String, spokenTitle: String? = null, strings: Strings, items: List<GuideTitleMenuItem>, focus: FocusRequester, onSelect: (GuideTitleMenuItem) -> Unit, onDismissWithoutChoice: () -> Unit, onOpenChange: (Boolean) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     val firstItemFocus = remember { FocusRequester() }
     // 메뉴가 열리면 첫 항목에 착지한다 — 팝업 윈도로 커서를 옮기는 것은 TalkBack 관례이지 보장이 아니다(설계 리뷰 #10).
     LaunchedEffect(expanded) { if (expanded) land(firstItemFocus, "제목 메뉴 첫 항목") }
+    // 항목이 페이지를 바꾸면 이 컴포저블이 사라지므로 닫힘은 정리 자리에서도 알린다.
+    DisposableEffect(expanded) {
+        onOpenChange(expanded)
+        onDispose { onOpenChange(false) }
+    }
     Text(
         title,
         Modifier

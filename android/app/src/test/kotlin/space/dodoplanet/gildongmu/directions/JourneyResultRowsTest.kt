@@ -132,13 +132,14 @@ class JourneyResultRowsTest {
     // ── 출구 줄 ──
     @Test fun `출구 줄 갈래 — 출구 승강장 없음 실패 버스 끝`() {
         val v = variant()
-        assertEquals("1번 출구로 나가 자동차로 10분, 택시 요금 약 4,000원", egressLine(exit("1", 600, 4000), v, false, ko, lang))
-        assertEquals("택시 승강장에서 택시로 5분, 택시 요금 약 3,000원", egressLine(stand(300, 3000), v, false, ko, lang))
-        assertEquals("내린 역에서 자동차로 5분, 택시 요금 약 3,000원", egressLine(none(300, 3000), v, false, ko, lang))
-        assertEquals("출구 정보를 불러오지 못했습니다. 내린 역에서 자동차로 5분, 택시 요금 약 3,000원", egressLine(none(300, 3000), v, true, ko, lang))
-        val busEnd = variant(transit = route(leg("bus", "100", "마바 정류장", "사아 정류장")))
+        val failed = variant(egress = JourneyEgress(emptyList(), lookupFailed = true))
+        assertEquals("1번 출구로 나가 자동차로 10분, 택시 요금 약 4,000원", journeyEgressLine(exit("1", 600, 4000), v, ko, lang))
+        assertEquals("택시 승강장에서 택시로 5분, 택시 요금 약 3,000원", journeyEgressLine(stand(300, 3000), v, ko, lang))
+        assertEquals("내린 역에서 자동차로 5분, 택시 요금 약 3,000원", journeyEgressLine(none(300, 3000), v, ko, lang))
+        assertEquals("출구 정보를 불러오지 못했습니다. 내린 역에서 자동차로 5분, 택시 요금 약 3,000원", journeyEgressLine(none(300, 3000), failed, ko, lang))
+        val busEnd = variant(transit = route(leg("bus", "100", "마바 정류장", "사아 정류장")), egress = JourneyEgress(emptyList(), lookupFailed = true))
         // 버스로 끝나면 실패 신호가 있어도 정류장 문장(조회 자체를 하지 않는다).
-        assertEquals("내린 정류장에서 자동차로 5분, 택시 요금 약 3,000원", egressLine(none(300, 3000), busEnd, true, ko, lang))
+        assertEquals("내린 정류장에서 자동차로 5분, 택시 요금 약 3,000원", journeyEgressLine(none(300, 3000), busEnd, ko, lang))
     }
 
     // ── 택시 앞 줄 ──

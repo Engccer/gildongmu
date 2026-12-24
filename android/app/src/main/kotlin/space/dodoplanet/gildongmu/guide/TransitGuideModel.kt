@@ -99,6 +99,8 @@ import space.dodoplanet.gildongmu.kit.transitDisplayLeg
 import space.dodoplanet.gildongmu.kit.transitEventProfile
 import space.dodoplanet.gildongmu.kit.transitEventSpeechClass
 import space.dodoplanet.gildongmu.kit.transitExitBoundLine
+import space.dodoplanet.gildongmu.kit.transitAlightPresumed
+import space.dodoplanet.gildongmu.kit.transitArrivalTitleLine
 import space.dodoplanet.gildongmu.kit.transitExpressStatusLine
 import space.dodoplanet.gildongmu.kit.transitFindLockedItem
 import space.dodoplanet.gildongmu.kit.transitGuideStep
@@ -323,8 +325,11 @@ class TransitGuideModel(
     var onJourneyRideCompleted: (() -> Unit)? = null
     /** 여정의 대중교통 단계가 `.done` 갈래가 아닌 경로로 끝났을 때(시트 「안내 종료」·그 밖의 `stop()`) 한 번 — 여정 전체 종료(D11). */
     var onJourneyStopped: (() -> Unit)? = null
-    /** 여정이면 마지막 leg 버튼의 다음 단계가 걷기인가. null = 여정 아님. */
-    var journeyNextIsWalk: Boolean? = null
+    /**
+     * 복합 경로 마지막 승차 뒤의 다음 단계 한 줄(결과 화면의 출구 선택 줄, A93 D2). 그 경로는 하차역에서 잘려 말미 도보 분이 없으므로 보기 화면·도착 창·통지가 이 줄을
+     * 대신 싣는다. null = 하차 역을 정한 복합 경로가 아님.
+     */
+    var journeyNextStepLine: String? = null
     /** 유휴 정지(`enterIdleIfDue`) 뒤 한 번 — 여정 보유자가 쥔 서비스를 놓게 한다(잊힌 여정이 wake lock·위치 구독을 밤새 쥐지 않게, §7-4). 여정 대중교통 단계에만. */
     var onJourneyIdlePaused: (() -> Unit)? = null
 
@@ -335,6 +340,64 @@ class TransitGuideModel(
      * 그대로 커밋한다(훅 없는 모델이 「다음 구간」을 삼켜 안내가 멈추지 않게).
      */
     var onTransferWalk: ((TransitTransferWalkHandoff) -> Unit)? = null
+
+    // ── 도착 창(A93 D5·D6) ──
+    private var arrivalAnswered: Boolean
+        get() = _ui.value.arrivalAnswered
+        set(v) = mutate { copy(arrivalAnswered = v) }
+    private var arrivalPromptCertain: Boolean
+        get() = _ui.value.arrivalPromptCertain
+        set(v) = mutate { copy(arrivalPromptCertain = v) }
+    private var arrivalSettled: Boolean
+        get() = _ui.value.arrivalSettled
+        set(v) = mutate { copy(arrivalSettled = v) }
+    /** 이번 도착의 통지 문장 — `post`가 창과 겹치는 문장을 이것으로 알아본다. */
+    private var arrivalNoticeText: String? = null
+
+    /** ⚠ `ready`는 기본값이 없다 — 시트가 사라질 때 거짓을 알리지 않으면 창도 통지도 나가지 않는다. */
+    fun setArrivalPromptHost(ready: Boolean) {
+        mutate { copy(arrivalPromptHostReady = ready) }
+    }
+
+    /** 창이 선다 — 전경 ∧ 시트가 펼쳐져 있고 다른 창이 없음 ∧ 도착 소리가 끝남. 시트는 같은 두 값을 관찰해 그린다(`TransitGuideSheet`). */
+    val arrivalPromptPresented: Boolean get() = _ui.value.arrivalPromptReady && env.isForeground() && !isMinimized()
+
+    /** 창이 같은 내용을 읽어 주는가. 화면 읽기가 꺼져 있으면 창은 조용하므로 음성 안내가 종전대로 말한다. */
+    private val arrivalPromptSpeaks: Boolean get() = arrivalPromptPresented && env.isScreenReaderOn()
+
+    /** 창에 답했다(「나중에」·시작 버튼·창 닫기). */
+    fun answerArrivalPrompt() {
+        arrivalAnswered = true
+        touchUserAction()
+    }
+
+    data class ArrivalPromptText(val title: String, val message: String)
+
+    /** 창의 글 — 첫 문장이 제목, 나머지(출구·다음 구간·질문)가 본문이다. */
+    val arrivalPromptText: ArrivalPromptText?
+        get() {
+            val s = state ?: return null
+            val r = route ?: return null
+            val leg = currentLeg ?: return null
+            val hasNext = s.legIndex < r.legs.size - 1 || afterRide != null
+            val pieces = afterArrivalPieces(leg, r, s.legIndex, certain = arrivalPromptCertain, includeWalk = true) +
+                strings.get(if (hasNext) "transitGuide.arrivalAskNext" else "transitGuide.arrivalAskStop")
+            return ArrivalPromptText(arrivalTitle(leg, certain = arrivalPromptCertain), pieces.joinToString(" "))
+        }
+
+    private fun resetArrivalPrompt() {
+        arrivalNoticeText = null
+        mutate { copy(arrivalAnswered = false, arrivalPromptCertain = false, arrivalSettled = false) }
+    }
+
+    /** 마지막 승차 뒤에 이어질 안내(A93 D1). 없으면 null이고 보기 화면에도 그 자리가 없다. */
+    enum class AfterRide { nextStep, walk }
+    val afterRide: AfterRide?
+        get() = when {
+            onJourneyRideCompleted != null -> AfterRide.nextStep
+            route?.walkAfterMinutes != null -> AfterRide.walk
+            else -> null
+        }
 
     // ── keep-alive: 원함과 가동(M5 §6-4 — 설계 리뷰 반영) ──
     private val _keepAliveWanted = MutableStateFlow<GuideLocationProfile?>(null)
@@ -357,7 +420,7 @@ class TransitGuideModel(
      * 내려간 서비스 뒤에 알림을 다시 게시해 남기지 않게(단계 4 리뷰 지적).
      */
     override fun notificationText(strings: Strings): Pair<String, String>? =
-        ui.value.takeIf { it.isTracking && keepAliveRunning }?.let { transitNotificationTitleText(it, strings) to transitBandSummaryText(it, strings) }
+        ui.value.takeIf { it.isTracking && keepAliveRunning }?.let { transitNotificationTitleText(it, strings) to transitBandSummaryText(it, strings, transitGuideIsEn) }
 
     override val notificationChanges: Flow<*> get() = ui
 
@@ -532,7 +595,9 @@ class TransitGuideModel(
     /** 지하철 구간에서 고른 역 좌표 — 조회 실패의 「다시 시도」가 같은 역으로 다시 조회한다. 버스는 매번 새 측위라 null. */
     private var recoveryRetryOrigin: NearbyCoord? = null
     /** 경로 세대 — 세션 시작·경로 교체마다 오른다(복구 커밋 가드의 「누른 시점의 경로 그대로」 축). */
-    private var routeGen = 0
+    private var routeGen: Int
+        get() = _ui.value.routeGen
+        set(v) = mutate { copy(routeGen = v) }
     private var aboardDirection: String?
         get() = _ui.value.aboardDirection
         set(v) = mutate { copy(aboardDirection = v) }
@@ -562,7 +627,9 @@ class TransitGuideModel(
             val dropped = droppedWhileSuppressed
             if (!value && dropped != null) {
                 droppedWhileSuppressed = null
-                announce(dropped.text, speechClass = dropped.speechClass)
+                // 도착 문장은 곧 설 도착 창이 말한다(A93 D6) — 되살리면 같은 내용을 두 번 듣는다. 시트가 접혔거나 화면 읽기가 꺼져 있으면 창이 말해 주지 않으므로 되살린다.
+                val promptWillSpeak = _ui.value.arrivalPromptDue && env.isForeground() && !isMinimized() && env.isScreenReaderOn()
+                if (!(promptWillSpeak && dropped.text == arrivalNoticeText)) announce(dropped.text, speechClass = dropped.speechClass)
             }
         }
 
@@ -631,6 +698,7 @@ class TransitGuideModel(
     ) {
         sessionToken = token
         routeGen += 1
+        resetArrivalPrompt()
         seq = 0
         retained.clear()
         reanchor = null
@@ -751,6 +819,7 @@ class TransitGuideModel(
         droppedWhileSuppressed = null
         aboardDirection = null
         aboardStartLandingPending = false
+        resetArrivalPrompt()
         mutate {
             copy(
                 state = null,
@@ -776,7 +845,7 @@ class TransitGuideModel(
         invalidateRecovery()
         outputSuppressed = false
         onJourneyRideCompleted = null
-        journeyNextIsWalk = null
+        journeyNextStepLine = null
         onJourneyIdlePaused = null
         onJourneyStopped?.let {
             onJourneyStopped = null
@@ -791,13 +860,13 @@ class TransitGuideModel(
     fun stopForTransferWalk() {
         val stopped = onJourneyStopped
         val rideCompleted = onJourneyRideCompleted
-        val nextIsWalk = journeyNextIsWalk
+        val nextStepLine = journeyNextStepLine
         val idlePausedHook = onJourneyIdlePaused
         onJourneyStopped = null
         stop(playStopTone = false)
         onJourneyStopped = stopped
         onJourneyRideCompleted = rideCompleted
-        journeyNextIsWalk = nextIsWalk
+        journeyNextStepLine = nextStepLine
         onJourneyIdlePaused = idlePausedHook
     }
 
@@ -851,7 +920,8 @@ class TransitGuideModel(
             if (!resumedFromIdle) {
                 // 복귀 낭독은 백그라운드에서 버린 통지가 있을 때만, 현재 상태 하나(누적 재생 금지). 인계 문장(옛 → 새) 뒤에 현재 상태(버린 통지가 있을 때만,
                 // 인계와 같은 문장이면 뺀다)를 한 통지로.
-                val status = if (missedAnnouncement) returnStatusText() else ""
+                // 도착 창이 서서 읽으면 창이 지금 상태다(A93 D6).
+                val status = if (missedAnnouncement && !arrivalPromptSpeaks) returnStatusText() else ""
                 // 인계 문장은 낭독 정정(`spokenUnits`)을 지난 뒤라 같은 층끼리 비교한다(검증 리뷰 N2).
                 val owed = handed + (if (status.isEmpty() || handed.contains(spokenUnits(status))) emptyList() else listOf(status))
                 handed = emptyList()
@@ -1165,31 +1235,23 @@ class TransitGuideModel(
         restartPollLoop(immediate = true)
     }
 
-    fun advance() {
-        completeOrAdvance(announceDone = true)
-    }
-
     /**
-     * 마지막 leg의 단일 버튼 "남은 도보 안내 시작"(E34, spec 2026-09-11 §4.3): `advance`와 같은 전이이되 완료 문장 `doneWalk`를 내지 않는다 — 그 문장은 어차피
-     * `acceptWalkHandoff`의 `stop()`이 지연 슬롯째 취소하고(설계 리뷰 M3), 도착 통지(`arrivedWalkNext`)가 이미 도보 분을 말했다. 반환 = 말미 도보 인계가 남았는가
-     * (false면 시트가 인계를 부르지 않는다 — 전이 실패 시 세션을 끊지 않는 가드).
+     * 그 구간부터 안내한다(A93 D4) — 「다음 구간 안내 시작」·「이 구간 안내 시작」·「남은 도보 안내 시작」과 도착 창이 함께 쓰는 한 길. `index`가 구간 수와 같으면 승차가 끝난
+     * 것이다. 반환 = 말미 도보 인계가 남았는가: 참이면 시트가 인계를 부른다.
      */
-    fun advanceIntoWalkHandoff(): Boolean {
-        completeOrAdvance(announceDone = false)
+    fun startLeg(index: Int): Boolean {
+        val s = state ?: return false
+        val r = route ?: return false
+        if (index == s.legIndex) return false
+        // 되돌아간 승차 지점까지는 이미 걸었다 — 「도보 N분 이동 후」를 다시 말하지 않고 환승 도보도 걸리지 않는다.
+        if (index < s.legIndex) route = withoutWalkBefore(r, index)
+        completeOrAdvance(to = index)
         val pending = pendingWalkHandoff != null
-        GuideDiag.log { "transit walkHandoffNow pending=$pending" }
+        GuideDiag.log { "transit startLeg index=$index from=${s.legIndex} handoff=$pending" }
         return pending
     }
 
-    /** 마지막 leg인가(E70 여정 버튼 조건 — 잘린 경로는 말미 도보 분이 없다). */
-    val isOnFinalLeg: Boolean
-        get() {
-            val s = state ?: return false
-            val r = route ?: return false
-            return s.legIndex == r.legs.size - 1
-        }
-
-    /** 마지막 leg면 목적지까지의 말미 도보 분(E34 버튼 조건), 아니면 null. */
+    /** 마지막 leg면 목적지까지의 말미 도보 분(E34 도착 문장 조건), 아니면 null. */
     val finalLegWalkMinutes: Int?
         get() {
             val s = state ?: return null
@@ -1205,7 +1267,7 @@ class TransitGuideModel(
             return leg.viaStops.getOrNull(i)?.name
         }
 
-    private fun completeOrAdvance(announceDone: Boolean) {
+    private fun completeOrAdvance(to: Int) {
         // 환승 도보(E73 spec D3): 리듀서를 순수하게 미리 돌려 다음 구간으로 넘어가는지 보고, 그 구간 앞 도보가 걷기 안내 대상이면 전진을 커밋하지 않고 세션 소유자에게
         // 넘긴다. `legAdvanced` 통지(「도보 N분 이동 후 …」)는 즉시 창구라 뒤의 세대 증가로 취소되지 않는다 — 걷기 안내가 붙는 이 경우엔 내면 안 되는 문장이다.
         val s = state
@@ -1213,7 +1275,7 @@ class TransitGuideModel(
         val d = dest
         val handoffHook = onTransferWalk
         if (s != null && r != null && d != null && handoffHook != null) {
-            val event = transitGuideStep(state = s, input = TransitGuideInput.Advance, route = r, now = nowMs()).event
+            val event = transitGuideStep(state = s, input = TransitGuideInput.StartLeg(to), route = r, now = nowMs()).event
             if (event is TransitGuideEvent.LegAdvanced && !event.final) {
                 val nextIndex = event.legIndex
                 val target = transitTransferWalkTarget(r, nextIndex)
@@ -1236,7 +1298,7 @@ class TransitGuideModel(
                 }
             }
         }
-        dispatch(TransitGuideInput.Advance)
+        dispatch(TransitGuideInput.StartLeg(to))
         if (state?.phase == TransitPhase.done) {
             // 여정(E70 §6.3): 말미 도보와 무관하게 다음 단계로. 완료 문장은 다음 세션의 시작 통지가 대신한다(뻔한 꼬리 금지).
             val rideCompleted = onJourneyRideCompleted
@@ -1263,7 +1325,8 @@ class TransitGuideModel(
             val doneText = finalLegText()
             stop(playStopTone = false)
             pendingWalkHandoff = handoff
-            if (announceDone) announce(doneText, speechClass = GuideSpeechClass.actionable)
+            // 말미 도보로 이어지면 완료 문장을 내지 않는다(E34 — 도착 통지와 도착 창이 도보 분을 이미 말했다).
+            if (handoff == null) announce(doneText, speechClass = GuideSpeechClass.actionable)
         } else {
             waitingLive = emptyList()
             waitingDeparted = emptyList()
@@ -2097,6 +2160,7 @@ class TransitGuideModel(
         val previousPhase = state?.phase
         sessionStartLeg = 0  // 새 경로는 0번 구간부터다 — 환승 도보 뒤 재개 세션의 시작 구간이 남으면 「탔다」를 놓친다(E73 D8)
         state = initTransitGuide(route = guideRoute, now = nowMs())
+        resetArrivalPrompt()
         // 경로 전환도 사용자 입력(후보 버튼이 사라진다, A47) — dispatch 밖이라 여기서 순번을 올린다. 국면이 그대로(대기 → 대기)면 올리지 않는다: 그때 착지는 누른 버튼의 핸들러가
         // 이미 세웠다(상태 문장).
         if (state?.phase != previousPhase) userTransitionSeq += 1
@@ -2121,24 +2185,11 @@ class TransitGuideModel(
     }
 
     /**
-     * 진행 상황(공개 동작 — iOS 줄 1815). 사용자 조작이라 `touchUserAction`을 지나고, 상태 문장 한 통지를 **즉시 창구**로 낸다.
-     */
-    fun announceProgress() {
-        touchUserAction()
-        val s = state ?: return
-        val leg = currentLeg ?: return
-        // 렌더 밖의 판정이라 위치 보존 창은 **지금** 시각으로(E35 구현 리뷰 m1). 화면 시계도 같은 틱에 앞당겨 화면 줄이 이 답과 어긋나지 않게 한다(검증 리뷰 n4).
-        positionClock = nowMs()
-        announceNow(statusLineText(s, leg, now = nowMs(), speaksLocated = true), highPriority = true)
-    }
-
-    /**
-     * 상시 표시·진행 상황 공용 조립기(§12.3) — 완성 문장 파트를 공백으로 연결하는 단일 헬퍼. 종전엔 시트가 쉼표 조립(joinText)을 따로 해 "기준., " 이중 구두점과
+     * 상시 표시 조립기(§12.3) — 완성 문장 파트를 공백으로 연결하는 단일 헬퍼. 종전엔 시트가 쉼표 조립(joinText)을 따로 해 "기준., " 이중 구두점과
      * stationCountAbout·lastUpdated 누락 드리프트가 났었다(피드백 #9). `now`(ms)는 위치 보존 창(E35)을 판정할 시각이다 — 화면은 `positionClock`, 통지는 지금(기본값
-     * 없음: 생략이 컴파일을 통과하면 한쪽이 조용히 다른 시계를 쓴다). `speaksLocated`: 현재역 문장을 이 줄에 싣는가(E35) — 조망 머리 문장만 false다. 조망 머리 문장만
-     * false다(위원장 판정 2026-09-23: 조망은 안내 행·정차역 행 두 곳이 현재역을 말한다). false여도 그 자리에 신호 문장을 되살리지 않는다.
+     * 없음: 생략이 컴파일을 통과하면 한쪽이 조용히 다른 시계를 쓴다).
      */
-    fun statusLineText(state: TransitGuideState, leg: TransitGuideLeg, now: Double, speaksLocated: Boolean): String {
+    fun statusLineText(state: TransitGuideState, leg: TransitGuideLeg, now: Double): String {
         val boarding = state.phase == TransitPhase.boarding
         val riding = state.phase == TransitPhase.riding
         val arrived = state.phase == TransitPhase.arrived
@@ -2174,7 +2225,7 @@ class TransitGuideModel(
         // 그대로 두면 경유역 목록의 「현재 위치」와 모순된다.
         val located = positionStatusText(state, leg, now)
         if (located != null) {
-            if (speaksLocated) parts += located
+            parts += located
         } else if (state.phase == TransitPhase.waiting && state.signal == TransitSignal.notYetVisible) {
             // 없음
         } else if (state.signal == TransitSignal.tracking && live) {
@@ -2345,11 +2396,15 @@ class TransitGuideModel(
             val legNow = currentLeg ?: return
             val at = nowMs()
             val elapsed = clock() - startedAt
+            // 새 위치를 싣기 **전의** 래치로 판정한다(하차역 래치 뒤 열차가 떠난 것을 가른다).
+            val alightPresumed = transitAlightPresumed(
+                prev = ridingPosition, state = stateNow, leg = legNow, requested = requested, outcome = outcome, now = at,
+            )
             // 늦은 응답(조회 중 탑승 변경·다음 구간)은 순수 계층이 요청 결박으로 버린다(설계 리뷰 M1).
             ridingPosition = transitRidingPositionStep(ridingPosition, stateNow, legNow, requested, outcome, at)
             GuideDiag.log {
                 val kind = when (outcome) {
-                    is TransitPositionOutcome.Found -> "found station=${outcome.station} age=${outcome.dataAgeSeconds?.toString() ?: "-"}"
+                    is TransitPositionOutcome.Found -> "found station=${outcome.station} age=${outcome.dataAgeSeconds?.toString() ?: "-"} status=${outcome.trainStatus ?: "-"}"
                     is TransitPositionOutcome.NotFound -> "notFound lineEmpty=${outcome.lineEmpty}"
                     TransitPositionOutcome.Unsupported -> "unsupported"
                     TransitPositionOutcome.Failed -> "failed"
@@ -2357,8 +2412,10 @@ class TransitGuideModel(
                 val latched = ridingPosition?.stopIndex?.toString() ?: "-"
                 val shown = transitPositionShownIndex(stateNow, ridingPosition, at)?.toString() ?: "-"
                 "transit posPoll seq=$seq train=${requested.vehicleId} $kind latched=$latched shown=$shown" +
-                    " lookups=${ridingPosition?.lookups ?: 0} signal=${stateNow.signal.rawValue} elapsed=${fmt2(elapsed)}s"
+                    " lookups=${ridingPosition?.lookups ?: 0} signal=${stateNow.signal.rawValue} elapsed=${fmt2(elapsed)}s alightPresumed=$alightPresumed"
             }
+            // 하차역에 온 것으로 보이면 추정 도착(A93 D7) — 위치가 리듀서에 닿는 유일한 자리다(소스 가드).
+            if (alightPresumed) dispatch(TransitGuideInput.AlightPresumed(phaseGen = requested.phaseGen))
         }
         positionClock = nowMs()
         // 보류한 경고의 처분 — 조회하지 않은 폴(상한·추적 시작)에서도 본다.
@@ -2536,9 +2593,9 @@ class TransitGuideModel(
     private fun dispatch(input: TransitGuideInput) {
         val state = state ?: return
         val route = route ?: return
-        // 폴을 제외한 모든 입력은 사용자 조작이다(유휴 정지 축). 표식은 여기, 유휴 재개(주기 산정·재개 문장)는 **상태 대입 뒤**(코드 리뷰 C4 — 입력 전 상태로 주기를
+        // 폴과 폴이 부른 관측(`AlightPresumed`)을 제외한 모든 입력은 사용자 조작이다(유휴 정지 축). 표식은 여기, 유휴 재개(주기 산정·재개 문장)는 **상태 대입 뒤**(코드 리뷰 C4 — 입력 전 상태로 주기를
         // 재지 않게).
-        val userAction = input !is TransitGuideInput.Poll
+        val userAction = input !is TransitGuideInput.Poll && input !is TransitGuideInput.AlightPresumed
         if (userAction) noteUserAction()
         // 사용자 조작(다음 구간·탑승 변경·차량 선택·이미 탔어요·하차 선언)이 복구를 이긴다(§8-3). 폴 재개는 상태 대입 뒤(아래) — 전이 전 상태로 주기를 재면 주기 0 전이(riding → arrived)에서
         // 옛 주기로 즉폴이 나간다(코드 리뷰 NIT-1).
@@ -2548,6 +2605,11 @@ class TransitGuideModel(
         // 승격이 같은 쌍이라 한쪽을 반드시 틀린다.
         if (userAction && (result.state.phase != state.phase || result.state.phaseGen != state.phaseGen)) {
             userTransitionSeq += 1
+        }
+        // 도착에 **새로** 들어설 때만 다시 묻는다(A93 D5) — 추정이 확정으로 바뀌는 것은 새 도착이 아니다.
+        if (result.state.phase == TransitPhase.arrived && state.phase != TransitPhase.arrived) {
+            resetArrivalPrompt()
+            arrivalPromptCertain = result.state.arrivedCertain
         }
         this.state = result.state
         if (userAction) resumeIfIdle()
@@ -2570,7 +2632,7 @@ class TransitGuideModel(
         // 흩뿌리지 않는 이유가 그것이다 — board 디스패치만 네 곳이라 하나만 빠져도 조용히 틀린다.
         // N3: boarding이 재선택 역을 계속 조회해야 하므로 `.board`가 아니라 **riding 진입**(선언·관측 어느 길이든)에서 지운다. 국면 기반이라 폴이 일으키는 승격도 잡는다.
         val enteredRiding = result.state.phase == TransitPhase.riding && state.phase != TransitPhase.riding
-        if (input is TransitGuideInput.Advance) {
+        if (input is TransitGuideInput.Advance || input is TransitGuideInput.StartLeg) {
             boardOverrideIndex = null
             selectedDescription = null
             aboardDirection = null
@@ -2583,8 +2645,10 @@ class TransitGuideModel(
         fun boarded(s: TransitGuideState): Boolean =
             s.phase == TransitPhase.riding || s.phase == TransitPhase.arrived || s.phase == TransitPhase.done || s.legIndex > sessionStartLeg
         if (boarded(result.state) && !boarded(state)) onPassedPrewalk?.invoke()
-        // "이미 탑승" 흐름은 대기 국면 전용 UI — 국면이 바뀌면 소거(`reboardPickerActive`와 같은 국면 기반 규칙).
-        if (result.state.phase != TransitPhase.waiting) {
+        // "이미 탑승" 흐름은 대기 국면 전용 UI — 국면이 바뀌면 소거(`reboardPickerActive`와 같은 국면 기반 규칙). 다른 구간을 바로 시작하면 대기 → 대기라 국면만 보면 새 구간에
+        // 남는다(A93).
+        val leftWaiting = result.state.phase != TransitPhase.waiting || result.state.legIndex != state.legIndex
+        if (leftWaiting) {
             aboardStep = null
             aboardDirection = null
             aboardStartLandingPending = false
@@ -2605,7 +2669,7 @@ class TransitGuideModel(
         if (result.state.phase != TransitPhase.riding) reboardPickerActive = false
         // 정류장 재기준 원본(E76 후속 ⓔ)의 수명은 그 대기 국면 하나다 — 잠금으로 대기를 벗어난 뒤 [다른 차량 선택]→[취소]가 옛 정류장 leg를 되살리면 새 정류장에서 고른 차량을
         // 옛 정류장 기준으로 추적한다.
-        if (result.state.phase != TransitPhase.waiting) reanchor = null
+        if (leftWaiting) reanchor = null
         // 계측(§13.5): 국면·신호 전이와 이벤트만 기록(무이벤트 폴 소음 제외).
         if (result.event != null || result.state.phase != state.phase || result.state.signal != state.signal) {
             GuideDiag.log {
@@ -2664,6 +2728,10 @@ class TransitGuideModel(
         val declaredBoard = event is TransitGuideEvent.Boarded && event.cause == TransitBoardedCause.declared
         if (declaredBoard || event is TransitGuideEvent.LegAdvanced) {
             announceNow(text, highPriority = profile.interrupt)
+        } else if (event is TransitGuideEvent.Arrived) {
+            // 도착 창은 이 문장과 같은 지연 뒤에 선다(A93 D6). 문장이 버려져도(억제·백그라운드·선점) 창은 설 수 있어야 한다.
+            arrivalNoticeText = text
+            announce(text, highPriority = profile.interrupt, speechClass = transitEventSpeechClass(event)) { arrivalSettled = true }
         } else {
             announce(text, highPriority = profile.interrupt, speechClass = transitEventSpeechClass(event))
         }
@@ -2818,27 +2886,18 @@ class TransitGuideModel(
                 // 마지막 leg + 말미 도보(E34): 그 자리 버튼이 "남은 도보 안내 시작" 하나라 지시 문장이 그 이름을 부르고 도보 분을 담는다("다음: 대중교통 구간이
                 // 끝났습니다…" 조각은 내지 않는다 — 내리기 전이다).
                 val finalWalk = finalLegWalkMinutes
+                val s = state
+                val r = route
                 if (finalWalk != null) {
                     parts += strings.get(if (event.certain) "transitGuide.arrivedWalkNext" else "transitGuide.arrivedGuessWalkNext", finalWalk)
+                } else if (leg != null && s != null && r != null && s.legIndex >= r.legs.size - 1 && afterRide == null) {
+                    // 시작할 다음 안내가 없으면 「다음 구간 안내 시작」 버튼도 없다 — 도착만 말한다.
+                    parts += arrivalTitle(leg, certain = event.certain)
                 } else {
                     parts += strings.get(if (event.certain) "transitGuide.arrived" else "transitGuide.arrivedGuess")
                 }
-                // 출구 방면(E25)은 **확정** 도착에만 — 추정 도착은 전 역에서 신호를 잃은 것일 수 있어 확정형 출구 안내가 잘못 내리게 한다(설계 리뷰 #14).
-                // 서버가 역 밖 하차에만 실은 값.
-                val exit = if (event.certain && leg != null) displayLeg(leg, useOverride = false).exitAlight else null
-                if (exit != null) {
-                    parts += renderer.render(transitExitBoundLine(isEn = transitGuideIsEn, exit = exit, sentence = true))
-                }
-                val s = state
-                val r = route
-                if (s != null && r != null) {
-                    val nextIndex = s.legIndex + 1
-                    val walkAfter = r.walkAfterMinutes
-                    if (r.legs.indices.contains(nextIndex)) {
-                        parts += strings.get("transitGuide.nextLeg", waitContextText(r.legs[nextIndex], isCurrentLeg = false))
-                    } else if (finalWalk == null && walkAfter != null) {
-                        parts += strings.get("transitGuide.nextLeg", strings.get("transitGuide.doneWalk", walkAfter.toString()))
-                    }
+                if (leg != null && s != null && r != null) {
+                    parts += afterArrivalPieces(leg, r, s.legIndex, certain = event.certain, includeWalk = finalWalk == null)
                 }
             }
             is TransitGuideEvent.BackOnTrack -> {
@@ -2865,7 +2924,7 @@ class TransitGuideModel(
             is TransitGuideEvent.LegAdvanced -> {
                 val r = route
                 if (event.final) {
-                    // 발화는 advance()가 stop() 뒤에 한다(B1) — 여기서 내면 세대 증가에 취소된다.
+                    // 발화는 startLeg()가 stop() 뒤에 한다(B1) — 여기서 내면 세대 증가에 취소된다.
                 } else if (r != null && r.legs.indices.contains(event.legIndex)) {
                     // ⚠ **다음 구간 문맥은 통지가 말한다**(E41 a11y 감사로 철회한 축소): 이 전이의 착지 대상은 상태 문장이 아니라 차량 선택 목록 라벨(E38 예외)이라,
                     // 문맥을 빼면 새 구간의 승차 정류소·노선·선행 도보가 어느 채널에도 남지 않는다.
@@ -2879,14 +2938,39 @@ class TransitGuideModel(
         return parts.filter { it.isNotEmpty() }.joinToString(" ")
     }
 
-    /** 완료 문장(마지막 구간 `advance`) — 말미 도보가 있으면 그 분을, 없으면 "도착했습니다". */
-    private fun finalLegText(): String {
-        route?.walkAfterMinutes?.let { return strings.get("transitGuide.doneWalk", it.toString()) }
-        return strings.get("transitGuide.done")
-    }
+    /** 「{역}에 도착했습니다.」, 추정이면 「{역}에 도착한 것 같습니다.」(A93 D5). */
+    private fun arrivalTitle(leg: TransitGuideLeg, certain: Boolean): String = renderer.render(
+        transitArrivalTitleLine(isEn = transitGuideIsEn, station = displayLeg(leg, useOverride = false).alight, certain = certain),
+    )
 
     /**
-     * 노선·하차 전문 문맥(§6.1 M1 개정) — 추적 시작·진행 상황·상시 표시가 담당. `lock`은 기본값 없는 인자다(E76 후속 ⓕ): 근사 잠금 ∧ 노선 여럿이면 번호 없는 문장이라,
+     * 도착 문장 뒤에 잇는 안내(A93 D5) — 확정 도착의 출구, 그다음 다음 구간 문맥·복합 경로의 다음 단계·말미 도보 중 하나. 도착 창과 창 없이 나가는 통지가 함께 쓴다.
+     * `includeWalk`는 앞 문장이 도보 분을 이미 말했는지를 가른다(기본값 없음).
+     */
+    private fun afterArrivalPieces(leg: TransitGuideLeg, route: TransitGuideRoute, legIndex: Int, certain: Boolean, includeWalk: Boolean): List<String> {
+        val out = mutableListOf<String>()
+        // 출구 방면(E25)은 **확정** 도착에만 — 추정 도착은 전 역에서 신호를 잃은 것일 수 있어 확정형 출구 안내가 잘못 내리게 한다(설계 리뷰 #14).
+        // 서버가 역 밖 하차에만 실은 값.
+        val exit = if (certain) displayLeg(leg, useOverride = false).exitAlight else null
+        if (exit != null) out += renderer.render(transitExitBoundLine(isEn = transitGuideIsEn, exit = exit, sentence = true))
+        val next = route.legs.getOrNull(legIndex + 1)
+        val stepLine = journeyNextStepLine
+        val walk = route.walkAfterMinutes
+        if (next != null) {
+            out += strings.get("transitGuide.nextLeg", waitContextText(next, isCurrentLeg = false))
+        } else if (stepLine != null) {
+            out += "$stepLine."
+        } else if (includeWalk && walk != null) {
+            out += "${strings.get("route.transit.legWalkToDestNoDistance", walk.toString())}."
+        }
+        return out
+    }
+
+    /** 완료 문장(마지막 구간을 끝냈고 이어질 도보가 없다). */
+    private fun finalLegText(): String = strings.get("transitGuide.done")
+
+    /**
+     * 노선·하차 전문 문맥(§6.1 M1 개정) — 추적 시작·상시 표시가 담당. `lock`은 기본값 없는 인자다(E76 후속 ⓕ): 근사 잠금 ∧ 노선 여럿이면 번호 없는 문장이라,
      * 생략이 통과하면 모르는 번호를 말한다.
      */
     fun contextText(leg: TransitGuideLeg, lock: TransitLock?): String = renderer.render(
@@ -2906,7 +2990,7 @@ class TransitGuideModel(
     /**
      * 대기 문맥(§4.1): 선행 도보 + 승차 지점 + 노선.
      *
-     * ⚠ **재선택한 기준 역이 있으면 그 역이 승차 지점이다**(A16 L3, 독립 리뷰 MAJOR). 이 문장은 상시 표시이자 진행 상황 발화라, 조회 대상과 어긋나면 화면은
+     * ⚠ **재선택한 기준 역이 있으면 그 역이 승차 지점이다**(A16 L3, 독립 리뷰 MAJOR). 이 문장은 상시 표시라, 조회 대상과 어긋나면 화면은
      * "천호역 대기"라고 말하는데 그 아래 목록은 왕십리 도착 정보인 상태가 된다. 목록 항목에 역명이 없으므로 **스크린 리더 사용자에게는 이 문장이 그 화면의 유일한
      * 역 정보원**이다.
      * `isCurrentLeg`: 이 문맥이 **지금 안내 중인 구간**을 설명하는가. ⚠ 기본값을 두지 않는 이유: 다음 구간 안내(`nextLeg`·`legAdvanced`)가 이전 구간에서 고른 역을
@@ -3005,7 +3089,7 @@ class TransitGuideModel(
     }
 
     /**
-     * 사용자 활성화의 **직접 응답** 전용 즉시 창구(진행 상황·새로고침 응답·재조회 통지·경로 교체). 즉시성이 문장의 본질이라 톤과 겹치더라도 미루지 않고, 보류 슬롯은
+     * 사용자 활성화의 **직접 응답** 전용 즉시 창구(새로고침 응답·재조회 통지·경로 교체). 즉시성이 문장의 본질이라 톤과 겹치더라도 미루지 않고, 보류 슬롯은
      * 진입 즉시 버린다.
      */
     private fun announceNow(message: String, highPriority: Boolean = false, bypassSuppression: Boolean = false) {
@@ -3045,6 +3129,11 @@ class TransitGuideModel(
         // 채널 선택은 게시 시점 상태로(E53 spec §2, 판정은 Kit). 백그라운드에서 버리는 문장은 **발화만** 막는다(E36 §4.2.4 — 백그라운드 무발화는 실측이지 API 계약이
         // 아니라 명시 게이트로). 복귀 시 현재 상태 하나만 낭독한다(`missedAnnouncement`). 정식판은 토글 실효값이 거짓이라 종전 그대로다.
         val channel = speechChannel(speechClass)
+        // 도착 문장의 게시 시점이 곧 도착 창이 설 때다(A93 D6). 화면 읽기가 창을 읽으면 같은 내용을 말하지 않는다 — 꺼져 있거나 백그라운드면 종전대로 말한다.
+        if (message == arrivalNoticeText) {
+            arrivalSettled = true
+            if (channel == GuideSpeechChannel.voiceOver && arrivalPromptSpeaks) return true
+        }
         // 계측(E53 실사용 판정 — 백그라운드 문장 빈도): 전경 게시는 남기지 않고 백그라운드 판정만.
         if (!env.isForeground()) GuideDiag.log { "transit bgSpeech channel=${channel.rawValue} class=${speechClass.rawValue} text=$message" }
         return when (channel) {

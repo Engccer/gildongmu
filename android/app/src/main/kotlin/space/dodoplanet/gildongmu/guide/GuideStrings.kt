@@ -72,6 +72,11 @@ internal fun guideStringId(key: String): Int? = when (key) {
     "android.journey.arrivedExit" -> R.string.android_journey_arrivedExit
     "android.journey.arrivedStand" -> R.string.android_journey_arrivedStand
     "android.journey.accessFailedWith" -> R.string.android_journey_accessFailedWith
+    "android.journey.egressExit" -> R.string.android_journey_egressExit
+    "android.journey.egressStand" -> R.string.android_journey_egressStand
+    "android.journey.egressNoneStop" -> R.string.android_journey_egressNoneStop
+    "android.journey.egressLookupFailed" -> R.string.android_journey_egressLookupFailed
+    "android.journey.egressNone" -> R.string.android_journey_egressNone
     "android.journey.egressStartFailed" -> R.string.android_journey_egressStartFailed
     "android.journey.taxiOutFailed" -> R.string.android_journey_taxiOutFailed
     "android.journey.taxiDropped" -> R.string.android_journey_taxiDropped
@@ -353,6 +358,14 @@ internal fun guideStringId(key: String): Int? = when (key) {
     "transitGuide.briefingCurrent" -> R.string.transitGuide_briefingCurrent
     "guide.finalApproachSignalCrossing" -> R.string.guide_finalApproachSignalCrossing
     "transitGuide.overviewLeg" -> R.string.transitGuide_overviewLeg
+    "route.transit.legWalkToDestNoDistance" -> R.string.route_transit_legWalkToDestNoDistance
+    "transitGuide.arrivalAskNext" -> R.string.transitGuide_arrivalAskNext
+    "transitGuide.arrivalAskStop" -> R.string.transitGuide_arrivalAskStop
+    "transitGuide.arrivalLater" -> R.string.transitGuide_arrivalLater
+    "transitGuide.startNextLeg" -> R.string.transitGuide_startNextLeg
+    "transitGuide.startThisLeg" -> R.string.transitGuide_startThisLeg
+    "transitGuide.viewNextLeg" -> R.string.transitGuide_viewNextLeg
+    "transitGuide.viewPrevLeg" -> R.string.transitGuide_viewPrevLeg
     "transitGuide.arrivalTitle" -> R.string.transitGuide_arrivalTitle
     "transitGuide.arrivalTitleGuess" -> R.string.transitGuide_arrivalTitleGuess
     "transitGuide.overviewOrdinal" -> R.string.transitGuide_overviewOrdinal
