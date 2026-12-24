@@ -149,8 +149,11 @@ describe("규칙 3·4: 줄 안 대상은 이름만 링크 + 같은 대상의 로
     // 행 전체 버튼은 상세가 있을 때만이다(하차 준비 줄은 글줄 + 밀기, E95 ②).
     expect(row).toContain("if let onOpen {\n            Button(action: onOpen) {");
     expect(row).not.toContain(".accessibilityActions");
-    expect(row).toContain("if !UIAccessibility.isVoiceOverRunning { visibleNotice = text }");
-    expect(row).toMatch(/\.alert\(\s*visibleNotice \?\? ""/);
+    expect(row).toContain("if !UIAccessibility.isVoiceOverRunning { onNotice(text) }");
+    // 알림창은 시트가 든다 — 행이 따로 들면 도착 창과 동시에 설 수 있다(A93 D6).
+    expect(row).not.toContain(".alert(");
+    expect(sheet).toMatch(/\.alert\(\s*phoneNotice \?\? ""/);
+    expect(sheet.match(/onNotice: \{ phoneNotice = \$0 \}/g)).toHaveLength(2);
   });
 
   it("링크 도우미: 범위는 Kit 판정(테스트 레인)을 지나고, 자체 스킴만 가로채며, 색에만 맡기지 않는다", () => {

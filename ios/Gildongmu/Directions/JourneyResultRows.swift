@@ -71,13 +71,13 @@ struct JourneyResultRows: View {
                 ForEach(Array(options.enumerated()), id: \.offset) { index, option in
                     Button { egressIndex = index } label: {
                         selectableLabel(
-                            egressLine(option, lookupFailed: variant.egress?.lookupFailed == true),
+                            journeyEgressLine(option, variant: variant),
                             selected: index == egressIndex)
                     }
                     .accessibilityAddTraits(index == egressIndex ? .isSelected : [])
                 }
             } else if let option = options.first {
-                Text(egressLine(option, lookupFailed: variant.egress?.lookupFailed == true))
+                Text(journeyEgressLine(option, variant: variant))
             }
         }
         // 지금 탄 열차(E71)는 변형이 하나이고 제목의 「{역}에서 타는 경로」가 이미 탄 사람에게 거짓이라 이름 없는 「안내 시작」이다.
@@ -113,20 +113,21 @@ struct JourneyResultRows: View {
     private var missingLines: [String] { journeyMissingLines(result, board: board, alight: alight) }
 
     private var totalsLine: String { journeyTotalsLine(variant, egress: egress, aboard: aboard) }
+}
 
-    private func egressLine(_ option: EgressOption, lookupFailed: Bool) -> String {
-        let minutes = minutesText(option.taxiOut)
-        let fare = wonText(option.taxiOut.taxiFare)
-        switch option.kind {
-        case .exit: return appLocalized("ios.journey.egressExit", option.label, minutes, fare)
-        case .stand: return appLocalized("ios.journey.egressStand", minutes, fare)
-        case .none:
-            // 버스로 끝나는 변형은 출구 조회를 하지 않아 실패 갈래가 없다 — 내린 곳이 정류장이라는 문장만 갈린다(판정 23 대칭).
-            if variant.alightsAtBusStop { return appLocalized("ios.journey.egressNoneStop", minutes, fare) }
-            return lookupFailed
-                ? appLocalized("ios.journey.egressLookupFailed", minutes, fare)
-                : appLocalized("ios.journey.egressNone", minutes, fare)
-        }
+/// 하차 쪽 출구 선택 줄. 안내 중의 도착 창·통지·남은 구간 보기도 이 줄을 쓴다(A93 D2, `journeyNextStepLine`).
+func journeyEgressLine(_ option: EgressOption, variant: JourneyVariant) -> String {
+    let minutes = minutesText(option.taxiOut)
+    let fare = wonText(option.taxiOut.taxiFare)
+    switch option.kind {
+    case .exit: return appLocalized("ios.journey.egressExit", option.label, minutes, fare)
+    case .stand: return appLocalized("ios.journey.egressStand", minutes, fare)
+    case .none:
+        // 버스로 끝나는 변형은 출구 조회를 하지 않아 실패 갈래가 없다 — 내린 곳이 정류장이라는 문장만 갈린다(판정 23 대칭).
+        if variant.alightsAtBusStop { return appLocalized("ios.journey.egressNoneStop", minutes, fare) }
+        return variant.egress?.lookupFailed == true
+            ? appLocalized("ios.journey.egressLookupFailed", minutes, fare)
+            : appLocalized("ios.journey.egressNone", minutes, fare)
     }
 }
 

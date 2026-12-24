@@ -94,8 +94,8 @@ describe("E71 aboard 시작 — 방향 잠금(R14)", () => {
     for (const head of ["func stop(", "func declareArrived(", "private func changeRoute("]) {
       expect(body(MODEL, head), `${head}에 aboardDirection 해제가 없다`).toMatch(/aboardDirection = nil/);
     }
-    expect(MODEL).toMatch(/if result\.state\.phase != \.waiting \{[^}]*aboardDirection = nil/);
-    expect(MODEL).toMatch(/case \.advance:[^\n]*aboardDirection = nil/);
+    expect(MODEL).toMatch(/if leftWaiting \{[^}]*aboardDirection = nil/);
+    expect(MODEL).toMatch(/case \.advance, \.startLeg:\s[^\n]*aboardDirection = nil/);
   });
 });
 
@@ -120,7 +120,7 @@ describe("E71 aboard 시작 — 통지와 착지(R8·R9)", () => {
     for (const head of ["func stop(", "func declareArrived(", "private func changeRoute("]) {
       expect(body(MODEL, head), `${head}에 표식 해제가 없다`).toMatch(/aboardStartLandingPending = false/);
     }
-    expect(MODEL).toMatch(/if result\.state\.phase != \.waiting \{[^}]*aboardStartLandingPending = false/);
+    expect(MODEL).toMatch(/if leftWaiting \{[^}]*aboardStartLandingPending = false/);
   });
 });
 

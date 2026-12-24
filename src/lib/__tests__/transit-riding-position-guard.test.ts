@@ -60,12 +60,17 @@ describe("승차 상태 머신은 실시간 열차 위치를 모른다(E35 표�
     expect(src).toMatch(/input\.kind !== "poll" && input\.kind !== "alightPresumed" && next !== s\) setUserTransitionSeq/);
   });
 
-  it("조망 머리 문장은 현재역을 말하지 않는다(위원장 판정 2026-09-23 — 안내 행·정차역 행 두 곳만)", () => {
-    const overview = read("ios/Gildongmu/Directions/GuideOverviewSheet.swift");
-    expect(overview).toContain("model.statusLineText(state: state, leg: leg, now: model.positionClock, speaksLocated: false)");
-    expect(overview).not.toMatch(/speaksLocated: true/);
-    const model = read("ios/Gildongmu/Directions/TransitGuideModel.swift");
-    expect(model).toMatch(/if speaksLocated \{ parts\.append\(located\) \}/);
+  it("iOS 모델: 위치가 리듀서에 닿는 자리는 추정 도착 하나이고, 옛 위치로 판정한 뒤 새 위치를 싣는다(A93 D7)", () => {
+    const src = read("ios/Gildongmu/Directions/TransitGuideModel.swift");
+    expect(src.match(/dispatch\(\.alightPresumed/g)?.length).toBe(1);
+    const fn = src.slice(src.indexOf("private func refreshPosition(seq: Int) async {"));
+    const judge = fn.indexOf("let alightPresumed = transitAlightPresumed(\n                prev: ridingPosition,");
+    const store = fn.indexOf("ridingPosition = ", judge);
+    expect(judge).toBeGreaterThan(0);
+    expect(store).toBeGreaterThan(judge);
+    expect(fn.indexOf("if alightPresumed { dispatch(.alightPresumed(phaseGen: requested.phaseGen)) }")).toBeGreaterThan(store);
+    // 폴이 부른 관측이라 사용자 조작으로 세지 않는다(유휴 정지·착지 축).
+    expect(src).toMatch(/switch input \{\s*case \.poll, \.alightPresumed: false/);
   });
 
   it("iOS 모델: 같은 구조(보류는 dispatch, 처분은 조회 가드 밖, fire는 handle(event:))", () => {
