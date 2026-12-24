@@ -329,7 +329,7 @@ private func boardLabelText(_ leg: TransitDisplayLeg) -> String {
 }
 
 /// 표시 라벨 한 개의 세션 언어 텍스트(en 표가 없으면 원문 — `boardLabelText`와 같은 규칙).
-private func displayLabelText(_ label: TransitLabel) -> String {
+func displayLabelText(_ label: TransitLabel) -> String {
     transitGuideIsEn ? (label.en ?? label.ko) : label.ko
 }
 
@@ -352,7 +352,9 @@ struct TransitAltRoutesSheet: View {
         ScrollViewReader { proxy in
             List {
                 Section {
-                    if let pending = model.pendingAltRoutes, pending.token == token {
+                    // 토큰을 먼저 읽는다 — 요청 전 첫 렌더에서 뒤 조건에 가려 읽히지 않으면 토큰 대입이 다시 그리기를 부르지 않아
+                    // 조회 중 행이 서지 않는다(시뮬레이터 2026-12-25).
+                    if let token, let pending = model.pendingAltRoutes, pending.token == token {
                         switch pending.phase {
                         case .loading:
                             Text(appLocalized("ios.transitGuide.destChangeLoading"))
@@ -376,7 +378,7 @@ struct TransitAltRoutesSheet: View {
                                 Button(appLocalized(
                                     "ios.transitGuide.altFromBoardStop",
                                     boardLabelText(model.displayLeg(leg, useOverride: false)))) {
-                                    token = model.prepareAltRoutes(declaredBoardStop: true)
+                                    self.token = model.prepareAltRoutes(declaredBoardStop: true)
                                 }
                             }
                         case let .loaded(result):
