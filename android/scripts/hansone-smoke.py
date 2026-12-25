@@ -115,7 +115,7 @@ def dismiss_system_dialogs() -> None:
             record("INFO", "시스템 창을 ESC로 닫음", window)
 
 
-# 앱 시작 새 소식 창(B27 ⑤)의 제목(`android_releaseNotice_title`). 3.1부터 「길동무 3.1을 설치해 주셔서 감사합니다」다.
+# 앱 시작 새 소식 창(B27 ⑤)의 제목(`android_releaseNotice_title`). 「길동무 3을 설치해 주셔서 감사합니다」다.
 NOTICE_TITLES = ("설치해 주셔서 감사합니다", "길동무가 업데이트")
 
 
