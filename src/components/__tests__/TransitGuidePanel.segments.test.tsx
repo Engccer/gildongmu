@@ -338,7 +338,9 @@ describe("구간 보기와 「이 구간 안내 시작」(E97 D3)", () => {
     const line = panelLine();
     expect(line?.textContent).toBe("directions.loading");
     expect(document.activeElement).toBe(line);
-    await tick(700);
+    await tick(500);
+    expect(panelLine()?.textContent).toBe("directions.loading");
+    await tick(200);
     expect(panelLine()?.textContent).toContain("수도권 5호선");
     expect(live()).not.toContain("waitContextWalk");
     expect(document.activeElement).toBe(panelLine());
