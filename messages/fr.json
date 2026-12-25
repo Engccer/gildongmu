@@ -1256,7 +1256,20 @@
     "remainingNoTransfers": "Sans correspondance",
     "remainingMinutes": "Environ {minutes} min",
     "remainingArrival": "Arrivée prévue à {hour} h {minute}",
-    "remainingWalk": "Encore environ {minutes} min à pied"
+    "remainingWalk": "Encore environ {minutes} min à pied",
+    "recoveryStart": "Rechercher un itinéraire d'ici",
+    "recoveryLoading": "Recherche de nouveaux itinéraires.",
+    "recoveryFailed": "Échec de la recherche d'itinéraire.",
+    "routeSwitched": "Itinéraire modifié.",
+    "recoveryNoLocation": "Impossible d'obtenir votre position actuelle, l'itinéraire n'a pas été recherché.",
+    "recoveryNoRoute": "Aucun itinéraire en transports en commun depuis ici.",
+    "recoveryNoGuidable": "Aucun itinéraire en transports en commun depuis ici ne peut être guidé en temps réel.",
+    "recoveryRetry": "Réessayer",
+    "recoveryWalk": "Marcher jusqu'à la destination",
+    "recoveryFindStation": "Chercher une station absente de la liste",
+    "recoveryStationSearch": "Rechercher la station où vous êtes",
+    "transferWalkCancelledWith": "{reason}. Le guidage des transports est également terminé.",
+    "transferWalkLostWith": "{reason}. Guidage à pied arrêté ; passage à l'attente d'embarquement."
   },
   "manualLocation": {
     "gps": "Position actuelle",

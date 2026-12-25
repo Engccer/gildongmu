@@ -1492,7 +1492,17 @@
     <string name="transitGuide_reboardStopPrompt">¿En qué parada de autobús estás ahora?</string>
     <string name="transitGuide_recoveryAskGoal">¿Hasta dónde buscar la nueva ruta?</string>
     <string name="transitGuide_recoveryCancel">Cancelar la búsqueda de ruta</string>
+    <string name="transitGuide_recoveryFailed">No se pudo buscar la ruta.</string>
+    <string name="transitGuide_recoveryFindStation">Buscar una estación que no está en la lista</string>
     <string name="transitGuide_recoveryGoal">Hasta %1$s</string>
+    <string name="transitGuide_recoveryLoading">Buscando nuevas rutas.</string>
+    <string name="transitGuide_recoveryNoGuidable">No hay ninguna ruta de transporte público desde aquí con guía en tiempo real.</string>
+    <string name="transitGuide_recoveryNoLocation">No se pudo obtener tu ubicación actual, así que no se buscó una ruta nueva.</string>
+    <string name="transitGuide_recoveryNoRoute">No hay ninguna ruta de transporte público desde aquí.</string>
+    <string name="transitGuide_recoveryRetry">Reintentar</string>
+    <string name="transitGuide_recoveryStart">Buscar ruta desde aquí</string>
+    <string name="transitGuide_recoveryStationSearch">Buscar la estación donde estás</string>
+    <string name="transitGuide_recoveryWalk">Caminar hasta el destino</string>
     <string name="transitGuide_refresh">Actualizar</string>
     <string name="transitGuide_remainingArrival">Llegada estimada a las %1$s:%2$s</string>
     <string name="transitGuide_remainingCount">{1, plural, one {Queda %1$s parada} other {Quedan %1$s paradas}}.</string>
@@ -1504,6 +1514,7 @@
     <string name="transitGuide_remainingWalk">Quedan unos %1$s min a pie</string>
     <string name="transitGuide_reselectVehicle">Elegir otro vehículo</string>
     <string name="transitGuide_resumed">Reanudando la guía.</string>
+    <string name="transitGuide_routeSwitched">Ruta cambiada.</string>
     <string name="transitGuide_segmentCar">%2$s min en coche hasta %1$s</string>
     <string name="transitGuide_segmentWalk">Camina hasta %1$s</string>
     <string name="transitGuide_selectBus">%1$s, seleccionar este autobús</string>
@@ -1541,6 +1552,8 @@
     <string name="transitGuide_surroundingsAnchorCurrent">Cerca de la estación actual, %1$s</string>
     <string name="transitGuide_terminatesEarly">Con destino %1$s, no llega a %2$s</string>
     <string name="transitGuide_trackingStarted">Seguimiento iniciado.</string>
+    <string name="transitGuide_transferWalkCancelledWith">%1$s. La guía de transporte público también ha terminado.</string>
+    <string name="transitGuide_transferWalkLostWith">%1$s. Se detuvo la guía a pie; se pasa a la espera de embarque.</string>
     <string name="transitGuide_untrackable">No hay información en vivo para este tramo.</string>
     <string name="transitGuide_upstreamFailed">Señal en vivo perdida.</string>
     <string name="transitGuide_vehiclePassed">El vehículo elegido parece haber salido de %1$s.</string>
