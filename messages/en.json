@@ -1269,7 +1269,9 @@
     "recoveryFindStation": "Find a station not listed",
     "recoveryStationSearch": "Search for the station you're at",
     "transferWalkCancelledWith": "{reason}. Transit guidance has also ended.",
-    "transferWalkLostWith": "{reason}. Walking guidance stopped, so going to waiting for your ride."
+    "transferWalkLostWith": "{reason}. Walking guidance stopped, so going to waiting for your ride.",
+    "recoveryStationField": "Station you're at",
+    "walkHaltedToWait": "Walking guidance stopped, so you're now waiting for your ride."
   },
   "manualLocation": {
     "gps": "Current location",

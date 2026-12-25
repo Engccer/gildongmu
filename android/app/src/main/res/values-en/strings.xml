@@ -1501,6 +1501,7 @@
     <string name="transitGuide_recoveryNoRoute">No transit route from here.</string>
     <string name="transitGuide_recoveryRetry">Try again</string>
     <string name="transitGuide_recoveryStart">Find a route from here</string>
+    <string name="transitGuide_recoveryStationField">Station you\'re at</string>
     <string name="transitGuide_recoveryStationSearch">Search for the station you\'re at</string>
     <string name="transitGuide_recoveryWalk">Walk to destination</string>
     <string name="transitGuide_refresh">Refresh</string>
@@ -1573,6 +1574,7 @@
     <string name="transitGuide_waitingCount">{1, plural, one {%1$s boarding option} other {%1$s boarding options}}.</string>
     <string name="transitGuide_waitingLabel">Choose your vehicle</string>
     <string name="transitGuide_waitingLabelAboard">Select the vehicle you are on</string>
+    <string name="transitGuide_walkHaltedToWait">Walking guidance stopped, so you\'re now waiting for your ride.</string>
     <string name="transitGuide_walkHandoffStart">Start remaining walk guidance</string>
     <string name="voice_cancelled">Dictation cancelled.</string>
     <string name="voice_errors_mic_denied">Microphone permission is required. Please allow it in browser settings.</string>

@@ -52,6 +52,7 @@ vi.mock("@/lib/geolocation", async (original) => ({
 
 import { useGuideTrip } from "@/hooks/useGuideTrip";
 import { buildTransitGuideRoute } from "@/lib/transit-guide";
+import type { TransitPanelJourney } from "../TransitGuidePanel";
 import { TransitGuidePanelHost } from "./live-region-host";
 
 const enc = encodeURIComponent;
@@ -169,6 +170,12 @@ afterEach(() => {
 function setVisibility(v: DocumentVisibilityState) {
   visibility = v;
   document.dispatchEvent(new Event("visibilitychange"));
+}
+
+/** 탭으로 돌아온다. 같은 문장도 다시 말하도록 창구를 비웠다 채우므로 그 틈까지 지난다. */
+async function comeBack() {
+  act(() => setVisibility("visible"));
+  await tick(300);
 }
 
 describe("도착하면 다음 구간으로 넘어간다(E97 D4)", () => {
@@ -297,6 +304,42 @@ describe("환승 도보(E73·E97)", () => {
     await tick(50);
     expect(walk()).toBeNull();
     expect(panelLine()?.textContent).toContain("수도권 2호선");
+    // 돌아오면 도보가 멈춘 것을 한 번만 말한다.
+    await comeBack();
+    expect(live()).toMatch(/^transitGuide\.walkHaltedToWait /);
+    expect(live()).not.toContain("transitGuide.resumed");
+    act(() => setVisibility("hidden"));
+    await comeBack();
+    expect(live()).toMatch(/^transitGuide\.resumed /);
+    expect(live()).not.toContain("walkHaltedToWait");
+  });
+
+  it("승차 대기가 열리기 전에 돌아오면 여는 문장 앞에서 도보가 멈춘 것을 말한다", async () => {
+    await toTransferWalk();
+    visibility = "hidden";
+    click("fake-end");
+    act(() => setVisibility("visible"));
+    await tick(50);
+    expect(live()).toMatch(/^transitGuide\.walkHaltedToWait .*수도권 2호선/);
+    act(() => setVisibility("hidden"));
+    await comeBack();
+    expect(live()).toMatch(/^transitGuide\.resumed /);
+  });
+
+  it("가려진 사이 승차 구간이 바뀌었거나 안내가 끝났으면 도보가 멈춘 것을 말하지 않는다", async () => {
+    await toTransferWalk();
+    visibility = "hidden";
+    click("fake-end");
+    await tick(50);
+    press("viewPrevLeg");
+    press("viewPrevLeg");
+    press("startThisLeg");
+    await comeBack();
+    expect(live()).toMatch(/^transitGuide\.resumed /);
+    click("beacon.stop");
+    act(() => setVisibility("hidden"));
+    await comeBack();
+    expect(live()).toBe("beacon.stopped");
   });
 
   it("두 번째 승차까지 간 뒤 첫 승차를 다시 시작해도, 다시 도착하면 환승 도보가 또 이어진다", async () => {
@@ -335,15 +378,31 @@ describe("구간 보기와 「이 구간 안내 시작」(E97 D3)", () => {
     expect(screen.getByTestId("walk").textContent).toContain("transitGuide.overviewOrdinal:2,2");
     press("startThisLeg");
     expect(walk()).toBeNull();
+    // 여는 사이에는 고른 구간을 보인다. 승차 구간은 경로를 조회하지 않으므로 「경로를 찾는 중」이 아니다.
     const line = panelLine();
-    expect(line?.textContent).toBe("directions.loading");
+    const opening = line?.textContent ?? "";
+    expect(opening).toContain("천호");
+    expect(opening).not.toContain("directions.loading");
     expect(document.activeElement).toBe(line);
     await tick(500);
-    expect(panelLine()?.textContent).toBe("directions.loading");
+    expect(panelLine()?.textContent).toBe(opening);
     await tick(200);
     expect(panelLine()?.textContent).toContain("수도권 5호선");
     expect(live()).not.toContain("waitContextWalk");
+    // 상태 문장은 통지와 같은 문장이라, 승차 대기에서 누른 것과 같이 차량 목록의 질문에 앉는다.
+    expect(document.activeElement?.textContent).toBe("transitGuide.waitingLabel");
+  });
+
+  it("도보 안내 중에 다른 도보 구간을 고르면 여는 사이 경로를 찾는 중이라고 한다", async () => {
+    stubFetch(() => [trackItem()]);
+    start({ ...TRANSFER, legs: [{ mode: "walk", minutes: 6 }, ...TRANSFER.legs] });
+    press("viewNextLeg");
+    press("viewNextLeg");
+    press("startThisLeg");
+    expect(panelLine()?.textContent).toBe("directions.loading");
     expect(document.activeElement).toBe(panelLine());
+    await tick(700);
+    expect(walk()).toBe("walk:상왕십리:null:");
   });
 
   it("세션 사이에 「안내 종료」를 누르면 예약도 함께 사라진다", async () => {
@@ -433,6 +492,46 @@ describe("여기서 다시 길찾기(E78·E97 D7)", () => {
     expect(live()).toContain("수도권 2호선");
     expect(live()).not.toContain("transitGuide.started");
     await waitFor(() => expect(document.activeElement?.textContent).toBe("transitGuide.waitingLabel"));
+  });
+
+  describe("옛 브라우저(AbortSignal.any 없음)", () => {
+    const any = Object.getOwnPropertyDescriptor(AbortSignal, "any");
+    beforeEach(() => void Object.defineProperty(AbortSignal, "any", { configurable: true, value: undefined }));
+    afterEach(() => {
+      if (any) Object.defineProperty(AbortSignal, "any", any);
+      else delete (AbortSignal as { any?: unknown }).any;
+    });
+
+    it("조회가 나가고 새 경로로 바뀐다", async () => {
+      const mock = await riding(() => ({ ok: true, body: { result: { recommended: NEW_ROUTE, alternatives: [], totalCandidates: 1 } } }));
+      press("recoveryStart");
+      click("군자");
+      await waitFor(() => expect(live()).toContain("transitGuide.routeSwitched"));
+      expect(routeCalls(mock)).toHaveLength(1);
+    });
+  });
+
+  it("조회가 15초 안에 끝나지 않으면 실패로 말한다", async () => {
+    await riding(() => ({ ok: false }));
+    const inner = globalThis.fetch;
+    vi.stubGlobal("fetch", ((input: RequestInfo | URL, init?: RequestInit) =>
+      String(input).includes("/api/route/transit")
+        ? new Promise((_, reject) => init?.signal?.addEventListener("abort", () => reject(new Error("aborted"))))
+        : inner(input, init)) as typeof fetch);
+    press("recoveryStart");
+    click("군자");
+    await tick(14_000);
+    expect(document.activeElement?.textContent).toBe("transitGuide.recoveryLoading");
+    await tick(1_500);
+    expect(document.activeElement?.textContent).toBe("transitGuide.recoveryFailed");
+  });
+
+  it("목록에 없는 역을 찾는 칸의 이름은 명사구다. 검색 버튼이 「검색」을 붙인다", async () => {
+    await riding(() => ({ ok: false }));
+    press("recoveryStart");
+    press("recoveryFindStation");
+    expect(document.activeElement).toBe(screen.getByLabelText("transitGuide.recoveryStationField"));
+    expect(screen.getByRole("button", { name: /searchField:transitGuide\.recoveryStationField/ })).toBeTruthy();
   });
 
   it("묻는 동안에는 폴이 멎고, 거두면 바로 다시 조회하며 상태 문장에 앉는다", async () => {
@@ -626,7 +725,7 @@ describe("복합 경로 안의 다시 길찾기(E97 D7)", () => {
   const FINAL = { name: "성수공원", coord: { lat: 37.54, lng: 127.04 } };
   const startOutside = vi.fn();
   const onRideCompleted = vi.fn();
-  function JourneyHost() {
+  function JourneyHost({ startAt }: Pick<TransitPanelJourney, "startAt">) {
     const trip = useGuideTrip(() => ({
       route: buildTransitGuideRoute(ONE)!,
       journey: { boardLabel: "", taxiInMinutes: null, egressLabel: "왕십리역 3번출구", taxiOutMinutes: 8 },
@@ -642,7 +741,7 @@ describe("복합 경로 안의 다시 길찾기(E97 D7)", () => {
         triggerLabel="시작"
         walkAccessible={false}
         autoStart
-        journey={{ trip, startAt: null, startOutside, onRideCompleted }}
+        journey={{ trip, startAt, startOutside, onRideCompleted }}
       />
     );
   }
@@ -650,11 +749,21 @@ describe("복합 경로 안의 다시 길찾기(E97 D7)", () => {
     startOutside.mockReset();
     onRideCompleted.mockReset();
     const mock = stubFetch(() => [trackItem()], reply);
-    render(<JourneyHost />);
+    render(<JourneyHost startAt={null} />);
     await boardTrainAndTrack();
     press("recoveryStart");
     return () => mock.mock.calls.map(([u]) => String(u)).filter((u) => u.includes("/api/route/transit"));
   }
+
+  it("다른 단계에서 이 승차를 골라 시작했으면 차량 목록의 질문에, 저절로 이어졌으면 상태 문장에 앉는다", async () => {
+    stubFetch(() => [trackItem()]);
+    render(<JourneyHost startAt={{ segment: { kind: "ride", leg: 0 }, from: 2 }} />);
+    await waitFor(() => expect(document.activeElement?.textContent).toBe("transitGuide.waitingLabel"));
+    cleanup();
+    __resetGuideSessionStoreForTest();
+    render(<JourneyHost startAt={null} />);
+    await waitFor(() => expect(document.activeElement).toBe(panelLine()));
+  });
 
   it("어디까지 찾을지 먼저 묻는다. 하차 역까지 0건이면 걸어가기를 권하지 않는다", async () => {
     const calls = await riding(() => ({ ok: true, body: { result: null } }));

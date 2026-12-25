@@ -60131,6 +60131,46 @@
         }
       }
     },
+    "transitGuide.recoveryStationField": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "지금 계신 역"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Station you're at"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estación donde estás"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Station où vous êtes"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stazione in cui ti trovi"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今いる駅"
+          }
+        }
+      }
+    },
     "transitGuide.recoveryStationSearch": {
       "localizations": {
         "ko": {
@@ -63007,6 +63047,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "乗っている車両を選択してください"
+          }
+        }
+      }
+    },
+    "transitGuide.walkHaltedToWait": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "도보 안내가 멈춰 승차 대기로 넘어왔습니다."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Walking guidance stopped, so you're now waiting for your ride."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La guía a pie se detuvo y se pasó a la espera de embarque."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le guidage à pied s'est arrêté ; vous êtes maintenant en attente d'embarquement."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La guida a piedi si è interrotta; ora sei in attesa di salita."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "徒歩案内が止まったため、乗車待ちに移りました。"
           }
         }
       }

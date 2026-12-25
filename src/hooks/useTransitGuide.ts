@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { withBudget } from "@/lib/abort-budget";
 import { transitRemaining } from "@/lib/transit-remaining";
 import { quickBoardText } from "@/lib/transit-exit-lines";
 import {
@@ -140,23 +141,6 @@ const RETAIN_MS = 180_000;
 
 /** 같은 문장 재발화를 위한 빈 값 경유 지연(useRouteGuide 동일값). */
 const REANNOUNCE_DELAY_MS = 120;
-
-/** 세션 경계 신호에 조회 예산을 더한 신호(먼저 오는 쪽). `AbortSignal.any`는 Safari 17.4+라 직접 엮는다. */
-function withBudget(signal: AbortSignal, ms: number): AbortSignal {
-  const combined = new AbortController();
-  if (signal.aborted) {
-    combined.abort();
-    return combined.signal;
-  }
-  const abort = () => combined.abort();
-  const timer = setTimeout(abort, ms);
-  signal.addEventListener("abort", abort, { once: true });
-  combined.signal.addEventListener("abort", () => {
-    clearTimeout(timer);
-    signal.removeEventListener("abort", abort);
-  });
-  return combined.signal;
-}
 
 /**
  * 폴링 대상 URL. **`lang`은 기본값 없는 필수 인자다**(E27 잔여 ①) — 생략이 컴파일을 통과하면
@@ -396,6 +380,8 @@ export function useTransitGuide(
    * `holdGenRef`는 멈출 때마다 올라, 멈추기 전에 나간 조회의 늦은 응답을 버리게 한다(`sessionRef`와 같은 쓰임).
    */
   const heldRef = useRef(false);
+  /** 가려진 사이 멎은 도보 때문에 대기로 넘어온 승차 구간 — 처음 돌아왔을 때 한 번 말하고 비운다. */
+  const walkHaltedLegRef = useRef<number | null>(null);
   const holdGenRef = useRef(0);
   /** 다음 대기 폴 결과를 직접 응답으로 통지(새로고침, §13.2) — 폴 1회 소비. */
   const refreshAnnounceRef = useRef(false);
@@ -1387,16 +1373,22 @@ export function useTransitGuide(
       /** 「안내를 시작합니다」를 말하는가 — 여행을 처음 시작할 때만이다. */
       started: boolean;
       destinationLabel: string | null;
+      /** 사용자가 「이 구간 안내 시작」으로 골랐는가 — 도보 안내를 접고 열어도 승차 대기에서 고른 것과 같은 자리에 앉는다. */
+      picked: boolean;
+      /** 탭이 가려져 멎은 도보에서 넘어왔는가 — 돌아온 사용자는 도보 안내가 이어지는 줄 안다. */
+      walkHalted: boolean;
     }) => {
-      const { route, legIndex, lead, started, destinationLabel } = input;
+      const { route, legIndex, lead, started, destinationLabel, picked, walkHalted } = input;
       const leg = route.legs[legIndex];
       if (!leg) return;
       // 갈아 끼우기: 대기 → 대기라 국면이 그대로일 수 있다. 누른 버튼은 사라지므로 착지 순번을 올린다.
-      if (stateRef.current) {
-        stopSession();
-        setUserTransitionSeq((n) => n + 1);
-      }
+      const replacing = stateRef.current !== null;
+      if (replacing) stopSession();
+      if (replacing || picked) setUserTransitionSeq((n) => n + 1);
       claimGuideSession(stopSession);
+      // 가려진 탭의 통지는 들리지 않으므로 돌아왔을 때 말한다. 열기 전에 이미 돌아왔으면 여는 문장이 말한다.
+      const hidden = document.visibilityState === "hidden";
+      walkHaltedLegRef.current = walkHalted && hidden ? legIndex : null;
       // 남은 줄 시계를 시작 시각으로(리뷰 #3).
       setRemainingClock(Date.now());
       routeRef.current = route;
@@ -1419,6 +1411,7 @@ export function useTransitGuide(
       );
       const context = piece(waitContextLine(isEn, displayLegOf(leg, null), true));
       const parts = [
+        walkHalted && !hidden ? t("walkHaltedToWait") : null,
         lead,
         // E40: 시작 통지가 목적지를 말한다 — 시트 진입 착지는 상태 문장이라 목적지를 만날 채널이 없다.
         !started
@@ -1795,6 +1788,8 @@ export function useTransitGuide(
         return;
       }
       const current = stateRef.current;
+      const walkHalted = current.phase === "waiting" && current.legIndex === walkHaltedLegRef.current;
+      walkHaltedLegRef.current = null;
       // 다시 길찾기가 걸려 있으면 그 질문이 지금 상태다 — 옛 안내의 상태를 말하지 않는다(E97 D7).
       if (heldRef.current) return;
       const legNow = currentLeg();
@@ -1807,7 +1802,7 @@ export function useTransitGuide(
           : null;
       announce(
         [
-          t("resumed"),
+          t(walkHalted ? "walkHaltedToWait" : "resumed"),
           locatedPiece
             ? locatedPiece.text
             : current

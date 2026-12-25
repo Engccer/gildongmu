@@ -92,6 +92,17 @@ describe("JourneyGuide × 실물 DistanceBeacon", () => {
     await waitFor(() => expect(document.activeElement).toBe(stop));
   });
 
+  it("자동차 안내 중에 승차 구간을 고르면 여는 사이 그 구간을 보인다", async () => {
+    renderGuide();
+    await taxiTracking();
+    fireEvent.click(screen.getByRole("button", { name: ko.transitGuide.viewNextLeg }));
+    fireEvent.click(screen.getByRole("button", { name: ko.transitGuide.viewNextLeg }));
+    fireEvent.click(screen.getByRole("button", { name: ko.transitGuide.startThisLeg }));
+    expect(screen.queryByText(ko.directions.loading)).toBeNull();
+    expect(document.activeElement?.textContent).toMatch(/에서 .*까지$/);
+    await screen.findByTestId("transit", {}, { timeout: 3000 });
+  });
+
   it("다른 구간을 보는 동안에도 자동차 안내는 돌고, 되짚어 오면 안내로 돌아온다", async () => {
     renderGuide();
     await taxiTracking();

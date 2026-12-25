@@ -1501,6 +1501,7 @@
     <string name="transitGuide_recoveryNoRoute">Nessun percorso con i mezzi pubblici da qui.</string>
     <string name="transitGuide_recoveryRetry">Riprova</string>
     <string name="transitGuide_recoveryStart">Cerca percorso da qui</string>
+    <string name="transitGuide_recoveryStationField">Stazione in cui ti trovi</string>
     <string name="transitGuide_recoveryStationSearch">Cerca la stazione in cui ti trovi</string>
     <string name="transitGuide_recoveryWalk">Cammina fino alla destinazione</string>
     <string name="transitGuide_refresh">Aggiorna</string>
@@ -1573,6 +1574,7 @@
     <string name="transitGuide_waitingCount">{1, plural, one {%1$s opzione di salita} other {%1$s opzioni di salita}}.</string>
     <string name="transitGuide_waitingLabel">Scegli il tuo veicolo</string>
     <string name="transitGuide_waitingLabelAboard">Seleziona il veicolo su cui ti trovi</string>
+    <string name="transitGuide_walkHaltedToWait">La guida a piedi si è interrotta; ora sei in attesa di salita.</string>
     <string name="transitGuide_walkHandoffStart">Avvia la guida a piedi rimanente</string>
     <string name="voice_cancelled">Dettatura annullata.</string>
     <string name="voice_errors_mic_denied">È necessaria l\'autorizzazione al microfono. Consentila nelle impostazioni del browser.</string>

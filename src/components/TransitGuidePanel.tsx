@@ -68,7 +68,7 @@ type PanelStage =
   /** 마지막 하차 뒤 목적지까지. `halted`면 멈춘 채 남아 다시 시작을 기다린다. */
   | { kind: "finalWalk"; key: number; exitLead: string | null; halted: boolean }
   /** 고른 구간을 여는 세션 사이의 틈. */
-  | { kind: "pending"; key: number; segment: GuideSegment; from: number | null; delayMs: number; keepWalk: boolean };
+  | { kind: "pending"; key: number; segment: GuideSegment; from: number | null; delayMs: number; walkHalted: boolean };
 
 /**
  * 대중교통 실시간 안내 패널(B2 §3.2·§5) — DistanceBeacon과 같은 disclosure
@@ -130,7 +130,7 @@ export function TransitGuidePanel({
    */
   onStopped?: () => void;
 }) {
-  const { t, isEn, render, langOf, alightPrepOf } = useSegmentText();
+  const { t, isEn, render, langOf, alightPrepOf, segmentSummary } = useSegmentText();
   const tBeacon = useTranslations("beacon");
   const tGuide = useTranslations("guide");
   const tDirections = useTranslations("directions");
@@ -258,6 +258,10 @@ export function TransitGuidePanel({
       /** 그 앞 도보를 앱이 걷기로 안내하지 못했다 — 대기 문맥이 도보 분을 말한다. */
       keepWalk: boolean;
       exitLead: string | null;
+      /** 「이 구간 안내 시작」으로 고른 구간인가. */
+      picked: boolean;
+      /** 탭이 가려져 멎은 도보에서 넘어왔는가. */
+      walkHalted: boolean;
     },
   ): void => {
     const held = store.get();
@@ -271,6 +275,8 @@ export function TransitGuidePanel({
         lead: input.lead,
         started: !begunRef.current,
         destinationLabel: held.transitEnd?.name ?? null,
+        picked: input.picked,
+        walkHalted: input.walkHalted,
       });
       begunRef.current = true;
       return;
@@ -299,7 +305,7 @@ export function TransitGuidePanel({
       walks !== null && tripSegments(held)[walks].kind === "walkBefore"
         ? { kind: "walkBefore", leg: 0 }
         : { kind: "ride", leg: 0 };
-    enter(first, { from: null, lead, keepWalk: false, exitLead: null });
+    enter(first, { from: null, lead, keepWalk: false, exitLead: null, picked: false, walkHalted: false });
   };
 
   const recovery = useTransitRecovery({
@@ -335,8 +341,16 @@ export function TransitGuidePanel({
     const at = journey?.startAt ?? null;
     // 여행 가운데 구간을 고른 시작은 「안내를 시작합니다」를 말하지 않는다.
     begunRef.current = at !== null;
-    if (at) enter(at.segment, { from: at.from, lead: null, keepWalk: false, exitLead: null });
-    else enterFirst(null);
+    if (at) {
+      enter(at.segment, {
+        from: at.from,
+        lead: null,
+        keepWalk: false,
+        exitLead: null,
+        picked: true,
+        walkHalted: false,
+      });
+    } else enterFirst(null);
   };
 
   /** 다른 구간으로 옮긴다 — 「이 구간 안내 시작」(`byUser`)과 도착 뒤 자동 넘김이 함께 쓴다. */
@@ -362,7 +376,7 @@ export function TransitGuidePanel({
         segment,
         from: guidedIndex,
         delayMs: JOURNEY_HANDOFF_DELAY_MS,
-        keepWalk: false,
+        walkHalted: false,
       });
       return;
     }
@@ -378,6 +392,8 @@ export function TransitGuidePanel({
       lead: null,
       keepWalk: false,
       exitLead: fromLastRide && last ? (transitDisplayLeg(last, null).exitAlight ?? null) : null,
+      picked: byUser,
+      walkHalted: false,
     });
   };
 
@@ -401,12 +417,12 @@ export function TransitGuidePanel({
     const ride: GuideSegment = { kind: "ride", leg: walk.leg };
     if (reason === "arrived") {
       const lead = render(prewalkArrivedLine(isEn, walkLabel(walk.target)));
-      enter(ride, { from: null, lead, keepWalk: false, exitLead: null });
+      enter(ride, { from: null, lead, keepWalk: false, exitLead: null, picked: false, walkHalted: false });
       return;
     }
     if (!byUser && document.visibilityState === "hidden") {
       // 화면이 꺼지면 걷기 안내는 멎지만 승차 안내는 돌아왔을 때 이어진다. 아직 앞 세션의 정리 안이라 커밋 뒤에 연다.
-      changeStage({ kind: "pending", key: ++stageKeyRef.current, segment: ride, from: null, delayMs: 0, keepWalk: true });
+      changeStage({ kind: "pending", key: ++stageKeyRef.current, segment: ride, from: null, delayMs: 0, walkHalted: true });
       return;
     }
     changeStage(null);
@@ -426,6 +442,8 @@ export function TransitGuidePanel({
         lead: when === "start" ? `${reason}. ${t("prewalkUnavailable")}` : t("transferWalkLostWith", { reason }),
         keepWalk: when === "start",
         exitLead: null,
+        picked: false,
+        walkHalted: false,
       },
     );
   };
@@ -491,7 +509,15 @@ export function TransitGuidePanel({
   // 세션 사이의 틈: 그동안 저장소를 쥐어 다른 안내가 시작되면 예약도 함께 끝난다.
   const endPending = useCallback(() => changeStage(null), [changeStage]);
   const openPending = useEffectEvent((pending: Extract<PanelStage, { kind: "pending" }>) =>
-    enter(pending.segment, { from: pending.from, lead: null, keepWalk: pending.keepWalk, exitLead: null }),
+    enter(pending.segment, {
+      from: pending.from,
+      lead: null,
+      // 멎은 도보는 다 걷지 못했으므로 도보 분도 남긴다.
+      keepWalk: pending.walkHalted,
+      exitLead: null,
+      picked: !pending.walkHalted,
+      walkHalted: pending.walkHalted,
+    }),
   );
   useEffect(() => {
     if (stage?.kind !== "pending") return;
@@ -584,7 +610,10 @@ export function TransitGuidePanel({
     if (!held) return;
     if (tripAlightDesignated(held)) store.set(tripLeavingJourney(held));
     resetRecovery();
-    enter({ kind: "finalWalk" }, { from: null, lead: null, keepWalk: false, exitLead: null });
+    enter(
+      { kind: "finalWalk" },
+      { from: null, lead: null, keepWalk: false, exitLead: null, picked: false, walkHalted: false },
+    );
   };
   // 다른 조작이나 구간 이동이 있으면 다시 길찾기의 결과 문장도 지난 일이다.
   useEffect(() => {
@@ -692,6 +721,8 @@ export function TransitGuidePanel({
 
   if (!guide.startable) return null;
 
+  const opening =
+    trip && stage?.kind === "pending" && stage.segment.kind === "ride" ? segmentSummary(trip, stage.segment) : null;
   const stopButton = (
     <button type="button" onClick={stopGuide} className="mt-2 min-h-11 rounded-md border border-gray-400 px-3 text-sm">
       {tBeacon("stop")}
@@ -714,8 +745,9 @@ export function TransitGuidePanel({
 
       {stage?.kind === "pending" && (
         <div className="rounded-md border border-gray-300 p-3">
-          <p ref={pendingRef} tabIndex={-1} className="text-sm">
-            {tDirections("loading")}
+          {/* 승차 구간은 경로를 조회하지 않으므로 고른 구간을 그대로 보인다. */}
+          <p ref={pendingRef} tabIndex={-1} className="text-sm" lang={opening?.lang}>
+            {opening?.text ?? tDirections("loading")}
           </p>
           {stopButton}
         </div>

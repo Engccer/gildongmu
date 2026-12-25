@@ -100,7 +100,7 @@ export function TransitRecovery({
       return (
         <>
           <JourneyStationField
-            label={t("recoveryStationSearch")}
+            label={t("recoveryStationField")}
             value={null}
             onResolve={(pick) => void recovery.search(step.end, { lat: pick.lat, lng: pick.lng })}
             onEdit={() => {}}

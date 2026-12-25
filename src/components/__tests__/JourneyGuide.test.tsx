@@ -173,7 +173,7 @@ describe("JourneyGuide 이어 안내(E70-f §7, E97)", () => {
     );
     click("transitGuide.viewNextLeg");
     click("transitGuide.startThisLeg");
-    expect(document.activeElement).toBe(screen.getByText("directions.loading"));
+    expect(document.activeElement).toBe(screen.getByText("transitGuide.overviewLeg:수도권 1호선,아현,역곡"));
     tick(500);
     expect(screen.queryByTestId("transit")).toBeNull();
     tick(100);

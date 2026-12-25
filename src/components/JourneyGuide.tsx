@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { Coord, EgressOption, JourneyVariant } from "@/lib/types";
-import { SegmentedBeacon, SegmentViewButtons, useSegmentView, ViewedSegment } from "./GuideSegmentView";
+import { SegmentedBeacon, SegmentViewButtons, useSegmentText, useSegmentView, ViewedSegment } from "./GuideSegmentView";
 import { TransitGuidePanel, type TransitPanelJourney } from "./TransitGuidePanel";
 import { useGuideTrip } from "@/hooks/useGuideTrip";
 import { guideGuidedSegment, guideSegmentIndex } from "@/lib/guide-segments";
@@ -110,6 +110,7 @@ export function JourneyGuide({
   const tDirections = useTranslations("directions");
   const tTransit = useTranslations("transitGuide");
   const tRoute = useTranslations("route.transit");
+  const { segmentSummary } = useSegmentText();
 
   const shape: JourneyShape = {
     startsWithTaxi: plan.variant.taxiIn !== undefined && plan.variant.boardStation !== undefined,
@@ -316,6 +317,9 @@ export function JourneyGuide({
   const segments = trip ? tripSegments(trip) : [];
   const guided = guideGuidedSegment({ journeyStage: stage, walkingToLeg: null, rideLeg: null, walkingToDest: false });
   const current = guided ? guideSegmentIndex(segments, guided) : null;
+  // 고른 승차 구간을 여는 사이 — 경로를 조회하지 않으므로 고른 구간을 그대로 보인다.
+  const picked = state?.phase.kind === "transitioning" && stage === "transit" ? startAt?.segment : null;
+  const opening = trip && picked?.kind === "ride" ? segmentSummary(trip, picked) : null;
   const { viewed, view, lineRef } = useSegmentView(current, `${journeyId}|${seq}`, () => statusRef.current?.focus());
 
   if (!state) return null;
@@ -405,8 +409,8 @@ export function JourneyGuide({
       {trip && current !== null && viewed !== null ? (
         <ViewedSegment trip={trip} index={viewed} current={current} lineRef={lineRef} onStart={startSegment} />
       ) : (
-        <p ref={statusRef} tabIndex={-1} className="text-sm">
-          {failedStage ? failedText(failedStage) : tDirections("loading")}
+        <p ref={statusRef} tabIndex={-1} className="text-sm" lang={opening?.lang}>
+          {failedStage ? failedText(failedStage) : (opening?.text ?? tDirections("loading"))}
         </p>
       )}
       {failedStage && (
