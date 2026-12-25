@@ -37,6 +37,7 @@ import { useManualLocation, useManualLocationLabel } from "@/hooks/useManualLoca
 import type { RouteGuideVia } from "@/hooks/useRouteGuide";
 import { isInKorea } from "@/lib/coverage";
 import { isOutOfCoverageBody } from "@/lib/out-of-coverage";
+import { fetchTransitRoute } from "@/lib/transit-route-client";
 import { dataLocale, prefersEnglish } from "@/lib/data-locale";
 import { durationToMinutes, formatDistance, joinText, normalizeVoiceQuery } from "@/lib/format";
 import { objectParticle } from "@/lib/korean-particle";
@@ -466,12 +467,8 @@ async function fetchMode(
     // 조회가 실패해 빠진 줄(E52 판정 (나))은 줄 목록 끝의 한 문장이 된다 — "같은 길이라 뺐다"와 가르기 위해.
     return lines.length > 0 ? { kind: "done", mode, lines, failedLines: body.failedLines } : { kind: "empty" };
   }
-  const res = await fetch(`/api/route/transit?${qs}&includeStops=1&lanes=1&lang=${lang}`, { signal });
-  if (!res.ok) return { kind: "error" };
-  const body = (await res.json()) as { result: unknown };
-  if (isOutOfCoverageBody(body)) return { kind: "outOfCoverage" };
-  if (!body.result) return { kind: "empty" };
-  return { kind: "done", mode, result: body.result as TransitData };
+  const outcome = await fetchTransitRoute(origin, dest, lang, signal);
+  return outcome.kind === "done" ? { kind: "done", mode, result: outcome.result } : outcome;
 }
 
 /** 수단 재조회(E50 판정 2)의 결과. 3-state: 찾음(경로) · 없음 · 실패. */
