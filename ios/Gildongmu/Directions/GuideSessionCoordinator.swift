@@ -629,9 +629,14 @@ final class GuideSession {
     /// Task는 세션이 소유한다(탭 `onDisappear`가 취소하던 종전 구조는 탭을 떠나면
     /// 수락한 핸드오프를 죽였다).
     func acceptWalkHandoff() {
-        guard let dest = transit.dest else { return }
-        let label = transit.destinationLabel
-        let roman = transit.destinationRoman
+        guard let end = transit.walkHandoffEnd else { return }
+        let (dest, label, roman) = (end.dest, end.label, end.roman)
+        // 하차 역을 지정한 복합 경로에서 최종 목적지까지 다시 찾다가 걷기로 했다(E97 D7). 복합 경로의 종료 훅을 정지보다 먼저 비우고,
+        // 지난 구간은 이 도보의 앞 구간이 아니므로 문맥도 비운다.
+        if transit.recoveryWalksToFinalDest {
+            leaveJourney()
+            trip = nil
+        }
         let accessible = transit.accessible
         // 출구 인계(E84)는 **인계 값에서만** 읽는다(경로에서 직접 읽지 않는다) — 잘못 내림 복구의 「걸어가기」는 인계 값 없이
         // 여기 들어오므로 계획한 역의 출구가 실리지 않는다. `stop()`·`clearWalkHandoff()`가 값을 지우기 전에 읽는다.
@@ -969,6 +974,13 @@ final class GuideSession {
     /// 세션의 경로가 통째로 바뀌었다(다른 경로·목적지 바꾸기·다시 길찾기).
     func tripRouteReplaced(_ route: TransitGuideRoute, transitEnd: GuideTrip.Place) {
         trip?.replaceRoute(route, transitEnd: transitEnd)
+    }
+
+    /// 최종 목적지까지 다시 찾아 복합 경로를 푼다(D7). 종료 훅을 먼저 비우므로, 뒤이어 도보로 넘기며 대중교통을 끝내도 안내 전체의 끝으로
+    /// 세지 않는다.
+    func leaveJourney() {
+        if journey != nil { finishJourney(stopSessions: false) }
+        trip?.leaveJourney()
     }
 
     /// 말미 도보 중에 목적지를 바꿨다 — 앞 구간은 더는 그 여행의 구간이 아니다.

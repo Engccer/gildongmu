@@ -1576,6 +1576,7 @@
     <string name="transitGuide_reboardStopCancel">정류장 선택 취소</string>
     <string name="transitGuide_reboardStopPrompt">지금 어느 정류장에 계신가요?</string>
     <string name="transitGuide_recoveryAskGoal">어디까지 다시 찾을까요?</string>
+    <string name="transitGuide_recoveryCancel">다시 길찾기 취소</string>
     <string name="transitGuide_recoveryGoal">%1$s까지</string>
     <string name="transitGuide_refresh">새로고침</string>
     <string name="transitGuide_remainingArrival">%1$s시 %2$s분 도착 예상</string>

@@ -200,6 +200,7 @@ describe("TransitTrackingSheet 착지 대상 (E38) · boarding 수동 진행 (N3
       "expressBlocked",
       "destChangeStatus",
       "recoveryStatus",
+      "recoveryGoal", // 「어디까지 다시 찾을까요?」 질문 헤딩(E97 D7) — 누른 버튼 자리를 질문이 대신한다(역 질문과 같은 근거).
       "legLine", // 넘겨 본 화면의 구간 줄(A93 D2) — 보기 버튼의 뜻이 누를 때마다 바뀌어 그 버튼에 둘 수 없다.
     ].sort();
     // ① enum에 죽은 case가 남지 않는다(소스 가드가 죽은 대상을 잠그면 다음 사람이 대상으로 읽는다).

@@ -255,3 +255,90 @@ describe("E97 화면(D6)", () => {
     expect(body(session(), "segmentLine")).toContain("trip.lineText(index, guided: guidedIndex)");
   });
 });
+
+describe("E97 다시 길찾기(D7)", () => {
+  const between = (src: string, from: string, to: string) => {
+    const at = src.indexOf(from);
+    if (at < 0) throw new Error(`${from}을 찾지 못했다`);
+    return src.slice(at, src.indexOf(to, at));
+  };
+
+  it("넓힌 판정은 문맥이 있을 때만 쓰고, 「탔다」는 문맥이 기억한 구간으로 가른다", () => {
+    const offered = body(transit(), "recoveryOffered");
+    inOrder(offered, [
+      "if let trip = GuideSession.shared.trip",
+      "guideRecoveryOffered(",
+      "hasRidden: trip.lastRide != nil",
+      "transitRecoveryOffered(",
+    ]);
+  });
+
+  it("출발점은 대기·승차 확인이면 마지막으로 탄 구간, 아니면 지금 구간이다 — 역 목록과 고른 순번도 같은 구간을 읽는다", () => {
+    const leg = body(transit(), "recoveryLeg");
+    inOrder(leg, ["guideRecoveryUsesLastRide(", "return trip.lastRide", "return currentLeg"]);
+    expect(body(transit(), "startRecovery")).toMatch(/^\{\s*guard let leg = recoveryLeg, recoveryOffered else \{ return \}/);
+    const picked = between(transit(), "func recoverFrom(stationAt index: Int)", "\n    }");
+    expect(picked).toContain("recoveryLeg");
+    expect(picked).not.toContain("currentLeg");
+    expect(body(read("Directions/TransitTrackingSheet.swift"), "recoveryControls")).toMatch(
+      /if let leg = model\.recoveryLeg \{\s*stationPicker\(/,
+    );
+  });
+
+  it("지금 구간이 버스여도 다시 길찾기는 역을 묻는다", () => {
+    expect(body(read("Directions/TransitTrackingSheet.swift"), "reboardAsksStop")).toContain("model.pendingRecovery == nil");
+  });
+
+  it("역 질문은 하나만 뜬다 — 다시 길찾기가 「이미 탔어요」의 질문을 거둔다", () => {
+    expect(body(transit(), "startRecovery")).toMatch(/if aboardStep == \.pickStation \{ aboardStep = nil \}/);
+  });
+
+  it("누른 순간 걸어 둔 자동 넘김을 거둔다 — 곧장 실패해도 결과 줄이 구간 이동에 지워지지 않게", () => {
+    expect(body(transit(), "startRecovery")).toContain("GuideSession.shared.transitLeftArrival()");
+  });
+
+  it("하차 역을 지정한 복합 경로만 먼저 어디까지인지 묻고, 고르면 출발점으로 간다", () => {
+    const start = body(transit(), "startRecovery");
+    inOrder(start, ["goal ?? (asksRecoveryGoal ? nil : .transitEnd)", "phase: .pickGoal", "transitRecoveryOrigin(leg)"]);
+    expect(start.match(/scheduleRecoveryPickTimeout\(token: recoveryToken\)/g)).toHaveLength(2);
+    expect(body(transit(), "asksRecoveryGoal")).toContain("GuideSession.shared.trip?.alightDesignated == true");
+    expect(body(transit(), "recoverTo")).toMatch(
+      /guard pendingRecovery\?\.phase == \.pickGoal else \{ return \}\s*pendingRecovery = nil\s*startRecovery\(announcesLoading: false, goal: goal\)/,
+    );
+  });
+
+  it("최종 목적지까지면 새 경로를 받은 뒤 복합 경로를 풀고, 경로 교체와 도보 인계보다 앞선다", () => {
+    const commit = body(transit(), "commitRecovery");
+    inOrder(commit, [
+      "buildTransitGuideRoute(route)",
+      "if pending.goal == .finalDest { GuideSession.shared.leaveJourney() }",
+      "GuideSession.shared.tripRouteReplaced(",
+      "GuideSession.shared.transitTransferWalk(",
+      "changeRoute(transitRoute: route",
+    ]);
+    // 목적지는 고른 값에서만 온다 — 세션의 목적지(하차 역)를 그대로 쓰면 「목적지까지」를 골라도 역까지만 간다.
+    expect(commit).not.toMatch(/destinationLabel: destinationLabel|dest: dest\b/);
+    expect(body(transit(), "runRecovery")).toContain("fetchTransitCandidates(origin: start, dest: end.dest)");
+    inOrder(body(session(), "leaveJourney"), ["finishJourney(stopSessions: false)", "trip?.leaveJourney()"]);
+  });
+
+  it("「목적지까지 걸어가기」는 고른 목적지로 걷고, 하차역까지 찾던 복합 경로에는 서지 않는다", () => {
+    expect(body(transit(), "recoveryWalkOffered")).toContain("!(asksRecoveryGoal && recoveryGoal == .transitEnd)");
+    const accept = body(session(), "acceptWalkHandoff");
+    inOrder(accept, ["transit.walkHandoffEnd", "transit.recoveryWalksToFinalDest", "leaveJourney()", "transit.stop()"]);
+  });
+
+  it("목적지 질문은 헤딩 하나와 고르는 버튼 둘, 취소다", () => {
+    const picker = body(read("Directions/TransitTrackingSheet.swift"), "recoveryGoalPicker");
+    inOrder(picker, [
+      '"transitGuide.recoveryAskGoal"',
+      ".recoveryGoal)",
+      "trip.transitEnd",
+      "model.recoverTo(.transitEnd)",
+      "trip.finalDest",
+      "model.recoverTo(.finalDest)",
+      '"transitGuide.recoveryCancel"',
+      "model.cancelRecovery()",
+    ]);
+  });
+});

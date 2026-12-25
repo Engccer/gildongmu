@@ -1491,6 +1491,7 @@
     <string name="transitGuide_reboardStopCancel">Cancel bus stop selection</string>
     <string name="transitGuide_reboardStopPrompt">Which bus stop are you at now?</string>
     <string name="transitGuide_recoveryAskGoal">Where should the new route end?</string>
+    <string name="transitGuide_recoveryCancel">Cancel route search</string>
     <string name="transitGuide_recoveryGoal">To %1$s</string>
     <string name="transitGuide_refresh">Refresh</string>
     <string name="transitGuide_remainingArrival">Estimated arrival %1$s:%2$s</string>

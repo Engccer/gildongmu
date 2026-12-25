@@ -1133,6 +1133,7 @@
     "segmentCar": "{name}まで自動車で{minutes}分",
     "recoveryAskGoal": "どこまでの経路を探しますか？",
     "recoveryGoal": "{name}まで",
+    "recoveryCancel": "経路の再検索を取り消す",
     "arrivalTitle": "{station}に到着しました。",
     "arrivalTitleGuess": "{station}に到着したようです。",
     "arrivalAskNext": "次の区間に進みますか？",
