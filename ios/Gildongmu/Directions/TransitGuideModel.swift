@@ -1517,6 +1517,8 @@ final class TransitGuideModel {
             transitGuideLog("recovery pickTimeout")
             self.pendingRecovery = nil
             self.recoveryWithdrawnSeq += 1
+            // 도착해 있었으면 자동 넘김이 다음 할 일이다(E97 D7) — 유휴 정지를 함께 하면 「멈추었습니다」 뒤에 다음 구간이 시작된다.
+            if self.state?.phase == .arrived, GuideSession.shared.transitArrived() { return }
             // 주기 0 국면(확정 도착·비관측 riding)은 원래 유휴 정지가 없다 — 멈출 폴이 없으니 「안내를 멈추었습니다」는 사실이 아니다.
             // 질문만 조용히 거둔다(재재검토 MINOR-D).
             if let state = self.state, transitPollIntervalMs(state) <= 0 { return }
@@ -1530,7 +1532,14 @@ final class TransitGuideModel {
         noteUserAction()
         transitGuideLog("recovery cancel")
         pendingRecovery = nil
+        resumeAfterRecovery()
+    }
+
+    /// 결과 줄 없이 끝난 다시 길찾기에서 옛 안내로 돌아간다. 도착해 있었으면 누를 때 거둔 자동 넘김을 다시 건다(E97 D7) — 걸지 않으면
+    /// 평소 저절로 넘어가던 화면이 말없이 멈춘다. 결과 줄이 선 종료(`finishRecovery`)는 그 줄이 구간 이동에 지워지므로 걸지 않는다.
+    private func resumeAfterRecovery() {
         restartPollLoop(immediate: true)
+        if state?.phase == .arrived { GuideSession.shared.transitArrived() }
     }
 
     /// 결과 행의 「다시 시도」 — 지하철은 같은 역으로, 버스는 새 측위부터(누름당 ODsay 1회).
@@ -1710,7 +1719,7 @@ final class TransitGuideModel {
     /// 새 목적지 대중교통 경로를 조회해 후보 목록만 준비한다(폼·세션 불변).
     func prepareDestinationChange(dest: BeaconDest, label: String, labelRoman: String?) {
         guard isTracking else { return }
-        if invalidateRecovery() { restartPollLoop(immediate: true) }
+        if invalidateRecovery() { resumeAfterRecovery() }
         destChangeToken += 1
         let token = destChangeToken
         pendingDestChange = PendingDestChange(
@@ -1755,7 +1764,7 @@ final class TransitGuideModel {
     @discardableResult
     func prepareAltRoutes(declaredBoardStop: Bool) -> Int? {
         guard let state, isTracking else { return nil }
-        if invalidateRecovery() { restartPollLoop(immediate: true) }
+        if invalidateRecovery() { resumeAfterRecovery() }
         altRoutesToken += 1
         let token = altRoutesToken
         pendingAltRoutes = PendingAltRoutes(

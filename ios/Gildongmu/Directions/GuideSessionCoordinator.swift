@@ -1106,11 +1106,12 @@ final class GuideSession {
 
     /// 대중교통이 도착 국면에 들어섰다 — 도착 문장이 끝나면 다음 구간으로 넘긴다. 넘길 구간은 지금 정하고, 부르기 직전에 그대로인지
     /// Kit 판정에 다시 묻는다(기다리는 사이 사용자가 직접 넘겼으면 버린다).
-    /// ⚠ 승차 스트림을 끄는 판정(`TransitGuideModel.updateKeepAlive`)보다 먼저 불러야 한다.
-    func transitArrived() {
+    /// ⚠ 승차 스트림을 끄는 판정(`TransitGuideModel.updateKeepAlive`)보다 먼저 불러야 한다. 반환 = 넘김을 걸었는가.
+    @discardableResult
+    func transitArrived() -> Bool {
         guard AppConfig.experimentalGuideSegmentsEnabled, trip != nil, transit.hasNextAfterArrival,
               let leg = transit.state?.legIndex
-        else { return }
+        else { return false }
         let routeGen = transit.routeGen
         endHandoff()  // 앞 넘김을 지켜보던 일이 이번 도착의 보유를 풀지 않게
         LocationService.shared.beginHandoffHold()
@@ -1144,6 +1145,7 @@ final class GuideSession {
                 }
             }
         }
+        return true
     }
 
     /// 다음 구간으로 넘긴다. 말미 도보 인계까지 여기서 잇는다 — 안내를 접으면 시트가 파괴되어 시트에 맡길 수 없다.
