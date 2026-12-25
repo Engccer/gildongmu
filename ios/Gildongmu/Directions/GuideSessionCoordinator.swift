@@ -1166,10 +1166,12 @@ final class GuideSession {
     }
 
     /// 넘기면 안 되는 것이 덮고 있는가: 받아쓰기(접어 두었어도 — 새 안내 문장이 녹음에 섞인다), 펼친 시트 위의 다른 창(읽던 창이 말없이
-    /// 사라지면 커서를 잃는다). 화면을 껐거나 안내를 접었으면 창은 기다리지 않는다.
+    /// 사라지면 커서를 잃는다), 고르고 있는 새 목적지의 경로 후보(넘어가면 후보가 사라지고 옛 목적지로 걷는다). 화면을 껐거나 안내를 접었으면
+    /// 창과 후보는 기다리지 않는다.
     private var advanceCovered: Bool {
         guard GuideSpeechOutput.isForeground else { return false }
-        return !dictationOwners.isEmpty || (presentedScreen == .transit && !transit.arrivalPromptHostReady)
+        return !dictationOwners.isEmpty
+            || (presentedScreen == .transit && (!transit.arrivalPromptHostReady || transit.pendingDestChange != nil))
     }
 
     // MARK: 넘기는 사이의 보유 (D5)

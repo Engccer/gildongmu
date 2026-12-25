@@ -98,6 +98,18 @@ describe("E97 자동 넘김(D4)", () => {
     expect(loop.indexOf("transit.hasNextAfterArrival")).toBeLessThan(loop.indexOf("beginHandoffHold"));
   });
 
+  it("새 목적지의 경로 후보를 고르는 동안에는 넘기지 않는다 — 넘어가면 후보가 사라지고 옛 목적지로 걷기 시작한다", () => {
+    const covered = body(session(), "advanceCovered");
+    // 화면을 껐거나 안내를 접었으면 창도 후보도 기다리지 않는다.
+    expect(covered).toMatch(/^\{\s*guard GuideSpeechOutput\.isForeground else \{ return false \}/);
+    expect(covered).toContain(
+      "presentedScreen == .transit && (!transit.arrivalPromptHostReady || transit.pendingDestChange != nil)",
+    );
+    // 기다림이 풀리는 길: 후보 줄의 취소 버튼은 조회 중·없음·실패에도 있다(분기 밖).
+    const section = body(read("Directions/TransitTrackingSheet.swift"), "destChangeSection");
+    expect(section.indexOf("model.cancelDestinationChange()")).toBeGreaterThan(section.lastIndexOf("case .loaded"));
+  });
+
   it("넘기는 주체는 세션 소유자이고 사용자 조작이 아니다", () => {
     const go = body(session(), "advanceNow");
     expect(go).toMatch(/if transit\.startLeg\(leg \+ 1, byUser: false, route: nil\) \{ acceptWalkHandoff\(\) \}/);
