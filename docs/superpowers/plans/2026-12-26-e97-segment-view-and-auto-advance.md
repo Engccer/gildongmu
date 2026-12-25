@@ -157,12 +157,12 @@ var speechQueued: Bool; var deviceSpeaking: Bool
 
 ### 과제 8: 웹 브랜치 `e97-web` (opus·high)
 
-- [ ] E78 순수 계층을 `src/lib/transit-recovery.ts`로 옮기고 공유 fixture로 Kit와 잠근다.
-- [ ] `TransitGuidePanel`(대중교통)과 `JourneyGuide`(복합 경로)가 문맥을 들고, 환승 도보(B14)·자동 넘김(2500ms)·보기 버튼·다시 길찾기(B18)를 세운다. 도착 창(`TransitArrivalDialog`)은 부르지 않는다.
-- [ ] 전체 테스트·빌드·`npm run test:a11y` 통과. 브랜치에 push하고 `main`에는 합치지 않는다.
+- [x] E78 순수 계층을 `src/lib/transit-recovery.ts`로 옮기고 공유 fixture로 Kit와 잠근다.
+- [x] `TransitGuidePanel`(대중교통)과 `JourneyGuide`(복합 경로)가 문맥을 들고, 환승 도보(B14)·자동 넘김(2500ms)·보기 버튼·다시 길찾기(B18)를 세운다. 도착 창(`TransitArrivalDialog`)은 부르지 않는다.
+- [x] 전체 테스트·빌드·`npm run test:a11y` 통과. 브랜치에 push하고 `main`에는 합치지 않는다.
 
 ### 과제 9: 검증과 마감
 
-- [ ] 코드 리뷰(fable·high)와 접근성 감사(`a11y-auditor`, fable·high)를 iOS·안드로이드·웹에 한 번씩. 받아들인 지적만 그 자리에서 고친다.
+- [x] 코드 리뷰(fable·high)와 접근성 감사(`a11y-auditor`, fable·high)를 iOS·안드로이드·웹에 한 번씩. 받아들인 지적만 그 자리에서 고친다.
 - [ ] 실험판을 실기기에 설치하고(`CONFIGURATION=Experimental ./ios/deploy-device.sh`), 미러링이 붙어 있으면 화면 항목을 확인한다. 한소네가 연결돼 있고 터미널 모드가 아니면 실험 변형을 시험한다.
 - [ ] 문서 분배(설계 §8). 졸업은 위원장 실사용 판정을 기다린다.
