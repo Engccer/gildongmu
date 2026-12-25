@@ -1,0 +1,32 @@
+{
+  "description": "E78 다시 길찾기 판정 공유 fixture(웹 transit-recovery, Kit·:kit TransitWrongStopRecovery). 좌표 없음, 이름은 합성.",
+  "cases": [
+    {"name": "승차 중이면 선다", "fn": "offered", "phase": "riding", "untrackable": false, "inJourney": false, "expected": true},
+    {"name": "도착 뒤에도 선다", "fn": "offered", "phase": "arrived", "untrackable": false, "inJourney": false, "expected": true},
+    {"name": "대기 중에는 서지 않는다", "fn": "offered", "phase": "waiting", "untrackable": false, "inJourney": false, "expected": false},
+    {"name": "승차 전 추적 중에는 서지 않는다", "fn": "offered", "phase": "boarding", "untrackable": false, "inJourney": false, "expected": false},
+    {"name": "끝난 뒤에는 서지 않는다", "fn": "offered", "phase": "done", "untrackable": false, "inJourney": false, "expected": false},
+    {"name": "복합 경로 단계에서는 승차 중이어도 서지 않는다", "fn": "offered", "phase": "riding", "untrackable": false, "inJourney": true, "expected": false},
+    {"name": "복합 경로 단계에서는 도착 뒤에도 서지 않는다", "fn": "offered", "phase": "arrived", "untrackable": false, "inJourney": true, "expected": false},
+    {"name": "추적 불가 구간은 대기 국면에 머물러도 선다", "fn": "offered", "phase": "waiting", "untrackable": true, "inJourney": false, "expected": true},
+    {"name": "추적 불가여도 끝난 뒤에는 서지 않는다", "fn": "offered", "phase": "done", "untrackable": true, "inJourney": false, "expected": false},
+    {"name": "추적 불가여도 복합 경로 단계에서는 서지 않는다", "fn": "offered", "phase": "waiting", "untrackable": true, "inJourney": true, "expected": false},
+    {"name": "지하철은 역을 묻는다", "fn": "origin", "legs": [{"mode": "subway", "trackMode": "subway"}], "expected": "askStation"},
+    {"name": "추적 불가 지하철도 땅속이라 역을 묻는다", "fn": "origin", "legs": [{"mode": "subway", "trackMode": null}], "expected": "askStation"},
+    {"name": "서울 버스는 새 측위", "fn": "origin", "legs": [{"mode": "bus", "trackMode": "seoulBus"}], "expected": "deviceFix"},
+    {"name": "지방 버스는 새 측위", "fn": "origin", "legs": [{"mode": "bus", "trackMode": "tagoBus"}], "expected": "deviceFix"},
+    {"name": "추적 불가 버스도 새 측위", "fn": "origin", "legs": [{"mode": "bus", "trackMode": null}], "expected": "deviceFix"},
+    {"name": "모든 구간이 추적 가능하면 안내 가능", "fn": "guidable", "legs": [{"mode": "bus", "trackMode": "seoulBus"}, {"mode": "subway", "trackMode": "subway"}], "expected": true},
+    {"name": "지방 버스 하나", "fn": "guidable", "legs": [{"mode": "bus", "trackMode": "tagoBus"}], "expected": true},
+    {"name": "추적 불가 구간이 하나라도 섞이면 불가", "fn": "guidable", "legs": [{"mode": "bus", "trackMode": "seoulBus"}, {"mode": "subway", "trackMode": null}], "expected": false},
+    {"name": "탑승 구간이 없으면 불가", "fn": "guidable", "legs": [], "expected": false},
+    {"name": "추천이 안내 가능하면 추천", "fn": "pick", "candidates": [[{"mode": "bus", "trackMode": "seoulBus"}], [{"mode": "subway", "trackMode": null}]], "expected": 0},
+    {"name": "안내 불가와 변환 실패를 순서대로 건너뛴다", "fn": "pick", "candidates": [[{"mode": "subway", "trackMode": null}], null, [{"mode": "bus", "trackMode": "seoulBus"}]], "expected": 2},
+    {"name": "후보는 있으나 안내 가능 0", "fn": "pick", "candidates": [[{"mode": "subway", "trackMode": null}], null], "expected": null},
+    {"name": "후보 없음", "fn": "pick", "candidates": [], "expected": null},
+    {"name": "추천이 노선 이름 없는 버스면 대안으로", "fn": "route", "recommended": {"key": "r0", "lines": [null]}, "alternatives": [{"key": "r1", "lines": ["100"]}], "expected": "r1"},
+    {"name": "추천이 안내 가능하면 추천", "fn": "route", "recommended": {"key": "r1", "lines": ["100"]}, "alternatives": [{"key": "r0", "lines": [null]}], "expected": "r1"},
+    {"name": "대안이 여럿이면 앞의 것", "fn": "route", "recommended": {"key": "r0", "lines": [null]}, "alternatives": [{"key": "r2", "lines": ["200"]}, {"key": "r1", "lines": ["100"]}], "expected": "r2"},
+    {"name": "안내 가능한 경로가 없으면 없음", "fn": "route", "recommended": {"key": "r0", "lines": [null]}, "alternatives": [], "expected": null}
+  ]
+}

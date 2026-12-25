@@ -226,7 +226,7 @@
       "status": "ported",
       "kotlin": "android/kit/src/main/kotlin/space/dodoplanet/gildongmu/kit/TransitWrongStopRecovery.kt",
       "test": "android/kit/src/test/kotlin/space/dodoplanet/gildongmu/kit/TransitWrongStopRecoveryTest.kt",
-      "note": "E78 잘못 내림 복구 판정. 앱 소비는 M5 대중교통 단계 3(spec §6-9)"
+      "note": "E78 잘못 내림 복구 판정. 공유 fixture transit-recovery-cases.json. 앱 소비는 M5 대중교통 단계 3(spec §6-9)"
     },
     {
       "swift": "TransitGuideText.swift",
