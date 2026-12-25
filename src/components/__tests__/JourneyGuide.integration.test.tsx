@@ -18,7 +18,6 @@ vi.mock("../TransitGuidePanel", () => ({
   TransitGuidePanel: () => <div data-testid="transit" />,
 }));
 vi.mock("../SurroundingsScene", () => ({ SurroundingsScene: () => null }));
-vi.mock("@/lib/transit-guide", () => ({ buildTransitGuideRoute: () => ({ legs: [] }) }));
 
 import { JourneyGuide } from "../JourneyGuide";
 
@@ -34,7 +33,7 @@ const variant = {
   boardStation: { name: "아현", coord: { lat: 37.5577, lng: 126.9562 } },
   alightStation: { name: "역곡", coord: { lat: 37.485, lng: 126.811 } },
   taxiIn: { durationSeconds: 480, taxiFare: 7800 },
-  transit: { routeKey: "r", legs: [{ mode: "subway", fromName: "아현", toName: "역곡", lineName: "수도권 1호선" }] },
+  transit: { routeKey: "r", legs: [{ mode: "subway", fromName: "아현", toName: "역곡", lineName: "수도권 1호선", minutes: 24 }] },
   totals: { minutes: 50, taxiFare: 13800, transitFare: 1550 },
 } as unknown as JourneyVariant;
 
@@ -76,26 +75,41 @@ afterEach(() => {
 async function taxiTracking() {
   // 사이 상태 시트에도 「안내 종료」가 있어 버튼 이름으로는 가를 수 없다 — 실제 위치 구독이 섰는지로 본다.
   await waitFor(() => expect(navigator.geolocation.watchPosition).toHaveBeenCalledTimes(1), { timeout: 3000 });
-  expect(screen.getByRole("button", { name: ko.journey.taxiDropped })).toBeTruthy();
+  expect(screen.getByRole("button", { name: ko.transitGuide.viewNextLeg })).toBeTruthy();
 }
 
 describe("JourneyGuide × 실물 DistanceBeacon", () => {
-  it("택시 추적 중 [자동차에서 내렸어요]는 재귀 없이 준비 중으로 넘어가고 다음 단계가 선다(리뷰 B1)", async () => {
+  it("택시 추적 중 다음 구간을 골라 시작하면 재귀 없이 준비 중으로 넘어가고 그 단계가 선다(리뷰 B1)", async () => {
     renderGuide();
     await taxiTracking();
-    fireEvent.click(screen.getByRole("button", { name: ko.journey.taxiDropped }));
+    fireEvent.click(screen.getByRole("button", { name: ko.transitGuide.viewNextLeg }));
+    fireEvent.click(screen.getByRole("button", { name: ko.transitGuide.startThisLeg }));
     expect(screen.getByText(ko.directions.loading)).toBeTruthy();
     expect(onFinished).not.toHaveBeenCalled();
     // 측위 스냅숏이 없으면 접근 도보를 시작한다 — 실물 도보 패널이 두 번째 위치 구독을 연다.
     await waitFor(() => expect(navigator.geolocation.watchPosition).toHaveBeenCalledTimes(2), { timeout: 3000 });
-    expect(screen.getByRole("button", { name: ko.transitGuide.prewalkArrivedButton.replace("{station}", "아현") })).toBeTruthy();
+    const stop = screen.getByRole("button", { name: ko.beacon.stop });
+    await waitFor(() => expect(document.activeElement).toBe(stop));
+  });
+
+  it("다른 구간을 보는 동안에도 자동차 안내는 돌고, 되짚어 오면 안내로 돌아온다", async () => {
+    renderGuide();
+    await taxiTracking();
+    fireEvent.click(screen.getByRole("button", { name: ko.transitGuide.viewNextLeg }));
+    expect(document.activeElement?.textContent).toContain("아현역까지 도보, 예정.");
+    expect(screen.queryByRole("button", { name: ko.guide.progressButton })).toBeNull();
+    expect(navigator.geolocation.clearWatch).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: ko.transitGuide.viewPrevLeg }));
+    expect(screen.getByRole("button", { name: ko.guide.progressButton })).toBeTruthy();
+    // 안내의 첫 정보 줄에 앉는다(여기서는 경로를 못 받아 강등 사유 줄이다).
+    expect(document.activeElement?.hasAttribute("data-guide-line")).toBe(true);
   });
 
   it("단계 세션이 도는 중 다른 안내가 시작되면 여정이 끝난다(리뷰 M3)", async () => {
     renderGuide();
     await taxiTracking();
     act(() => claimGuideSession(() => {}));
-    await waitFor(() => expect(onFinished).toHaveBeenCalledWith(false));
+    await waitFor(() => expect(onFinished).toHaveBeenCalledTimes(1));
     expect(hasActiveGuideSession()).toBe(true); // 그 다른 세션이 주인이다
   });
 

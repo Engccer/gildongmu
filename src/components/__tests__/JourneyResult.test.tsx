@@ -13,9 +13,9 @@ vi.mock("next-intl", async () => {
   return m.stableIntlMock("ko", m.keyOnly);
 });
 vi.mock("../TransitRouteBriefing", () => ({ TransitRouteResult: () => <p>transit-route</p> }));
-const guideProps = vi.hoisted(() => ({ last: null as null | { onFinished: (keep: boolean) => void; variantKind: string; egressLabel: string | null } }));
+const guideProps = vi.hoisted(() => ({ last: null as null | { onFinished: () => void; variantKind: string; egressLabel: string | null } }));
 vi.mock("../JourneyGuide", () => ({
-  JourneyGuide: ({ plan, onFinished }: { plan: { variant: { kind: string }; egress: { label: string } | null }; onFinished: (keep: boolean) => void }) => {
+  JourneyGuide: ({ plan, onFinished }: { plan: { variant: { kind: string }; egress: { label: string } | null }; onFinished: () => void }) => {
     guideProps.last = { onFinished, variantKind: plan.variant.kind, egressLabel: plan.egress?.label ?? null };
     return <p>journey-guide</p>;
   },
@@ -120,17 +120,9 @@ describe("여정 결과 화면(E70-f §5)", () => {
     expect(screen.queryByRole("button", { name: "guideStartTransitAlt" })).toBeNull();
     // 안내 중에도 고른 출구 줄은 평문으로 남는다(한 줄 = 한 객체).
     expect(screen.getByText("egressExit")).toBeTruthy();
-    act(() => guideProps.last!.onFinished(false));
+    act(() => guideProps.last!.onFinished());
     expect(screen.queryByText("journey-guide")).toBeNull();
     expect(screen.getByRole("button", { name: "guideStartTransitAlt" })).toBeTruthy();
     expect(screen.getAllByRole("button", { name: /Heading$/ })).toHaveLength(2);
-  });
-
-  it("대중교통 단계에서 끝나면(keepTransit) 패널은 남고 [안내 시작]만 돌아온다", () => {
-    renderView();
-    fireEvent.click(screen.getByRole("button", { name: "guideStartTransitAlt" }));
-    act(() => guideProps.last!.onFinished(true));
-    expect(screen.getByText("journey-guide")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "guideStartTransitAlt" })).toBeTruthy();
   });
 });

@@ -195,7 +195,9 @@ describe("시트", () => {
 
   it("웹: 하차 준비 줄은 boarding·riding에만, 말미 도보 인계가 출구를 넘긴다", () => {
     expect(PANEL).toContain('{(state.phase === "boarding" || state.phase === "riding") && alightPrep && (');
-    expect(PANEL).toContain("exitLead={guide.doneHandoff.exitAlight}");
+    expect(PANEL).toContain("exitLead={stage.exitLead}");
+    // 앞세우는 출구는 마지막 승차에서 곧바로 이어 걸을 때의 하차 출구 하나다(다른 구간에서 고른 말미 도보에는 붙지 않는다, E97).
+    expect(PANEL).toContain("exitLead: fromLastRide && last ? (transitDisplayLeg(last, null).exitAlight ?? null) : null,");
     expect(PANEL.match(/exitLead=/g) ?? []).toHaveLength(1);
   });
 });

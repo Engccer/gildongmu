@@ -55,9 +55,9 @@ describe("승차 상태 머신은 실시간 열차 위치를 모른다(E35 표�
     const src = read("src/hooks/useTransitGuide.ts");
     expect(src.match(/kind: "alightPresumed"/g)?.length).toBe(1);
     const fn = src.slice(src.indexOf("const refreshPosition = useCallback"), src.indexOf("const pollOnce = useCallback"));
-    expect(fn).toMatch(/if \(alightPresumed\) dispatch\(\{ kind: "alightPresumed", phaseGen: requested\.phaseGen \}\);/);
+    expect(fn).toMatch(/if \(alightPresumed\) dispatch\(\{ kind: "alightPresumed", phaseGen: requested\.phaseGen \}, false\);/);
     // 폴이 부른 관측이라 사용자 전이로 세지 않는다(누른 버튼이 없는데 착지하면 듣던 문장을 끊는다).
-    expect(src).toMatch(/input\.kind !== "poll" && input\.kind !== "alightPresumed" && next !== s\) setUserTransitionSeq/);
+    expect(src).toContain("if (byUser && next !== s) setUserTransitionSeq((n) => n + 1);");
   });
 
   it("iOS 모델: 위치가 리듀서에 닿는 자리는 추정 도착 하나이고, 옛 위치로 판정한 뒤 새 위치를 싣는다(A93 D7)", () => {

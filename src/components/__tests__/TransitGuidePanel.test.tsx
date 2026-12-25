@@ -2,7 +2,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { TransitRoute } from "@/lib/types";
 
 /**
@@ -15,6 +15,8 @@ import type { TransitRoute } from "@/lib/types";
 vi.mock("next-intl", async () => (await import("./stable-intl-mock")).stableIntlMock("ko"));
 
 // 패널·비콘은 자기 live region을 두지 않는다(A40) — 창구 숙주로 감싸 렌더한다.
+import { useGuideTrip } from "@/hooks/useGuideTrip";
+import { buildTransitGuideRoute } from "@/lib/transit-guide";
 import { TransitGuidePanelHost } from "./live-region-host";
 import { TransitGuidePanel } from "../TransitGuidePanel";
 
@@ -41,6 +43,8 @@ const ROUTE: TransitRoute = {
 };
 
 const SUBWAY_LEG = ROUTE.legs[0];
+/** 첫 구간이 내린 자리. */
+const LAST_STOP = { lat: 37.5216, lng: 126.924 };
 
 /**
  * 종전 "탑승" 한 번 = 지금의 "선택 → 승차역 도착 관측"(N3 ① 2026-09-11: 선언 버튼이 사라져 riding
@@ -204,13 +208,41 @@ const clickFocused = (el: HTMLElement) => {
   fireEvent.click(el);
 };
 
-/** 도착 창(A93 D5). jsdom은 배경을 inert로 만들지 않아 같은 이름의 배경 버튼이 함께 잡힌다 — 창 안에서만 찾는다. */
-const arrivalDialog = () => screen.findByRole("dialog");
-/** 창의 「나중에」 — 배경의 도착 화면으로 돌아간다. */
-const answerLater = async () => {
-  fireEvent.click(within(await arrivalDialog()).getByRole("button", { name: "transitGuide.arrivalLater" }));
-  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-};
+/** 도착 화면 — 묻는 창이 아니라 상태 문장이 도착을 말한다(E97 D4). */
+const arrived = () => screen.findByText(/transitGuide\.stateArrived/);
+/** 도착 문장 대기(2.5초) 뒤의 자동 넘김을 실제 시계로 기다린다. */
+const AUTO_ADVANCE = { timeout: 4000 };
+
+/** 하차 역을 지정한 복합 경로의 대중교통 단계. */
+function JourneyPanelHost({
+  route,
+  onRideCompleted,
+  onStopped,
+}: {
+  route: TransitRoute;
+  onRideCompleted: () => void;
+  onStopped: () => void;
+}) {
+  const trip = useGuideTrip(() => ({
+    route: buildTransitGuideRoute(route)!,
+    journey: { boardLabel: "", taxiInMinutes: null, egressLabel: "여의도역 3번출구", taxiOutMinutes: null },
+    shape: { startsWithTaxi: false, alightDesignated: true, hasEgressWalk: true },
+    transitEnd: { name: "여의도역", coord: { lat: 37.5216, lng: 126.924 } },
+    finalDest: { name: "여의도", coord: { lat: 37.5216, lng: 126.924 } },
+    accessible: false,
+    lastRide: null,
+  }));
+  return (
+    <TransitGuidePanelHost
+      route={route}
+      triggerLabel="시작"
+      walkAccessible={false}
+      autoStart
+      journey={{ trip, startAt: null, startOutside: () => {}, onRideCompleted }}
+      onStopped={onStopped}
+    />
+  );
+}
 
 describe("TransitGuidePanel — 승차 대기·탑승·도착 여정", () => {
   it("시작하면 사라진 트리거 대신 상태 텍스트에 커서가 착지한다(B4)", async () => {
@@ -371,15 +403,12 @@ describe("TransitGuidePanel — 승차 대기·탑승·도착 여정", () => {
     fireEvent.click(await screen.findByRole("button", { name: "군자" }));
     await boardTrainAndTrack();
 
-    // 도착 → 다음 구간으로 전진하면 leg2의 대기 조회는 leg2 승차역을 봐야 한다.
-    // ⚠ 비우는 시점은 클릭 **전**이다 — 구간 시작은 즉폴이라 클릭 직후 비우면 그 조회가
-    // 지워진다(이 테스트를 처음 쓸 때 실제로 그렇게 놓쳤다).
-    const dialog = await arrivalDialog();
+    // 도착 → 스스로 다음 구간으로 넘어가면(E97 D4) leg2의 대기 조회는 leg2 승차역을 봐야 한다.
+    await arrived();
     calls.length = 0;
-    fireEvent.click(within(dialog).getByRole("button", { name: "transitGuide.startNextLeg" }));
     await waitFor(() => {
       expect(calls.some((u) => u.includes("line=" + encodeURIComponent("수도권 2호선")))).toBe(true);
-    });
+    }, AUTO_ADVANCE);
     const leg2Calls = calls.filter((u) => u.includes("line=" + encodeURIComponent("수도권 2호선")));
     expect(leg2Calls.some((u) => u.includes("station=" + encodeURIComponent("군자")))).toBe(false);
     expect(
@@ -599,7 +628,7 @@ describe("TransitGuidePanel — 승차 대기·탑승·도착 여정", () => {
     await expectLandedOnStatus();
   });
 
-  it("시작 → 열차 목록(종착 차단 항목은 비버튼) → 탑승 → 하차 추적 → 도착 창 → 안내 종료", async () => {
+  it("시작 → 열차 목록(종착 차단 항목은 비버튼) → 탑승 → 하차 추적 → 도착 → 안내 종료", async () => {
     const calls: string[] = [];
     let ridePollCount = 0;
     vi.stubGlobal(
@@ -670,13 +699,9 @@ describe("TransitGuidePanel — 승차 대기·탑승·도착 여정", () => {
     });
     await boardTrainAndTrack();
 
-    // 2번째 하차 폴(arvlCd 1) → arrived → 도착 창(A93). 이어질 안내가 없으므로 안내를 끝낼지 묻는다.
-    const dialog = await arrivalDialog();
-    expect(dialog.textContent).toContain("transitGuide.arrivalAskStop");
-    // 「나중에」면 도착을 말하는 상태 문장에 착지하고(E38), 배경에는 앞으로 버튼이 없다.
-    await answerLater();
+    // 2번째 하차 폴(arvlCd 1) → arrived. 이어질 구간이 없으므로 도착을 말하는 상태 문장에 착지한 채 머문다(E38).
+    await arrived();
     await expectLandedOnStatus();
-    expect(screen.queryByRole("button", { name: "transitGuide.startNextLeg" })).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "beacon.stop" }));
     await waitFor(() => {
@@ -1212,16 +1237,16 @@ describe("TransitGuidePanel — 승차 대기·탑승·도착 여정", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "시작" }));
     await boardTrainAndTrack();
-    fireEvent.click(within(await arrivalDialog()).getByRole("button", { name: "transitGuide.walkHandoffStart" }));
+    await arrived();
     const walkUrl = await waitFor(() => {
       const hit = fetchMock.mock.calls.map(([u]) => String(u)).find((u) => u.includes("/api/route/walk"));
       expect(hit).toBeTruthy();
       return hit!;
-    });
+    }, AUTO_ADVANCE);
     expect(new URL(walkUrl, "http://x").searchParams.get("variant")).toBe(variant);
   });
 
-  it("도보 인계 단일 버튼(E34, 2026-09-11): 마지막 leg 도착 뒤 버튼은 '남은 도보 안내 시작' 하나, 한 번 누르면 도보 세션이 시작된다", async () => {
+  it("마지막 하차 뒤 남은 도보는 누르지 않아도 이어진다(E34 → E97 D4)", async () => {
     // DistanceBeacon은 geolocation 미지원이면 렌더하지 않으므로 스텁이 전제다(watchPosition이 id를 돌려주면 추적 상태).
     Object.defineProperty(navigator, "geolocation", {
       value: { getCurrentPosition: vi.fn(), watchPosition: vi.fn(() => 1), clearWatch: vi.fn() },
@@ -1264,13 +1289,7 @@ describe("TransitGuidePanel — 승차 대기·탑승·도착 여정", () => {
     fireEvent.click(screen.getByRole("button", { name: "시작" }));
     await boardTrainAndTrack();
 
-    // 도착 관측: 창이 도보 분을 말하고 버튼은 [남은 도보 안내 시작]이다. 「나중에」 뒤 배경의 버튼도 같은 이름이다.
-    const dialog = await arrivalDialog();
-    expect(dialog.textContent).toContain("route.transit.legWalkToDestNoDistance:5");
-    within(dialog).getByRole("button", { name: "transitGuide.walkHandoffStart" });
-    await answerLater();
-    const handoff = screen.getByRole("button", { name: "transitGuide.walkHandoffStart" });
-    expect(screen.queryByRole("button", { name: "transitGuide.startNextLeg" })).toBeNull();
+    await arrived();
     await expectLandedOnStatus();
     const status = screen.getAllByRole("status")[0];
     expect(status.textContent).not.toContain("doneWalk");
@@ -1281,17 +1300,16 @@ describe("TransitGuidePanel — 승차 대기·탑승·도착 여정", () => {
     expect(statusLine).not.toContain("lastUpdated");
     expect(statusLine).not.toContain("dataAge");
     expect(statusLine).not.toContain("subway");
-    // 한 번 누르면 세션 종료 + 도보 세션 자동 시작(트리거가 "중지"로) — 완료 문장은 내지 않는다(리뷰 M3).
-    fireEvent.click(handoff);
+    // 도착 문장을 들을 시간 뒤 승차 세션이 접히고 도보 안내가 선다 — 커서를 쥔 문장이 사라졌으므로 그 안내의 버튼으로 간다.
+    await waitFor(() => expect(screen.queryByText(/transitGuide\.stateArrived/)).toBeNull(), AUTO_ADVANCE);
     const stopButton = await screen.findByRole("button", { name: "beacon.stop" });
-    expect(document.activeElement).toBe(stopButton);
-    expect(screen.queryByRole("button", { name: "transitGuide.walkHandoffStart" })).toBeNull();
+    await waitFor(() => expect(document.activeElement).toBe(stopButton));
     expect(status.textContent).not.toContain("doneWalk");
-    // 트리거도 함께 복귀해 재시작 경로가 남는다.
-    expect(screen.getByRole("button", { name: "시작" })).toBeTruthy();
+    // 안내가 이어지는 중이라 시작 버튼은 아직 없다.
+    expect(screen.queryByRole("button", { name: "시작" })).toBeNull();
   });
 
-  it("여정 옵트인(E70-f): autoStart로 바로 시작, 마지막 하차 완료는 말미 도보 인계 대신 onRideCompleted 1회", async () => {
+  it("여정 옵트인(E70-f): autoStart로 바로 시작, 다음 구간이 복합 경로의 단계면 onRideCompleted 1회", async () => {
     Object.defineProperty(navigator, "geolocation", {
       value: { getCurrentPosition: vi.fn(), watchPosition: vi.fn(() => 1), clearWatch: vi.fn() },
       configurable: true,
@@ -1320,23 +1338,12 @@ describe("TransitGuidePanel — 승차 대기·탑승·도착 여정", () => {
     );
     const onRideCompleted = vi.fn();
     const onStopped = vi.fn();
-    render(
-      <TransitGuidePanelHost
-        route={routeWithTailWalk}
-        triggerLabel="시작"
-        walkAccessible={false}
-        autoStart
-        onRideCompleted={onRideCompleted}
-        onStopped={onStopped}
-      />,
-    );
+    render(<JourneyPanelHost route={routeWithTailWalk} onRideCompleted={onRideCompleted} onStopped={onStopped} />);
     // 트리거를 누르지 않아도 세션이 선다.
     await boardTrainAndTrack();
-    // 목적지를 넘기지 않으면(하차 쪽 지정 여정) 마지막 leg 버튼은 「다음 구간 안내 시작」이다(판정 24·A93).
-    fireEvent.click(within(await arrivalDialog()).getByRole("button", { name: "transitGuide.startNextLeg" }));
-    await waitFor(() => expect(onRideCompleted).toHaveBeenCalledTimes(1));
+    // 하차 쪽을 지정한 복합 경로라 말미 도보는 이 패널의 구간이 아니다.
+    await waitFor(() => expect(onRideCompleted).toHaveBeenCalledTimes(1), AUTO_ADVANCE);
     expect(onStopped).not.toHaveBeenCalled();
-    expect(screen.queryByRole("button", { name: "transitGuide.walkHandoffStart" })).toBeNull();
   });
 
   it("여정 옵트인(E70-f): 사용자 중지는 onStopped 1회", async () => {
@@ -1353,7 +1360,7 @@ describe("TransitGuidePanel — 승차 대기·탑승·도착 여정", () => {
     await waitFor(() => expect(onStopped).toHaveBeenCalledTimes(1));
   });
 
-  it("중간 leg의 도착은 [다음 구간 안내 시작]이고, 역 선택에서 하차역을 고르면 도착 선언이다(A37 ②·E34 (d))", async () => {
+  it("역 선택에서 하차역을 고르면 도착 선언이고, 선언한 도착도 다음 구간으로 이어진다(A37 ②·E97 D4)", async () => {
     Object.defineProperty(navigator, "geolocation", {
       value: { getCurrentPosition: vi.fn(), watchPosition: vi.fn(() => 1), clearWatch: vi.fn() },
       configurable: true,
@@ -1362,7 +1369,14 @@ describe("TransitGuidePanel — 승차 대기·탑승·도착 여정", () => {
       ...ROUTE,
       legs: [
         { ...SUBWAY_LEG, toName: "왕십리(성동구청)" },
-        { ...SUBWAY_LEG, lineName: "수도권 2호선", fromName: "왕십리(성동구청)", toName: "강남" },
+        {
+          ...SUBWAY_LEG,
+          lineName: "수도권 2호선",
+          fromName: "왕십리(성동구청)",
+          toName: "강남",
+          // 앞 구간이 내린 자리에서 바로 갈아탄다 — 걷는 구간이 끼지 않게.
+          stops: [{ name: "왕십리(성동구청)", stationId: "540", ...LAST_STOP }, ...SUBWAY_LEG.stops!.slice(1)],
+        },
         { mode: "walk", minutes: 7 },
       ],
     };
@@ -1387,32 +1401,24 @@ describe("TransitGuidePanel — 승차 대기·탑승·도착 여정", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "시작" }));
     await boardTrain();
-    // 승차 중 탑승 변경 → 역 선택 → 마지막 행(하차역) = 도착 선언 → 중간 leg라 [다음 구간 안내 시작].
+    // 승차 중 탑승 변경 → 역 선택 → 마지막 행(하차역) = 도착 선언.
     fireEvent.click(await screen.findByRole("button", { name: "transitGuide.changeBoarding" }));
     const before = calls.length;
     fireEvent.click(await screen.findByRole("button", { name: "여의도" }));
-    const dialog = await arrivalDialog();
-    expect(dialog.textContent).toContain("transitGuide.arrivalTitle:왕십리(성동구청)");
-    await answerLater();
-    const advance = screen.getByRole("button", { name: "transitGuide.startNextLeg" });
-    expect(screen.queryByRole("button", { name: "transitGuide.walkHandoffStart" })).toBeNull();
+    await arrived();
+    expect(screen.getAllByRole("status")[0].textContent).toContain("transitGuide.arrivalTitle:왕십리(성동구청)");
     await expectLandedOnStatus();
-    expect(screen.getByText(/transitGuide\.stateArrived/)).toBeTruthy();
     // 선언 뒤 폴은 나가지 않는다(즉폴 게이트).
     await new Promise((r) => setTimeout(r, 50));
     expect(calls.length).toBe(before);
-    // 다음 구간(마지막 leg) → 대기 → "이미 탑승" 흐름에서 하차역을 고르면 그 자리 버튼은 인계 하나다.
-    fireEvent.click(advance);
-    fireEvent.click(await screen.findByRole("button", { name: "transitGuide.boardAlready" }));
+    // 2.5초 뒤 다음 구간의 대기로 넘어간다. "이미 탑승" 흐름에서 하차역을 고르면 남은 도보까지 이어진다.
+    fireEvent.click(await screen.findByRole("button", { name: "transitGuide.boardAlready" }, AUTO_ADVANCE));
     fireEvent.click(await screen.findByRole("button", { name: "여의도" }));
-    const handoff = within(await arrivalDialog()).getByRole("button", { name: "transitGuide.walkHandoffStart" });
-    expect(screen.queryByRole("button", { name: "transitGuide.startNextLeg" })).toBeNull();
-    // 위원장 증상의 원래 흐름(A37 ② + E34): 선언 도착에서 그 버튼을 한 번 누르면 도보가 자동 시작된다.
-    fireEvent.click(handoff);
+    await arrived();
+    await waitFor(() => expect(screen.queryByText(/transitGuide\.stateArrived/)).toBeNull(), AUTO_ADVANCE);
     const stop = await screen.findByRole("button", { name: "beacon.stop" });
     await waitFor(() => expect(document.activeElement).toBe(stop));
-    expect(screen.queryByRole("button", { name: "transitGuide.walkHandoffStart" })).toBeNull();
-  });
+  }, 15_000);
 
   it("역 선택 직후 앞 역의 늦은 응답은 새 역 목록으로 커밋되지 않고, 새 역 조회가 바로 나간다(A34, 코드 리뷰 M1)", async () => {
     // 승차역(천호) 폴을 붙들어 두고, 그 사이 역을 고른다 — 늦게 풀린 옛 응답은 버려져야 한다.
@@ -1859,25 +1865,23 @@ describe("승차 전 도보 핸드오프(A25, spec 2026-08-30 §6)", () => {
     stubTrack();
     render(<TransitGuidePanelHost route={ROUTE_WALK} triggerLabel="시작" walkAccessible={false} />);
     fireEvent.click(screen.getByRole("button", { name: "시작" }));
-    // 도보 안내 트리거(DistanceBeacon)와 선언 버튼이 뜨고, 열차 목록은 없다.
-    expect(screen.getByRole("button", { name: "transitGuide.prewalkArrivedButton:천호" })).toBeTruthy();
+    // 도보 안내가 저절로 시작되고 열차 목록은 없다.
+    await screen.findByRole("button", { name: "beacon.stop" });
     expect(screen.queryByRole("button", { name: /selectTrain/ })).toBeNull();
     expect(screen.getByRole("status").textContent).toContain("transitGuide.prewalkStart:천호,3");
     expect(screen.queryByRole("button", { name: "시작" })).toBeNull();
   });
 
-  it("승차역 도착 선언 → 세션 시작, 대기 문맥에 도보가 없다", async () => {
+  it("걷지 않아도 되면 승차 구간을 골라 시작한다 — 대기 문맥에 도보가 없다", async () => {
     stubGeo();
     stubTrack();
     render(<TransitGuidePanelHost route={ROUTE_WALK} triggerLabel="시작" walkAccessible={false} />);
     fireEvent.click(screen.getByRole("button", { name: "시작" }));
-    fireEvent.click(screen.getByRole("button", { name: "transitGuide.prewalkArrivedButton:천호" }));
+    fireEvent.click(await screen.findByRole("button", { name: "transitGuide.viewNextLeg" }));
+    fireEvent.click(screen.getByRole("button", { name: "transitGuide.startThisLeg" }));
     await screen.findByRole("button", { name: /selectTrain/ });
-    const status = screen.getByRole("status").textContent ?? "";
-    expect(status).toContain("transitGuide.prewalkArrived:천호");
-    expect(status).toContain("transitGuide.started:1");
-    expect(status).not.toContain("waitContextWalk");
-    expect(screen.queryByRole("button", { name: /prewalkArrivedButton/ })).toBeNull();
+    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("transitGuide.started:1"));
+    expect(screen.getByRole("status").textContent).not.toContain("waitContextWalk");
   });
 
   it("도보 안내를 사용자가 중지하면 전체 종료 — 세션은 시작되지 않고 취소 문장", async () => {
@@ -1885,14 +1889,11 @@ describe("승차 전 도보 핸드오프(A25, spec 2026-08-30 §6)", () => {
     stubTrack();
     render(<TransitGuidePanelHost route={ROUTE_WALK} triggerLabel="시작" walkAccessible={false} />);
     fireEvent.click(screen.getByRole("button", { name: "시작" }));
-    // DistanceBeacon 트리거(startOnOpen)로 도보 세션 시작 → 같은 버튼이 중지로 바뀐다.
-    fireEvent.click(screen.getByRole("button", { name: "beacon.walkHeading" }));
     fireEvent.click(await screen.findByRole("button", { name: "beacon.stop" }));
     await waitFor(() =>
       expect(screen.getByRole("status").textContent).toContain("transitGuide.prewalkCancelled"),
     );
     expect(screen.queryByRole("button", { name: /selectTrain/ })).toBeNull();
-    expect(screen.queryByRole("button", { name: /prewalkArrivedButton/ })).toBeNull();
     expect(screen.getByRole("button", { name: "시작" })).toBeTruthy();
   });
 
@@ -1901,7 +1902,6 @@ describe("승차 전 도보 핸드오프(A25, spec 2026-08-30 §6)", () => {
     render(<TransitGuidePanelHost route={ROUTE} triggerLabel="시작" walkAccessible={false} />);
     fireEvent.click(screen.getByRole("button", { name: "시작" }));
     await screen.findByRole("button", { name: /selectTrain/ });
-    expect(screen.queryByRole("button", { name: /prewalkArrivedButton/ })).toBeNull();
   });
 });
 
@@ -2412,7 +2412,7 @@ describe("TransitGuidePanel — 국면 전이 즉폴 (A49) · 사용자 전이 �
     await expectLandedOnStatus();
   });
 
-  it("[다음 구간 안내 시작]: in-flight 폴이 끝나자마자 다음 구간 목록을 조회해 빈 목록으로 한 주기 머물지 않는다", async () => {
+  it("자동 넘김: in-flight 폴이 끝나자마자 다음 구간 목록을 조회해 빈 목록으로 한 주기 머물지 않는다", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
       const transferRoute: TransitRoute = {
@@ -2459,17 +2459,16 @@ describe("TransitGuidePanel — 국면 전이 즉폴 (A49) · 사용자 전이 �
       fireEvent.click(screen.getByRole("button", { name: "시작" }));
       await boardTrainAndTrack();
       await waitFor(() => expect(alightPolls).toBe(1));
-      for (let i = 0; i < 2; i++) await advanceOnePoll(fetchMock);
-      await answerLater();
-      const advance = screen.getByRole("button", { name: "transitGuide.startNextLeg" });
-
-      // 추정 도착의 재관측 폴 하나를 붙들어 in-flight로 둔 채 누른다.
-      hold = true;
       await advanceOnePoll(fetchMock);
-      expect(release).not.toBeNull();
+      // 추정 도착을 낸 폴 다음의 재관측 폴은 넘김보다 늦다 — 붙들 폴은 화면을 다녀오면 나가는 즉폴이다.
+      await advanceOnePoll(fetchMock);
+      await arrived();
+      hold = true;
+      document.dispatchEvent(new Event("visibilitychange"));
+      await waitFor(() => expect(release).not.toBeNull());
       const leg2Calls = () => fetchMock.mock.calls.filter((c) => String(c[0]).includes("line=" + enc("수도권 2호선")));
-      clickFocused(advance);
-      await expectLandedOnWaitingLabel();
+      await act(async () => void (await vi.advanceTimersByTimeAsync(2500)));
+      await screen.findByText("transitGuide.waitingLabel");
       expect(leg2Calls()).toHaveLength(0);
       release!();
       // 대기 주기(20초) 전에 다음 구간 조회가 나가고 목록이 채워진다.
