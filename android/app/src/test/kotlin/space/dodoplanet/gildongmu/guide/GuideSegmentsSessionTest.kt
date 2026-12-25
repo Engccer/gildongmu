@@ -492,6 +492,54 @@ class GuideSegmentsSessionTest {
         assertEquals(RecoveryOutcome.noLocation, j.t.model.ui.value.recoveryOutcome)
     }
 
+    /** 첫 승차에서 내려 다시 길찾기의 역 질문까지. */
+    private fun TestScope.askStationOnArrival(j: J) {
+        toFirstRide(j)
+        arrive(j)
+        j.t.model.beginRecovery()
+        settle()
+        assertEquals(PendingRecovery.Phase.pickStation, j.t.model.ui.value.pendingRecovery?.phase)
+        after(5_000)
+        assertEquals(TransitPhase.arrived, j.transitPhase, "질문이 떠 있는 동안에는 넘어가지 않는다")
+        assertEquals(0, j.leg)
+    }
+
+    @Test fun `도착 화면에서 다시 길찾기를 거두면 자동 넘김을 다시 건다`() = joint { j ->
+        askStationOnArrival(j)
+        j.t.model.cancelRecovery()
+        after(110)
+        after(610)
+        assertTrue(j.w.model.isTracking, "환승 도보")
+        assertEquals(2, GuideSession.guidedIndex)
+    }
+
+    @Test fun `목적지 바꾸기나 다른 경로 보기가 질문을 밀어내도 자동 넘김을 다시 건다`() {
+        val pushes = listOf<(J) -> Unit>(
+            { it.t.model.prepareDestinationChange(it.t.dest, "가상새목적지", null) },
+            { it.t.model.prepareAltRoutes(declaredBoardStop = false) },
+        )
+        for (push in pushes) joint { j ->
+            askStationOnArrival(j)
+            push(j)
+            assertNull(j.t.model.ui.value.pendingRecovery)
+            after(110)
+            after(610)
+            assertTrue(j.w.model.isTracking)
+        }
+    }
+
+    @Test fun `질문을 둔 채 시한이 지나면 안내를 멈추었다고 하지 않고 다음 구간으로 간다`() = joint { j ->
+        askStationOnArrival(j)
+        j.t.model.ui.value.recoveryWithdrawnSeq.let { before ->
+            var waited = 0
+            while (j.t.model.ui.value.recoveryWithdrawnSeq == before && waited < 7_200) { after(1_000); waited++ }
+            assertEquals(before + 1, j.t.model.ui.value.recoveryWithdrawnSeq)
+        }
+        after(710)
+        assertTrue(j.w.model.isTracking)
+        assertFalse(j.w.speaker.texts.any { it == j.t.catalog.get("transitGuide.idlePaused") }, j.w.speaker.texts.toString())
+    }
+
     /** 역 B를 지정한 복합 경로의 승차 중 — 목적지 질문까지. */
     private fun TestScope.askGoal(j: J) {
         GuideSession.startJourney(plan(taxiIn = false, egress = EgressKind.exit))

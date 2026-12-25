@@ -80,10 +80,12 @@ private const val VIA_ROW_PREFIX = "transit-via-"
 /**
  * 구간이 바뀌며 커서가 있던 줄이 사라지는가(E97 D6) — 넘겨 보던 화면의 줄이나 펼쳐 둔 정차역이 그렇다. 제목·상태 문장·「안내 종료」에 있던 커서는 옮기지 않는다.
  * `viewing`: 바뀌기 직전에 다른 구간을 넘겨 보고 있었는가. 안내 중인 화면의 보기 버튼과 목록 머리는 넘어가도 남는다.
+ * `nextStays`: 바뀐 뒤에도 안내 화면에 「다음 구간 보기」가 서는가 — 마지막 구간이 되면 그 버튼만 사라진다.
  */
-fun guideSegmentRowLost(cursorTag: String?, viewing: Boolean): Boolean = when {
+fun guideSegmentRowLost(cursorTag: String?, viewing: Boolean, nextStays: Boolean): Boolean = when {
     cursorTag == null -> false
     cursorTag.startsWith(VIA_ROW_PREFIX) && cursorTag != VIA_TOGGLE_TAG -> true
+    !viewing && cursorTag == SEGMENT_NEXT_TAG -> !nextStays
     else -> viewing && cursorTag in setOf(
         TransitSheetControl.legLine.tag, SEGMENT_START_TAG, VIA_TOGGLE_TAG, ALIGHT_PREP_TAG, SEGMENT_NEXT_TAG, SEGMENT_PREVIOUS_TAG,
     )

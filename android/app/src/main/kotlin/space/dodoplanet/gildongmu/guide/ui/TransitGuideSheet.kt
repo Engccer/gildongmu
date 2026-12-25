@@ -422,7 +422,8 @@ private fun TransitTrackingContent(ui: TransitGuideUiState, strings: Strings, na
     DisposableEffect(Unit) { onDispose { model.setArrivalPromptHost(ready = false) } }
     // 안내 구간·경로가 바뀌거나 도착·복구가 시작되면 안내 중인 구간으로 돌아온다(A93 D1). 아래 착지들보다 먼저다.
     OnChange(transitViewResetKey(ui)) { old, new ->
-        segmentRowLost[0] = ui.segmentsEnabled && old.legIndex != new.legIndex && guideSegmentRowLost(landing.cursorTag, viewing = viewedSegment != null)
+        segmentRowLost[0] = ui.segmentsEnabled && old.legIndex != new.legIndex &&
+            guideSegmentRowLost(landing.cursorTag, viewing = viewedSegment != null, nextStays = GuideSession.segmentStep(viewed = null).next != null)
         if (viewed != null || viewedSegment != null || old.legIndex != new.legIndex) viaExpanded = false
         viewed = null
         viewedSegment = null
