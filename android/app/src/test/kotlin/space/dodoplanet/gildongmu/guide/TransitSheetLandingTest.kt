@@ -216,17 +216,20 @@ class TransitSheetLandingTest {
     }
 
     @Test fun `이어받기는 자동 넘김에만 있다 - 정식 변형, 이미 앉은 착지, 다른 대상, 다른 전이는 종전 그대로`() = runTest {
+        val cuts = listOf<(H) -> Unit>(
+            { it.go(riding, arrived, segments = false); it.go(arrived, nextWaiting, segments = false) },
+            { it.go(riding, arrived); it.go(arrived, riding) },
+            { it.landing.land(TransitSheetControl.destChangeStatus, "destChange", expectsSystemPlacement = false); it.go(arrived, nextWaiting) },
+        )
+        for ((n, cut) in cuts.withIndex()) {
+            val h = H(this)
+            h.settled = false
+            cut(h)
+            h.settled = true
+            advanceUntilIdle()
+            assertEquals(emptyList(), h.focused, "$n")
+        }
         val h = H(this)
-        h.settled = false
-        h.go(riding, arrived, segments = false)
-        h.go(arrived, nextWaiting, segments = false)
-        h.go(riding, arrived)
-        h.go(arrived, riding)
-        h.landing.land(TransitSheetControl.destChangeStatus, "destChange", expectsSystemPlacement = false)
-        h.go(arrived, nextWaiting)
-        h.settled = true
-        advanceUntilIdle()
-        assertEquals(emptyList(), h.focused)
         h.go(riding, arrived)
         advanceUntilIdle()
         assertEquals(1, h.focused.size)
