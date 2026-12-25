@@ -284,37 +284,41 @@ describe("TransitGuidePanel 착지 대상 (E38 웹 미러 · A47 출처 축)", (
     const landsAt = PANEL.indexOf("const lands =");
     const lands = PANEL.slice(landsAt, PANEL.indexOf("if (landsOnLabel)", landsAt));
     expect(lands).not.toContain("Ref.current");
-    // 웹 허용 집합(A47): 세션 시작 · 사용자 입력 유래 전이 전부 · 관측 도착 · 관측 전이의 포커스 소실 복구(a11y 감사 M1).
-    // 네 갈래 밖의 착지는 없다 — 관측 전이에서 남은 컨트롤 위의 커서를 옮기는 절이 생기면 포커스 강탈이다.
+    // 웹 허용 집합(A47): 사용자 입력 유래 전이 전부 · 관측 도착 · 국면 전이의 포커스 소실 복구(a11y 감사 M1). 세션 시작은 따로
+    // 세지 않는다 — 도보에서 저절로 넘어온 시작은 커서가 남아 있으면 옮기지 않는다(E97).
+    // 세 갈래 밖의 착지는 없다 — 관측 전이에서 남은 컨트롤 위의 커서를 옮기는 절이 생기면 포커스 강탈이다.
     const clauses = lands
       .split("\n")
       .map((l) => l.trim())
       .filter((l) => l && !l.startsWith("//") && !l.startsWith("const lands"));
     expect(clauses).toEqual([
-      "previous === null ||",
       "byUser ||",
       '(phase === "arrived" && previous !== "arrived") ||',
       "(phase !== previous && focusLost);",
     ]);
-    // 도착 창이 선 동안은 착지하지 않고(A93 D6), 닫히면 상태 문장이다. 보기 착지는 구간 줄 하나다(D2).
-    expect(PANEL).toContain("    if (promptOpen) return;\n");
-    expect(PANEL).toContain('if (closed && state?.phase === "arrived") statusRef.current?.focus();');
-    expect(PANEL).toContain("(viewed ? viewLineRef : statusRef).current?.focus();");
+    // 도착은 묻지 않고 넘긴다(E97 D4) — 도착 창이 되살아나면 착지가 둘로 갈린다.
+    expect(PANEL).not.toMatch(/TransitArrivalDialog|promptOpen/);
+    // 넘겨 보다 안내 중인 구간으로 돌아오면 상태 문장이다.
+    expect(PANEL).toMatch(/useSegmentView\(\s*guidedIndex,[^;]*\(\) => statusRef\.current\?\.focus\(\),\s*\);/);
     // 종전 대상 ref는 사라졌다 — 되살리면 전이마다 대상이 다시 갈린다.
     for (const dead of ["advanceRef", "changeBoardingRef", "boardAlreadyRef"]) {
       expect(PANEL, dead).not.toContain(dead);
     }
   });
 
-  it("출처는 dispatch 입력이 정한다 — 폴 응답(관측 승격)은 사용자 전이 순번을 올리지 않는다(A47)", () => {
+  it("출처는 dispatch 호출부가 정한다 — 폴 응답(관측 승격)은 사용자 전이 순번을 올리지 않는다(A47)", () => {
     // 국면 쌍으로 추정하면 boarding→riding 선언(사용자)과 관측 승격이 같은 쌍이라 한쪽을 반드시 틀린다.
-    expect(HOOK).toContain(
-      'if (input.kind !== "poll" && input.kind !== "alightPresumed" && next !== s) setUserTransitionSeq((n) => n + 1);',
-    );
-    expect(HOOK.match(/setUserTransitionSeq\(/g) ?? []).toHaveLength(1);
+    expect(HOOK).toContain("if (byUser && next !== s) setUserTransitionSeq((n) => n + 1);");
+    // 폴·위치 관측은 전부 `false`다. 구간 시작만 부른 쪽이 정한다(자동 넘김은 사용자 전이가 아니다, E97).
+    const observed = HOOK.match(/dispatch\(\{ kind: "(?:poll|alightPresumed)"[^;]*;/g) ?? [];
+    expect(observed.length).toBeGreaterThan(3);
+    for (const call of observed) expect(call).toMatch(/, false\);$/);
+    expect(HOOK).toContain('dispatch({ kind: "startLeg", index }, input.byUser);');
+    // 리듀서를 지나지 않는 자리는 도는 세션 갈아 끼우기(`begin`) 하나다.
+    expect(HOOK.match(/setUserTransitionSeq\(/g) ?? []).toHaveLength(2);
     // 패널의 판정은 그 순번의 변화 하나로 난다(effect 의존성에 함께 있어야 국면이 같은 전이도 잡힌다).
     expect(PANEL).toContain("const byUser = guide.userTransitionSeq !== prevUserTransitionRef.current;");
-    expect(PANEL).toContain("}, [state?.phase, guide.userTransitionSeq, promptOpen]);");
+    expect(PANEL).toContain("}, [state?.phase, guide.userTransitionSeq]);");
   });
 });
 

@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
+import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { EgressOption, JourneyVariant } from "@/lib/types";
+import type { TransitPanelJourney } from "../TransitGuidePanel";
 import { __resetGuideSessionStoreForTest, claimGuideSession, hasActiveGuideSession } from "@/lib/guide-session-store";
 
 vi.mock("next-intl", async () => {
@@ -9,7 +11,10 @@ vi.mock("next-intl", async () => {
   return m.stableIntlMock("ko");
 });
 const geo = vi.hoisted(() => ({ value: { status: "idle" } as { status: string; coords?: { lat: number; lng: number } } }));
-vi.mock("@/lib/geolocation", () => ({ getGeolocationSnapshot: () => geo.value }));
+vi.mock("@/lib/geolocation", async (original) => ({
+  ...(await original<typeof import("@/lib/geolocation")>()),
+  getGeolocationSnapshot: () => geo.value,
+}));
 
 // 단계 패널은 콜백만 흉내 낸다 — 이 스위트는 여정의 전이·배선을 보지 세션 자체를 보지 않는다.
 vi.mock("../DistanceBeacon", () => ({
@@ -20,6 +25,8 @@ vi.mock("../DistanceBeacon", () => ({
     onSessionEnd?: (r: "arrived" | "ended") => void;
     onUserStop?: () => void;
     onFailure?: (w: "start" | "running") => void;
+    viewedContent?: ReactNode;
+    footer?: ReactNode;
   }) => (
     <div data-testid={`beacon-${p.kind}`} data-dest={p.dest.name} data-arrival={p.arrivalText ?? ""}>
       <button type="button" onClick={() => p.onSessionEnd?.("arrived")}>
@@ -40,24 +47,34 @@ vi.mock("../DistanceBeacon", () => ({
       <button type="button" onClick={() => p.onFailure?.("start")}>
         beacon-start-failed
       </button>
+      {p.viewedContent}
+      {p.footer}
     </div>
   ),
 }));
 vi.mock("../TransitGuidePanel", () => ({
-  TransitGuidePanel: (p: { autoStart?: boolean; dest?: unknown; onRideCompleted?: () => void; onStopped?: () => void }) => (
-    <div data-testid="transit" data-auto={String(p.autoStart)} data-dest={p.dest ? "yes" : "no"}>
-      {p.onRideCompleted && (
-        <button type="button" onClick={p.onRideCompleted}>
+  TransitGuidePanel: (p: { journey: TransitPanelJourney; onStopped?: () => void }) => {
+    const { trip, startAt } = p.journey;
+    return (
+      <div
+        data-testid="transit"
+        data-end={trip.trip?.transitEnd?.name}
+        data-final={trip.trip?.finalDest?.name}
+        data-start={startAt ? `${JSON.stringify(startAt.segment)} from ${startAt.from}` : "first"}
+      >
+        <button type="button" onClick={p.journey.onRideCompleted}>
           transit-ride
         </button>
-      )}
-      <button type="button" onClick={() => p.onStopped?.()}>
-        transit-stopped
-      </button>
-    </div>
-  ),
+        <button type="button" onClick={() => p.onStopped?.()}>
+          transit-stopped
+        </button>
+        <button type="button" onClick={() => p.journey.startOutside(0)}>
+          transit-start-taxi
+        </button>
+      </div>
+    );
+  },
 }));
-vi.mock("@/lib/transit-guide", () => ({ buildTransitGuideRoute: () => ({ legs: [] }) }));
 
 import { JourneyGuide, type JourneyGuidePlan } from "../JourneyGuide";
 
@@ -75,7 +92,7 @@ const variant = {
   boardStation: board,
   alightStation: { name: "역곡", coord: { lat: 37.485, lng: 126.811 } },
   taxiIn: { durationSeconds: 480, taxiFare: 7800 },
-  transit: { routeKey: "r", legs: [{ mode: "subway", fromName: "아현", toName: "역곡", lineName: "수도권 1호선" }] },
+  transit: { routeKey: "r", legs: [{ mode: "subway", fromName: "아현", toName: "역곡", lineName: "수도권 1호선", minutes: 24 }] },
   totals: { minutes: 50, taxiFare: 13800, transitFare: 1550 },
 } as unknown as JourneyVariant;
 
@@ -100,113 +117,157 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe("JourneyGuide 이어 안내(E70-f §7)", () => {
-  it("택시 → (역 앞이라 접근 도보 생략) → 대중교통 → 출구 도보 → 택시 → 끝", () => {
+describe("JourneyGuide 이어 안내(E70-f §7, E97)", () => {
+  const start = (p = plan()) => {
+    render(<JourneyGuide plan={p} announce={announce} onFinished={onFinished} />);
+    tick(0);
+  };
+  const atBoard = () => {
+    geo.value = { status: "ready", coords: { lat: 37.5578, lng: 126.9562 } };
+  };
+
+  it("택시 → (역 앞이라 접근 도보 생략) → 대중교통 → 출구 도보 → 택시 → 끝. 도착 판정이 넘긴다", () => {
     render(<JourneyGuide plan={plan()} announce={announce} onFinished={onFinished} />);
     // 시작은 준비 중(사이 상태) — 상태 문장 + 이 여정이 세션 저장소를 점유한다.
-    expect(screen.getByText("directions.loading")).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByText("directions.loading"));
     expect(hasActiveGuideSession()).toBe(true);
     tick(0);
     const taxi = screen.getByTestId("beacon-car");
     expect(taxi.dataset.dest).toBe("아현역");
     expect(taxi.dataset.arrival).toBe("journey.arrivedStation:아현");
     // 택시가 역 앞에 섰다(위치 스토어 좌표가 승차 지점 30m 안) → 접근 도보 없이 대중교통.
-    geo.value = { status: "ready", coords: { lat: 37.5578, lng: 126.9562 } };
+    atBoard();
     click("beacon-arrive");
+    // 비콘이 사라지는 커밋이라 도착 문장은 여정이 직접 낸다. 다음 안내의 첫 문장이 덮지 않게 2.5초를 둔다.
+    expect(announce).toHaveBeenLastCalledWith("journey.arrivedStation:아현");
     expect(screen.getByText("directions.loading")).toBeTruthy();
-    tick(600);
+    tick(2400);
+    expect(screen.queryByTestId("transit")).toBeNull();
+    tick(100);
     const transit = screen.getByTestId("transit");
-    expect(transit.dataset.auto).toBe("true");
-    // 하차 쪽을 지정했으면 말미 도보 인계를 하지 않는다(목적지를 넘기지 않는다).
-    expect(transit.dataset.dest).toBe("no");
+    expect(transit.dataset.end).toBe("역곡역");
+    expect(transit.dataset.final).toBe("부천시청");
+    expect(transit.dataset.start).toBe("first");
     click("transit-ride");
     tick(600);
     const walk = screen.getByTestId("beacon-walk");
     expect(walk.dataset.dest).toBe("역곡역 1호선 3번출구");
-    expect(walk.dataset.arrival).toBe("journey.arrivedExit:3");
-    click("journey.taxiBoarded");
-    tick(600);
+    click("beacon-arrive");
+    expect(announce).toHaveBeenLastCalledWith("journey.arrivedExit:3");
+    tick(2500);
     expect(screen.getByTestId("beacon-car").dataset.dest).toBe("부천시청");
     click("beacon-arrive");
-    expect(onFinished).toHaveBeenCalledWith(false);
+    expect(announce).toHaveBeenLastCalledWith("guide.arrived");
+    expect(onFinished).toHaveBeenCalledTimes(1);
     expect(hasActiveGuideSession()).toBe(false);
   });
 
-  it("택시에서 내린 곳이 멀면 접근 도보, 도착 선언 버튼 → 대중교통", () => {
-    render(<JourneyGuide plan={plan()} announce={announce} onFinished={onFinished} />);
-    tick(0);
+  it("선언 버튼은 어느 단계에도 없다. 대신 앞뒤 구간을 보고 그 구간부터 시작한다", () => {
+    start();
+    expect(screen.queryByRole("button", { name: /taxiDropped|taxiBoarded|prewalkArrivedButton/ })).toBeNull();
+    click("transitGuide.viewNextLeg");
+    // 자동차 → 접근 도보 → 승차 → 출구 도보 → 자동차, 다섯 구간이다.
+    const line = document.activeElement;
+    expect(line?.textContent).toBe(
+      "transitGuide.overviewOrdinal:5,2 transitGuide.segmentWalk:아현역, transitGuide.overviewLegUpcoming.",
+    );
+    click("transitGuide.viewNextLeg");
+    click("transitGuide.startThisLeg");
+    expect(document.activeElement).toBe(screen.getByText("directions.loading"));
+    tick(500);
+    expect(screen.queryByTestId("transit")).toBeNull();
+    tick(100);
+    expect(screen.getByTestId("transit").dataset.start).toBe('{"kind":"ride","leg":0} from 0');
+  });
+
+  it("대중교통 안에서 앞 자동차 구간을 고르면 그 단계부터 다시 잇는다", () => {
+    start();
+    atBoard();
+    click("beacon-arrive");
+    tick(2500);
+    click("transit-start-taxi");
+    tick(600);
+    expect(screen.getByTestId("beacon-car").dataset.dest).toBe("아현역");
+    click("beacon-arrive");
+    tick(2500);
+    expect(screen.getByTestId("transit").dataset.start).toBe("first");
+    expect(onFinished).not.toHaveBeenCalled();
+  });
+
+  it("택시에서 내린 곳이 멀면 접근 도보, 도착하면 대중교통", () => {
+    start();
     geo.value = { status: "ready", coords: { lat: 37.56, lng: 126.96 } };
-    click("journey.taxiDropped");
-    tick(600);
+    click("beacon-arrive");
+    tick(2500);
     expect(screen.getByTestId("beacon-walk").dataset.arrival).toBe("transitGuide.prewalkArrived:아현");
-    click("transitGuide.prewalkArrivedButton:아현");
-    tick(600);
+    click("beacon-arrive");
+    tick(2500);
     expect(screen.getByTestId("transit")).toBeTruthy();
   });
 
-  it("접근 도보를 시작하지 못하면 다리 문장을 내고 2.5초 뒤 대중교통(판정 27)", () => {
-    render(<JourneyGuide plan={plan()} announce={announce} onFinished={onFinished} />);
-    tick(0);
-    click("journey.taxiDropped");
-    tick(600); // 측위 없음 → 접근 도보를 시작한다
+  it("접근 도보를 시작하지 못하면 사유와 다리 문장을 내고 2.5초 뒤 대중교통(판정 27)", () => {
+    start();
+    click("beacon-arrive");
+    tick(2500); // 측위 없음 → 접근 도보를 시작한다
     click("beacon-start-failed");
-    expect(announce).toHaveBeenLastCalledWith("transitGuide.prewalkUnavailable");
+    expect(announce).toHaveBeenLastCalledWith("beacon.denied. transitGuide.prewalkUnavailable");
     tick(600);
     expect(screen.queryByTestId("transit")).toBeNull();
     tick(1900);
     expect(screen.getByTestId("transit")).toBeTruthy();
   });
 
-  it("택시 세션이 끊기면 실패 시트: 상태 문장 착지 + [경로 다시 조회] + [자동차에서 내렸어요]", () => {
-    render(<JourneyGuide plan={plan()} announce={announce} onFinished={onFinished} />);
-    tick(0);
+  it("택시 세션이 끊기면 실패 시트: 상태 문장 착지 + [경로 다시 조회] + 앞뒤 구간 보기", () => {
+    start();
     click("beacon-ended");
     const status = screen.getByText("journey.taxiOutFailed");
     expect(document.activeElement).toBe(status);
-    expect(screen.getByRole("button", { name: "journey.taxiDropped" })).toBeTruthy();
+    click("transitGuide.viewNextLeg");
+    expect(document.activeElement?.textContent).toContain("transitGuide.segmentWalk:아현역");
+    click("transitGuide.viewPrevLeg");
+    expect(document.activeElement).toBe(screen.getByText("journey.taxiOutFailed"));
     click("guide.rerouteButton");
     tick(0);
     expect(screen.getByTestId("beacon-car")).toBeTruthy();
   });
 
   it("단계 패널의 [안내 중지]는 여정 전체 종료(D11)", () => {
-    render(<JourneyGuide plan={plan()} announce={announce} onFinished={onFinished} />);
-    tick(0);
+    start();
     click("beacon-user-stop");
-    expect(onFinished).toHaveBeenCalledWith(false);
+    expect(onFinished).toHaveBeenCalledTimes(1);
     expect(screen.queryByTestId("beacon-car")).toBeNull();
   });
 
   it("사이 상태의 다른 안내 시작은 여정을 끝낸다(점유 claim)", () => {
     render(<JourneyGuide plan={plan()} announce={announce} onFinished={onFinished} />);
     act(() => claimGuideSession(() => {}));
-    expect(onFinished).toHaveBeenCalledWith(false);
+    expect(onFinished).toHaveBeenCalledTimes(1);
   });
 
-  it("하차 쪽 미지정: 대중교통부터, 끝나도 그 패널이 남는다(말미 도보 인계)", () => {
+  it("하차 쪽 미지정: 대중교통부터, 말미 도보까지 패널이 맡고 패널이 끝나면 여정도 끝난다", () => {
     const v = { ...variant, taxiIn: undefined, boardStation: undefined } as JourneyVariant;
-    render(<JourneyGuide plan={plan({ variant: v, egress: null, alightDesignated: false })} announce={announce} onFinished={onFinished} />);
-    tick(0);
-    const transit = screen.getByTestId("transit");
-    expect(transit.dataset.dest).toBe("yes");
-    expect(screen.queryByRole("button", { name: "transit-ride" })).toBeNull();
+    start(plan({ variant: v, egress: null, alightDesignated: false }));
+    expect(screen.getByTestId("transit").dataset.end).toBe("부천시청");
     click("transit-stopped");
-    expect(onFinished).toHaveBeenCalledWith(true);
-    expect(screen.getByTestId("transit")).toBe(transit); // 같은 인스턴스가 남는다(인계 상태 유지)
+    expect(onFinished).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId("transit")).toBeNull();
   });
 
-  it("출구 도보를 시작하지 못하면 재시도 없이 [자동차에 탔어요]가 다음 단계다(원 spec §6.4)", () => {
-    render(<JourneyGuide plan={plan()} announce={announce} onFinished={onFinished} />);
-    tick(0);
-    geo.value = { status: "ready", coords: { lat: 37.5578, lng: 126.9562 } };
+  it("출구 도보를 시작하지 못하면 다시 조회하거나 다음 자동차 구간부터 시작할 수 있다", () => {
+    start();
+    atBoard();
     click("beacon-arrive");
-    tick(600);
+    tick(2500);
     click("transit-ride");
     tick(600);
     click("beacon-start-failed");
     expect(screen.getByText("journey.egressStartFailed")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "guide.rerouteButton" })).toBeNull();
-    click("journey.taxiBoarded");
+    expect(screen.getByRole("button", { name: "guide.rerouteButton" })).toBeTruthy();
+    click("transitGuide.viewNextLeg");
+    expect(document.activeElement?.textContent).toBe(
+      "transitGuide.overviewOrdinal:5,5 transitGuide.segmentCar:부천시청,10, transitGuide.overviewLegUpcoming.",
+    );
+    click("transitGuide.startThisLeg");
     tick(600);
     expect(screen.getByTestId("beacon-car").dataset.dest).toBe("부천시청");
   });

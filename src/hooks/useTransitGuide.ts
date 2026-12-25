@@ -1,10 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { transitRemaining } from "@/lib/transit-remaining";
 import { quickBoardText } from "@/lib/transit-exit-lines";
-import { validExitNo } from "@/lib/transit-guide";
 import {
   buildTransitGuideRoute,
   classifyBoardingCandidates,
@@ -35,11 +34,7 @@ import {
   type TransitGuideState,
   type TransitLaneRoute,
   type TransitLock,
-  transitPrewalkTarget,
-  withoutPrewalk,
-  withoutWalkBefore,
 } from "@/lib/transit-guide";
-import { transitArrivalPromptDue } from "@/lib/transit-leg-view";
 import { claimGuideSession, releaseGuideSession } from "@/lib/guide-session-store";
 import { dataLocale, prefersEnglish } from "@/lib/data-locale";
 import { joinText } from "@/lib/format";
@@ -64,7 +59,6 @@ import {
   exitBoundLine,
   expressSkipsAlightLine,
   expressStatusLine,
-  prewalkArrivedLine,
   selectedVehicleLine,
   vehiclePassedLine,
   boardConfirmNeededLine,
@@ -142,15 +136,6 @@ interface WaitingSnapshot {
 
 const EMPTY_WAITING: WaitingSnapshot = { live: [], departed: [], reason: null };
 
-/** 마지막 leg면 목적지까지의 말미 도보 분(E34 단일 버튼·도착 문장 조건), 아니면 null. iOS `finalLegWalkMinutes` 미러. */
-export function finalLegWalkMinutesOf(
-  state: TransitGuideState | null,
-  route: TransitGuideRoute | null,
-): number | null {
-  if (!state || !route || state.legIndex !== route.legs.length - 1) return null;
-  return route.walkAfterMinutes ?? null;
-}
-
 const RETAIN_MS = 180_000;
 
 /** 같은 문장 재발화를 위한 빈 값 경유 지연(useRouteGuide 동일값). */
@@ -227,41 +212,17 @@ export function trackTargetUrl(
 export function useTransitGuide(
   route: TransitRoute | null,
   options: {
-    /**
-     * 마지막 leg 뒤 도보 인계가 가능한가(패널이 목적지 좌표를 아는가, E34). 도착 문장의 선택 축과 버튼
-     * 라벨 축을 한 값으로 묶는다 — 갈리면 "없는 버튼을 가리키는 문장"이 된다(spec-compliance 리뷰 MINOR 2).
-     */
-    walkHandoffAvailable?: boolean;
-    /**
-     * 목적지 라벨(E40) — 시작 통지 첫머리에 실린다. 시트 진입 착지가 상태 문장이라(E38) 목적지를
-     * 만날 채널이 시작 통지뿐이다. 없으면 목적지 없는 문장으로 떨어진다(iOS는 세션이 항상 라벨을
-     * 들지만 웹 패널은 목적지 좌표 없이도 뜬다).
-     */
-    destinationLabel?: string;
-    /**
-     * 여정(E70-f, spec 2026-11-02 §7.3)의 하차 쪽 지정 — 마지막 탈것을 내린 완료(`done`) 갈래 한 자리에서 정확히 한 번 부르고,
-     * 말미 도보 인계(`doneHandoff`)를 세우지 않는다(여정의 다음 단계가 그 자리를 맡는다). 미지정 = 종전 동작.
-     */
-    onRideCompleted?: () => void;
-    /**
-     * 복합 경로 마지막 승차 뒤의 다음 단계 한 줄(A93 D2, 결과 화면의 출구 선택 줄). 도착 창과 통지가 말미 도보 분 대신 싣는다 —
-     * 그 세션의 경로는 하차역에서 잘려 말미 도보를 모른다.
-     */
-    nextStepLine?: string;
-  } = {},
+    /** 노선·정류장을 다시 골라 그 구간이 바뀌었다(E76). 안내 전체의 문맥이 같은 구간을 고친다(E97 D2). */
+    onLegReplaced: (index: number, leg: TransitGuideLeg) => void;
+    /** 승차 국면에 들어섰다 — 문맥이 마지막으로 탄 구간을 기억한다(E97 D7). */
+    onRide: (leg: TransitGuideLeg) => void;
+  },
 ) {
-  const walkHandoffAvailable = options.walkHandoffAvailable ?? false;
-  const destinationLabel = options.destinationLabel ?? null;
-  const nextStepLine = options.nextStepLine ?? null;
-  const hasNextStep = options.onRideCompleted !== undefined;
-  // 통지 조립(콜백 안, 렌더 밖)이 읽는 미러 — 렌더 중 ref 접근 금지(React 컴파일러 규칙)라 effect로 동기화.
-  const walkHandoffAvailableRef = useRef(walkHandoffAvailable);
+  const onLegReplacedRef = useRef(options.onLegReplaced);
+  const onRideRef = useRef(options.onRide);
   useEffect(() => {
-    walkHandoffAvailableRef.current = walkHandoffAvailable;
-  }, [walkHandoffAvailable]);
-  const onRideCompletedRef = useRef(options.onRideCompleted);
-  useEffect(() => {
-    onRideCompletedRef.current = options.onRideCompleted;
+    onLegReplacedRef.current = options.onLegReplaced;
+    onRideRef.current = options.onRide;
   });
   const t = useTranslations("transitGuide");
   /** 탈 칸 문장(E95 ①)의 문안은 `route.transit.quickBoard*` 한 자리다(Kit 카탈로그와 같은 이름공간). */
@@ -283,20 +244,10 @@ export function useTransitGuide(
    */
   const [liveLang, setLiveLang] = useState<"ko" | undefined>(undefined);
   /**
-   * 완료(done) 후 도보 핸드오프 제안(A안, §14.2) — 세션 자원은 회수하되 말미
-   * 도보가 있으면 패널이 "남은 도보 안내 시작"을 노출한다. 다음 시작에서 소거.
-   */
-  const [doneHandoff, setDoneHandoff] = useState<{ walkMinutes: number; exitAlight: string | null } | null>(null);
-  /**
    * 세션이 실제로 도는 경로(A25). 승차 전 도보를 걸어서 온 세션은 첫 leg의 도보 문맥을 지운
    * 경로로 돌므로 props 파생 `guideRoute`와 다를 수 있다 — 상시 표시·패널 leg는 이쪽을 읽는다.
    */
   const [sessionRoute, setSessionRoute] = useState<TransitGuideRoute | null>(null);
-  /** 승차 전 도보 대상(A25 spec 2026-08-30 §3) — null이면 종전 시작 경로. */
-  const prewalkTarget = useMemo(
-    () => (guideRoute ? transitPrewalkTarget(guideRoute) : null),
-    [guideRoute],
-  );
   /** 역 재선택 단계 표시 여부(A16 L3, 지하철 전용). */
   const [reboardPickerActive, setReboardPickerActive] = useState(false);
   /**
@@ -328,8 +279,6 @@ export function useTransitGuide(
   const repollRef = useRef(false);
   /** 이 dispatch의 입력이 `boardAboard`였다 — boarded(declared) 통지에 선택 차량 조각을 붙일지의 판별. */
   const aboardBoardRef = useRef(false);
-  /** E34 단일 버튼 경로 — legAdvanced(final)의 완료 문장을 내지 않는다(도착 통지가 이미 도보 분을 말했다). */
-  const handoffNowRef = useRef(false);
   /**
    * 급행 확인에서 "이 급행은 {하차역}에 서지 않습니다"로 잠금을 거절한 뒤 남는 상시 문장(§6).
    * 거절 시점의 국면 세대에 결박해 파생한다 — 국면·구간이 바뀌면(잠금·전진·세션 종료·탑승 변경 전부
@@ -406,10 +355,6 @@ export function useTransitGuide(
   }, []);
 
   const stateRef = useRef<TransitGuideState | null>(null);
-  /** 도착 창에 답했는가(A93 D5) — 창은 상태에서 유도하고 저장하는 것은 이 값 하나다. */
-  const [arrivalAnswered, setArrivalAnswered] = useState(false);
-  /** 창이 서 있는가의 미러 — 렌더 밖(탭 복귀)이 읽는다. */
-  const arrivalPromptOpenRef = useRef(false);
   /**
    * 승차 중 현재역(E35) — 상태 머신 **밖**의 표시 상태. 리듀서는 이 값을 모르고 판정에 쓰지 않는다.
    * `positionClock`은 보존 창 판정의 "지금"이다 — 렌더 중 `Date.now()`를 부르지 않고 조회 시점에 굳힌다
@@ -446,6 +391,12 @@ export function useTransitGuide(
    * in-flight 응답이 새 세션의 같은 세대로 통과해 목록을 오염시키고 `lastSeq`를 앞질렀다.
    */
   const sessionRef = useRef(0);
+  /**
+   * 「여기서 다시 길찾기」가 걸려 있는 동안(E97 D7) — 조회·통지를 멈춘다. 이미 틀렸다고 선언한 안내가 질문이나 결과와 섞이지 않게.
+   * `holdGenRef`는 멈출 때마다 올라, 멈추기 전에 나간 조회의 늦은 응답을 버리게 한다(`sessionRef`와 같은 쓰임).
+   */
+  const heldRef = useRef(false);
+  const holdGenRef = useRef(0);
   /** 다음 대기 폴 결과를 직접 응답으로 통지(새로고침, §13.2) — 폴 1회 소비. */
   const refreshAnnounceRef = useRef(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -497,6 +448,7 @@ export function useTransitGuide(
     };
     routeRef.current = nextRoute;
     setSessionRoute(nextRoute);
+    onLegReplacedRef.current(s.legIndex, next);
     return next;
   }, []);
 
@@ -511,6 +463,7 @@ export function useTransitGuide(
     };
     routeRef.current = nextRoute;
     setSessionRoute(nextRoute);
+    onLegReplacedRef.current(s.legIndex, next);
   }, []);
 
   /**
@@ -824,36 +777,6 @@ export function useTransitGuide(
     ],
   );
 
-  /**
-   * 도착 문장 뒤에 잇는 안내(A93 D5) — 확정 도착의 출구, 그다음 다음 구간 문맥·복합 경로의 다음 단계·말미 도보 중 하나.
-   * 도착 창과 창 없이 나가는 통지가 함께 쓴다. `includeWalk`는 앞 문장이 도보 분을 이미 말했는지를 가른다(기본값 없음).
-   */
-  const afterArrivalPieces = useCallback(
-    (
-      leg: TransitGuideLeg,
-      r: TransitGuideRoute,
-      legIndex: number,
-      certain: boolean,
-      includeWalk: boolean,
-    ): { text: string; ko: boolean }[] => {
-      const out: { text: string; ko: boolean }[] = [];
-      // 출구 방면(E25)은 **확정** 도착에만(설계 리뷰 #14) — 추정 도착에 확정형 출구 안내는 잘못 내리게 한다.
-      const exit = certain ? displayLegOf(leg, null).exitAlight : null;
-      if (exit) out.push(piece(exitBoundLine(isEn, exit, true)));
-      const next = r.legs[legIndex + 1];
-      if (next) {
-        const inner = waitContextPiece(next, false);
-        out.push({ text: t("nextLeg", { context: inner.text }), ko: inner.ko });
-      } else if (nextStepLine) {
-        out.push({ text: `${nextStepLine}.`, ko: false });
-      } else if (includeWalk && r.walkAfterMinutes != null) {
-        out.push({ text: `${tRoute("legWalkToDestNoDistance", { minutes: r.walkAfterMinutes })}.`, ko: false });
-      }
-      return out;
-    },
-    [displayLegOf, isEn, nextStepLine, piece, t, tRoute, waitContextPiece],
-  );
-
   /** approaching 첫 관측 판별(전이 전 trackingAnnounced) — dispatch가 기록, announceEvent가 읽는다. */
   const firstObservationRef = useRef(false);
 
@@ -967,28 +890,15 @@ export function useTransitGuide(
             );
           }
           break;
-        case "arrived": {
-          // A93 D6: 화면이 보이면 도착 창이 같은 내용을 말한다 — 모달이 열린 동안 바깥 live region은 읽히지 않는다.
-          if (document.visibilityState !== "hidden") break;
-          // 마지막 leg + 말미 도보(E34): 그 자리 버튼이 "남은 도보 안내 시작" 하나라 지시 문장이 그 이름을
-          // 부르고 도보 분을 담는다("다음: 대중교통 구간이 끝났습니다…" 조각은 내지 않는다 — 내리기 전이다).
-          const finalWalk = walkHandoffAvailableRef.current ? finalLegWalkMinutesOf(stateRef.current, r) : null;
-          const last = stateRef.current != null && r != null && stateRef.current.legIndex >= r.legs.length - 1;
-          if (finalWalk != null) {
-            parts.push(t(event.certain ? "arrivedWalkNext" : "arrivedGuessWalkNext", { minutes: finalWalk }));
-          } else if (last && !onRideCompletedRef.current) {
-            // 시작할 다음 안내가 없으면 「다음 구간 안내 시작」 버튼도 없다 — 도착만 말한다.
-            if (leg) pushPiece(piece(arrivalTitleLine(isEn, displayLegOf(leg, null).alight, event.certain)));
-          } else {
-            parts.push(t(event.certain ? "arrived" : "arrivedGuess"));
-          }
-          if (leg && r) {
-            for (const p of afterArrivalPieces(leg, r, stateRef.current?.legIndex ?? 0, event.certain, finalWalk == null)) {
-              pushPiece(p);
-            }
+        case "arrived":
+          // 도착 사실과 확정 도착의 출구만 말한다(E97 D4). 다음 구간은 넘어간 뒤의 문장이 말한다.
+          if (leg) {
+            const d = displayLegOf(leg, null);
+            pushPiece(piece(arrivalTitleLine(isEn, d.alight, event.certain)));
+            // 출구 방면(E25)은 **확정** 도착에만 — 추정 도착에 확정형 출구 안내는 잘못 내리게 한다.
+            if (event.certain && d.exitAlight) pushPiece(piece(exitBoundLine(isEn, d.exitAlight, true)));
           }
           break;
-        }
         case "backOnTrack":
           parts.push(t("backOnTrack"));
           if (leg) pushPiece(arrivalPiece(leg, event, null, "riding"));
@@ -1014,16 +924,7 @@ export function useTransitGuide(
           parts.push(t("capSlowed"));
           break;
         case "legAdvanced": {
-          if (event.final) {
-            // E34 단일 버튼 경로는 완료 문장을 내지 않는다(도착 통지가 도보 분을 이미 말했고, iOS에선 인계의
-            // stop()이 그 문장을 취소한다 — 우연이 아니라 설계로 침묵, 리뷰 M3).
-            if (handoffNowRef.current) break;
-            parts.push(
-              r?.walkAfterMinutes != null
-                ? t("doneWalk", { minutes: r.walkAfterMinutes })
-                : t("done"),
-            );
-          } else {
+          if (!event.final) {
             // ⚠ **다음 구간 문맥은 통지가 말한다**(E41 a11y 감사로 철회한 축소): 이 전이의 착지
             // 대상은 상태 문장이 아니라 차량 선택 목록 라벨(E38 예외)이라, 문맥을 빼면 새 구간의
             // 승차 정류소·노선·선행 도보가 어느 채널에도 남지 않는다. 추적 불가 구간을 수동으로
@@ -1048,7 +949,6 @@ export function useTransitGuide(
       }
     },
     [
-      afterArrivalPieces,
       announce,
       arrivalPiece,
       contextPiece,
@@ -1061,8 +961,12 @@ export function useTransitGuide(
     ],
   );
 
+  /**
+   * `byUser`: 사용자 조작이 일으킨 전이인가(A47 착지 축). 폴·추정 도착과 도착 뒤 자동 넘김(E97 D4)은 아니다. 기본값 없음 —
+   * 빠뜨리면 저절로 넘어갈 때마다 커서를 빼앗거나, 누른 버튼이 사라진 뒤 커서를 잃는다.
+   */
   const dispatch = useCallback(
-    (input: Parameters<typeof transitGuideStep>[1]): void => {
+    (input: Parameters<typeof transitGuideStep>[1], byUser: boolean): void => {
       const s = stateRef.current;
       const r = routeRef.current;
       if (!s || !r) return;
@@ -1077,8 +981,10 @@ export function useTransitGuide(
         setSelectedDescription(null);
       }
       if (next.phase === "riding" && s.phase !== "riding") setBoardOverride(null);
-      // 도착에 **새로** 들어설 때만 다시 묻는다(A93 D5) — 추정이 확정으로 바뀌는 것은 새 도착이 아니다.
-      if (next.phase === "arrived" && s.phase !== "arrived") setArrivalAnswered(false);
+      if (next.phase === "riding" && s.phase !== "riding") {
+        const ridden = r.legs[next.legIndex];
+        if (ridden) onRideRef.current(ridden);
+      }
       firstObservationRef.current = !s.trackingAnnounced && next.trackingAnnounced;
       // 픽커는 riding 국면 전용 UI다. 국면이 바뀌면 화면에서는 사라지지만 플래그가
       // 남아, 다음 riding 진입에서 묻지도 않은 역 선택 화면이 되살아난다(독립 리뷰
@@ -1098,8 +1004,7 @@ export function useTransitGuide(
       if (next.phase === "boarding" && boardingDeclareOffered(next)) {
         setBoardingManualAvailable(true);
       }
-      // `alightPresumed`는 폴이 부른 관측이라 사용자 전이가 아니다(A93).
-      if (input.kind !== "poll" && input.kind !== "alightPresumed" && next !== s) setUserTransitionSeq((n) => n + 1);
+      if (byUser && next !== s) setUserTransitionSeq((n) => n + 1);
       commit(next);
       if (event) {
         // 승차 중 현재역(E35 §6 판정 2): `neverSeen` 순간 현재역이 잡혀 있으면 "찾지 못하고 있다"는 전제가
@@ -1185,6 +1090,7 @@ export function useTransitGuide(
     if (!s || !leg) return;
     const requested = positionBindingOf(s);
     const session = sessionRef.current;
+    const hold = holdGenRef.current;
     if (requested && positionLookupDue(s, leg, positionRef.current)) {
       let outcome: TransitPositionOutcome;
       try {
@@ -1199,7 +1105,7 @@ export function useTransitGuide(
       }
       // 늦은 응답(조회 중 탑승 변경·다음 구간)은 순수 계층이 요청 결박으로 버린다(설계 리뷰 M1).
       // 세션 경계는 그 결박 밖이다(A50) — 새 세션이 같은 세대·열차로 시작할 수 있다.
-      if (sessionRef.current !== session) return;
+      if (sessionRef.current !== session || holdGenRef.current !== hold) return;
       const stateNow = stateRef.current;
       const legNow = currentLeg();
       if (!stateNow || !legNow) return;
@@ -1208,7 +1114,7 @@ export function useTransitGuide(
       positionRef.current = ridingPositionStep(positionRef.current, stateNow, legNow, requested, outcome, now);
       setRidingPosition(positionRef.current);
       // 하차역에 온 것으로 보이면 추정 도착(A93 D7) — 위치가 리듀서에 닿는 유일한 자리다(소스 가드).
-      if (alightPresumed) dispatch({ kind: "alightPresumed", phaseGen: requested.phaseGen });
+      if (alightPresumed) dispatch({ kind: "alightPresumed", phaseGen: requested.phaseGen }, false);
     }
     setPositionClock(Date.now());
     // 보류한 경고의 처분 — 조회하지 않은 폴(상한·추적 시작)에서도 본다.
@@ -1224,7 +1130,7 @@ export function useTransitGuide(
   const pollOnce = useCallback(async (): Promise<void> => {
     const s = stateRef.current;
     const leg = currentLeg();
-    if (!s || !leg || inFlightRef.current) return;
+    if (!s || !leg || inFlightRef.current || heldRef.current) return;
     if (document.visibilityState === "hidden") return; // 전경 전용(§3.2)
     // 주기 0 = 폴 없음이고 즉폴도 예외가 아니다(A37 ② 설계 리뷰 B1 — done·untrackable에 더해 확정 도착·
     // 비관측 잠금 riding). 종전 done·untrackable 가드를 포함한다.
@@ -1239,8 +1145,9 @@ export function useTransitGuide(
     const overrideAtStart = boardOverrideRef.current;
     const seq = ++seqRef.current;
     const session = sessionRef.current;
-    /** 이 조회를 낸 세션이 아직 살아 있는가(A50) — 아니면 응답은 어느 상태에도 쓰지 않는다. */
-    const sameSession = () => sessionRef.current === session;
+    const hold = holdGenRef.current;
+    /** 이 조회를 낸 세션이 아직 살아 있고 그 뒤 멈춘 적도 없는가(A50, E97 D7) — 아니면 응답은 어느 상태에도 쓰지 않는다. */
+    const sameSession = () => sessionRef.current === session && holdGenRef.current === hold;
     // 조기 unsupported에서도 새로고침 응답을 침묵시키지 않는다(§13.2 — 무응답이
     // 곧 "고정" 체감, 접근성 감사 HIGH). 플래그는 항상 소비(누수 시 자동 폴 발화).
     // ⚠ 응답 게시는 성공 경로와 같은 국면 가드를 통과할 때만 — in-flight 중 탑승·
@@ -1252,7 +1159,7 @@ export function useTransitGuide(
       if (!sameSession()) return;
       const wasRefresh = refreshAnnounceRef.current;
       refreshAnnounceRef.current = false;
-      dispatch({ kind: "poll", seq, phaseGen, poll: { kind: "unsupported" } });
+      dispatch({ kind: "poll", seq, phaseGen, poll: { kind: "unsupported" } }, false);
       if (wasRefresh && stillSameWaiting()) announce(reasonText("unavailable"));
     };
     try {
@@ -1351,7 +1258,7 @@ export function useTransitGuide(
         }
       }
       refreshAnnounceRef.current = false;
-      dispatch({ kind: "poll", seq, phaseGen, poll });
+      dispatch({ kind: "poll", seq, phaseGen, poll }, false);
       await refreshPosition(controller.signal);
       // 응답은 dispatch 뒤에 게시한다 — 같은 폴의 신호 이벤트 통지(signalRecovered
       // 등)와 배칭될 때 마지막 승자가 새로고침 응답이 되게(감사 M1: 역순이면
@@ -1363,7 +1270,7 @@ export function useTransitGuide(
       // 단 같은 대기 국면일 때만 게시(위 stillSameWaiting 주석 — 리뷰 WARNING).
       const wasRefresh = refreshAnnounceRef.current;
       refreshAnnounceRef.current = false;
-      dispatch({ kind: "poll", seq, phaseGen, poll: { kind: "failed" } });
+      dispatch({ kind: "poll", seq, phaseGen, poll: { kind: "failed" } }, false);
       if (wasRefresh && stillSameWaiting()) announce(reasonText("unavailable"));
       await refreshPosition(controller.signal);
     } finally {
@@ -1430,6 +1337,7 @@ export function useTransitGuide(
     stateRef.current = null;
     routeRef.current = null;
     reanchorRef.current = null;
+    heldRef.current = false;
     setSessionRoute(null);
     retainedRef.current.clear();
     tagoResolvedRef.current.clear();
@@ -1463,10 +1371,29 @@ export function useTransitGuide(
     if (pollTick > 0) onPollTick();
   }, [pollTick]);
 
-  /** 게이트 뒤 세션 초기화 공통부(`start`·`startAfterPrewalk`). `prefix`는 시작 문장 앞 한 문장. */
-  const beginSession = useCallback(
-    (route: TransitGuideRoute, prefix: string | null) => {
-      setDoneHandoff(null);
+  /**
+   * 승차 구간 `legIndex`의 대기부터 세션을 연다(E97 D3) — 처음 시작, 걸어서 닿은 뒤, 고른 구간부터, 다시 길찾기로 받은 경로가 모두
+   * 이 한 길이다. 이미 도는 세션이 있으면 정지음 없이 갈아 끼운다.
+   */
+  const begin = useCallback(
+    (input: {
+      /** 앞 도보 분을 이미 정리한 경로(`guideRideRoute`). */
+      route: TransitGuideRoute;
+      legIndex: number;
+      /** 문맥 앞에 붙일 문장(도착·실패·경로 바꿈). 같은 창구에 따로 내면 하나가 덮인다. */
+      lead: string | null;
+      /** 「안내를 시작합니다」를 말하는가 — 여행을 처음 시작할 때만이다. */
+      started: boolean;
+      destinationLabel: string | null;
+    }) => {
+      const { route, legIndex, lead, started, destinationLabel } = input;
+      const leg = route.legs[legIndex];
+      if (!leg) return;
+      // 갈아 끼우기: 대기 → 대기라 국면이 그대로일 수 있다. 누른 버튼은 사라지므로 착지 순번을 올린다.
+      if (stateRef.current) {
+        stopSession();
+        setUserTransitionSeq((n) => n + 1);
+      }
       claimGuideSession(stopSession);
       // 남은 줄 시계를 시작 시각으로(리뷰 #3).
       setRemainingClock(Date.now());
@@ -1483,55 +1410,31 @@ export function useTransitGuide(
       setRidingPosition(null);
       clearBusStop();
       busAlightNoticeRef.current = null;
-      const init = initTransitGuide(route, Date.now());
-      commit(init);
-      const first = route.legs[0];
-      const context = waitContextPiece(first, true);
-      // E40: 시작 통지가 목적지를 말한다 — 시트 진입 착지는 상태 문장이라 목적지를 만날 채널이 없다.
+      const now = Date.now();
+      const init = initTransitGuide(route, now);
+      commit(
+        legIndex === 0 ? init : transitGuideStep(init, { kind: "startLeg", index: legIndex }, route, now).state,
+      );
+      const context = piece(waitContextLine(isEn, displayLegOf(leg, null), true));
       const parts = [
-        destinationLabel
-          ? t("startedAt", { dest: destinationLabel, count: route.legs.length })
-          : t("started", { count: route.legs.length }),
+        lead,
+        // E40: 시작 통지가 목적지를 말한다 — 시트 진입 착지는 상태 문장이라 목적지를 만날 채널이 없다.
+        !started
+          ? null
+          : destinationLabel
+            ? t("startedAt", { dest: destinationLabel, count: route.legs.length })
+            : t("started", { count: route.legs.length }),
         context.text,
-        quickBoardPiece(first).text,
+        quickBoardPiece(leg).text,
+        leg.trackMode ? null : t("untrackable"),
       ];
-      if (!first.trackMode) parts.push(t("untrackable"));
-      if (prefix) parts.unshift(prefix);
       // ⚠ 목적지 라벨도 `lang` 판정 축이다(E27 §3.8) — 영어 세션에 한국어 목적지명이 실리면
       // 태그가 없을 때 영어 엔진이 **그 이름만 침묵**한다(a11y 감사 2026-09-12).
-      const destKo = destinationLabel != null && /[가-힣]/.test(destinationLabel);
+      const destKo = started && destinationLabel != null && /[가-힣]/.test(destinationLabel);
       announce(parts.filter(Boolean).join(" "), context.ko || destKo ? "ko" : undefined);
       requestImmediatePoll();
     },
-    [announce, clearBusStop, commit, destinationLabel, quickBoardPiece, requestImmediatePoll, stopSession, t, waitContextPiece],
-  );
-
-  const start = useCallback(() => {
-    if (!guideRoute) return;
-    beginSession(guideRoute, null);
-  }, [beginSession, guideRoute]);
-
-  /**
-   * 승차 전 도보 뒤의 시작(A25 §6). `prewalkCompleted`가 true면 첫 leg의 도보 문맥을 지운 경로로
-   * 시작하고 도착 문장을 시작 문장 앞에 붙인다(DistanceBeacon이 언마운트되며 자기 live region을
-   * 잃으므로 도착 문장은 이 채널이 낸다). ⚠ 기본값 없음(안전 인자).
-   */
-  const startAfterPrewalk = useCallback(
-    (prewalkCompleted: boolean) => {
-      if (!guideRoute || !prewalkTarget) return;
-      beginSession(
-        prewalkCompleted ? withoutPrewalk(guideRoute) : guideRoute,
-        prewalkCompleted
-          ? renderText(
-              prewalkArrivedLine(isEn, {
-                ko: prewalkTarget.name,
-                ...(prewalkTarget.nameEn ? { en: prewalkTarget.nameEn } : {}),
-              }),
-            )
-          : null,
-      );
-    },
-    [beginSession, guideRoute, isEn, prewalkTarget, renderText],
+    [announce, clearBusStop, commit, displayLegOf, isEn, piece, quickBoardPiece, requestImmediatePoll, stopSession, t],
   );
 
   const stop = useCallback(() => {
@@ -1541,7 +1444,7 @@ export function useTransitGuide(
 
   const board = useCallback(
     (lock: TransitLock) => {
-      dispatch({ kind: "board", lock });
+      dispatch({ kind: "board", lock }, true);
       // 국면이 바뀌었으니 즉시 하차 추적 1폴(다음 예약은 폴 완료가 잡는다).
       requestImmediatePoll();
     },
@@ -1577,7 +1480,7 @@ export function useTransitGuide(
   /** "선택한 열차에 탔어요"(boarding → riding 사용자 선언, N3 ① — 관측이 끝난 뒤에만 낼 수 있다). */
   const confirmBoarded = useCallback(() => {
     if (stateRef.current?.phase !== "boarding") return;
-    dispatch({ kind: "confirmBoarded" });
+    dispatch({ kind: "confirmBoarded" }, true);
     requestImmediatePoll();
   }, [dispatch, requestImmediatePoll]);
 
@@ -1588,48 +1491,50 @@ export function useTransitGuide(
   }, [board, currentLeg]);
 
   /**
-   * 그 구간부터 안내한다(A93 D4) — 「다음 구간 안내 시작」·「이 구간 안내 시작」·「남은 도보 안내 시작」과 도착 창이 함께 쓰는
-   * 한 길. `index`가 구간 수와 같으면 승차가 끝난 것이다. 반환 = 말미 도보 인계(`doneHandoff`)가 남았는가.
+   * 도는 세션 안에서 승차 구간 `index`의 대기로 옮긴다(E97 D3·D4). `route`는 문맥의 경로에서 만든 것이다 — 세션의 경로는 걸어온 도보
+   * 분을 지우며 가므로 그것으로 뒤로 갔다 오면 도보가 빠진다. `byUser`는 자동 넘김이면 false다.
    */
-  const startLeg = useCallback((index: number): boolean => {
-    const before = stateRef.current;
-    const route = routeRef.current;
-    if (!before || !route) return false;
-    if (index < before.legIndex) {
-      // 되돌아간 승차 지점까지는 이미 걸었다 — 「도보 N분 이동 후」를 다시 말하지 않는다.
-      const rewound = withoutWalkBefore(route, index);
-      routeRef.current = rewound;
-      setSessionRoute(rewound);
-    }
-    // 말미 도보로 바로 이어지면 완료 문장을 내지 않는다(E34).
-    handoffNowRef.current = index === route.legs.length && walkHandoffAvailableRef.current && route.walkAfterMinutes != null;
-    dispatch({ kind: "startLeg", index });
-    handoffNowRef.current = false;
-    if (stateRef.current?.phase === "done") {
-      // 완료 통지는 legAdvanced 이벤트가 이미 냈다 — 세션 자원만 회수하고
-      // 패널은 트리거로 복귀한다(done 상태를 화면에 유지하지 않는다).
-      // 말미 도보가 있으면 핸드오프 제안을 남긴다(§14.2 — stopSession 전에 건짐).
-      const walkMinutes = routeRef.current?.walkAfterMinutes ?? null;
-      // 하차 출구(E84)도 경로를 놓기 전에 마지막 구간에서 읽는다(확정 도착 통지와 같은 원천).
-      const finalLeg = routeRef.current?.legs.at(-1);
-      const exitAlight = finalLeg ? validExitNo(transitDisplayLeg(finalLeg, null).exitAlight) : null;
-      releaseGuideSession(stopSession);
-      clearTimer();
-      stopSession();
-      // 여정의 하차 쪽 지정(E70-f): 다음 단계(출구 도보·택시)가 말미 도보 인계를 대신한다 — 둘이 동시에 서지 않는다.
-      const rideCompleted = onRideCompletedRef.current;
-      if (rideCompleted) {
-        rideCompleted();
-        return false;
+  const startLeg = useCallback(
+    (index: number, input: { byUser: boolean; route: TransitGuideRoute }): void => {
+      if (!stateRef.current || !input.route.legs[index]) return;
+      routeRef.current = input.route;
+      setSessionRoute(input.route);
+      dispatch({ kind: "startLeg", index }, input.byUser);
+      retainedRef.current.clear();
+      setWaiting(EMPTY_WAITING);
+      requestImmediatePoll();
+    },
+    [dispatch, requestImmediatePoll],
+  );
+
+  /** 지금 자리의 표(E97 D4) — 렌더 밖에서 읽는다. `gen`은 세션이 갈릴 때마다 오른다. */
+  const snapshot = useCallback(
+    () => ({
+      gen: sessionRef.current,
+      legIndex: stateRef.current?.legIndex ?? null,
+      arrived: stateRef.current?.phase === "arrived",
+    }),
+    [],
+  );
+
+  /** 다시 길찾기가 걸린 동안 조회·통지를 멈추고, 풀 때는 곧바로 조회해 지금 상태를 다시 판정한다(E97 D7). */
+  const setHeld = useCallback(
+    (held: boolean) => {
+      if (!stateRef.current || heldRef.current === held) return;
+      heldRef.current = held;
+      if (!held) {
+        requestImmediatePoll();
+        return;
       }
-      if (walkMinutes != null) setDoneHandoff({ walkMinutes, exitAlight });
-      return walkMinutes != null;
-    }
-    retainedRef.current.clear();
-    setWaiting(EMPTY_WAITING);
-    requestImmediatePoll();
-    return false;
-  }, [clearTimer, dispatch, requestImmediatePoll, stopSession]);
+      holdGenRef.current += 1;
+      clearTimer();
+      refreshAnnounceRef.current = false;
+      neverSeenPendingRef.current = null;
+      setReboardPickerActive(false);
+      setAboardStep(null);
+    },
+    [clearTimer, requestImmediatePoll, setAboardStep],
+  );
 
   /**
    * 하차역 선언(A37 ②, spec 2026-09-11 §4.1) — 역 선택(탑승 변경·"이미 탑승" 흐름 둘 다)에서 하차역을 고르면
@@ -1640,13 +1545,13 @@ export function useTransitGuide(
     if (!s || (s.phase !== "waiting" && s.phase !== "riding")) return;
     setReboardPickerActive(false);
     setAboardStep(null);
-    dispatch({ kind: "declareArrived" });
+    dispatch({ kind: "declareArrived" }, true);
     setWaiting(EMPTY_WAITING);
     clearTimer();
   }, [clearTimer, dispatch, setAboardStep]);
 
   const changeBoarding = useCallback(() => {
-    dispatch({ kind: "changeBoarding" });
+    dispatch({ kind: "changeBoarding" }, true);
     // §13.1: 소실 항목 3분 버퍼(retained)는 비우지 않는다 — 잘못 잠근 채 이동한
     // 뒤 돌아온 목록에서 원래 열차가 사라지던 경로(§5.1 늦은 선택 수용의 구멍).
     // 스냅숏만 비우고 즉폴이 재구성한다(직전 국면의 낡은 목록 표시 방지).
@@ -1773,7 +1678,7 @@ export function useTransitGuide(
       retainedRef.current.clear();
     }
     if (previous.mode === "seoulBus") selectLane(previous.routeId);
-    dispatch({ kind: "restoreBoarding" });
+    dispatch({ kind: "restoreBoarding" }, true);
     requestImmediatePoll();
   }, [dispatch, replaceCurrentLeg, requestImmediatePoll, selectLane]);
 
@@ -1865,7 +1770,7 @@ export function useTransitGuide(
           direction: candidate.item.direction,
           vehicleId: candidate.item.vehicleId,
         },
-      });
+      }, true);
       aboardBoardRef.current = false;
       requestImmediatePoll();
     },
@@ -1888,12 +1793,8 @@ export function useTransitGuide(
         return;
       }
       const current = stateRef.current;
-      // 도착 창이 서 있으면 창이 지금 상태다 — 복귀 문장을 겹치지 않는다(A93 D6). 즉폴은 낸다: 숨김이 예약을 지웠으므로
-      // 여기서 돌아가면 추정 도착의 재관측이 영영 오지 않는다.
-      if (arrivalPromptOpenRef.current) {
-        requestImmediatePoll();
-        return;
-      }
+      // 다시 길찾기가 걸려 있으면 그 질문이 지금 상태다 — 옛 안내의 상태를 말하지 않는다(E97 D7).
+      if (heldRef.current) return;
       const legNow = currentLeg();
       // 숨김 동안 위치가 낡았을 수 있어 보존 창은 **지금** 시각으로 판정한다(렌더 시계는 숨김 전에 멈춰 있다).
       const located = current ? positionStatusIndex(current, positionRef.current, Date.now()) : null;
@@ -1938,6 +1839,9 @@ export function useTransitGuide(
     };
   }, [stopSession]);
 
+  /** 세션이 도는 경로. 세션이 없으면 받은 경로다. */
+  const activeRoute = sessionRoute ?? guideRoute;
+
   /** 대기 목록(소실 유지 병합, §5.1). 후보 판정은 순수 함수. */
   const waitingOptions = useMemo((): {
     options: WaitingOption[];
@@ -1945,7 +1849,7 @@ export function useTransitGuide(
     aboardFilteredOut: boolean;
   } => {
     const s = state;
-    const leg = s && guideRoute ? guideRoute.legs[s.legIndex] : null;
+    const leg = s && activeRoute ? activeRoute.legs[s.legIndex] : null;
     if (!s || !leg || s.phase !== "waiting" || !leg.trackMode || leg.trackMode === "tagoBus") {
       return { options: [], directionUncertain: false, aboardFilteredOut: false };
     }
@@ -1978,10 +1882,8 @@ export function useTransitGuide(
       };
     });
     return { options, directionUncertain, aboardFilteredOut };
-  }, [aboardStep, guideRoute, state, waiting]);
+  }, [aboardStep, activeRoute, state, waiting]);
 
-  /** 상시 표시 문자열(§12.3) — 패널이 그대로 렌더한다(별도 조립 금지). */
-  const activeRoute = sessionRoute ?? guideRoute;
 
   /**
    * 버스 승차 중 세션 전용 위치 스트림(E48 §5, 설계 리뷰 M3) — 공유 위치 스토어를 **덮지 않는다**. 스토어 좌표를 폴마다
@@ -2008,6 +1910,7 @@ export function useTransitGuide(
   }, []);
   /** A69 GPS 도착 한 마디 — 문장 판정은 그 순간의 언어·투영으로(효과 의존성에 넣으면 스트림이 다시 열린다). */
   const announceAlightReached = useEffectEvent((leg: TransitGuideLeg) => {
+    if (heldRef.current) return;
     const p = piece(alightStopReachedLine(isEn, displayLegOf(leg, null)));
     announce(p.text, p.ko ? "ko" : undefined);
   });
@@ -2076,40 +1979,10 @@ export function useTransitGuide(
     );
   }, [activeRoute, boardOverride, busStopMark, isEn, positionClock, remainingClock, renderText, ridingPosition, state]);
 
-  /** 마지막 승차 뒤에 이어질 안내(A93 D1) — 복합 경로의 다음 단계, 말미 도보 인계, 없으면 null. */
-  const afterRide: "nextStep" | "walk" | null = hasNextStep
-    ? "nextStep"
-    : walkHandoffAvailable && activeRoute?.walkAfterMinutes != null
-      ? "walk"
-      : null;
-  const arrivalPrompt = useMemo((): { text: string; lang?: "ko" } | null => {
-    const leg = state && activeRoute ? activeRoute.legs[state.legIndex] : null;
-    if (!state || !activeRoute || !leg) return null;
-    // 웹에는 잘못 내림 복구(E78)가 없다.
-    if (!transitArrivalPromptDue({ phase: state.phase, answered: arrivalAnswered, recoveryPending: false })) return null;
-    const certain = state.arrivedCertain === true;
-    const hasNext = state.legIndex < activeRoute.legs.length - 1 || afterRide !== null;
-    const pieces = [
-      piece(arrivalTitleLine(isEn, displayLegOf(leg, null).alight, certain)),
-      ...afterArrivalPieces(leg, activeRoute, state.legIndex, certain, true),
-      { text: t(hasNext ? "arrivalAskNext" : "arrivalAskStop"), ko: false },
-    ];
-    return {
-      text: pieces.map((p) => p.text).join(" "),
-      ...(pieces.some((p) => p.ko) ? { lang: "ko" as const } : {}),
-    };
-  }, [activeRoute, afterArrivalPieces, arrivalAnswered, displayLegOf, afterRide, isEn, piece, state, t]);
-  const promptOpen = arrivalPrompt !== null;
-  useLayoutEffect(() => {
-    arrivalPromptOpenRef.current = promptOpen;
-  }, [promptOpen]);
-  const answerArrivalPrompt = useCallback(() => setArrivalAnswered(true), []);
-
   return {
     startable: guideRoute !== null,
     /** 세션 중엔 실제로 도는 경로(승차 전 도보를 지운 것일 수 있다), 아니면 props 파생. */
     guideRoute: activeRoute,
-    prewalkTarget,
     state,
     /**
      * 경유역 목록의 "현재 위치" index — 도착 유래(`arvlMsg3`)·실시간 열차 위치(E35)·버스 기기 위치(E48) 중 큰 값.
@@ -2135,10 +2008,9 @@ export function useTransitGuide(
     aboardFilteredOut: waitingOptions.aboardFilteredOut,
     /** 대기 목록 0건 사유(§13.3) — 항목이 있으면 null. */
     waitingReason: waiting.reason,
-    /** 완료 후 도보 핸드오프 제안(§14.2) — 말미 도보가 없으면 null. */
-    doneHandoff,
-    start,
-    startAfterPrewalk,
+    begin,
+    snapshot,
+    setHeld,
     stop,
     boardCandidate,
     confirmBoarded,
@@ -2148,7 +2020,6 @@ export function useTransitGuide(
     /** boarding 국면의 선택 차량 설명(상시 표시용). */
     selectedDescription,
     startLeg,
-    afterRide,
     declareArrived,
     changeBoarding,
     beginReboard,
@@ -2167,8 +2038,5 @@ export function useTransitGuide(
     boardAboardCandidate,
     cancelChangeBoarding,
     refreshWaiting,
-    /** 도착 창(A93 D5) — 도착 국면에서 유도한다. 답했거나 도착이 아니면 null. */
-    arrivalPrompt,
-    answerArrivalPrompt,
   };
 }

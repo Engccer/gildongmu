@@ -59,22 +59,15 @@ export function JourneyResultView({
   const tTransit = useTranslations("route.transit");
   const [variantIndex, setVariantIndex] = useState(0);
   const [egressIndex, setEgressIndex] = useState(0);
-  /**
-   * 이어 안내. `finished`면 여정은 끝났지만 대중교통 단계에서 끝나 그 패널(말미 도보 인계)이 남아 있다 — 그동안 [안내 시작]도
-   * 다시 선다(누르면 새 여정이 그 패널을 갈아 끼운다).
-   */
-  const [guide, setGuide] = useState<{ id: number; plan: JourneyGuidePlan; finished: boolean } | null>(() =>
+  /** 이어 안내. 말미 도보까지 끝나면 사라지고 [안내 시작]이 돌아온다. */
+  const [guide, setGuide] = useState<JourneyGuidePlan | null>(() =>
     autoStart && result.variants.length > 0
       ? {
-          id: 1,
-          plan: {
-            variant: result.variants[0],
-            egress: journeyEgressOption(result.variants[0], 0),
-            alightDesignated: alight !== null,
-            dest,
-            destLabel,
-          },
-          finished: false,
+          variant: result.variants[0],
+          egress: journeyEgressOption(result.variants[0], 0),
+          alightDesignated: alight !== null,
+          dest,
+          destLabel,
         }
       : null,
   );
@@ -86,15 +79,11 @@ export function JourneyResultView({
   const options = variant.egress?.options ?? [];
   const egress = journeyEgressOption(variant, egressIndex);
   const taxiIn = journeyTaxiInLine(variant, t);
-  const guiding = guide !== null && !guide.finished;
+  const guiding = guide !== null;
 
   function start() {
     // 누른 버튼이 사라진다 — 단계 패널이 자기 트리거로 착지한다(focusTriggerOnMount).
-    setGuide((prev) => ({
-      id: (prev?.id ?? 0) + 1,
-      plan: { variant, egress, alightDesignated: alight !== null, dest, destLabel },
-      finished: false,
-    }));
+    setGuide({ variant, egress, alightDesignated: alight !== null, dest, destLabel });
   }
 
   return (
@@ -156,11 +145,10 @@ export function JourneyResultView({
       )}
       {guide && (
         <JourneyGuide
-          key={guide.id}
-          plan={guide.plan}
+          plan={guide}
           announce={announce}
-          onFinished={(keepTransit) => {
-            setGuide((prev) => (prev && keepTransit ? { ...prev, finished: true } : null));
+          onFinished={() => {
+            setGuide(null);
             // 안내 컨트롤이 사라지는 전이 — 커서가 body로 떨어졌으면 다시 시작할 수 있는 버튼으로(헌장 §5).
             requestAnimationFrame(() => {
               if (document.activeElement === document.body || document.activeElement === null) {

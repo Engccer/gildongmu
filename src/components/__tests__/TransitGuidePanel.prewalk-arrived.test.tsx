@@ -6,17 +6,32 @@ import type { TransitRoute } from "@/lib/types";
 /**
  * A25 승차 전 도보 — GPS 확정 도착 경로. DistanceBeacon을 "도착" 버튼 하나로 목킹해
  * `onSessionEnd("arrived")`가 패널의 arrived 분기(세션 시작 + 도착 문장 prefix + 도보 문맥
- * 제거)를 지나는지 본다. 선언 버튼 경로와 달리 `declaredRef` 없이 콜백만으로 이어져야 한다.
+ * 제거)를 지나는지 본다.
  */
 vi.mock("next-intl", async () => (await import("./stable-intl-mock")).stableIntlMock("ko"));
 vi.mock("../DistanceBeacon", () => ({
-  DistanceBeacon: ({ onSessionEnd }: { onSessionEnd?: (r: "arrived" | "ended") => void }) => (
+  DistanceBeacon: ({
+    onSessionEnd,
+    onUserStop,
+  }: {
+    onSessionEnd?: (r: "arrived" | "ended") => void;
+    onUserStop?: () => void;
+  }) => (
     <div>
       <button type="button" onClick={() => onSessionEnd?.("arrived")}>
         fake-arrive
       </button>
       <button type="button" onClick={() => onSessionEnd?.("ended")}>
         fake-end
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          onUserStop?.();
+          onSessionEnd?.("ended");
+        }}
+      >
+        fake-stop
       </button>
     </div>
   ),
@@ -90,11 +105,21 @@ describe("승차 전 도보 — GPS 도착 콜백(A25 §6)", () => {
     expect(screen.queryByRole("button", { name: "fake-arrive" })).toBeNull();
   });
 
-  it("onSessionEnd('ended') → 세션 미시작 + 취소 문장 + 트리거 복귀", () => {
+  it("다른 안내가 시작되어 끊기면 그 안내의 첫 문장을 덮지 않게 말없이 끝난다", () => {
     stubTrack();
     render(<TransitGuidePanelHost route={ROUTE} triggerLabel="시작" walkAccessible={false} />);
     fireEvent.click(screen.getByRole("button", { name: "시작" }));
+    const before = screen.getByRole("status").textContent;
     fireEvent.click(screen.getByRole("button", { name: "fake-end" }));
+    expect(screen.getByRole("status").textContent).toBe(before);
+    expect(screen.getByRole("button", { name: "시작" })).toBeTruthy();
+  });
+
+  it("사용자 중지 → 세션 미시작 + 취소 문장 + 트리거 복귀", () => {
+    stubTrack();
+    render(<TransitGuidePanelHost route={ROUTE} triggerLabel="시작" walkAccessible={false} />);
+    fireEvent.click(screen.getByRole("button", { name: "시작" }));
+    fireEvent.click(screen.getByRole("button", { name: "fake-stop" }));
     expect(screen.getByRole("status").textContent).toBe("transitGuide.prewalkCancelled");
     expect(screen.queryByRole("button", { name: /selectTrain/ })).toBeNull();
     expect(screen.getByRole("button", { name: "시작" })).toBeTruthy();
