@@ -862,6 +862,19 @@ A52·A53·A55에서 정한 것: CLI 포매터의 도보 줄은 한국어 고정 
 - **창과 도착 통지는 한 번만 들린다.** 창은 도착 소리가 끝나고 문장이 나갈 시점에 서고, 그 순간 창이 실제로 서며 화면 읽기가 켜져 있을 때만 통지를 뺀다. 화면이 꺼져 있거나 시트가 접혀 있으면 종전 통지가 나가고, 돌아오면 창이 선다. 앱이 가려지거나 재관측으로 저절로 닫힌 창은 답으로 치지 않는다.
 - **다른 창이 떠 있으면 기다린다.** iOS는 겹쳐 올린 알림창을 조용히 버린다. 그래서 시트가 자기 위의 창을 한 술어(`modalUp`)로 세어 모델에 알리고, 역 전화 결과 알림창도 역 행이 아니라 시트가 든다. 시트 위에 창을 더하는 사람은 그 술어에 넣는다.
 
+### 안내 전체의 문맥과 자동 넘김 (E97, 실험판)
+
+2026-12-26, spec `2026-12-26-e97-segment-view-and-auto-advance-design.md`(판정·문구의 정본). 실험 구성(iOS `EXPERIMENTAL`, 안드로이드 `experimental` 변형)에서만 서고, 위 A93 절은 정식 구성의 계약으로 졸업 때까지 남는다.
+
+- **게이트는 문맥이 서는가 하나다.** `GuideSession.setTrip`이 실험 구성에서만 `GuideTrip`을 세우고, 나머지 자리는 `trip == nil`이면 종전 길로 간다. 화면마다 플래그를 따로 읽으면 한 자리만 빠져도 도착 창과 자동 넘김이 함께 뜬다.
+- **목록과 이웃은 순수 함수가, 안내 중인 구간은 유도가 맡는다.** 목록은 `guideSegments`(웹·Kit·`:kit`, 공유 fixture `guide-segments-cases.json`), 지금 구간은 저장하지 않고 어느 세션이 서 있는지에서 `guideGuidedSegment`로 얻는다.
+- **구간을 시작하는 길은 `startSegment` 하나이고, 여는 재료는 앞 세션을 끝내기 전에 모두 만든다.** 끝낸 뒤 만들지 못하면 안내가 통째로 사라진다. 종료 훅도 먼저 뗀다: 남겨 두면 끊은 도보가 대중교통을 잇거나 끊은 대중교통이 복합 경로를 끝낸다.
+- **복합 경로는 전이표에 사건을 더하지 않는다.** 새 식별자로 그 단계에서 다시 시작하므로(`JourneyState.start(at:)`) 옛 단계의 늦은 콜백은 식별자가 달라 버려진다.
+- **말미 도보의 출구 대기(E84)는 마지막 승차에서 바로 이어질 때만 싣는다.** 다른 구간에서 고른 말미 도보는 이미 지상일 수 있어, 출구 대기를 걸면 안내가 시작되지 않는다.
+- **자동 넘김은 도착 문장이 끝난 뒤이고, 부르기 직전에 구간과 경로 세대가 그대로인지 다시 묻는다**(`guideAdvanceVerdict`). 기다리는 사이 사용자가 직접 넘겼으면 버린다. 받아쓰기나 다른 창이 덮고 있거나 새 목적지의 경로 후보를 고르는 중이면 기다리고(넘어가면 후보가 사라지고 옛 목적지로 걷는다), 그 시간은 상한에 세지 않는다. 화면이 꺼져 있고 말할 문장이 없으면 기다리지 않는다.
+- ⚠ **도착에서 다음 스트림이 설 때까지 위치 스트림을 놓지 않는다**(인계 보유, `beginHandoffHold`). 「앱을 사용하는 동안」 권한은 배경에서 스트림을 새로 열지 못해, 한 번 꺼지면 화면을 끈 사용자의 다음 구간이 말없이 시작되지 않는다. 그래서 `transitArrived()`는 승차 스트림을 끄는 판정보다 먼저 부른다. 푸는 때는 `guideHoldRelease`가 가르고 상한은 20초다. 보유 중의 저전력 fix는 다음 구간의 출발점으로 쓰지 않는다. 안드로이드에서 배경에 저절로 서는 도보는 알림·신체 활동 권한을 묻지 않고 지금 허용값만 읽는다(`WalkGuideModel.handingOff`): 권한 창은 최대 60초를 기다리는데 보유는 20초에 풀려 서비스가 내려간다.
+- **다시 길찾기(E78)는 한 번이라도 탄 뒤의 대기 화면에도 선다**(`guideRecoveryOffered`, 근거는 문맥이 기억한 `lastRide`). 대기 중의 출발점은 마지막으로 탄 구간의 수단과 역 목록이다. 구간 번호로 가르면 보기로 건너뛴 사용자를 탄 것으로 센다. 하차 역을 지정한 복합 경로는 어디까지인지 먼저 묻고, 최종 목적지까지면 새 경로를 받은 뒤에 복합 경로를 푼다. 누르는 순간 자동 넘김 예약을 거두므로, 결과 줄 없이 끝나면 도착 화면에서 다시 건다(`resumeAfterRecovery`): 걸지 않으면 저절로 넘어가던 화면이 말없이 멈춘다.
+
 ### 안내 세션은 앱 수명이고 시트를 내리는 제스처는 최소화다
 
 **안내 세션은 앱 수명이고 시트를 내리는 제스처는 최소화다**(2026-08-22 N1, spec `2026-08-22-guide-session-minimize-design.md`): `GuideSession.shared`가 `BeaconModel`·`TransitGuideModel`·`OutingModel`을 소유하고, 루트 `GildongmuApp`이 `.sheet(item: presentedScreen)` **하나**와 띄우고, 띠바(`GuideBandView`)는 각 탭 콘텐츠가 든다(배치 계약은 위 K1 항목). 길찾기 탭은 모델을 빌려 쓸 뿐이라 `onDisappear`에서 `teardown()`을 부르지 않는다(부르면 탭 전환이 곧 세션 종료 — 원증상). **시작은 전부 `GuideSession.startBeacon/startTransit/startOuting/startJourney`(정밀 위치 재시작은 `restartBeacon`, 환승 도보 내부 인계는 `transitTransferWalk`)를 지난다**(거부 게이트 + 다른 모델 잔여 화면 소거) — 길찾기 탭의 추적 중 버튼은 `beacon.stopByUser()`이고(2.0에서 간략 단독 시작을 지워 iOS의 `beacon.toggle(` 호출은 0건) `guidance-gate-drift.test.ts`가 진입점 형태(목록은 가드의 `ENTRY_CALL`이 정본)의 호출 수를 센다. `GuideSessionCoordinator.claim`은 점유 중 **nil(거부)**이지 종전처럼 기존 세션을 멈추지 않는다. ⚠ **dismiss 콜백은 모델 상태로 뜻을 정하지 않는다** — `.sheet` set(nil)은 무조건 `isMinimized = true`이고, 도착·중지 종료 화면의 소거는 그 화면 "닫기" 버튼의 명시 `clearArrival()`뿐이다(⚠ 2026-09-11 E34로 **인계 제안 화면이 삭제**돼 `clearWalkHandoff()`를 부르는 버튼은 없다 — 지금 그 함수를 부르는 자리는 뷰가 아니라 `GuideSession`(파일은 `GuideSessionCoordinator.swift` — ⚠ `GuideSessionCoordinator`는 Kit의 **다른 타입**이다)의 시작·재시작 진입점(`beginBeacon`·`startOuting`·`startJourney`·`restartBeacon`)과 `acceptWalkHandoff`이고, 아래 §"확정 도착·비관측 riding은 폴 주기 0이고…" 절이 정본이다)(`dismiss()`로 되돌리면 스와이프가 도착 직후 완료될 때 방금 생긴 도착 화면을 지우는 경합이 돌아온다). 루트 시트가 길찾기 폼에 닿는 길은 `GuideFormSyncStore.post/take`(탭이 안 보일 때 쌓인 값은 탭 `.task`가 소비). 폼 도착지 변경은 세션을 멈추지 않는다(조회 허용). 장소 상세가 대중교통 목적지 변경을 준비해도 **시트를 자동으로 올리지 않는다**(장소 상세가 이미 시트인 경로에서 루트 presentation이 조용히 거부된다) — 띠바가 "경로 선택 대기"를 보여 준다. 띠바는 live region이 아니고 거리는 10m 양자화(`bandDistanceMeters`), 낭독은 `spokenDistanceUnits`.
