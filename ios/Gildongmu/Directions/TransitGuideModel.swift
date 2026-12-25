@@ -2431,7 +2431,6 @@ final class TransitGuideModel {
             arrivalPromptCertain = result.state.arrivedCertain
             GuideSession.shared.transitArrived()  // ⚠ 아래 `updateKeepAlive()`가 승차 스트림을 끄기 전이어야 한다(E97 D5)
         }
-        if state.phase == .arrived, result.state.phase != .arrived { GuideSession.shared.transitLeftArrival() }
         if userAction { resumeIfIdle() }
         if recoveryWasPending { restartPollLoop(immediate: true) }
         // 자동 전이(국면·구간)가 지나간 결과 행은 낡았다 — 새 국면에 옛 「다시 시도」가 붙어 읽히지 않게 거둔다(spec 리뷰 NIT-3).
@@ -2440,6 +2439,8 @@ final class TransitGuideModel {
             recoveryRetryOrigin = nil
         }
         updateKeepAlive()
+        // ⚠ 푸는 쪽은 반대로 뒤다: 다시 승차 중이면(`backOnTrack`) 승차 스트림이 먼저 이어받아야 배경에서 끊기지 않는다(E97 D5).
+        if state.phase == .arrived, result.state.phase != .arrived { GuideSession.shared.transitLeftArrival() }
         if case .neverSeen = result.event {
             // A36 ① 판정 재료(spec §4.6·§7): 상한에 닿은 조회 수와 그 시점 잔여(대본 §5-3이 이 문자열을 읽는다).
             transitGuideLog("neverSeen polls=\(result.state.ridingPolls) remaining=\(result.state.remaining.map(String.init) ?? "-")")

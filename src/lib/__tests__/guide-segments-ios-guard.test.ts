@@ -73,6 +73,8 @@ describe("E97 자동 넘김(D4)", () => {
     const arrived = dispatch.indexOf("GuideSession.shared.transitArrived()");
     expect(arrived).toBeGreaterThan(-1);
     expect(arrived).toBeLessThan(dispatch.indexOf("updateKeepAlive()"));
+    // 푸는 쪽은 뒤다: 다시 승차 중이면 승차 스트림이 이어받은 다음에 놓는다.
+    expect(dispatch.indexOf("GuideSession.shared.transitLeftArrival()")).toBeGreaterThan(dispatch.indexOf("updateKeepAlive()"));
     expect(body(session(), "transitArrived")).toContain("LocationService.shared.beginHandoffHold()");
     // 도보·자동차도 같다: 세션이 스트림을 끄기 전에 알린다.
     const stop = body(beacon(), "stop");
