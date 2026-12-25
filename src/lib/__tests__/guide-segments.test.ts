@@ -2,7 +2,16 @@ import { describe, it, expect } from "vitest";
 import fixture from "./fixtures/guide-segments-cases.json";
 import type { TransitGuideLeg, TransitGuideRoute } from "../transit-guide";
 import type { TransitLegStop } from "../types";
-import { guideSegmentIndex, guideSegmentStep, guideSegments, type GuideSegment } from "../guide-segments";
+import {
+  guideGuidedSegment,
+  guideRideRoute,
+  guideRouteWithLeg,
+  guideSegmentIndex,
+  guideSegmentStep,
+  guideSegments,
+  type GuideSegment,
+} from "../guide-segments";
+import type { JourneyStage } from "../journey/journey-step";
 
 type Case = (typeof fixture.cases)[number];
 
@@ -59,6 +68,36 @@ describe("구간 목록과 이웃(E97)", () => {
         case "index":
           expect(guideSegmentIndex(c.segments!.map(fromKey), fromKey(c.target!))).toBe(c.expected);
           break;
+        case "rideRoute": {
+          const got = guideRideRoute({
+            route: routeOf(c),
+            segments: c.segments!.map(fromKey),
+            leg: c.leg!,
+            current: c.current!,
+          });
+          expect(got.legs.map((l) => l.walkBeforeMinutes)).toEqual(c.expectedWalks);
+          expect(got.walkAfterMinutes).toBe(c.walkAfter);
+          break;
+        }
+        case "withLeg": {
+          const route = routeOf(c);
+          const leg = { ...route.legs[0], lineName: "바뀐 노선", walkBeforeMinutes: c.newWalk! };
+          const got = guideRouteWithLeg(route, c.index!, leg);
+          expect(got.legs.map((l) => l.walkBeforeMinutes)).toEqual(c.expectedWalks);
+          if (c.index! < route.legs.length) expect(got.legs[c.index!].lineName).toBe("바뀐 노선");
+          else expect(got).toEqual(route);
+          break;
+        }
+        case "guided": {
+          const got = guideGuidedSegment({
+            journeyStage: (c.journeyStage ?? null) as JourneyStage | null,
+            walkingToLeg: c.walkingToLeg ?? null,
+            rideLeg: c.rideLeg ?? null,
+            walkingToDest: c.walkingToDest!,
+          });
+          expect(got && toKey(got)).toBe(c.expected);
+          break;
+        }
         default:
           throw new Error(`모르는 fn: ${c.fn}`);
       }
