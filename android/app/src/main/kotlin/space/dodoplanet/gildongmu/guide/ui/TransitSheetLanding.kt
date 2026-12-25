@@ -201,18 +201,28 @@ class TransitSheetLanding(
     private val reveal: suspend (TransitSheetControl) -> Unit,
     /** 대입 — 초점을 받지 못했으면 false. 지연은 여기서 두지 않는다. */
     private val focus: (TransitSheetControl) -> Boolean,
+    /** 닫힌 대화상자에서 이 창으로 포커스가 돌아올 때까지 기다린다(상한은 구현이 둔다). */
+    private val awaitWindowReturn: suspend () -> Unit,
+    /** 입력 포커스를 비운다 — 이미 쥔 줄에 다시 요청하면 화면 읽기 커서가 오지 않는다. */
+    private val clearFocus: () -> Unit,
     private val fallbackText: (TransitSheetControl) -> String,
     private val announceFallback: (String) -> Unit,
     private val log: (String) -> Unit = { GuideDiag.log(it) },
     private val sleep: suspend (Long) -> Unit = { delay(it) },
 ) {
-    private class Pending(val target: TransitSheetControl, val since: Double, val note: String, val expectsSystemPlacement: Boolean) {
+    private class Pending(val target: TransitSheetControl, var since: Double, val note: String, val expectsSystemPlacement: Boolean, val afterDialog: Boolean) {
         var systemPlacementSeen = !expectsSystemPlacement
         var movedAfter: Double? = null
     }
 
     private var pending: Pending? = null
     private var job: Job? = null
+    private var dialogClosing = false
+
+    /** 도착 창이 닫힌다 — 다음 착지는 창이 돌아오고 시스템이 커서를 놓은 뒤에 한다(그 전에 준 포커스는 창 제목으로 덮인다, 한소네 실측). */
+    fun onDialogClosing() {
+        dialogClosing = true
+    }
 
     /** 배경·페이지 위에서 이월된 착지 대상(latest-wins). 전경 복귀·페이지 닫힘이 [landDeferred]로 한 번 소비한다. */
     var deferred: TransitSheetControl? = null
@@ -236,6 +246,9 @@ class TransitSheetLanding(
             requested == TransitSheetControl.legLine && !viewing() -> TransitSheetControl.status
             else -> requested
         }
+        // 대기를 채우기 전에 대신하는 요청이 오면 그 대기를 물려받는다.
+        val afterDialog = dialogClosing || pending?.afterDialog == true
+        dialogClosing = false
         job?.cancel()
         pending = null
         val blocker = when {
@@ -249,12 +262,17 @@ class TransitSheetLanding(
             return
         }
         deferred = null
-        val p = Pending(target, clock(), note, expectsSystemPlacement)
+        val p = Pending(target, clock(), note, expectsSystemPlacement || afterDialog, afterDialog)
         pending = p
         job = scope.launch { run(p) }
     }
 
     private suspend fun run(p: Pending) {
+        if (p.afterDialog) {
+            awaitWindowReturn()
+            p.since = clock()   // 시스템 배치는 창이 돌아온 때부터 센다
+            sleep(DIALOG_SETTLE_MS)
+        }
         var speechWait = "settled"
         val speechStart = clock()
         while (!announcementsSettled()) {
@@ -268,16 +286,17 @@ class TransitSheetLanding(
             log("controlFocus target=${p.target} reason=userMoved movedMs=${(moved * 1000).toInt()} note=${p.note}")
             return
         }
-        assign(p.target, p.note, speechWait)
+        assign(p.target, p.note, speechWait, p.afterDialog)
     }
 
-    private suspend fun assign(target: TransitSheetControl, note: String, speechWait: String) {
+    private suspend fun assign(target: TransitSheetControl, note: String, speechWait: String, afterDialog: Boolean) {
         if (!isForeground()) { defer(target, "background", "wait", note); return }
         sleep(LAND_DELAY_MS)
         // 대입 직전 재확인 — 400ms 사이 잠겼거나 페이지가 열렸으면 이월한다.
         if (!isForeground()) { defer(target, "background", "inFlight", note); return }
         if (pageOpen()) { defer(target, "modal", "inFlight", note); return }
         if (!exists(target)) { log("controlFocus target=$target landed=false attempts=1 reason=vanished note=$note"); return }
+        if (afterDialog) { clearFocus(); sleep(REREAD_GAP_MS) }
         reveal(target)
         var attempts = 1
         var ok = focus(target)
@@ -353,6 +372,11 @@ class TransitSheetLanding(
         const val SPEECH_WAIT_MS = GuideSheetLanding.SPEECH_WAIT_MS
         const val SYSTEM_PLACEMENT_SECONDS = GuideSheetLanding.SYSTEM_PLACEMENT_SECONDS
         const val SYSTEM_PLACEMENT_BURST_SECONDS = 1.0
+        /** 대화상자가 닫혀 창이 돌아온 뒤 시스템이 커서를 놓기까지(길찾기 확인 질문과 같은 값 — 400ms로는 제목에 남았다). */
+        const val DIALOG_SETTLE_MS = 1_000L
+        const val DIALOG_RETURN_TIMEOUT_MS = 1_500L
+        /** 비운 포커스가 접근성 이벤트로 한 번 나갈 만큼. */
+        const val REREAD_GAP_MS = 250L
         const val POLL_MS = GuideSheetLanding.POLL_MS
         const val LAND_DELAY_MS = GuideSheetLanding.LAND_DELAY_MS
         const val RETRY_DELAY_MS = GuideSheetLanding.RETRY_DELAY_MS

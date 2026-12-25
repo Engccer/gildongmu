@@ -37,7 +37,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -45,6 +47,8 @@ import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
@@ -55,7 +59,9 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import space.dodoplanet.gildongmu.AppConfig
 import space.dodoplanet.gildongmu.a11y.LocalModalOpen
 import space.dodoplanet.gildongmu.a11y.headingText
@@ -218,6 +224,8 @@ private fun TransitTrackingContent(ui: TransitGuideUiState, strings: Strings, na
         page == TransitPage.tracking && transitControlExists(model.ui.value, c, expressPromptActive, model.recoveryOffered, viewed)
     }
     val scope = rememberCoroutineScope()
+    val windowInfo by rememberUpdatedState(LocalWindowInfo.current)
+    val focusManager by rememberUpdatedState(LocalFocusManager.current)
     val landing = remember {
         TransitSheetLanding(
             scope = scope,
@@ -234,6 +242,8 @@ private fun TransitTrackingContent(ui: TransitGuideUiState, strings: Strings, na
             },
             // 성패는 `requestFocus(FocusDirection.Enter)`의 Boolean(`ChatLanding` 관용구).
             focus = { c -> runCatching { targets.focus(c).requestFocus(FocusDirection.Enter) }.getOrDefault(false) },
+            awaitWindowReturn = { withTimeoutOrNull(TransitSheetLanding.DIALOG_RETURN_TIMEOUT_MS) { snapshotFlow { windowInfo.isWindowFocused }.first { it } } },
+            clearFocus = { focusManager.clearFocus() },
             fallbackText = { c ->
                 val u = model.ui.value
                 transitLandingFallbackText(c, u, strings, legLineText = { transitViewedLineText(viewed, u, model, renderer, strings, isEn) }, statusText = {
@@ -299,6 +309,7 @@ private fun TransitTrackingContent(ui: TransitGuideUiState, strings: Strings, na
     val arrivalPromptShown = ui.arrivalPromptReady && GuideSession.inForeground
     val answerLater: () -> Unit = {
         model.answerArrivalPrompt()
+        landing.onDialogClosing()
         landing.land(TransitSheetControl.status, "arrivalLater", expectsSystemPlacement = true)
     }
 
@@ -436,7 +447,10 @@ private fun TransitTrackingContent(ui: TransitGuideUiState, strings: Strings, na
     }
     // 재관측으로 창이 스스로 닫혔다(도착 → 승차 중) — 창에 있던 커서가 갈 곳은 상태 문장이다.
     OnChange(arrivalPromptShown) { _, shown ->
-        if (!shown && model.ui.value.state?.phase == TransitPhase.riding) landing.land(TransitSheetControl.status, "arrivalWithdrawn", expectsSystemPlacement = true)
+        if (!shown && model.ui.value.state?.phase == TransitPhase.riding) {
+            landing.onDialogClosing()
+            landing.land(TransitSheetControl.status, "arrivalWithdrawn", expectsSystemPlacement = true)
+        }
     }
     LaunchedEffect(landTitleSeq) { if (landTitleSeq > 0) land(titleFocus, "시트 제목") }
 
@@ -538,7 +552,13 @@ private fun TransitTrackingContent(ui: TransitGuideUiState, strings: Strings, na
         val startKey = transitStartNextKey(ui, model.afterRide)
         TransitArrivalPromptDialog(
             text, actionLabel = strings.get(startKey ?: "beacon.stop"), laterLabel = strings.get("transitGuide.arrivalLater"),
-            onAction = { if (startKey == null) model.stop(playStopTone = true) else model.ui.value.state?.let { startLeg(it.legIndex + 1) } },
+            onAction = {
+                if (startKey == null) model.stop(playStopTone = true)
+                else {
+                    landing.onDialogClosing()
+                    model.ui.value.state?.let { startLeg(it.legIndex + 1) }
+                }
+            },
             onLater = answerLater,
         )
     }
@@ -558,19 +578,19 @@ internal const val ALT_ROUTES_TAG = "transit-view-alternatives"
 private fun TransitArrivalPromptDialog(text: TransitGuideModel.ArrivalPromptText, actionLabel: String, laterLabel: String, onAction: () -> Unit, onLater: () -> Unit) {
     val first = remember { FocusRequester() }
     var firstFocused by remember { mutableStateOf(false) }
-    // `Dialog`는 별도 창이라 첫 프레임에 배치가 안 끝날 수 있어 착지를 검증하고 1회 재시도한다(`ChoiceDialog` 관용구).
-    LaunchedEffect(Unit) {
-        repeat(2) { attempt ->
-            withFrameNanos { }
-            if (firstFocused) return@LaunchedEffect
-            runCatching { first.requestFocus() }.onFailure { GuideDiag.log("arrivalPrompt focus failed attempt=${attempt + 1} ${it::class.simpleName}") }
-        }
-    }
     AlertDialog(
         onDismissRequest = onLater,
         modifier = Modifier.semantics { paneTitle = "${text.title} ${text.message}" },
         title = { Text(text.title, Modifier.testTag("transit-arrival-title")) },
         text = {
+            // 착지 효과는 창 내용 안에 둔다 — 바깥에 두면 버튼 요청기가 등록되기 전에 끝난다(`ChoiceDialog` 관용구, 검증하고 1회 재시도).
+            LaunchedEffect(Unit) {
+                repeat(2) { attempt ->
+                    withFrameNanos { }
+                    if (firstFocused) return@LaunchedEffect
+                    runCatching { first.requestFocus() }.onFailure { GuideDiag.log("arrivalPrompt focus failed attempt=${attempt + 1} ${it::class.simpleName}") }
+                }
+            }
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
                 Text(text.message, Modifier.testTag("transit-arrival-message"))
                 Button(

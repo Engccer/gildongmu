@@ -143,6 +143,10 @@ class TransitLegViewTest {
         val dialog = sheet.substringAfter("private fun TransitArrivalPromptDialog(")
         assertTrue(dialog.contains("paneTitle = \"\${text.title} \${text.message}\""))
         assertTrue(dialog.contains("onDismissRequest = onLater"))
+        // 첫 버튼 착지 효과는 창 내용 안이다(바깥이면 요청기 등록 전에 끝난다).
+        assertTrue(dialog.substringBefore("text = {").let { !it.contains("LaunchedEffect") } && dialog.contains("LaunchedEffect(Unit)"))
+        // 창이 닫히는 세 갈래(나중에·시작 버튼·저절로 닫힘)가 모두 창 복귀를 기다린다.
+        assertEquals(3, Regex("""landing\.onDialogClosing\(\)""").findAll(sheet).count())
         // 답하는 자리는 「나중에」 하나, 그리는 조건은 전경 ∧ 준비됨.
         assertEquals(1, Regex("""answerArrivalPrompt\(""").findAll(sheet).count())
         assertTrue(sheet.contains("val arrivalPromptShown = ui.arrivalPromptReady && GuideSession.inForeground"))
