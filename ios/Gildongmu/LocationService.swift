@@ -108,6 +108,14 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
     /// 스트림을 끊는다(설계 리뷰 M2) — 끄는 쪽은 셋(비콘·keep-alive·단발) 모두를 본다.
     private(set) var isKeepAliveActive = false
 
+    /// 구간 사이 **인계 보유**(E97 D5): 도착에서 다음 구간의 스트림이 설 때까지 저전력 스트림을 끄지 않는다. 「앱을 사용하는 동안」
+    /// 권한은 배경에서 스트림을 새로 열지 못하므로, 한 번 꺼지면 화면을 끈 사용자의 다음 구간이 시작되지 않는다.
+    /// 세우고 푸는 것은 `GuideSession`뿐이고 푸는 때는 Kit `guideHoldRelease`가 가른다.
+    private(set) var isHandoffHeld = false
+
+    /// 비콘·단발 취득 말고 스트림을 쥔 소유자가 있는가 — 매니저를 멈추기 전에 반드시 이것을 본다.
+    private var holdsStream: Bool { isKeepAliveActive || isHandoffHeld }
+
     /// keep-alive 스트림의 fix를 받는 싱크(E48, spec 2026-09-23 bus-current-stop §4.1) — 대중교통 안내 세션만
     /// 건다. **판정 없이 원값**을 넘기고(판정은 Kit `transitBusStopStep`), 정밀 위치가 꺼진 세션의 fix는 넘기지
     /// 않는다(공유 스토어 저장과 같은 규칙). ⚠ 공유 스토어 미기록(`isKeepAliveOnly`)은 그대로다 — 이 싱크는
@@ -198,6 +206,11 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
         guard isKeepAliveActive else { return }
         isKeepAliveActive = false
         guard !isBeaconTracking else { return }  // 비콘이 쥔 스트림은 비콘이 끈다
+        if holdsStream {
+            // 인계 보유가 다음 구간까지 이어 쥔다(E97 D5) — 버스 승차 프로파일에서 저전력으로만 내려온다.
+            if !isOneShotActive { applyProfile(.keepAlive) }
+            return
+        }
         // 단발 취득이 진행 중이면 그 취득이 끝날 때(`endOneShotIfIdle`) 매니저를 멈춘다 — 여기서 프로파일만 되돌리면
         // 진행 중인 취득이 자동 정지에 걸린다(코드 리뷰 C10). `endOneShotIfIdle`은 keep-alive 플래그가 내려간 뒤라
         // 종전대로 `stopUpdatingLocation()`을 부른다.
@@ -208,9 +221,42 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
         manager.stopUpdatingLocation()
     }
 
+    /// 인계 보유를 세운다. 권한이 없으면 아무것도 열지 않고 false — `startKeepAliveUpdates`와 같은 규칙이다.
+    /// ⚠ 앞 세션의 스트림이 꺼지기 **전에** 불러야 한다. 배경에서는 꺼진 뒤 다시 열 수 없다.
+    @discardableResult
+    func beginHandoffHold() -> Bool {
+        switch manager.authorizationStatus {
+        case .authorizedWhenInUse, .authorizedAlways: break
+        default: return false
+        }
+        guard !isHandoffHeld else { return true }
+        let streaming = holdsStream || isBeaconTracking || isOneShotActive
+        isHandoffHeld = true
+        if Self.backgroundLocationDeclared {
+            manager.allowsBackgroundLocationUpdates = true
+        }
+        if !streaming {
+            applyProfile(.keepAlive)
+            manager.startUpdatingLocation()
+        }
+        return true
+    }
+
+    /// 인계 보유를 푼다. 다른 소유자가 있으면 그쪽이 쥔 스트림을 건드리지 않는다.
+    func endHandoffHold() {
+        guard isHandoffHeld else { return }
+        isHandoffHeld = false
+        // 단발 취득 중이면 그 취득이 끝날 때(`endOneShotIfIdle`) 멈춘다 — `stopKeepAliveUpdates`와 같은 이유.
+        guard !holdsStream, !isBeaconTracking, !isOneShotActive else { return }
+        manager.allowsBackgroundLocationUpdates = false
+        manager.pausesLocationUpdatesAutomatically = true
+        manager.stopUpdatingLocation()
+    }
+
     /// keep-alive **단독** 구간(비콘·단발 없음)인가 — 그 fix는 공유 스토어에 쓰지 않는다(spec §4.2.3 ⓐ "좌표를 소비하지
     /// 않는다"를 가정이 아니라 구조로: 저정밀 요청이라도 도심 Wi-Fi에서 100m 이내 fix가 와 캐시를 덮을 수 있다).
-    private var isKeepAliveOnly: Bool { isKeepAliveActive && !isBeaconTracking && !isOneShotActive }
+    /// 인계 보유의 스트림도 같다 — 저전력 fix가 다음 구간의 출발점으로 쓰이면 안 된다.
+    private var isKeepAliveOnly: Bool { holdsStream && !isBeaconTracking && !isOneShotActive }
 
     /// 현재 권한 상태. ⚠ `currentCoordinate()`는 **캐시 우선**이라 권한을 보지 않고
     /// 반환하는 경로가 있다. 권한 게이트가 필요한 호출부는 이 값을 직접 봐야 한다
@@ -304,8 +350,8 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
 
     func stopBeaconUpdates() {
         guard isBeaconTracking else { return }
-        if isKeepAliveActive {
-            // 대중교통 keep-alive가 같은 매니저를 기다리고 있다(prewalk 뒤 승차 등) — 끄지 않고 내려온다.
+        if holdsStream {
+            // 대중교통 keep-alive나 인계 보유가 같은 매니저를 쥐고 있다(prewalk 뒤 승차 등) — 끄지 않고 내려온다.
             applyProfile(.keepAlive)
         } else {
             manager.stopUpdatingLocation()
@@ -580,9 +626,9 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
         isOneShotActive = false
         oneShotBest = nil
         guard !isBeaconTracking else { return }
-        // ⚠ keep-alive 스트림(대중교통 승차)이 열려 있으면 끊지 않고 그 프로파일로 되돌린다 —
+        // ⚠ keep-alive 스트림(대중교통 승차·인계 보유)이 열려 있으면 끊지 않고 그 프로파일로 되돌린다 —
         // 끊으면 오류도 로그도 없이 프로세스가 잠들어 E36이 침묵으로 실패한다(설계 리뷰 M2).
-        if isKeepAliveActive {
+        if holdsStream {
             applyProfile(.keepAlive)
             return
         }
