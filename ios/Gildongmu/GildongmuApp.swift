@@ -311,6 +311,7 @@ struct GildongmuApp: App {
 
     /// 여정(E70 §6.3) 택시·출구 도보 단계의 시트 버튼 — 그 단계가 도는 동안만. 누른 순간의 token으로 전이한다.
     private var journeyStageButton: (label: String, action: () -> Void)? {
+        guard guideSession.trip == nil else { return nil }  // 앞뒤 구간 보기가 대신한다(E97)
         switch guideSession.journey?.phase {
         case .running(.taxiIn)?:
             return (appLocalized("ios.journey.taxiDropped"), { guideSession.journeyAction(.taxiDropped) })

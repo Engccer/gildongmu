@@ -943,6 +943,24 @@ final class GuideSession {
             walkingToDest: beacon.isTracking || beacon.starting)
     }
 
+    /// 안내 중인 구간의 순번. 목록에 없으면 nil이고 보기 버튼이 서지 않는다.
+    var guidedIndex: Int? {
+        guard let trip, let guidedSegment else { return nil }
+        return guideSegmentIndex(trip.segments, target: guidedSegment)
+    }
+
+    /// 지금 보는 자리(nil이면 안내 중인 구간)의 앞뒤.
+    func segmentStep(viewed: Int?) -> (previous: Int?, next: Int?) {
+        guard let trip, let guidedIndex else { return (nil, nil) }
+        return guideSegmentStep(viewed: viewed, current: guidedIndex, count: trip.segments.count)
+    }
+
+    /// 넘겨 본 구간의 줄. 뷰와 착지 폴백이 같은 식을 읽는다.
+    func segmentLine(_ index: Int) -> String {
+        guard let trip else { return "" }
+        return trip.lineText(index, guided: guidedIndex)
+    }
+
     /// 세션의 구간이 바뀌었다(노선·정류장 재선택, E76).
     func tripLegReplaced(_ leg: TransitGuideLeg, at index: Int) {
         trip?.replaceLeg(leg, at: index)
@@ -970,7 +988,7 @@ final class GuideSession {
     func startSegment(_ index: Int) {
         guard AppConfig.experimentalGuideSegmentsEnabled, let trip else { return }
         let segments = trip.segments
-        let current = guidedSegment.flatMap { guideSegmentIndex(segments, target: $0) }
+        let current = guidedIndex
         guard segments.indices.contains(index), index != current else { return }
         let target = segments[index]
         // 여는 재료를 세션을 끝내기 전에 모두 만든다 — 끝낸 뒤 만들지 못하면 안내가 통째로 사라진다.

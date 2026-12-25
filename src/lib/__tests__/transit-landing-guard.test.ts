@@ -145,13 +145,14 @@ describe("TransitTrackingSheet 착지 대상 (E38) · boarding 수동 진행 (N3
     for (const bound of [
       '{ model.confirmBoarded() }\n                    .accessibilityFocused($focusedPhaseButton, equals: .boardSelected)',
       '{ model.changeBoarding() }\n                    .accessibilityFocused($focusedPhaseButton, equals: .reselect)',
-      'Button(startNextLabel) { startNext() }\n                    .accessibilityFocused($focusedPhaseButton, equals: .advance)',
+      'Button(startNextLabel) { startNext() }\n                        .accessibilityFocused($focusedPhaseButton, equals: .advance)',
     ]) {
       expect(SHEET, bound).toContain(bound);
     }
     expect(SHEET.match(/\.accessibilityFocused\(\$focusedPhaseButton, equals: /g) ?? []).toHaveLength(3);
     // 소실 복구 착지는 로그 표식을 단다 — 실기기에서 발화 여부를 가르는 유일한 축.
-    expect(SHEET).toContain('note: !byUser && lostFocus ? "lost=phaseButton" : ""');
+    // 구간이 저절로 넘어가며 사라진 줄(E97 D6)은 다른 표식으로 남긴다.
+    expect(SHEET).toContain('note: byUser ? "" : lostFocus ? "lost=phaseButton" : lostRow ? "lost=segmentRow" : ""');
     expect(SHEET).not.toMatch(/focusedPhaseButton = /);
     expect(body).not.toMatch(/previous == \.(waiting|boarding)/);
     // 출처는 입력이 정한다: 순번이 오르는 자리는 dispatch(폴 제외)와 경로 전환 두 곳이다. 경로 전환은 dispatch 밖이라
@@ -173,7 +174,7 @@ describe("TransitTrackingSheet 착지 대상 (E38) · boarding 수동 진행 (N3
       ".onChange(of: PhaseTransitionKey(phase: model.state?.phase, userSeq: model.userTransitionSeq)) { old, new in",
     );
     expect(SHEET).toContain("let byUser = new.userSeq != old.userSeq");
-    expect(SHEET).toContain("previous: old.phase, phase: new.phase, byUser: byUser, lostFocus: lostFocus)");
+    expect(SHEET).toContain("previous: old.phase, phase: new.phase, byUser: byUser, lostFocus: lostFocus || lostRow)");
     expect(SHEET).not.toContain(".onChange(of: model.state?.phase)");
   });
 
@@ -231,7 +232,9 @@ describe("안내 시트 구간 보기와 도착 창 (A93 — 앱 타깃엔 테�
   };
 
   it("보기는 안내를 건드리지 않고, 앞으로 버튼은 도착에서만 안내 시작이다(D1·D3)", () => {
-    const view = at(SHEET, "private func view(_ target: TransitViewed");
+    // 승차 구간만 오가는 길(정식 구성)과 안내 전체를 오가는 길(E97)이 같은 `show`를 지난다.
+    expect(at(SHEET, "private func view(_ target: TransitViewed")).toContain("show(target == model.state.map { .leg($0.legIndex) } ? nil : .leg(target), proxy: proxy)");
+    const view = at(SHEET, "private func show(_ target: Viewed?");
     expect(view).not.toMatch(/startLeg|dispatch|announce/);
     expect(view).toContain("landControlFocus(viewed == nil ? .status : .legLine, proxy: proxy)");
     const controls = at(SHEET, "private func currentLegViewControls(");

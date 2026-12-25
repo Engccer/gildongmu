@@ -71,7 +71,69 @@ struct GuideTrip {
     }
 }
 
+// MARK: - 구간 줄 (D6, 문구 §4)
+
+extension GuideTrip {
+    /// 그 순번이 승차 구간이면 그 구간.
+    func leg(at index: Int) -> TransitGuideLeg? {
+        guard segments.indices.contains(index), case .ride(let leg) = segments[index] else { return nil }
+        return route.legs[leg]
+    }
+
+    /// 넘겨 본 구간의 줄. 어디까지 몇 분인지만 말한다(자동차를 부르는 일이나 요금은 그 구간의 안내가 말한다).
+    func lineText(_ index: Int, guided: Int?) -> String {
+        guard segments.indices.contains(index) else { return "" }
+        let done = guided.map { index < $0 } ?? false
+        let summary = joinText(
+            summary(segments[index]),
+            done ? appLocalized("transitGuide.overviewLegDone") : appLocalized("transitGuide.overviewLegUpcoming"))
+        return [
+            appLocalized("transitGuide.overviewOrdinal", String(segments.count), String(index + 1)),
+            "\(summary).",
+            leg(at: index)?.stationCount.map { appLocalized("transitGuide.stationCountAbout", $0) },
+        ].compactMap { $0 }.joined(separator: " ")
+    }
+
+    private func summary(_ segment: GuideSegment) -> String {
+        switch segment {
+        case .ride(let leg):
+            let display = transitDisplayLeg(route.legs[leg], boardOverrideIndex: nil)
+            return TransitGuideTextRenderer.render(transitOverviewLegLine(
+                isEn: transitGuideIsEn, line: display.line, board: display.board, alight: display.alight))
+        case .walkBefore(let leg):
+            guard let target = leg == 0 ? transitPrewalkTarget(route) : transitTransferWalkTarget(route, legIndex: leg)
+            else { return "" }
+            let label = transitPrewalkLabel(target)
+            return appLocalized(
+                "route.transit.legWalkToNoDistance", transitGuideIsEn ? (label.en ?? label.ko) : label.ko,
+                String(target.minutes))
+        case .finalWalk:
+            let exit = route.legs.last.flatMap { transitDisplayLeg($0, boardOverrideIndex: nil).exitAlight }
+            return joinText(
+                route.walkAfterMinutes.map { appLocalized("route.transit.legWalkToDestNoDistance", String($0)) },
+                exit.map {
+                    TransitGuideTextRenderer.render(
+                        transitExitBoundLine(isEn: transitGuideIsEn, exit: $0, sentence: false))
+                })
+        case .taxiIn: return carSummary(to: plan?.boardLabel, plan?.variant.taxiIn)
+        case .accessWalk: return plan?.boardLabel.map { appLocalized("transitGuide.segmentWalk", $0) } ?? ""
+        case .egressWalk: return plan?.egress.map { appLocalized("transitGuide.segmentWalk", $0.placeName) } ?? ""
+        case .taxiOut: return carSummary(to: plan?.destLabel, plan?.egress?.taxiOut)
+        }
+    }
+
+    private func carSummary(to name: String?, _ briefing: CarRouteBriefing?) -> String {
+        guard let name, let briefing else { return name ?? "" }
+        return appLocalized("transitGuide.segmentCar", name, String(minutesOf(briefing)))
+    }
+}
+
 extension JourneyPlan {
+    /// 타는 곳의 이름. 정류장이면 「역」을 붙이지 않는다.
+    var boardLabel: String? {
+        variant.boardStation.map { variant.boardsAtBusStop ? $0.name : journeyStationDisplayName($0.name) + "역" }
+    }
+
     /// 대중교통 구간의 끝. 역 B를 지정했으면 그 역이다(말미 도보는 출구 도보·택시가 잇는다).
     var transitEnd: GuideTrip.Place {
         guard shape.alightDesignated, let alight = variant.alightStation else { return finalDest }

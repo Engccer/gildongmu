@@ -8,16 +8,33 @@ struct JourneySheet: View {
     let session: GuideSession
     let onMinimize: () -> Void
 
+    /// 첫 줄(상태 문장, 넘겨 보는 동안은 구간 줄).
     @AccessibilityFocusState private var statusFocused: Bool
+    /// 넘겨 보기(E97 D6) — 실패 화면에서만 선다.
+    @State private var segmentView = GuideSegmentViewState()
 
     var body: some View {
         NavigationStack {
             List {
                 // 한 줄 = 한 객체. 통지는 하지 않는다 — 실패 문장은 그 모델이 이미 냈고, 준비 중은 곧 다음 세션의 시작 통지가 온다.
-                Text(journeyStatusText(session))
+                // 넘겨 보는 동안은 같은 줄이 구간 줄이 된다 — 줄이 바뀌지 않아 착지할 자리가 늘 있다.
+                Text(segmentLine ?? journeyStatusText(session))
                     .accessibilityFocused($statusFocused)
-                if case .failed(let stage)? = session.journey?.phase {
-                    failedControls(stage)
+                if let failedStage {
+                    if let index = segmentView.viewed {
+                        GuideViewedSegment(
+                            leg: session.trip?.leg(at: index), stopsExpanded: $segmentView.stopsExpanded, focus: nil,
+                            onStart: { start(index) },
+                            onNotice: { segmentView.phoneNotice = $0 },
+                            onOpen: { stop, lineName in
+                                segmentView.station = GuideSegmentViewState.Station(
+                                    place: transitStopPlace(stop), lineName: lineName)
+                            })
+                    } else {
+                        failedControls(failedStage)
+                    }
+                    GuideSegmentButtons(
+                        step: session.segmentStep(viewed: segmentView.viewed), pinned: false, focus: nil, onView: view)
                 }
             }
             .toolbar {
@@ -27,6 +44,8 @@ struct JourneySheet: View {
                 GuideStopButton(tall: false) { session.journeyAction(.userEnded) }
             }
         }
+        .onChange(of: session.guidedIndex) { segmentView = GuideSegmentViewState() }
+        .modifier(GuideSegmentWindows(view: $segmentView, trip: session.trip))
         // 착지는 실패일 때만이다. 준비 중 시트는 곧 다음 단계 시트가 덮고, 그 사이 강제 착지 낭독이 직전 문장(택시 자동
         // 도착의 「…역에 도착했습니다.」)을 끊는다(접근성 감사 M1). 준비 중 → 실패는 버튼이 새로 생기는 전이라 착지가 안내다.
         .task { if failedStage != nil { await landStatus() } }
@@ -38,6 +57,23 @@ struct JourneySheet: View {
 
     private var failedStage: JourneyStage? {
         if case .failed(let stage)? = session.journey?.phase { stage } else { nil }
+    }
+
+    private var segmentLine: String? {
+        failedStage == nil ? nil : segmentView.viewed.map(session.segmentLine)
+    }
+
+    /// 넘겨 보기 — 첫 줄이 그 구간의 줄(돌아오면 실패 문장)로 바뀌고 커서가 거기 앉는다.
+    private func view(_ index: Int) {
+        segmentView.view(index, guided: session.guidedIndex)
+        Task { await landStatus() }
+    }
+
+    /// 고른 구간부터 안내한다. 누른 버튼이 사라지므로 커서를 첫 줄로 먼저 옮긴다(`act`와 같다).
+    private func start(_ index: Int) {
+        statusFocused = true
+        segmentView = GuideSegmentViewState()
+        session.startSegment(index)
     }
 
     @ViewBuilder private func failedControls(_ stage: JourneyStage) -> some View {
@@ -56,15 +92,18 @@ struct JourneySheet: View {
         default:
             EmptyView()
         }
-        // 출구 도보 시작 실패는 「자동차에 탔어요」가 곧 다음 단계라 재시도를 두지 않는다(§6.4 표) — 끊긴 경우는 둔다.
-        if stage != .egress || session.journeyFailure != nil {
+        // 출구 도보 시작 실패는 「자동차에 탔어요」가 곧 다음 단계라 재시도를 두지 않는다(§6.4 표) — 끊긴 경우는 둔다. 그 버튼이 없는
+        // 안내(E97)에서는 늘 둔다.
+        if stage != .egress || session.journeyFailure != nil || session.trip != nil {
             Button(appLocalized("guide.rerouteButton")) { act(.retry) }
         }
-        if stage == .taxiIn {
-            Button(appLocalized("ios.journey.taxiDropped")) { act(.taxiDropped) }
-        }
-        if stage == .egress {
-            Button(appLocalized("ios.journey.taxiBoarded")) { act(.taxiBoarded) }
+        if session.trip == nil {
+            if stage == .taxiIn {
+                Button(appLocalized("ios.journey.taxiDropped")) { act(.taxiDropped) }
+            }
+            if stage == .egress {
+                Button(appLocalized("ios.journey.taxiBoarded")) { act(.taxiBoarded) }
+            }
         }
     }
 

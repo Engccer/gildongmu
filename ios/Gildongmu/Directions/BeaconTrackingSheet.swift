@@ -60,11 +60,15 @@ struct BeaconTrackingSheet: View {
         /// 체중 입력 뒤 갱신된 걸음 요약 문장 — [체중 입력하기](트리거)가 사라져 표준 dismiss의 포커스 복원이
         /// 착지할 곳을 잃는다(헌장 §5, 라벨 변화가 곧 상태 신호).
         case healthSummary
+        /// 넘겨 본 구간의 줄(E97 D6). 보기 버튼을 누르면 그 버튼의 뜻이 바뀌므로 여기에 앉는다. 넘겨 보는 동안에는 정보 행이 없어
+        /// 첫 정보 행 착지도 이 줄로 온다.
+        case segmentLine
 
         var isInfoRow: Bool {
             switch self {
             case .remaining, .liveTop, .status: true
             case .refresh, .exitRelease, .arrived, .healthSummary: false
+            case .segmentLine: false
             }
         }
     }
@@ -96,6 +100,8 @@ struct BeaconTrackingSheet: View {
     @State private var waypointPresented = false
     /// 장소 상세 시트(스펙 §2) — 안내 신호는 유지(억제 없음, 임박 큐는 안전 계층).
     @State private var showPlaceDetail = false
+    /// 넘겨 보기(E97 D6) — 화면 상태일 뿐이라 안내·소리·통지는 모른다.
+    @State private var segmentView = GuideSegmentViewState()
     /// 도착 화면 "체중 입력하기" → 설정 시트(표준 중첩 시트). 루트의 `openSettings`
     /// 환경값을 쓰지 않는 이유: 이 시트가 떠 있는 동안 루트가 또 시트를 올리면 표시되지 않는다.
     @State private var showsSettings = false
@@ -146,6 +152,9 @@ struct BeaconTrackingSheet: View {
             Section {
                 // 제목 행(E74, 정식판 졸업 E75): 제목·경로 새로고침·접기 + 밀기 동작(경유지·목적지 바꾸기·상세).
                 titleActionsRow
+                if let viewed = segmentView.viewed {
+                    viewedRows(viewed)
+                } else {
                 // 반복 버튼은 위원장 실사용 판정으로 제거 확정(2026-08-03 묶음 A).
                 // 「지금 여기는 어디?」(E75 판정 4·5): 종전 진행 상황 + 주변 확인을 합친 창 하나. 경로 보유(상세) 세션은 머리가
                 // 진행 문장·행이 구간 목록, 간략·경로 미보유 세션은 머리 한 줄이고, 둘 다 뒤에 지금 위치 주변이 잇는다.
@@ -226,6 +235,7 @@ struct BeaconTrackingSheet: View {
                 // 진짜 무음 상황은 위 soundDegraded 행이 런타임 판정으로, 더 정확한
                 // 문구로 알린다. 상시 문장을 재도입하지 말 것(런타임 판정이 있는 자리에
                 // 언제나 참인 척하는 문장을 얹으면 플랫폼 능력이 바뀔 때 거짓만 남는다).
+                }
             }
             }
         }
@@ -243,6 +253,12 @@ struct BeaconTrackingSheet: View {
         .safeAreaInset(edge: .bottom) {
             if model.arrivalDest == nil {
                 VStack(spacing: 0) {
+                    // 앞뒤 구간 보기(E97 D6)가 아래 선언 버튼들을 대신한다: 도착을 앱이 모르면 다음 구간을 보고 거기서 시작한다.
+                    if GuideSession.shared.trip != nil {
+                        GuideSegmentButtons(
+                            step: GuideSession.shared.segmentStep(viewed: segmentView.viewed), pinned: true, focus: nil,
+                            onView: view)
+                    } else {
                     // 승차 전 도보(A25 §4.3): 도착 판정이 닿지 않을 때의 사용자 선언. 라벨에 역명을
                     // 넣어 무엇을 선언하는지 말한다(오조작 방지의 1선).
                     if let station = model.prewalkTarget {
@@ -270,6 +286,7 @@ struct BeaconTrackingSheet: View {
                         .padding(.top, 8)
                         .background(.bar, ignoresSafeAreaEdges: [])
                     }
+                    }
                     // 추가 버튼(승차 전 도보 선언·여정 단계)이 서도 종료만 두 배다(E81 판정 6 — 맨 아래 자리가 흔들리지 않게).
                     GuideStopButton(tall: true, action: onStop)
                 }
@@ -293,6 +310,9 @@ struct BeaconTrackingSheet: View {
         .onChange(of: model.isTracking) { _, tracking in
             if tracking { requestInfoLanding(note: "newSession") }
         }
+        // 안내 구간이 바뀌면 안내 중인 구간으로 돌아온다(E97 D6). 착지는 위의 새 세션 착지가 맡는다.
+        .onChange(of: GuideSession.shared.guidedIndex) { segmentView = GuideSegmentViewState() }
+        .modifier(GuideSegmentWindows(view: $segmentView, trip: GuideSession.shared.trip))
         // 경로 조회가 끝난 순간 기다리던 착지를 푼다(spec §3.3) — 이 커밋이 낸 시작 요약이 끝난 뒤 그때의 첫 정보 행에.
         // 모델의 전이는 한 동기 구간에서 게시까지 마치고 onChange는 그 뒤에 돈다 — 요약은 이미 모델의 슬롯이나 장부에 있다.
         .onChange(of: model.awaitingRoute) { _, awaiting in
@@ -440,9 +460,10 @@ struct BeaconTrackingSheet: View {
             // 시트가 도착 화면으로 유지되면서 그 계단이 사라졌다 — 방치하면 stop()이
             // 지운 경로 위에서 "아직 안내가 없습니다" 헤더가 도착 통지와 모순된다.
             // 장소 상세도 닫는다 — `stop()`이 `dest`를 비워 상세 시트가 빈 모달로 남는다(증분 리뷰 M2).
-            let closing = showRouteList || showPlaceDetail
+            let closing = showRouteList || showPlaceDetail || segmentView.modalUp
             showRouteList = false
             showPlaceDetail = false
+            segmentView = GuideSegmentViewState()
             clearPendingInfoLanding()
             // 닫히는 시트·검색 시트가 있으면 닫힌 뒤 도착 문장에(spec 준수 리뷰·증분 리뷰 m4 — 모달 뒤·닫힘 애니메이션 중
             // 대입은 조용히 사라진다).
@@ -482,6 +503,30 @@ struct BeaconTrackingSheet: View {
             if model.canRequestDifferentRoute {
                 focusTarget(GuideRefreshButton { model.requestDifferentRoute() }, .refresh)
             }
+        }
+    }
+
+    /// 넘겨 본 화면(E97 D6). 남은 거리·지금 할 행동·「지금 여기는 어디?」는 안내 중인 구간의 것이라 내린다.
+    @ViewBuilder private func viewedRows(_ index: Int) -> some View {
+        focusTarget(Text(GuideSession.shared.segmentLine(index)), .segmentLine)
+        GuideViewedSegment(
+            leg: GuideSession.shared.trip?.leg(at: index), stopsExpanded: $segmentView.stopsExpanded, focus: nil,
+            onStart: { GuideSession.shared.startSegment(index) },
+            onNotice: { segmentView.phoneNotice = $0 },
+            onOpen: { stop, lineName in
+                segmentView.station = GuideSegmentViewState.Station(place: transitStopPlace(stop), lineName: lineName)
+            })
+    }
+
+    /// 넘겨 보기 — 구간 줄에, 안내 중인 구간으로 돌아오면 첫 정보 행에 앉는다.
+    private func view(_ index: Int) {
+        segmentView.view(index, guided: GuideSession.shared.guidedIndex)
+        guideDiagLog("segmentView index=\(index) viewed=\(segmentView.viewed ?? -1)")
+        if segmentView.viewed == nil {
+            requestInfoLanding(note: "segmentReturn")
+        } else {
+            clearPendingInfoLanding()
+            landFocus(.segmentLine, note: "segmentView")
         }
     }
 
@@ -634,6 +679,7 @@ struct BeaconTrackingSheet: View {
     }
 
     private func rowExists(_ row: SheetFocus) -> Bool {
+        if segmentView.viewed != nil, row.isInfoRow || row == .exitRelease { return false }
         let tracking = model.arrivalDest == nil
         switch row {
         case .remaining: return tracking && model.mode == .detail && !model.offRoute && model.remainingText != nil
@@ -643,6 +689,7 @@ struct BeaconTrackingSheet: View {
         case .exitRelease: return tracking && model.mode == .brief && model.exitHoldActive
         case .arrived: return !tracking
         case .healthSummary: return !tracking && model.arrivalHealth != nil
+        case .segmentLine: return tracking && segmentView.viewed != nil
         }
     }
 
@@ -661,6 +708,7 @@ struct BeaconTrackingSheet: View {
     /// 시트 위에 떠 있는 다른 시트 — 그동안은 착지하지 않는다(커서가 그 시트 안이다).
     private var subSheetPresented: Bool {
         showRouteList || changeDestPresented || waypointPresented || showPlaceDetail || showsSettings
+            || segmentView.modalUp
     }
 
     /// 전경인가 — 대입 시점의 실제 값이다(모델 `isForeground`와 같은 식). `@Environment` scenePhase는 Task가 잡은
@@ -768,7 +816,7 @@ struct BeaconTrackingSheet: View {
     private var driverChannel: Bool { model.sessionKind == .car && model.listener == .driver }
 
     private func landFirstInfoRow(note: String, waitedMs: Int, speechWait: String) {
-        guard let row = firstInfoRow else {
+        guard let row = segmentView.viewed == nil ? firstInfoRow : .segmentLine else {
             logFocus("target=none reason=noInfoRow", note: note)
             return
         }
@@ -808,6 +856,7 @@ struct BeaconTrackingSheet: View {
         case .remaining: .remaining
         case .liveTop, .status: .action
         case .refresh, .exitRelease, .arrived, .healthSummary: nil
+        case .segmentLine: nil
         }
     }
 
@@ -816,7 +865,7 @@ struct BeaconTrackingSheet: View {
         switch band {
         case .remaining: rowExists(.remaining)
         case .action: rowExists(.liveTop) || rowExists(.status)
-        case .next: model.arrivalDest == nil && model.mode == .detail && model.liveNextText != nil
+        case .next: segmentView.viewed == nil && model.arrivalDest == nil && model.mode == .detail && model.liveNextText != nil
         }
     }
 

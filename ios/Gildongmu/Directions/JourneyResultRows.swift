@@ -136,7 +136,7 @@ func journeyAboardNoRouteText(opposite: Bool) -> String {
     opposite ? appLocalized("ios.journey.aboardOpposite") : appLocalized("ios.journey.aboardMissing")
 }
 
-private func minutesOf(_ briefing: CarRouteBriefing) -> Int {
+func minutesOf(_ briefing: CarRouteBriefing) -> Int {
     Int((Double(briefing.durationSeconds) / 60).rounded())
 }
 

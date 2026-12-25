@@ -144,7 +144,8 @@ describe("규칙 3·4: 줄 안 대상은 이름만 링크 + 같은 대상의 로
 
   it("안내 시트 경유역 행: 행 전체 버튼(상세)은 그대로, 전화는 오른쪽 밀기·끝까지 밀기 꺼짐·VoiceOver 꺼짐이면 알림창", () => {
     const sheet = read("ios/Gildongmu/Directions/TransitTrackingSheet.swift");
-    const row = slice(sheet, "private struct ViaStopStationRow: View", "\n}\n");
+    // 행은 세 시트가 함께 쓰는 파일에 있다(E97 D6).
+    const row = slice(read("ios/Gildongmu/Directions/GuideSegmentViews.swift"), "struct ViaStopStationRow: View", "\n}\n");
     expect(inOrder(row, [".swipeActions(edge: .leading, allowsFullSwipe: false) {", "Button(callLabel) { call() }"])).toBe(true);
     // 행 전체 버튼은 상세가 있을 때만이다(하차 준비 줄은 글줄 + 밀기, E95 ②).
     expect(row).toContain("if let onOpen {\n            Button(action: onOpen) {");
@@ -153,7 +154,8 @@ describe("규칙 3·4: 줄 안 대상은 이름만 링크 + 같은 대상의 로
     // 알림창은 시트가 든다 — 행이 따로 들면 도착 창과 동시에 설 수 있다(A93 D6).
     expect(row).not.toContain(".alert(");
     expect(sheet).toMatch(/\.alert\(\s*phoneNotice \?\? ""/);
-    expect(sheet.match(/onNotice: \{ phoneNotice = \$0 \}/g)).toHaveLength(2);
+    // 정차역 목록·하차 준비 줄·넘겨 본 구간(E97) 셋이 모두 시트의 알림창으로 온다.
+    expect(sheet.match(/onNotice: \{ phoneNotice = \$0 \}/g)).toHaveLength(3);
   });
 
   it("링크 도우미: 범위는 Kit 판정(테스트 레인)을 지나고, 자체 스킴만 가로채며, 색에만 맡기지 않는다", () => {

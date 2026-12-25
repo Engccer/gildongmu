@@ -14,6 +14,8 @@ const read = (p: string) => readFileSync(join(ROOT, p), "utf8");
 const BRIEFING = read("ios/Gildongmu/RouteBriefing.swift");
 const TAB = read("ios/Gildongmu/Directions/DirectionsTabView.swift");
 const SHEET = read("ios/Gildongmu/Directions/TransitTrackingSheet.swift");
+/** 정차역 행은 세 시트가 함께 쓰는 파일에 있다(E97). */
+const SEGMENT_VIEWS = read("ios/Gildongmu/Directions/GuideSegmentViews.swift");
 
 function swiftFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -163,7 +165,7 @@ describe("③ 전화 액션은 상태와 무관하게 항상 있다 (spec §5.1�
 
   it("안내 시트 경유역 로터도 같은 계약이다 — 상태 switch로 액션을 없애지 않는다(판정 ⑤)", () => {
     // E72부터 경유역 전화는 밀기 버튼이다(iOS가 같은 버튼을 VoiceOver 동작 목록에 넣는다).
-    const block = codeOnly(actionsBlock(structBody(SHEET, "ViaStopStationRow"), ".swipeActions(edge: .leading, allowsFullSwipe: false) {"));
+    const block = codeOnly(actionsBlock(structBody(SEGMENT_VIEWS, "ViaStopStationRow"), ".swipeActions(edge: .leading, allowsFullSwipe: false) {"));
     expect(block).not.toMatch(/\.result\(stationName:/);
     expect(block).not.toMatch(/case \.(direct|representative|unavailable|failed)/);
     expect(block).not.toContain("EmptyView()");
