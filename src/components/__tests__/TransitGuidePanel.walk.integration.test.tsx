@@ -122,6 +122,29 @@ describe("실물 도보 안내와 이어진 구간(E97)", () => {
     expect(hasActiveGuideSession()).toBe(true);
   });
 
+  it("도보를 여는 문장을 들을 시간을 두고 도보 안내의 첫 문장을 낸다", async () => {
+    start(PREWALK);
+    const opening = "승차역 천호까지 도보 6분";
+    await waitFor(() => expect(watch()).toHaveBeenCalledTimes(1));
+    await tick(2000);
+    expect(live()).toContain(opening);
+    await tick(700);
+    expect(live()).not.toContain(opening);
+    expect(live()).not.toBe("");
+  });
+
+  it("그 사이 다른 구간으로 옮기면 미뤄 둔 도보 문장은 나오지 않는다", async () => {
+    start(PREWALK);
+    await waitFor(() => expect(watch()).toHaveBeenCalledTimes(1));
+    await tick(500);
+    fireEvent.click(button(g.viewNextLeg));
+    fireEvent.click(button(g.startThisLeg));
+    await tick(700);
+    await waitFor(() => expect(live()).toContain("수도권 5호선"));
+    await tick(3000);
+    expect(live()).toContain("수도권 5호선");
+  });
+
   it("승차 전 도보에서 다음 구간을 보다가 돌아와도 도보 안내는 끊기지 않고, 고르면 승차로 갈아탄다", async () => {
     start(PREWALK);
     await waitFor(() => expect(watch()).toHaveBeenCalledTimes(1));

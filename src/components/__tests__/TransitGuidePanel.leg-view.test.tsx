@@ -263,7 +263,7 @@ describe("구간 보기(A93 D1~D3)", () => {
     const onStopped = vi.fn();
     render(<JourneyHost startOutside={startOutside} onStopped={onStopped} />);
     await screen.findByRole("button", { name: /selectTrain/ });
-    expect(live()).toContain("transitGuide.startedAt:왕십리역,1");
+    await waitFor(() => expect(live()).toContain("transitGuide.startedAt:왕십리역,1"));
     press("viewNextLeg");
     expect(panelLine()?.textContent).toBe(
       "transitGuide.overviewOrdinal:3,2 transitGuide.segmentWalk:왕십리역 3번출구, transitGuide.overviewLegUpcoming.",

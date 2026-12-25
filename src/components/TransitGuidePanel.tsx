@@ -213,6 +213,27 @@ export function TransitGuidePanel({
   /** 이번 안내에서 승차 세션이 한 번이라도 섰는가 — 「안내를 시작합니다」를 한 번만 말하고, 첫 도보의 종료 문장을 가른다. */
   const begunRef = useRef(false);
 
+  /** 도보를 여는 문장(「승차역 …까지 도보 N분」)을 듣는 동안 도보 안내의 첫 문장을 붙들어 둔다. 창구가 하나라 곧바로 내면 덮인다. */
+  const walkHoldRef = useRef({ until: 0, timer: 0 });
+  const holdWalkLine = useCallback(() => {
+    walkHoldRef.current.until = Date.now() + JOURNEY_BRIDGE_DELAY_MS;
+  }, []);
+  const announceWalk = useCallback(
+    (text: string, lang?: "ko") => {
+      const hold = walkHoldRef.current;
+      window.clearTimeout(hold.timer);
+      const wait = hold.until - Date.now();
+      if (wait <= 0) announce(text, lang);
+      else hold.timer = window.setTimeout(() => announce(text, lang), wait);
+    },
+    [announce],
+  );
+  // 그 도보를 떠나면 붙들어 둔 문장도 지난 일이다.
+  useEffect(() => {
+    const hold = walkHoldRef.current;
+    return () => window.clearTimeout(hold.timer);
+  }, [stage]);
+
   const segments = trip ? tripSegments(trip) : [];
   const guided =
     stage?.kind === "pending"
@@ -259,6 +280,7 @@ export function TransitGuidePanel({
       if (!target) return enter({ kind: "ride", leg: segment.leg }, input);
       guide.stop();
       changeStage({ kind: "walk", key, leg: segment.leg, target });
+      holdWalkLine();
       const line = prewalkStartLine(isEn, walkLabel(target), target.minutes);
       guide.setLiveMessage([input.lead, render(line)].filter(Boolean).join(" "), langOf(line));
       return;
@@ -707,7 +729,7 @@ export function TransitGuidePanel({
           kind="walk"
           accessible={trip?.accessible ?? walkAccessible}
           variant={null}
-          announce={announce}
+          announce={announceWalk}
           autoStart
           focusTriggerOnMount="ifLost"
           onUserStop={onUserStop}
