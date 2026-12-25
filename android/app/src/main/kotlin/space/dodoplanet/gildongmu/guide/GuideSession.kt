@@ -317,6 +317,7 @@ object GuideSession : GuideTripHost {
             clock = clock,
         )
         walk.inJourney = { journey != null }
+        walk.handingOff = { isHandingOff }
         wireWalkHooks(walk)
         segmentsEnabled = AppConfig.experimentalGuideSegmentsEnabled
         transitModel = TransitGuideModel(
@@ -1357,12 +1358,12 @@ object GuideSession : GuideTripHost {
     }
 
     /**
-     * 넘기면 안 되는 것이 덮고 있는가: 받아쓰기·검색(접어 두었어도 — 새 안내 문장이 녹음에 섞인다), 펼친 시트 위의 다른 창(읽던 창이 말없이 사라지면 커서를 잃는다). 화면을
-     * 껐거나 안내를 접었으면 창은 기다리지 않는다.
+     * 넘기면 안 되는 것이 덮고 있는가: 받아쓰기·검색(접어 두었어도 — 새 안내 문장이 녹음에 섞인다), 펼친 시트 위의 다른 창(읽던 창이 말없이 사라지면 커서를 잃는다),
+     * 펼친 시트에서 고르는 중인 새 목적지(넘어가면 후보가 지워진다 — 어느 상태에나 취소 버튼이 있다). 화면을 껐거나 안내를 접었으면 창과 후보는 기다리지 않는다.
      */
     private val advanceCovered: Boolean
         get() = transit.isForeground &&
-            (suppressionOwners.isNotEmpty() || (!isMinimized && screen == GuideScreenKind.transit && !transit.ui.value.arrivalPromptHostReady))
+            (suppressionOwners.isNotEmpty() || (!isMinimized && screen == GuideScreenKind.transit && transit.ui.value.let { !it.arrivalPromptHostReady || it.pendingDestChange != null }))
 
     // ── 넘기는 사이의 보유(D5) ──
 
@@ -1573,6 +1574,7 @@ object GuideSession : GuideTripHost {
         transitModel = transit
         transit?.let { wireTransitHooks(it) }
         model.inJourney = { journey != null }
+        model.handingOff = { isHandingOff }
         wireWalkHooks(model)
         prewalk = null
         prewalkRestart = null

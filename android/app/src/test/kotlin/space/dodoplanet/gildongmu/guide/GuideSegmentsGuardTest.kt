@@ -249,6 +249,10 @@ class GuideSegmentsGuardTest {
         )
     }
 
+    @Test fun `저절로 넘기는 중이라는 신호는 배선 두 곳이 같다`() {
+        assertEquals(2, count(session, """\.handingOff = \{ isHandingOff \}"""))
+    }
+
     @Test fun `결과 줄 없이 거두면 도착 화면의 자동 넘김을 다시 걸고, 결과 줄이 선 종료는 걸지 않는다`() {
         assertTrue("if (state?.phase == TransitPhase.arrived) tripHost?.transitArrived()" in body(transit, "resumeAfterRecovery"))
         assertTrue("resumeAfterRecovery()" in body(transit, "cancelRecovery"))

@@ -187,6 +187,92 @@ class GuideSegmentsSessionTest {
         assertFalse(j.t.model.isTracking)
     }
 
+    /** 첫 승차에서 내려 새 목적지의 후보까지. */
+    private fun TestScope.changeDestOnArrival(j: J) {
+        toFirstRide(j)
+        arrive(j)
+        j.t.queueRoute(found())
+        j.t.model.prepareDestinationChange(j.t.dest, "가상새목적지", null)
+        settle()
+        assertTrue(j.t.model.ui.value.pendingDestChange?.phase is DestChangePhase.Loaded)
+        after(30_000)
+        assertEquals(TransitPhase.arrived, j.transitPhase, "후보를 고르는 동안 넘어가지 않는다")
+        assertNotNull(j.t.model.ui.value.pendingDestChange)
+    }
+
+    @Test fun `새 목적지의 후보가 있는 동안 넘기지 않고, 취소하면 넘긴다`() = joint { j ->
+        changeDestOnArrival(j)
+        j.t.model.cancelDestinationChange()
+        after(9_000)
+        assertTrue(j.w.model.isTracking, "환승 도보")
+        assertEquals(2, GuideSession.guidedIndex)
+    }
+
+    @Test fun `새 목적지의 후보를 고르면 걸어 둔 넘김은 버려진다`() = joint { j ->
+        changeDestOnArrival(j)
+        assertTrue(j.t.model.commitDestinationChange(found()))
+        after(30_000)
+        assertEquals("가상새목적지", j.t.model.ui.value.destinationLabel)
+        assertEquals(0, j.leg)
+        assertEquals(TransitPhase.waiting, j.transitPhase)
+        assertFalse(GuideSession.isHandingOff)
+    }
+
+    @Test fun `접었거나 화면을 껐으면 새 목적지의 후보를 기다리지 않는다`() {
+        val leaves = listOf<(J) -> Unit>({ GuideSession.isMinimized = true }, { it.w.env.foreground = false })
+        for (leave in leaves) joint { j ->
+            changeDestOnArrival(j)
+            leave(j)
+            after(200)
+            assertFalse(j.t.model.isTracking)
+        }
+    }
+
+    // ── 넘기는 중에 서는 도보의 권한(D5) ──
+
+    private fun J.asked() = listOf(w.perms.locationRequests, w.perms.notificationRequests, w.perms.activityRequests)
+
+    /** 첫 승차 도착에서 환승 도보, 둘째 승차 도착에서 말미 도보로 저절로 넘어갈 때 묻는 횟수. */
+    private fun TestScope.askedByAdvances(j: J, foreground: Boolean): List<List<Int>> {
+        toFirstRide(j)
+        return listOf(2, 4).map { index ->
+            j.t.model.boardAlready(express = null)
+            settle()
+            val before = j.asked()
+            j.w.env.foreground = foreground
+            j.t.model.declareArrived()
+            settle()
+            after(110)
+            after(610)
+            assertEquals(index, GuideSession.guidedIndex)
+            assertTrue(j.w.model.isTracking)
+            val asked = j.asked().zip(before) { a, b -> a - b }
+            j.w.env.foreground = true
+            if (index == 2) {
+                j.w.model.declarePrewalkArrival()
+                settle()
+                after(610)
+            }
+            asked
+        }
+    }
+
+    @Test fun `화면을 끈 채 저절로 넘어가는 도보는 권한을 묻지 않고, 이미 허용한 걸음은 센다`() = joint { j ->
+        val starts = j.w.steps.starts
+        assertEquals(List(2) { listOf(0, 0, 0) }, askedByAdvances(j, foreground = false))
+        assertEquals(starts + 3, j.w.steps.starts, "승차 전 도보, 환승 도보, 말미 도보")
+    }
+
+    @Test fun `화면을 끈 채 넘어갈 때 걸음 권한이 없으면 묻지도 세지도 않는다`() = joint { j ->
+        j.w.perms.activity = false
+        assertEquals(List(2) { listOf(0, 0, 0) }, askedByAdvances(j, foreground = false))
+        assertEquals(0, j.w.steps.starts)
+    }
+
+    @Test fun `전경에서 저절로 넘어가는 도보는 종전대로 묻는다`() = joint { j ->
+        assertEquals(List(2) { listOf(0, 1, 1) }, askedByAdvances(j, foreground = true))
+    }
+
     @Test fun `1 도착 문장을 기다리는 사이 직접 다음 구간을 시작하면 한 구간만 넘어간다`() = joint { j ->
         val route = e97Route(
             e97Ride("가상출발", "가상환승", "수도권 5호선"), e97Ride("가상환승", "가상셋", "수도권 9호선"), e97Ride("가상셋", "가상종점", "수도권 2호선"),
@@ -515,6 +601,7 @@ class GuideSegmentsSessionTest {
     }
 
     @Test fun `목적지 바꾸기나 다른 경로 보기가 질문을 밀어내도 자동 넘김을 다시 건다`() {
+        // 목적지 바꾸기는 후보를 거둔 뒤에 넘어간다.
         val pushes = listOf<(J) -> Unit>(
             { it.t.model.prepareDestinationChange(it.t.dest, "가상새목적지", null) },
             { it.t.model.prepareAltRoutes(declaredBoardStop = false) },
@@ -523,6 +610,7 @@ class GuideSegmentsSessionTest {
             askStationOnArrival(j)
             push(j)
             assertNull(j.t.model.ui.value.pendingRecovery)
+            j.t.model.cancelDestinationChange()
             after(110)
             after(610)
             assertTrue(j.w.model.isTracking)
