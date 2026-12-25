@@ -1490,6 +1490,8 @@
     <string name="transitGuide_reboardStationPrompt">今どの駅にいますか。</string>
     <string name="transitGuide_reboardStopCancel">停留所の選択を取り消す</string>
     <string name="transitGuide_reboardStopPrompt">今どの停留所にいますか。</string>
+    <string name="transitGuide_recoveryAskGoal">どこまでの経路を探しますか？</string>
+    <string name="transitGuide_recoveryGoal">%1$sまで</string>
     <string name="transitGuide_refresh">更新</string>
     <string name="transitGuide_remainingArrival">%1$s時%2$s分着予定</string>
     <string name="transitGuide_remainingCount">残り%1$s駅。</string>
@@ -1501,6 +1503,8 @@
     <string name="transitGuide_remainingWalk">残り徒歩約%1$s分</string>
     <string name="transitGuide_reselectVehicle">別の車両を選ぶ</string>
     <string name="transitGuide_resumed">案内を再開します。</string>
+    <string name="transitGuide_segmentCar">%1$sまで自動車で%2$s分</string>
+    <string name="transitGuide_segmentWalk">%1$sまで徒歩</string>
     <string name="transitGuide_selectBus">%1$s、このバスを選択</string>
     <string name="transitGuide_selectTrain">%1$s、この列車を選択</string>
     <string name="transitGuide_selectedVehicle">選択した車両: %1$s。</string>

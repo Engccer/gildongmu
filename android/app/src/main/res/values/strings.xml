@@ -1575,6 +1575,8 @@
     <string name="transitGuide_reboardStationPrompt">지금 어느 역에 계신가요?</string>
     <string name="transitGuide_reboardStopCancel">정류장 선택 취소</string>
     <string name="transitGuide_reboardStopPrompt">지금 어느 정류장에 계신가요?</string>
+    <string name="transitGuide_recoveryAskGoal">어디까지 다시 찾을까요?</string>
+    <string name="transitGuide_recoveryGoal">%1$s까지</string>
     <string name="transitGuide_refresh">새로고침</string>
     <string name="transitGuide_remainingArrival">%1$s시 %2$s분 도착 예상</string>
     <string name="transitGuide_remainingCount">남은 정거장 %1$s개.</string>
@@ -1586,6 +1588,8 @@
     <string name="transitGuide_remainingWalk">남은 도보 약 %1$s분</string>
     <string name="transitGuide_reselectVehicle">다른 차량 선택</string>
     <string name="transitGuide_resumed">안내를 재개합니다.</string>
+    <string name="transitGuide_segmentCar">%1$s까지 자동차로 %2$s분</string>
+    <string name="transitGuide_segmentWalk">%1$s까지 도보</string>
     <string name="transitGuide_selectBus">%1$s, 이 버스 선택</string>
     <string name="transitGuide_selectTrain">%1$s, 이 열차 선택</string>
     <string name="transitGuide_selectedVehicle">선택한 차량: %1$s.</string>

@@ -1490,6 +1490,8 @@
     <string name="transitGuide_reboardStationPrompt">¿En qué parada estás ahora?</string>
     <string name="transitGuide_reboardStopCancel">Cancelar selección de parada de autobús</string>
     <string name="transitGuide_reboardStopPrompt">¿En qué parada de autobús estás ahora?</string>
+    <string name="transitGuide_recoveryAskGoal">¿Hasta dónde buscar la nueva ruta?</string>
+    <string name="transitGuide_recoveryGoal">Hasta %1$s</string>
     <string name="transitGuide_refresh">Actualizar</string>
     <string name="transitGuide_remainingArrival">Llegada estimada a las %1$s:%2$s</string>
     <string name="transitGuide_remainingCount">{1, plural, one {Queda %1$s parada} other {Quedan %1$s paradas}}.</string>
@@ -1501,6 +1503,8 @@
     <string name="transitGuide_remainingWalk">Quedan unos %1$s min a pie</string>
     <string name="transitGuide_reselectVehicle">Elegir otro vehículo</string>
     <string name="transitGuide_resumed">Reanudando la guía.</string>
+    <string name="transitGuide_segmentCar">%2$s min en coche hasta %1$s</string>
+    <string name="transitGuide_segmentWalk">Camina hasta %1$s</string>
     <string name="transitGuide_selectBus">%1$s, seleccionar este autobús</string>
     <string name="transitGuide_selectTrain">%1$s, seleccionar este tren</string>
     <string name="transitGuide_selectedVehicle">Vehículo seleccionado: %1$s.</string>

@@ -1490,6 +1490,8 @@
     <string name="transitGuide_reboardStationPrompt">Which stop are you at now?</string>
     <string name="transitGuide_reboardStopCancel">Cancel bus stop selection</string>
     <string name="transitGuide_reboardStopPrompt">Which bus stop are you at now?</string>
+    <string name="transitGuide_recoveryAskGoal">Where should the new route end?</string>
+    <string name="transitGuide_recoveryGoal">To %1$s</string>
     <string name="transitGuide_refresh">Refresh</string>
     <string name="transitGuide_remainingArrival">Estimated arrival %1$s:%2$s</string>
     <string name="transitGuide_remainingCount">{1, plural, one {%1$s stop} other {%1$s stops}} remaining.</string>
@@ -1501,6 +1503,8 @@
     <string name="transitGuide_remainingWalk">About %1$s min walk left</string>
     <string name="transitGuide_reselectVehicle">Choose another vehicle</string>
     <string name="transitGuide_resumed">Resuming guidance.</string>
+    <string name="transitGuide_segmentCar">%2$s min by car to %1$s</string>
+    <string name="transitGuide_segmentWalk">Walk to %1$s</string>
     <string name="transitGuide_selectBus">%1$s, select this bus</string>
     <string name="transitGuide_selectTrain">%1$s, select this train</string>
     <string name="transitGuide_selectedVehicle">Selected vehicle: %1$s.</string>
