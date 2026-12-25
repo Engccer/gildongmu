@@ -362,6 +362,13 @@ internal fun guideStringId(key: String): Int? = when (key) {
     "transitGuide.arrivalLater" -> R.string.transitGuide_arrivalLater
     "transitGuide.startNextLeg" -> R.string.transitGuide_startNextLeg
     "transitGuide.startThisLeg" -> R.string.transitGuide_startThisLeg
+    // 안내 전체의 구간 줄과 다시 길찾기의 목적지 질문(E97)
+    "route.transit.legWalkToNoDistance" -> R.string.route_transit_legWalkToNoDistance
+    "transitGuide.segmentWalk" -> R.string.transitGuide_segmentWalk
+    "transitGuide.segmentCar" -> R.string.transitGuide_segmentCar
+    "transitGuide.recoveryAskGoal" -> R.string.transitGuide_recoveryAskGoal
+    "transitGuide.recoveryGoal" -> R.string.transitGuide_recoveryGoal
+    "transitGuide.recoveryCancel" -> R.string.transitGuide_recoveryCancel
     "transitGuide.viewNextLeg" -> R.string.transitGuide_viewNextLeg
     "transitGuide.viewPrevLeg" -> R.string.transitGuide_viewPrevLeg
     "transitGuide.arrivalTitle" -> R.string.transitGuide_arrivalTitle

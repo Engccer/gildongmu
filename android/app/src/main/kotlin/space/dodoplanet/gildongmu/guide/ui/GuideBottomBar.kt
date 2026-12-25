@@ -53,7 +53,10 @@ fun GuideBottomBar(nav: GuideNav, tabs: @Composable () -> Unit) {
                 GuideScreenKind.journey -> JourneyGuideBand(journeyUi, strings, bandFocus)
                 else -> GuideBand(ui, strings, bandFocus)
             }
-            // 최소화 직후·백그라운드를 거친 전경 복귀(알림 탭) → 띠바 착지.
+        }
+        // 최소화 직후·백그라운드를 거친 전경 복귀(알림 탭) → 띠바 착지. 구간을 넘기는 사이(E97)의 화면 공백은 접힌 상태가 이어지는 것이라 다시 앉지 않는다 — 쓰던
+        // 화면의 커서를 띠바가 가져가지 않게.
+        if (minimized && (hasScreen || GuideSession.isHandingOff)) {
             LaunchedEffect(GuideSession.bandLandingSeq) {
                 if (GuideSession.suppressNextBandLanding) GuideSession.suppressNextBandLanding = false else land(bandFocus, "띠바")
             }
@@ -64,7 +67,7 @@ fun GuideBottomBar(nav: GuideNav, tabs: @Composable () -> Unit) {
         when (screen) {
             GuideScreenKind.beacon -> GuideSheet(ui, strings, nav)
             GuideScreenKind.transit -> TransitGuideSheet(transitUi, strings, nav)
-            GuideScreenKind.journey -> JourneySheet(journeyUi, strings)
+            GuideScreenKind.journey -> JourneySheet(journeyUi, strings, nav)
             null -> Unit
         }
     }

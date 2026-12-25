@@ -67,13 +67,15 @@ class FakePermissions(
     var requestResult: LocationPermission? = null
     var locationRequests = 0
     var notificationRequests = 0
+    var activityRequests = 0
     override fun isLocationEnabled() = enabled
     override fun currentLocation() = location
     override suspend fun requestLocation(): LocationPermission { locationRequests++; return requestResult ?: location }
     /** 시작 잡 안의 포트 동기 throw를 흉내 낸다(알림 권한 요청이 던진다). */
     var failNotifications: Throwable? = null
     override suspend fun requestNotifications() { notificationRequests++; failNotifications?.let { throw it } }
-    override suspend fun requestActivityRecognition() = activity
+    override suspend fun requestActivityRecognition(): Boolean { activityRequests++; return activity }
+    override fun activityRecognitionGranted() = activity
 }
 
 class FakeTones : GuideTones {

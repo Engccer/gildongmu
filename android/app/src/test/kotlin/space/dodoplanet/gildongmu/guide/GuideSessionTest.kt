@@ -29,7 +29,7 @@ class GuideSessionTest {
     private data class Owner(val n: Int)
 
     @Test fun `startWalk → 프리로드·TTS 준비 → 시작`() = guideTest(dispatcher) { h ->
-        GuideSession.attachForTest(h.model, h.coordinator)
+        GuideSession.attachForTest(h.model, h.coordinator, segmentsEnabled = false)
         GuideSession.startWalk(h.request)
         assertEquals(1, h.tones.preloads)
         assertTrue(h.speaker.prepares >= 1)
@@ -46,7 +46,7 @@ class GuideSessionTest {
     }
 
     @Test fun `억제 소유자는 동일성으로 센다 — 동등한 두 인스턴스가 따로, 해제는 이전 ∧ 현재`() = guideTest(dispatcher) { h ->
-        GuideSession.attachForTest(h.model, h.coordinator)
+        GuideSession.attachForTest(h.model, h.coordinator, segmentsEnabled = false)
         val a = Owner(1)
         val b = Owner(1)
         assertEquals(a, b)
@@ -72,7 +72,7 @@ class GuideSessionTest {
     }
 
     @Test fun `세션 경계가 억제를 풀어도 소유자가 남아 있으면 다음 소유자·재요청이 억제를 다시 세운다`() = guideTest(dispatcher) { h ->
-        GuideSession.attachForTest(h.model, h.coordinator)
+        GuideSession.attachForTest(h.model, h.coordinator, segmentsEnabled = false)
         val a = Any()
         val b = Any()
         GuideSession.setOutputSuppressed(true, a)
@@ -89,7 +89,7 @@ class GuideSessionTest {
 
     /** M4b 장소 상세 중첩(설계 리뷰 #2): 왕복 중 세션이 끝나면 재개하지 않고 두 표식을 지운다 — 남기면 다음 세션의 첫 띠바·시트 착지가 깨진다. */
     @Test fun `장소 상세에서 돌아왔는데 세션이 끝났으면 재개하지 않고 착지 표식을 지운다`() = guideTest(dispatcher) { h ->
-        GuideSession.attachForTest(h.model, h.coordinator)
+        GuideSession.attachForTest(h.model, h.coordinator, segmentsEnabled = false)
         GuideSession.isMinimized = true
         GuideSession.pendingSheetReturn = "scene-item-left-0"
         GuideSession.suppressNextBandLanding = true
@@ -104,7 +104,7 @@ class GuideSessionTest {
     }
 
     @Test fun `장소 상세에서 돌아왔을 때 안내가 살아 있으면 시트를 다시 열고 착지 표식은 시트 진입이 소비한다`() = guideTest(dispatcher) { h ->
-        GuideSession.attachForTest(h.model, h.coordinator)
+        GuideSession.attachForTest(h.model, h.coordinator, segmentsEnabled = false)
         GuideSession.startWalk(h.request); settle()
         GuideSession.isMinimized = true
         GuideSession.pendingSheetReturn = "guide-title"

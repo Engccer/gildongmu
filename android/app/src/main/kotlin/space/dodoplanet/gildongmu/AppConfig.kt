@@ -36,6 +36,12 @@ object AppConfig {
     /** 설정 화면의 결과 진동 행(실험판, spec §14-3) — 졸업 때 지울 자리 하나. */
     val resultHapticsSettingEnabled: Boolean = BuildConfig.EXPERIMENTAL
 
+    /**
+     * 안내 전체의 구간 보기·구간 시작, 도착하면 자동으로 넘기기, 다시 길찾기 확대(E97, iOS 같은 이름). `GuideSession.attach` 한 곳이 읽어 두 모델에 넘기고, 끄면 안내
+     * 전체의 문맥(`GuideTrip`)이 서지 않아 화면과 동작이 종전 그대로다.
+     */
+    val experimentalGuideSegmentsEnabled: Boolean = BuildConfig.EXPERIMENTAL
+
     /** 서버 base URL(대외 정본 도메인). 서버 계약 변경 0 — 기존 라우트만 부른다. */
     const val API_BASE_URL = "https://gildongmu.dodoplanet.space"
 

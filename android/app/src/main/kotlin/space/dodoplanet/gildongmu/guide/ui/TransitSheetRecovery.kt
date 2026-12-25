@@ -14,18 +14,20 @@ import space.dodoplanet.gildongmu.kit.TransitSurroundingsAnchor
  */
 
 /**
- * 복구 컨트롤 집합(iOS `recoveryControls`). `picking`: 역 질문이 버튼 자리를 대신한다(지하철). `start`: 「여기서 다시 길찾기」. `retry`: 조회 실패·위치 없음의
+ * 복구 컨트롤 집합(iOS `recoveryControls`). `askingGoal`: 목적지 질문이 버튼 자리를 대신한다(하차 역을 지정한 복합 경로, E97 D7). `picking`: 역 질문이 대신한다(지하철). `start`: 「여기서 다시 길찾기」. `retry`: 조회 실패·위치 없음의
  * 「다시 시도」. `walk`: 경로 없음·안내 불가의 「목적지까지 걸어가기」(iOS `onWalkHandoff != nil` ↔ 목적지가 있을 때).
  */
-data class TransitRecoveryControls(val picking: Boolean, val start: Boolean, val retry: Boolean, val walk: Boolean)
+data class TransitRecoveryControls(val askingGoal: Boolean, val picking: Boolean, val start: Boolean, val retry: Boolean, val walk: Boolean)
 
 /** `recoveryOffered`가 아니면 null(복구 영역 자체가 없다). 기본값 없음. */
 fun transitRecoveryControls(ui: TransitGuideUiState, recoveryOffered: Boolean, walkAvailable: Boolean): TransitRecoveryControls? {
     if (!recoveryOffered) return null
     val picking = ui.pendingRecovery?.phase == PendingRecovery.Phase.pickStation
+    val askingGoal = ui.pendingRecovery?.phase == PendingRecovery.Phase.pickGoal
     return TransitRecoveryControls(
+        askingGoal = askingGoal,
         picking = picking,
-        start = !picking,
+        start = !picking && !askingGoal,
         retry = ui.recoveryOutcome == RecoveryOutcome.noLocation || ui.recoveryOutcome == RecoveryOutcome.fetchFailed,
         walk = walkAvailable && (ui.recoveryOutcome == RecoveryOutcome.noRoute || ui.recoveryOutcome == RecoveryOutcome.noGuidable),
     )

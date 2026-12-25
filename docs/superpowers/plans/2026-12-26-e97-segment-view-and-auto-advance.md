@@ -151,9 +151,9 @@ var speechQueued: Bool; var deviceSpeaking: Bool
 
 ### 과제 7: 안드로이드 실험 변형 (opus·high)
 
-- [ ] `AppConfig.experimentalGuideSegmentsEnabled`, `GuideTrip`, `GuideSession`의 `startSegment`·자동 넘김을 iOS 확정본에서 옮긴다. `JourneyServiceHolder`를 받는 조건과 `serviceOwner()`는 「복합 경로가 살아 있거나 인계 보유 중」이고, `finishJourney`의 해제는 보유 중이면 건너뛴다.
-- [ ] 화면 셋과 문구. 정식 변형의 화면 테스트는 그대로 통과한다.
-- [ ] `./gradlew :kit:test :app:testDebugUnitTest`와 실험 변형 빌드 통과, 커밋(push는 주 세션).
+- [x] `AppConfig.experimentalGuideSegmentsEnabled`, `GuideTrip`, `GuideSession`의 `startSegment`·자동 넘김을 iOS 확정본에서 옮긴다. `JourneyServiceHolder`를 받는 조건과 `serviceOwner()`는 「복합 경로가 살아 있거나 인계 보유 중」이고, `finishJourney`의 해제는 보유 중이면 건너뛴다.
+- [x] 화면 셋과 문구. 정식 변형의 화면 테스트는 그대로 통과한다.
+- [x] `./gradlew :kit:test :app:testDebugUnitTest`와 실험 변형 빌드 통과, 커밋(push는 주 세션).
 
 ### 과제 8: 웹 브랜치 `e97-web` (opus·high)
 

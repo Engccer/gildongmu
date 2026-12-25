@@ -20,8 +20,8 @@ class GuideSheetTransitControlsTest {
 
     @Test fun `출구 대기 중엔 모델 상태 문장이 비어도 상태 행이 서고 문장은 출구 줄이다`() {
         val hold = brief.copy(exitHoldExit = "3")
-        assertFalse(sheetRowExists(brief, SheetRow.status))
-        assertTrue(sheetRowExists(hold, SheetRow.status))
+        assertFalse(sheetRowExists(brief, SheetRow.status, viewing = false))
+        assertTrue(sheetRowExists(hold, SheetRow.status, viewing = false))
         assertEquals("3번 출구로 나가기", statusLine(hold, ko))
         // 모델 문장이 있어도 출구 줄이 그 자리를 쓴다.
         assertEquals("3번 출구로 나가기", statusLine(hold.copy(statusText = "목적지까지 약 300m"), ko))
@@ -29,9 +29,9 @@ class GuideSheetTransitControlsTest {
     }
 
     @Test fun `출구로 나왔어요 버튼은 출구 대기 중에만, 종료 화면엔 없다`() {
-        assertFalse(sheetRowExists(brief, SheetRow.exitRelease))
-        assertTrue(sheetRowExists(brief.copy(exitHoldExit = "3"), SheetRow.exitRelease))
-        assertFalse(sheetRowExists(brief.copy(exitHoldExit = "3", arrivalDest = BeaconDest(37.0, 127.0)), SheetRow.exitRelease))
+        assertFalse(sheetRowExists(brief, SheetRow.exitRelease, viewing = false))
+        assertTrue(sheetRowExists(brief.copy(exitHoldExit = "3"), SheetRow.exitRelease, viewing = false))
+        assertFalse(sheetRowExists(brief.copy(exitHoldExit = "3", arrivalDest = BeaconDest(37.0, 127.0)), SheetRow.exitRelease, viewing = false))
         assertEquals(SheetRow.exitRelease, SheetRow.forTag("guide-exit-release"))
         assertFalse(SheetRow.exitRelease in SheetRow.infoRows)
         assertTrue(SheetRow.exitRelease in SheetRow.lossRecoveryRows)

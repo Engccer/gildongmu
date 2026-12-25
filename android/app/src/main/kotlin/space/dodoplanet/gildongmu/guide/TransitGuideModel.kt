@@ -100,6 +100,8 @@ import space.dodoplanet.gildongmu.kit.transitEventProfile
 import space.dodoplanet.gildongmu.kit.transitEventSpeechClass
 import space.dodoplanet.gildongmu.kit.transitExitBoundLine
 import space.dodoplanet.gildongmu.kit.transitAlightPresumed
+import space.dodoplanet.gildongmu.kit.guideRecoveryOffered
+import space.dodoplanet.gildongmu.kit.guideRecoveryUsesLastRide
 import space.dodoplanet.gildongmu.kit.transitArrivalTitleLine
 import space.dodoplanet.gildongmu.kit.transitExpressStatusLine
 import space.dodoplanet.gildongmu.kit.transitFindLockedItem
@@ -219,6 +221,8 @@ class TransitGuideModel(
     private val haptics: GuideHaptics,
     private val env: GuideEnvironment,
     private val coordinator: GuideSessionCoordinator,
+    /** 안내 전체의 구간(E97) 게이트 — 도착 창을 세우지 않고 도착 문장이 누를 버튼을 말하지 않는다. `GuideSession`이 [AppConfig] 값을 넘긴다. ⚠ 기본값 없음. */
+    private val segmentsEnabled: Boolean,
     /** 거부 판정용 「다른 안내가 있는가」(iOS `GuideSession.isActive` = 코디네이터 점유 ∨ 도보 `starting`). `GuideSession`이 `{ isActive }`를 넘긴다. ⚠ 기본값 없음(안전 인자). */
     private val isSessionActive: () -> Boolean,
     /** iOS `LocationService.shared.currentCoordinate(force:)` 자리 — 안드로이드 `location/LocationStore.currentCoordinate`가 대응한다(실패는 예외). `GuideSession`이 넘긴다. ⚠ 기본값 없음. */
@@ -231,7 +235,7 @@ class TransitGuideModel(
     private val wallClockMs: () -> Double,
     private val io: CoroutineDispatcher,
 ) : GuideServiceOwner {
-    private val _ui = MutableStateFlow(TransitGuideUiState())
+    private val _ui = MutableStateFlow(TransitGuideUiState(segmentsEnabled = segmentsEnabled))
     val ui: StateFlow<TransitGuideUiState> = _ui.asStateFlow()
     private inline fun mutate(f: TransitGuideUiState.() -> TransitGuideUiState) = _ui.update { it.f() }
 
@@ -341,6 +345,9 @@ class TransitGuideModel(
      */
     var onTransferWalk: ((TransitTransferWalkHandoff) -> Unit)? = null
 
+    /** 안내 전체의 문맥(E97)을 쥔 세션 — `GuideSession`이 배선한다. 비어 있으면(세션 밖 단독 조립) 문맥이 없는 것과 같다. */
+    var tripHost: GuideTripHost? = null
+
     // ── 도착 창(A93 D5·D6) ──
     private var arrivalAnswered: Boolean
         get() = _ui.value.arrivalAnswered
@@ -398,6 +405,23 @@ class TransitGuideModel(
             route?.walkAfterMinutes != null -> AfterRide.walk
             else -> null
         }
+
+    /** 이 구간에 도착한 뒤 이어질 구간이 있는가. 없으면 자동으로 넘기지 않고 도착 화면에 머문다(E97 D4). */
+    val hasNextAfterArrival: Boolean
+        get() {
+            val s = state ?: return false
+            val r = route ?: return false
+            return s.legIndex + 1 < r.legs.size || afterRide != null
+        }
+
+    /** 톤 뒤로 미룬 문장이 남았는가(E97 D4 — 자동 넘김이 기다리는 세 신호 가운데 둘은 이 모델만 안다). */
+    val speechQueued: Boolean get() = deferredAnnouncer.hasPending
+
+    /** 위치 권한이 있는가 — 인계 보유(E97 D5)가 서비스를 새로 올려도 되는지 가른다. */
+    val locationGranted: Boolean get() = permissions.currentLocation() != LocationPermission.None
+
+    /** 잠근 화면의 문장이 기기 음성 칸에 남아 있는가. */
+    val deviceSpeaking: Boolean get() = deviceSpeech.hasPending
 
     // ── keep-alive: 원함과 가동(M5 §6-4 — 설계 리뷰 반영) ──
     private val _keepAliveWanted = MutableStateFlow<GuideLocationProfile?>(null)
@@ -785,6 +809,7 @@ class TransitGuideModel(
 
     /** ⚠ `playStopTone`은 기본값 없음 — 호출부가 정지음을 낼지 밝힌다. */
     fun stop(playStopTone: Boolean) {
+        tripHost?.transitLeftArrival()  // 걸어 둔 자동 넘김(E97)도 세션과 함께 끝난다
         sessionToken?.let {
             sessionToken = null
             coordinator.release(it)
@@ -1164,6 +1189,7 @@ class TransitGuideModel(
         val legs = r.legs.toMutableList()
         legs[s.legIndex] = leg
         route = TransitGuideRoute(legs = legs, walkAfterMinutes = r.walkAfterMinutes)
+        tripHost?.tripLegReplaced(leg, s.legIndex)
     }
 
     /**
@@ -1237,18 +1263,23 @@ class TransitGuideModel(
     }
 
     /**
-     * 그 구간부터 안내한다(A93 D4) — 「다음 구간 안내 시작」·「이 구간 안내 시작」·「남은 도보 안내 시작」과 도착 창이 함께 쓰는 한 길. `index`가 구간 수와 같으면 승차가 끝난
-     * 것이다. 반환 = 말미 도보 인계가 남았는가: 참이면 시트가 인계를 부른다.
+     * 그 구간부터 안내한다(A93 D4) — 「다음 구간 안내 시작」·「이 구간 안내 시작」·「남은 도보 안내 시작」과 도착 창, 자동 넘김(E97)이 함께 쓰는 한 길. `index`가 구간 수와
+     * 같으면 승차가 끝난 것이다. 반환 = 말미 도보 인계가 남았는가: 참이면 부른 쪽이 인계를 잇는다.
+     * `byUser`는 커서를 옮길 사용자 조작인가다(자동 넘김만 거짓). `fresh`가 있으면 세션의 경로를 그것으로 먼저 바꾼다 — 세션의 경로는 걸어온 도보 분을 지우며 가므로, 앞 구간으로
+     * 갔다가 다시 올 때 환승 도보가 빠지지 않게 문맥의 경로를 받는다. ⚠ 둘 다 기본값 없음.
      */
-    fun startLeg(index: Int): Boolean {
+    fun startLeg(index: Int, byUser: Boolean, fresh: TransitGuideRoute?): Boolean {
         val s = state ?: return false
-        val r = route ?: return false
+        val r = fresh ?: route ?: return false
         if (index == s.legIndex) return false
+        if (fresh != null) route = fresh
+        // 자동으로 넘어온 것도 살아 있는 안내의 증거다 — 유휴 시계를 새로 재지 않으면 긴 승차 뒤 짧은 구간으로 넘어가자마자 조회가 멈춘다.
+        noteUserAction()
         // 되돌아간 승차 지점까지는 이미 걸었다 — 「도보 N분 이동 후」를 다시 말하지 않고 환승 도보도 걸리지 않는다.
         if (index < s.legIndex) route = withoutWalkBefore(r, index)
-        completeOrAdvance(to = index)
+        completeOrAdvance(to = index, byUser = byUser)
         val pending = pendingWalkHandoff != null
-        GuideDiag.log { "transit startLeg index=$index from=${s.legIndex} handoff=$pending" }
+        GuideDiag.log { "transit startLeg index=$index from=${s.legIndex} byUser=${if (byUser) 1 else 0} handoff=$pending" }
         return pending
     }
 
@@ -1268,7 +1299,7 @@ class TransitGuideModel(
             return leg.viaStops.getOrNull(i)?.name
         }
 
-    private fun completeOrAdvance(to: Int) {
+    private fun completeOrAdvance(to: Int, byUser: Boolean) {
         // 환승 도보(E73 spec D3): 리듀서를 순수하게 미리 돌려 다음 구간으로 넘어가는지 보고, 그 구간 앞 도보가 걷기 안내 대상이면 전진을 커밋하지 않고 세션 소유자에게
         // 넘긴다. `legAdvanced` 통지(「도보 N분 이동 후 …」)는 즉시 창구라 뒤의 세대 증가로 취소되지 않는다 — 걷기 안내가 붙는 이 경우엔 내면 안 되는 문장이다.
         val s = state
@@ -1299,7 +1330,7 @@ class TransitGuideModel(
                 }
             }
         }
-        dispatch(TransitGuideInput.StartLeg(to))
+        dispatch(TransitGuideInput.StartLeg(to), userAction = byUser)
         if (state?.phase == TransitPhase.done) {
             // 여정(E70 §6.3): 말미 도보와 무관하게 다음 단계로. 완료 문장은 다음 세션의 시작 통지가 대신한다(뻔한 꼬리 금지).
             val rideCompleted = onJourneyRideCompleted
@@ -1393,6 +1424,7 @@ class TransitGuideModel(
      * [탑승 변경]의 정류장 질문과 다른 흐름이다).
      */
     fun beginAboard() {
+        if (invalidateRecovery()) restartPollLoop(immediate = true)  // 역 질문이 둘 뜨지 않게(E97 D7 — 대기 화면에도 다시 길찾기가 선다)
         touchUserAction()
         if (state?.phase != TransitPhase.waiting) return
         val leg = currentLeg ?: return
@@ -1433,6 +1465,7 @@ class TransitGuideModel(
 
     fun pickAnotherAboardStation() {
         if (aboardStep != TransitAboardStep.pickVehicle) return
+        if (invalidateRecovery()) restartPollLoop(immediate = true)
         aboardStep = TransitAboardStep.pickStation
         GuideDiag.log { "transit aboard step=pickStation again" }
     }
@@ -1615,6 +1648,7 @@ class TransitGuideModel(
     fun refreshWaiting() {
         if (state?.phase != TransitPhase.waiting) return
         touchUserAction()
+        if (pendingRecovery != null) invalidateRecovery()  // 남겨 두면 아래 즉폴이 막혀 새로고침이 말없이 끝난다(E97 D7)
         refreshAnnounce = true
         restartPollLoop(immediate = true)
     }
@@ -1642,24 +1676,70 @@ class TransitGuideModel(
 
     // MARK: - 잘못 내림 복구 「여기서 다시 길찾기」(E78 spec 2026-11-07 §3·§5·§8, iOS 줄 1246)
 
-    /** 「여기서 다시 길찾기」를 세우는가(Kit 판정 — 승차 중·도착 뒤, 여정 단계 밖). 여정 중인가는 여정 훅이 배선돼 있는가로 본다(iOS `GuideSession.journey != nil` 자리). */
+    /** 결과 행이 말하는 조회의 목적지 — 「다시 시도」와 「목적지까지 걸어가기」가 이어 쓴다. [recoveryOutcome]이 있을 때만 읽는다. */
+    private var recoveryGoal = PendingRecovery.Goal.transitEnd
+
+    /**
+     * 「여기서 다시 길찾기」를 세우는가(Kit 판정). 안내 전체의 문맥이 있으면(E97, 실험 변형) 복합 경로와 한 번이라도 탄 뒤의 대기 화면까지, 없으면 승차 중·도착 뒤이고 여정 단계
+     * 밖일 때만이다. 여정 중인가는 여정 훅이 배선돼 있는가로 본다(iOS `GuideSession.journey != nil` 자리).
+     */
     val recoveryOffered: Boolean
         get() {
             val s = state ?: return false
-            return transitRecoveryOffered(phase = s.phase, untrackable = s.signal == TransitSignal.untrackable, inJourney = onJourneyStopped != null)
+            val untrackable = s.signal == TransitSignal.untrackable
+            tripHost?.trip?.let { return guideRecoveryOffered(phase = s.phase, untrackable = untrackable, hasRidden = it.lastRide != null) }
+            return transitRecoveryOffered(phase = s.phase, untrackable = untrackable, inJourney = onJourneyStopped != null)
         }
+
+    /**
+     * 출발점을 찾을 구간(E97 D7) — 대기·승차 확인 중이면 지금 구간은 아직 타지 않았으므로 마지막으로 탄 구간이다. 수단(측위냐 역 질문이냐)과 역 목록이 여기서 나온다.
+     */
+    val recoveryLeg: TransitGuideLeg?
+        get() {
+            val s = state ?: return null
+            val trip = tripHost?.trip ?: return currentLeg
+            return if (guideRecoveryUsesLastRide(phase = s.phase, untrackable = s.signal == TransitSignal.untrackable)) trip.lastRide else currentLeg
+        }
+
+    /** 어디까지 다시 찾을지 먼저 묻는가. 하차 역을 지정하지 않은 복합 경로는 대중교통의 끝이 목적지라 묻지 않는다. */
+    private val asksRecoveryGoal: Boolean get() = tripHost?.trip?.alightDesignated == true
+
+    private fun recoveryEnd(goal: PendingRecovery.Goal): GuideTripPlace? = when (goal) {
+        PendingRecovery.Goal.transitEnd -> dest?.let { GuideTripPlace(label = destinationLabel, roman = destinationRoman, dest = it) }
+        PendingRecovery.Goal.finalDest -> tripHost?.trip?.finalDest
+    }
+
+    /**
+     * 결과 행의 「목적지까지 걸어가기」를 세우는가. 하차 역까지 찾던 복합 경로에서는 걸어갈 곳이 목적지가 아니고, 뒤쪽 구간은 구간 보기로 바로 시작할 수 있다.
+     */
+    val recoveryWalkOffered: Boolean get() = !(asksRecoveryGoal && recoveryGoal == PendingRecovery.Goal.transitEnd)
+
+    /** 그 버튼이 복합 경로를 풀고 최종 목적지로 걷는가. */
+    val recoveryWalksToFinalDest: Boolean get() = recoveryOutcome != null && recoveryGoal == PendingRecovery.Goal.finalDest
+
+    /** 내린 뒤 걸어갈 곳. */
+    val walkHandoffEnd: GuideTripPlace?
+        get() = recoveryEnd(if (recoveryWalksToFinalDest) PendingRecovery.Goal.finalDest else PendingRecovery.Goal.transitEnd)
 
     /** 버튼. 버스는 곧장 새 측위·조회, 지하철은 역부터 묻는다(Q3). 조회 중 다시 누르면 같은 문장만 다시 말한다(E74 규칙). */
     fun beginRecovery() {
-        startRecovery(announcesLoading = true)
+        startRecovery(announcesLoading = true, goal = null)
+    }
+
+    /** 「어디까지 다시 찾을까요?」의 답(E97 D7). 그 버튼이 사라지므로 응답은 통지가 아니라 다음 질문이나 조회 중 행의 착지다. */
+    fun recoverTo(goal: PendingRecovery.Goal) {
+        if (pendingRecovery?.phase != PendingRecovery.Phase.pickGoal) return
+        pendingRecovery = null
+        startRecovery(announcesLoading = false, goal = goal)
     }
 
     /**
      * `announcesLoading`: 버스 갈래의 조회 중 `.high` 통지를 낼까 — 버튼이 그대로 남는 첫 누름은 통지가 유일한 응답이고, 「다시 시도」는 그 행이 사라져 시트가 조회 중
-     * 행으로 착지하므로 통지를 겹치지 않는다(헌장 §5, 접근성 감사 M1). ⚠ 기본값 없음.
+     * 행으로 착지하므로 통지를 겹치지 않는다(헌장 §5, 접근성 감사 M1). `goal`: 이미 고른 목적지. null이면 아직 묻지 않았다 — 물어야 하는 경로면 질문부터 세운다(E97 D7).
+     * ⚠ 둘 다 기본값 없음.
      */
-    private fun startRecovery(announcesLoading: Boolean) {
-        val leg = currentLeg
+    private fun startRecovery(announcesLoading: Boolean, goal: PendingRecovery.Goal?) {
+        val leg = recoveryLeg
         if (leg == null || !recoveryOffered) return
         val pending = pendingRecovery
         if (pending != null) {
@@ -1672,20 +1752,32 @@ class TransitGuideModel(
         noteUserAction()
         idlePaused = false
         reboardPickerActive = false
+        if (aboardStep == TransitAboardStep.pickStation) aboardStep = null  // 「이미 탔어요」의 역 질문과 함께 뜨지 않게(E97 D7)
         recoveryOutcome = null
         recoveryRetryOrigin = null
         recoveryToken += 1
         quietForRecovery()
         updateKeepAlive()  // 유휴 정지 중 누름이면 꺼져 있던 스트림을 다시 켠다(코드 리뷰 NIT-2)
+        // 걸어 둔 자동 넘김(E97 D4)도 여기서 거둔다. 넘김의 주기 확인에 맡기면 조회가 그 사이에 실패로 끝난 때 놓쳐, 결과 행이 구간 이동에 지워진다.
+        tripHost?.transitLeftArrival()
+        val end = goal ?: if (asksRecoveryGoal) null else PendingRecovery.Goal.transitEnd
+        if (end == null) {
+            GuideDiag.log { "transit recovery askGoal leg=${state?.legIndex ?: -1}" }
+            pendingRecovery = PendingRecovery(
+                token = recoveryToken, routeGen = routeGen, phase = PendingRecovery.Phase.pickGoal, goal = PendingRecovery.Goal.transitEnd,
+            )
+            scheduleRecoveryPickTimeout(token = recoveryToken, afterSeconds = null)
+            return
+        }
         val origin = transitRecoveryOrigin(leg)
         GuideDiag.log { "transit recovery begin phase=${state?.phase?.rawValue ?: "-"} leg=${state?.legIndex ?: -1} origin=$origin" }
         when (origin) {
             TransitRecoveryOrigin.askStation -> {
-                pendingRecovery = PendingRecovery(token = recoveryToken, routeGen = routeGen, phase = PendingRecovery.Phase.pickStation)
+                pendingRecovery = PendingRecovery(token = recoveryToken, routeGen = routeGen, phase = PendingRecovery.Phase.pickStation, goal = end)
                 scheduleRecoveryPickTimeout(token = recoveryToken, afterSeconds = null)
             }
             TransitRecoveryOrigin.deviceFix -> {
-                pendingRecovery = PendingRecovery(token = recoveryToken, routeGen = routeGen, phase = PendingRecovery.Phase.loading)
+                pendingRecovery = PendingRecovery(token = recoveryToken, routeGen = routeGen, phase = PendingRecovery.Phase.loading, goal = end)
                 // 버튼이 그대로 남아 커서가 움직이지 않는다 — 통지가 유일한 응답이다(.high).
                 if (announcesLoading) announceNow(strings.get("android.transitGuide.destChangeLoading"), highPriority = true)
                 val token = recoveryToken
@@ -1694,9 +1786,9 @@ class TransitGuideModel(
         }
     }
 
-    /** 지하철 역 고르기 응답 — 이번 구간 경유역 순번. */
+    /** 지하철 역 고르기 응답 — 역을 물은 구간([recoveryLeg])의 경유역 순번. */
     fun recoverFrom(stationAt: Int) {
-        val leg = currentLeg ?: return
+        val leg = recoveryLeg ?: return
         val stop = leg.viaStops.getOrNull(stationAt) ?: return
         GuideDiag.log { "transit recovery station source=list index=$stationAt" }
         startRecoveryFetch(NearbyCoord(stop.lat, stop.lng))
@@ -1718,7 +1810,7 @@ class TransitGuideModel(
     }
 
     /**
-     * 역 질문을 연 채 잊힌 세션의 안전망(코드 리뷰 MAJOR-1): 슬롯이 있는 동안 폴이 없어 유휴 판정(`enterIdleIfDue`, 폴 루프 안)이 돌지 않는다 — 유휴 상한이 지나도록 역을
+     * 역 질문(E97 D7의 목적지 질문 포함)을 연 채 잊힌 세션의 안전망(코드 리뷰 MAJOR-1): 슬롯이 있는 동안 폴이 없어 유휴 판정(`enterIdleIfDue`, 폴 루프 안)이 돌지 않는다 — 유휴 상한이 지나도록 역을
      * 고르지 않으면 질문을 거두고 폴을 다시 세운다. 시한의 축은 누른 시각이 아니라 마지막 조작(`lastUserActionAt`, 유휴 판정과 같은 시계)이다(재검토 MINOR-A). 닿으면 폴 재개를
      * 거치지 않고 곧장 유휴 정지로 간다. 검색 시트(받아쓰기 억제 중)가 열려 있으면 미룬다 — 거두면 그 시트에서 고른 역이 조용히 버려진다.
      */
@@ -1728,7 +1820,7 @@ class TransitGuideModel(
         scope.launch {
             delay((wait * 1000).toLong())
             val pending = pendingRecovery
-            if (!isTracking || pending == null || pending.token != token || pending.phase != PendingRecovery.Phase.pickStation) return@launch
+            if (!isTracking || pending == null || pending.token != token || pending.phase == PendingRecovery.Phase.loading) return@launch
             val remaining = limitSeconds - (clock() - lastUserActionAt)
             // 검색 시트 미룸은 전경에서만 — 백그라운드에선 그 시트에 입력이 일어날 수 없고, 미루면 안전망이 무기한 꺼진다(재재검토 MAJOR-B).
             if (remaining > 0 || (outputSuppressed && isForeground)) {
@@ -1738,6 +1830,8 @@ class TransitGuideModel(
             GuideDiag.log { "transit recovery pickTimeout" }
             pendingRecovery = null
             recoveryWithdrawnSeq += 1
+            // 도착해 있었으면 자동 넘김이 다음 할 일이다(E97 D7) — 유휴 정지를 함께 하면 「멈추었습니다」 뒤에 다음 구간이 시작된다.
+            if (state?.phase == TransitPhase.arrived && tripHost?.transitArrived() == true) return@launch
             // 주기 0 국면(확정 도착·비관측 riding)은 원래 유휴 정지가 없다 — 멈출 폴이 없으니 「안내를 멈추었습니다」는 사실이 아니다. 질문만 조용히 거둔다(재재검토 MINOR-D).
             val s = state
             if (s != null && transitPollIntervalMs(s) <= 0) return@launch
@@ -1745,13 +1839,22 @@ class TransitGuideModel(
         }
     }
 
-    /** 역 고르기 취소 — 옛 문장을 재생하지 않고 즉폴로 현재 상태를 다시 판정한다(§8-5). */
+    /** 역·목적지 고르기 취소 — 옛 문장을 재생하지 않고 즉폴로 현재 상태를 다시 판정한다(§8-5). */
     fun cancelRecovery() {
         if (pendingRecovery == null) return
         noteUserAction()
         GuideDiag.log { "transit recovery cancel" }
         pendingRecovery = null
+        resumeAfterRecovery()
+    }
+
+    /**
+     * 결과 줄 없이 끝난 다시 길찾기에서 옛 안내로 돌아간다. 도착해 있었으면 누를 때 거둔 자동 넘김을 다시 건다(E97 D7) — 걸지 않으면 평소 저절로 넘어가던 화면이 말없이 멈춘다.
+     * 결과 줄이 선 종료(`finishRecovery`)는 그 줄이 구간 이동에 지워지므로 걸지 않는다.
+     */
+    private fun resumeAfterRecovery() {
         restartPollLoop(immediate = true)
+        if (state?.phase == TransitPhase.arrived) tripHost?.transitArrived()
     }
 
     /** 결과 행의 「다시 시도」 — 지하철은 같은 역으로, 버스는 새 측위부터(누름당 ODsay 1회). */
@@ -1759,7 +1862,7 @@ class TransitGuideModel(
         if (recoveryOutcome != RecoveryOutcome.noLocation && recoveryOutcome != RecoveryOutcome.fetchFailed) return
         val origin = recoveryRetryOrigin
         if (origin == null || !recoveryOffered) {
-            startRecovery(announcesLoading = false)
+            startRecovery(announcesLoading = false, goal = recoveryGoal)
             return
         }
         noteUserAction()
@@ -1768,7 +1871,7 @@ class TransitGuideModel(
         recoveryToken += 1
         quietForRecovery()
         updateKeepAlive()
-        pendingRecovery = PendingRecovery(token = recoveryToken, routeGen = routeGen, phase = PendingRecovery.Phase.loading)
+        pendingRecovery = PendingRecovery(token = recoveryToken, routeGen = routeGen, phase = PendingRecovery.Phase.loading, goal = recoveryGoal)
         // 「다시 시도」 행이 사라지고 상태 행이 조회 중으로 바뀐다 — 착지는 시트(상태 행), 통지는 내지 않는다.
         GuideDiag.log { "transit recovery retry origin=station" }
         val token = recoveryToken
@@ -1803,10 +1906,12 @@ class TransitGuideModel(
         neverSeenPending = null
     }
 
-    /** 출발점 → 최종 목적지 재조회 → 안내 가능한 첫 경로로 자동 채택(Q4 나). `origin`이 null이면 새 측위(`force = true`). */
+    /** 출발점 → 고른 목적지 재조회 → 안내 가능한 첫 경로로 자동 채택(Q4 나). `origin`이 null이면 새 측위(`force = true`). */
     private suspend fun runRecovery(token: Int, origin: NearbyCoord?) {
-        val d = dest
-        if (d == null) {
+        val pending = pendingRecovery
+        if (pending == null || pending.token != token || !isTracking) return
+        val end = recoveryEnd(pending.goal)
+        if (end == null) {
             finishRecovery(token = token, outcome = RecoveryOutcome.fetchFailed)
             return
         }
@@ -1820,7 +1925,7 @@ class TransitGuideModel(
         }
         if (pendingRecovery?.token != token || !isTracking) return
         try {
-            val result = fetchTransitCandidates(origin = start, dest = d)
+            val result = fetchTransitCandidates(origin = start, dest = end.dest)
             if (pendingRecovery?.token != token || !isTracking) return
             if (result == null) {
                 finishRecovery(token = token, outcome = RecoveryOutcome.noRoute)
@@ -1841,8 +1946,10 @@ class TransitGuideModel(
 
     /** 채택 없이 끝난 자기 슬롯을 비우고 결과 행을 세운다. 폴은 주기 0·유휴 게이트를 지나 다시 선다(§8-4). */
     private fun finishRecovery(token: Int, outcome: RecoveryOutcome) {
-        if (pendingRecovery?.token != token || !isTracking) return
+        val pending = pendingRecovery
+        if (pending == null || pending.token != token || !isTracking) return
         pendingRecovery = null
+        recoveryGoal = pending.goal  // 결과 행이 이 값으로 버튼을 가른다 — 결과보다 먼저 쓴다
         recoveryOutcome = outcome
         GuideDiag.log { "transit recovery outcome=$outcome" }
         // 결과 문장의 정본은 시트의 결과 행 착지다(백그라운드면 시트가 이월해 복귀 때 착지한다). 시트가 최소화돼 있으면 콘텐츠 뷰가 파괴돼 착지가 없다 — 같은 문장을 자동 통지
@@ -1865,9 +1972,9 @@ class TransitGuideModel(
      */
     private fun commitRecovery(newRoute: TransitRoute, token: Int) {
         val pending = pendingRecovery
-        val d = dest
+        val end = pending?.let { recoveryEnd(it.goal) }
         val guideRoute = buildTransitGuideRoute(newRoute)
-        if (pending == null || pending.token != token || !isTracking || pending.routeGen != routeGen || d == null || guideRoute == null) {
+        if (pending == null || pending.token != token || !isTracking || pending.routeGen != routeGen || end == null || guideRoute == null) {
             // 실질 도달 불가(경쟁 커밋은 `invalidateRecovery`가 토큰부터 무효화한다)지만, 닿으면 조회 중 행이 말없이 사라지지 않게 결과로 수렴한다(접근성 감사 N4). 변환 실패는 조회
             // 실패가 아니라 안내 불가다(「다시 시도」가 같은 결과를 다시 받는다).
             GuideDiag.log { "transit recovery dropped reason=guard" }
@@ -1877,6 +1984,8 @@ class TransitGuideModel(
         // 슬롯을 먼저 비운다 — 경로 교체가 부르는 폴 재개가 복구 게이트에 막히지 않게.
         pendingRecovery = null
         recoveryRetryOrigin = null
+        // 최종 목적지까지면 복합 경로를 푼다(E97 D7) — 하차 역까지면 훅과 뒤쪽 구간(출구 도보·자동차)이 그대로 남아 대중교통 단계만 바뀐다.
+        if (pending.goal == PendingRecovery.Goal.finalDest) tripHost?.leaveJourney()
         val target = transitPrewalkTarget(guideRoute)
         val handoffHook = onTransferWalk
         // ⚠ iOS와 다르게 훅이 없으면 인계하지 않고 경로 교체로 간다(`completeOrAdvance`와 같은 판단 — 훅 없는 모델이 안내를 삼키지 않게. 앱 조립은 `GuideSession`이 훅을 배선한다).
@@ -1886,10 +1995,11 @@ class TransitGuideModel(
             GuideDiag.log { "transit recovery adopted route=${newRoute.routeKey} prewalk=1 minutes=${target.minutes}" }
             // 경로가 바뀌었다 — 옛 승차 전 도보가 남긴 실패 줄의 재시작은 옛 경로를 잇는다(A68 판정 2, `changeRoute`와 같은 자리).
             onPassedPrewalk?.invoke()
+            tripHost?.tripRouteReplaced(guideRoute, end)
             resultHaptic(ResultHapticKind.success)
             handoffHook(
                 TransitTransferWalkHandoff(
-                    route = guideRoute, legIndex = 0, target = target, destinationLabel = destinationLabel, destinationRoman = destinationRoman, dest = d,
+                    route = guideRoute, legIndex = 0, target = target, destinationLabel = end.label, destinationRoman = end.roman, dest = end.dest,
                     accessible = accessible,
                     lead = strings.get("android.transitGuide.routeSwitched"),
                 ),
@@ -1897,7 +2007,8 @@ class TransitGuideModel(
             return
         }
         val phaseBefore = state?.phase
-        if (!changeRoute(newRoute, destinationLabel = destinationLabel, destinationRoman = destinationRoman, dest = d, announcement = RouteChangeAnnouncement.routeSwitched)) {
+        if (!changeRoute(newRoute, destinationLabel = end.label, destinationRoman = end.roman, dest = end.dest, announcement = RouteChangeAnnouncement.routeSwitched)) {
+            recoveryGoal = pending.goal
             recoveryOutcome = RecoveryOutcome.noGuidable
             resultHaptic(ResultHapticKind.attention)
             restartPollLoop(immediate = true)
@@ -1920,6 +2031,7 @@ class TransitGuideModel(
 
     /** 복구 중 복귀 낭독의 문장 — 옛 안내 상태가 아니라 복구 상태만 말한다(§8-5). */
     private fun recoveryStatusText(pending: PendingRecovery): String = when (pending.phase) {
+        PendingRecovery.Phase.pickGoal -> strings.get("transitGuide.recoveryAskGoal")
         PendingRecovery.Phase.pickStation -> strings.get("transitGuide.reboardStationPrompt")
         PendingRecovery.Phase.loading -> strings.get("android.transitGuide.destChangeLoading")
     }
@@ -1929,7 +2041,7 @@ class TransitGuideModel(
     /** 1단(목적지 선택): 아직 아무것도 확정하지 않는다 — 사이드 채널로 현재 위치 → 새 목적지 대중교통 경로를 조회해 후보 목록만 준비한다(폼·세션 불변). */
     fun prepareDestinationChange(dest: BeaconDest, label: String, labelRoman: String?) {
         if (!isTracking) return
-        if (invalidateRecovery()) restartPollLoop(immediate = true)
+        if (invalidateRecovery()) resumeAfterRecovery()
         destChangeToken += 1
         val token = destChangeToken
         pendingDestChange = PendingDestChange(dest = dest, label = label, labelRoman = labelRoman, phase = DestChangePhase.Loading, fetchedAt = null)
@@ -1970,7 +2082,7 @@ class TransitGuideModel(
     fun prepareAltRoutes(declaredBoardStop: Boolean): Int? {
         val s = state
         if (s == null || !isTracking) return null
-        if (invalidateRecovery()) restartPollLoop(immediate = true)
+        if (invalidateRecovery()) resumeAfterRecovery()
         altRoutesToken += 1
         val token = altRoutesToken
         pendingAltRoutes = PendingAltRoutes(
@@ -2140,6 +2252,7 @@ class TransitGuideModel(
         this.destinationLabel = destinationLabel
         this.destinationRoman = destinationRoman
         this.dest = dest
+        tripHost?.tripRouteReplaced(guideRoute, GuideTripPlace(label = destinationLabel, roman = destinationRoman, dest = dest))
         seq = 0
         retained.clear()
         tagoResolved.clear()
@@ -2591,12 +2704,19 @@ class TransitGuideModel(
 
     // MARK: - 상태 머신 배선·통지
 
+    /** 입력만으로 분류가 정해지는 자리: 폴과 폴이 부른 관측(`AlightPresumed`)을 제외한 모든 입력은 사용자 조작이다(유휴 정지 축). */
     private fun dispatch(input: TransitGuideInput) {
+        dispatch(input, userAction = input !is TransitGuideInput.Poll && input !is TransitGuideInput.AlightPresumed)
+    }
+
+    /**
+     * `userAction`: 유휴 시계·착지 순번·복구 폐기를 움직이는 사용자 조작인가. 같은 구간 시작이라도 자동 넘김(E97)은 아니라서 입력만으로 가를 수 없다 — 구간 시작은 이 인자를
+     * 밝히는 이 길로만 온다.
+     */
+    private fun dispatch(input: TransitGuideInput, userAction: Boolean) {
         val state = state ?: return
         val route = route ?: return
-        // 폴과 폴이 부른 관측(`AlightPresumed`)을 제외한 모든 입력은 사용자 조작이다(유휴 정지 축). 표식은 여기, 유휴 재개(주기 산정·재개 문장)는 **상태 대입 뒤**(코드 리뷰 C4 — 입력 전 상태로 주기를
-        // 재지 않게).
-        val userAction = input !is TransitGuideInput.Poll && input !is TransitGuideInput.AlightPresumed
+        // 표식은 여기, 유휴 재개(주기 산정·재개 문장)는 **상태 대입 뒤**(코드 리뷰 C4 — 입력 전 상태로 주기를 재지 않게).
         if (userAction) noteUserAction()
         // 사용자 조작(다음 구간·탑승 변경·차량 선택·이미 탔어요·하차 선언)이 복구를 이긴다(§8-3). 폴 재개는 상태 대입 뒤(아래) — 전이 전 상태로 주기를 재면 주기 0 전이(riding → arrived)에서
         // 옛 주기로 즉폴이 나간다(코드 리뷰 NIT-1).
@@ -2620,7 +2740,11 @@ class TransitGuideModel(
             recoveryOutcome = null
             recoveryRetryOrigin = null
         }
+        // ⚠ 두 알림은 `updateKeepAlive()`의 앞과 뒤다(E97 D5) — 배경에서는 서비스를 다시 올리지 못한다. 도착은 승차 서비스를 내리기 전에 알려 보유자가 이어받게 하고, 도착을
+        // 벗어난 것(신호 회복으로 승차에 되돌아옴)은 승차가 서비스를 되받은 뒤에 알린다.
+        if (result.state.phase == TransitPhase.arrived && state.phase != TransitPhase.arrived) tripHost?.transitArrived()
         updateKeepAlive()
+        if (state.phase == TransitPhase.arrived && result.state.phase != TransitPhase.arrived) tripHost?.transitLeftArrival()
         if (result.event is TransitGuideEvent.NeverSeen) {
             // A36 ① 판정 재료(spec §4.6·§7): 상한에 닿은 조회 수와 그 시점 잔여(대본 §5-3이 이 문자열을 읽는다).
             GuideDiag.log { "transit neverSeen polls=${result.state.ridingPolls} remaining=${result.state.remaining ?: "-"}" }
@@ -2646,6 +2770,11 @@ class TransitGuideModel(
         fun boarded(s: TransitGuideState): Boolean =
             s.phase == TransitPhase.riding || s.phase == TransitPhase.arrived || s.phase == TransitPhase.done || s.legIndex > sessionStartLeg
         if (boarded(result.state) && !boarded(state)) onPassedPrewalk?.invoke()
+        // 탄 구간을 문맥이 기억한다(E97 D7). 대기 화면에서 하차역을 고른 도착도 탄 것이다.
+        fun riding(s: TransitGuideState): Boolean = s.phase == TransitPhase.riding || s.phase == TransitPhase.arrived
+        if (riding(result.state) && (!riding(state) || result.state.legIndex != state.legIndex)) {
+            route.legs.getOrNull(result.state.legIndex)?.let { tripHost?.transitRode(it) }
+        }
         // "이미 탑승" 흐름은 대기 국면 전용 UI — 국면이 바뀌면 소거(`reboardPickerActive`와 같은 국면 기반 규칙). 다른 구간을 바로 시작하면 대기 → 대기라 국면만 보면 새 구간에
         // 남는다(A93).
         val leftWaiting = result.state.phase != TransitPhase.waiting || result.state.legIndex != state.legIndex
@@ -2889,7 +3018,10 @@ class TransitGuideModel(
                 val finalWalk = finalLegWalkMinutes
                 val s = state
                 val r = route
-                if (finalWalk != null) {
+                if (segmentsEnabled && leg != null) {
+                    // 자동으로 넘어간다(E97 D4) — 누를 버튼도 다음 구간 예고도 말하지 않는다. 넘어간 구간이 자기 문장을 말한다.
+                    parts += arrivalTitle(leg, certain = event.certain)
+                } else if (finalWalk != null) {
                     parts += strings.get(if (event.certain) "transitGuide.arrivedWalkNext" else "transitGuide.arrivedGuessWalkNext", finalWalk)
                 } else if (leg != null && s != null && r != null && s.legIndex >= r.legs.size - 1 && afterRide == null) {
                     // 시작할 다음 안내가 없으면 「다음 구간 안내 시작」 버튼도 없다 — 도착만 말한다.
@@ -2954,6 +3086,7 @@ class TransitGuideModel(
         // 서버가 역 밖 하차에만 실은 값.
         val exit = if (certain) displayLeg(leg, useOverride = false).exitAlight else null
         if (exit != null) out += renderer.render(transitExitBoundLine(isEn = transitGuideIsEn, exit = exit, sentence = true))
+        if (segmentsEnabled) return out
         val next = route.legs.getOrNull(legIndex + 1)
         val stepLine = journeyNextStepLine
         val walk = route.walkAfterMinutes

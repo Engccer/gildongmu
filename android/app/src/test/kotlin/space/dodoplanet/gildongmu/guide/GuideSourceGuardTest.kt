@@ -79,7 +79,13 @@ class GuideSourceGuardTest {
         val gate = Regex("""BuildConfig\.EXPERIMENTAL|AppConfig\.experimental|experimentalEnabled""")
         val walkPath = guideSources.filter { it.name != "GuideDiag.kt" }
         assertTrue(walkPath.any { it.name == "WalkGuideStartButton.kt" } && walkPath.any { it.name == "GuideBottomBar.kt" })
-        assertEquals(emptyList(), offenders(walkPath, gate))
+        // 예외 하나: 안내 전체의 구간(E97 D9)은 세션 조립이 값을 한 번 싣는다. 그 줄 밖에서 게이트를 읽으면 정식 변형의 도보가 갈린다.
+        val segments = "segmentsEnabled = AppConfig.experimentalGuideSegmentsEnabled"
+        assertEquals(1, guide.resolve("GuideSession.kt").readLines().count { it.trim() == segments })
+        assertEquals(emptyList(), offenders(walkPath, gate).filterNot { hit ->
+            val (name, line) = hit.split(":")
+            name == "GuideSession.kt" && guide.resolve(name).readLines()[line.toInt() - 1].trim() == segments
+        })
         val directions = pkg.resolve("directions/DirectionsScreen.kt").readText()
         // 시작 고지(stale-origin §4.4) 배선까지 잠근다 — `onStart = {}`로 퇴행하면 수동·옛 위치 출발의 고지가 조용히 사라진다.
         assertTrue(
