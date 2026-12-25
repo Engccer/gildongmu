@@ -177,7 +177,7 @@ describe("도착하면 다음 구간으로 넘어간다(E97 D4)", () => {
     start(TRANSFER);
     await boardTrainAndTrack();
     await arrived();
-    expect(live()).toBe("transitGuide.arrivalTitle:왕십리");
+    await waitFor(() => expect(live()).toBe("transitGuide.arrivalTitle:왕십리"));
     expect(screen.queryByRole("dialog")).toBeNull();
     await tick(2000);
     expect(walk()).toBeNull();

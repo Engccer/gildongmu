@@ -296,7 +296,7 @@ describe("도착 국면(A93 D7, E97 D4)", () => {
     start(TWO);
     await boardTrainAndTrack();
     await arrived();
-    expect(live()).toBe("transitGuide.arrivalTitle:왕십리");
+    await waitFor(() => expect(live()).toBe("transitGuide.arrivalTitle:왕십리"));
     expect(document.activeElement).toBe(panelLine());
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(has("startNextLeg")).toBe(false);
