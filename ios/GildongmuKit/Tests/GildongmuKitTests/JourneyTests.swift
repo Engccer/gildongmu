@@ -160,6 +160,13 @@ private let allEvents: [JourneyEvent] =
         #expect(transitFirst.seq == 1)
     }
 
+    @Test func startAtStagePreparesThatStage() {
+        let s = JourneyState.start(id: journeyId, shape: full, at: .egress)
+        #expect(s.phase == .transitioning(to: .egress))
+        #expect(s.seq == 1)
+        #expect(s.shape == full)
+    }
+
     @Test func taxiStartRunsThroughToTaxiOut() {
         // 한 번에 끝까지: 시작 → taxiIn → access(30m 이상) → transit → egress → taxiOut → 끝
         var s = JourneyState.start(id: journeyId, shape: full)

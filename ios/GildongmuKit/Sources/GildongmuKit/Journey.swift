@@ -66,6 +66,11 @@ public struct JourneyState: Equatable, Sendable {
             journeyId: id, shape: shape,
             phase: .transitioning(to: shape.startsWithTaxi ? .taxiIn : .transit), seq: 1)
     }
+
+    /// 중간 단계에서 다시 세우는 여정(E97 보기에서 그 구간부터 시작) — 그 단계를 준비하는 상태로 선다.
+    public static func start(id: UUID, shape: JourneyShape, at stage: JourneyStage) -> JourneyState {
+        JourneyState(journeyId: id, shape: shape, phase: .transitioning(to: stage), seq: 1)
+    }
 }
 
 /// 단계 세션이 끝난 사유. 앱 `BeaconModel.EndReason` 전부가 여기로 접힌다(위치 상실 `locationLost`는 `ended`) — 빠진 사유가 있으면

@@ -198,6 +198,13 @@ public struct TransitGuideLeg: Codable, Sendable {
         self.minutes = minutes
         self.lanes = lanes
     }
+
+    /// 앞 도보 분만 바꾼 사본(E97). `walkBeforeMinutes`가 파일 안에서만 쓰이므로 여기 둔다.
+    func withWalkBeforeMinutes(_ walk: Int?) -> TransitGuideLeg {
+        var copy = self
+        copy.walkBeforeMinutes = walk
+        return copy
+    }
 }
 
 /// 출구 번호 소비자 형식 게이트(spec 2026-09-02 §5.1, 웹 `validExitNo` 미러): 양끝 공백만 제거한 뒤

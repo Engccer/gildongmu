@@ -201,6 +201,20 @@
       "note": "TransitTrackPoll·TransitGuideInput·TransitGuideEvent·SubwayRidingMessage는 sealed class, 튜플 반환은 TransitGuideStepResult·TransitEventProfile·TransitBoardingClassification. withoutPrewalk는 data class copy(필드 누락 불가). normalizeStopName은 internal. 정규식 공백은 Swift ICU 약칭 공백(White_Space)을 명시로 적은 REGEX_SPACE_MEMBERS(SwiftSemantics.kt, [\\t\\n\\u000B\\f\\r\\u0085\\p{Z}] — NBSP·전각 공백 포함, :kit 규칙 — 웹 JS 약칭 공백과는 U+FEFF(JS만)·U+0085(Swift만)가 다르다). trim은 Swift 집합별 미러(SwiftSemantics.kt) · 2026-11-21 E76 노선 집합(TransitGuideLane·transitLegWithLane 등) 표류분 이식"
     },
     {
+      "swift": "GuideAdvance.swift",
+      "status": "ported",
+      "kotlin": "android/kit/src/main/kotlin/space/dodoplanet/gildongmu/kit/GuideAdvance.kt",
+      "test": "android/kit/src/test/kotlin/space/dodoplanet/gildongmu/kit/GuideAdvanceTest.kt",
+      "note": "E97 자동 넘김·인계 보유·다시 길찾기 판정. 공유 fixture guide-advance-cases.json. 앱 소비 전"
+    },
+    {
+      "swift": "GuideSegments.swift",
+      "status": "ported",
+      "kotlin": "android/kit/src/main/kotlin/space/dodoplanet/gildongmu/kit/GuideSegments.kt",
+      "test": "android/kit/src/test/kotlin/space/dodoplanet/gildongmu/kit/GuideSegmentsTest.kt",
+      "note": "E97 구간 목록·이웃. GuideSegment는 sealed interface, 튜플 반환은 GuideSegmentStep. 공유 fixture guide-segments-cases.json. 앱 소비 전"
+    },
+    {
       "swift": "TransitTransferWalk.swift",
       "status": "ported",
       "kotlin": "android/kit/src/main/kotlin/space/dodoplanet/gildongmu/kit/TransitTransferWalk.kt",

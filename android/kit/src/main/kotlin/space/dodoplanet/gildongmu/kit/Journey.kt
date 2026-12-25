@@ -63,6 +63,10 @@ data class JourneyState(
                 journeyId = id, shape = shape,
                 phase = JourneyPhase.Transitioning(if (shape.startsWithTaxi) JourneyStage.taxiIn else JourneyStage.transit), seq = 1,
             )
+
+        /** 중간 단계에서 다시 세우는 여정(E97 보기에서 그 구간부터 시작) — 그 단계를 준비하는 상태로 선다. */
+        fun start(id: UUID, shape: JourneyShape, at: JourneyStage): JourneyState =
+            JourneyState(journeyId = id, shape = shape, phase = JourneyPhase.Transitioning(at), seq = 1)
     }
 }
 
