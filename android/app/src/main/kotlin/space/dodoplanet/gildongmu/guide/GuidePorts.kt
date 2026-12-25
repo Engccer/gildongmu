@@ -71,6 +71,9 @@ interface GuidePermissions {
 
     /** 걸음 센서 권한. 거부면 요약만 없다. */
     suspend fun requestActivityRecognition(): Boolean
+
+    /** 묻지 않고 지금 허용값만 — 배경에서 저절로 넘어가 서는 도보(E97)가 읽는다. */
+    fun activityRecognitionGranted(): Boolean
 }
 
 /** 톤 재생기(§5-1). 억제·포커스·진동·미디어 볼륨 판정을 안에 둔다. */

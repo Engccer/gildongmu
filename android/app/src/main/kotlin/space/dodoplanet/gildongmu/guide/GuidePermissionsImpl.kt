@@ -39,6 +39,8 @@ class GuidePermissionsImpl(context: Context) : GuidePermissions {
         return granted(Manifest.permission.ACTIVITY_RECOGNITION)
     }
 
+    override fun activityRecognitionGranted(): Boolean = granted(Manifest.permission.ACTIVITY_RECOGNITION)
+
     /** 다이얼로그 1회 — 손이 없으면(Activity 없음) 묻지 못하니 그대로 돌아온다. 동시 요청은 같은 결과를 기다린다. */
     private suspend fun ask(permission: String) {
         val launcher = hand.value ?: return
