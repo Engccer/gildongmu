@@ -211,10 +211,11 @@ class GuideSegmentsGuardTest {
         for (sheet in listOf(guideSheet, journeySheet)) assertTrue("OnChange(guided) { _, _ -> segments.reset() }" in sheet)
         inOrder(
             transitSheet.substringAfter("OnChange(transitViewResetKey(ui))"),
-            "segmentRowLost[0] = ui.segmentsEnabled && old.legIndex != new.legIndex &&",
-            "guideSegmentRowLost(landing.cursorTag, viewing = viewedSegment != null, nextStays = GuideSession.segmentStep(viewed = null).next != null)", "viewedSegment = null",
+            "val lost = ui.segmentsEnabled && guideSegmentRowLost(", "legChanged = old.legIndex != new.legIndex, viewing = viewedSegment != null,",
+            "nextStays = GuideSession.segmentStep(viewed = null).next != null",
+            "segmentRowLost[0] = if (lost) TransitPhaseKey(ui.state?.phase, ui.userTransitionSeq) else null", "viewedSegment = null",
         )
-        inOrder(transitSheet.substringAfter("OnChange(TransitPhaseKey("), "val lostRow = segmentRowLost[0]", "segmentRowLost[0] = false", "transitPhaseTransitionLanding(", "lostFocus || lostRow")
+        inOrder(transitSheet.substringAfter("OnChange(TransitPhaseKey("), "val lostRow = segmentRowLost[0] == new", "segmentRowLost[0] = null", "landing.landTransition(old, new, ui.segmentsEnabled, lostRow,")
         assertTrue("rereadsLegLine = { viewedSegment != null }" in transitSheet, "이어 넘길 때만 비우고 다시 앉는다")
     }
 
