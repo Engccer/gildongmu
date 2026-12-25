@@ -10,6 +10,7 @@ import org.junit.jupiter.api.extension.RegisterExtension
 import space.dodoplanet.gildongmu.MainDispatcherExtension
 import space.dodoplanet.gildongmu.kit.BackgroundSpeech
 import space.dodoplanet.gildongmu.kit.BeaconTone
+import space.dodoplanet.gildongmu.kit.GuideSegment
 import space.dodoplanet.gildongmu.kit.GuideSegmentStep
 import space.dodoplanet.gildongmu.kit.JourneyEvent
 import space.dodoplanet.gildongmu.kit.JourneyPhase
@@ -436,6 +437,18 @@ class GuideSegmentsSessionTest {
         assertFalse(GuideSession.isHandingOff)
     }
 
+    @Test fun `복합 경로 - 첫 자동차에서 둘째 승차를 고르면 그 승차로 바로 연다`() = joint { j ->
+        GuideSession.startJourney(plan(taxiIn = true, egress = EgressKind.exit, transit = e97TwoRides()))
+        settle()
+        assertEquals(JourneyPhase.Running(JourneyStage.taxiIn), j.phase)
+        GuideSession.startSegment(assertNotNull(GuideSession.trip).segments.indexOf(GuideSegment.Ride(1)))
+        settle()
+        after(3_000)
+        assertEquals(JourneyPhase.Running(JourneyStage.transit), j.phase, "끊은 자동차의 끝이 단계를 넘기지 않는다")
+        assertEquals(1, j.leg)
+        assertFalse(j.w.model.isTracking)
+    }
+
     // ── 다시 길찾기(D7) ──
 
     @Test fun `한 번도 타지 않은 대기에는 다시 길찾기가 없고, 탄 뒤의 대기에는 마지막으로 탄 구간에서 찾는다`() = joint { j ->
@@ -463,6 +476,20 @@ class GuideSegmentsSessionTest {
         after(20_000)
         assertEquals(0, j.leg)
         assertNotNull(j.t.model.ui.value.pendingRecovery)
+    }
+
+    @Test fun `도착 뒤 다시 길찾기가 곧장 실패해도 결과 줄이 구간 이동에 지워지지 않는다`() = joint { j ->
+        val bus = e97Ride("가상출발", "가상환승", "가상1").copy(mode = "bus", serviceWayCode = null)
+        j.start(e97Route(bus, e97Ride("가상환승", "가상종점", "수도권 9호선")))
+        settle()
+        j.t.coordinateFails = true
+        arrive(j)
+        j.t.model.beginRecovery()
+        settle()
+        assertEquals(RecoveryOutcome.noLocation, j.t.model.ui.value.recoveryOutcome)
+        after(20_000)
+        assertEquals(0, j.leg)
+        assertEquals(RecoveryOutcome.noLocation, j.t.model.ui.value.recoveryOutcome)
     }
 
     /** 역 B를 지정한 복합 경로의 승차 중 — 목적지 질문까지. */
