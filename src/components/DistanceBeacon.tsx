@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import {
   useRouteGuide,
@@ -57,6 +57,8 @@ export function DistanceBeacon({
   exitLead,
   onUserStop,
   onFailure,
+  viewedContent = null,
+  footer = null,
 }: {
   dest: { lat: number; lng: number; name: string };
   /** 안내 수단(B1 §4.1 봉인 구성 키). 장소 상세는 walk 고정, 길찾기 뷰는 버튼별. */
@@ -88,9 +90,10 @@ export function DistanceBeacon({
   autoStart?: boolean;
   /**
    * 마운트 시 트리거로 포커스 선점(대중교통→도보 핸드오프, §14.2) — 직전 컨트롤
-   * (다음 구간 버튼)이 사라진 전이에서 다음 행동으로 커서를 옮긴다(헌장 §5).
+   * (다음 구간 버튼)이 사라진 전이에서 다음 행동으로 커서를 옮긴다(헌장 §5). `"ifLost"`는 저절로 넘어온 자리(E97 D4)다 —
+   * 사용자가 누른 것이 아니므로 커서가 갈 곳을 잃었을 때만 옮긴다.
    */
-  focusTriggerOnMount?: boolean;
+  focusTriggerOnMount?: boolean | "ifLost";
   triggerLabel?: string;
   /**
    * 트리거로 세션을 시작한 직후 1회(startOnOpen·autoStart 전용). 호출부가 시작 고지를
@@ -127,6 +130,10 @@ export function DistanceBeacon({
   onUserStop?: () => void;
   /** 위치 권한 거부·미지원 1회(E70-f §7.3) — `useRouteGuide` 동명 옵션 그대로(`"start"` = 첫 fix 전). */
   onFailure?: (when: "start" | "running") => void;
+  /** 넘겨 본 다른 구간의 내용(E97 D3). 있으면 이 안내의 정보 줄·버튼 자리에 대신 선다. 안내는 그대로 돈다. */
+  viewedContent?: ReactNode;
+  /** 정보 줄 다음에 서는 버튼(앞뒤 구간 보기). */
+  footer?: ReactNode;
 }) {
   const t = useTranslations("beacon");
   const tGuide = useTranslations("guide");
@@ -191,7 +198,8 @@ export function DistanceBeacon({
 
   // 핸드오프 마운트 포커스(§14.2) — 페인트 전 선점(레이아웃 이펙트, 재실행 없음).
   useLayoutEffect(() => {
-    if (focusTriggerOnMount) triggerRef.current?.focus();
+    const lost = document.activeElement === document.body || document.activeElement === null;
+    if (focusTriggerOnMount === true || (focusTriggerOnMount === "ifLost" && lost)) triggerRef.current?.focus();
     // 마운트 1회 계약 — prop은 마운트 시점에만 의미가 있다.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -262,13 +270,19 @@ export function DistanceBeacon({
         {(startOnOpen || autoStart) && tracking ? t("stop") : (triggerLabel ?? t("walkHeading"))}
       </button>
 
-      {open && (
+      {open && viewedContent && (
+        <div className="mt-2">
+          {viewedContent}
+          {footer}
+        </div>
+      )}
+      {open && !viewedContent && (
         <div className="mt-2">
           {/* 강등 사유 상시 표시(E16 축2 §A2). ⚠ 종전 "직선거리 기준입니다."를 대체한다 —
               강등 상태에 **모드 이름을 주지 않는다**(이름을 주면 고를 수 있는 모드로 읽힌다).
               시작 통지는 1회뿐이라 세션 도중 들어온 SR 사용자에게는 이 줄이 유일한 신호다. */}
           {tracking && guide.degradeText && (
-            <p className="text-xs text-muted">
+            <p tabIndex={-1} data-guide-line className="text-xs text-muted">
               {guide.degradeText}
             </p>
           )}
@@ -350,7 +364,7 @@ export function DistanceBeacon({
               값이라 live region 밖 일반 텍스트로만 둔다(polite에 태우면 통지 스팸).
               이탈 중엔 경로 잔여가 거짓이므로 숨긴다(3-state 정직). */}
           {tracking && guide.mode === "detail" && !guide.offRoute && guide.progress && (
-            <p className="mt-2 text-sm">
+            <p tabIndex={-1} data-guide-line className="mt-2 text-sm">
               {/* 횡단 중엔 횡단보도 끝까지의 거리(E62 판정 4 — 말 없이 화면에만). */}
               {guide.liveRows.crossing ??
                 joinText(
@@ -366,7 +380,7 @@ export function DistanceBeacon({
               null이라 행이 없다. walk에선 currentText가 항상 null이라 자동 부재.
               이탈 중엔 경로 밖이라 숨긴다. 표시 줄일 뿐 통지하지 않는다(A40 — 창구는 화면 소유). */}
           {tracking && guide.mode === "detail" && !guide.offRoute && guide.currentText && (
-            <p className="mt-1 text-sm">
+            <p tabIndex={-1} data-guide-line className="mt-1 text-sm">
               {guide.currentText}
             </p>
           )}
@@ -376,7 +390,7 @@ export function DistanceBeacon({
               가리지 않는다 — 리듀서가 윗줄(이탈 문장)·아랫줄(비움)을 소유한다(F2).
               빈 값은 요소 제거(빈 텍스트 낭독 금지). */}
           {tracking && guide.mode === "detail" && guide.liveRows.top && (
-            <p className="mt-1 text-sm">
+            <p tabIndex={-1} data-guide-line className="mt-1 text-sm">
               {guide.liveRows.top}
             </p>
           )}
@@ -385,6 +399,8 @@ export function DistanceBeacon({
               {guide.liveRows.next}
             </p>
           )}
+
+          {footer}
 
           {/* M1 부근 재구성 — 앵커는 **목적지** 좌표다(실시간 안내는 실좌표를 쓰지만
               이 기능은 "도착지 부근이 어떤 모습인가"를 묻는다, spec §5).
