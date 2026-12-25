@@ -99,7 +99,7 @@ describe("안드로이드", () => {
 
   it("① 행 존재 정본이 래치를 본다(렌더는 같은 함수를 읽는다)", () => {
     expect(sheet).toContain("SheetRow.reroute -> detail && ui.offRoute && ui.rerouteGaveUp");
-    expect(sheet).toContain("if (sheetRowExists(ui, SheetRow.reroute))");
+    expect(sheet).toContain("if (sheetRowExists(ui, SheetRow.reroute, viewing))");
   });
 });
 

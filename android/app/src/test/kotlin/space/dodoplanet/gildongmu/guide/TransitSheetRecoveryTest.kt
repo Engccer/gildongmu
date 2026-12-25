@@ -29,14 +29,16 @@ class TransitSheetRecoveryTest {
     }
 
     @Test fun `복구 버튼 집합 — 시작, 역 고르기, 실패의 다시 시도, 경로 없음의 걷기`() {
-        assertEquals(TransitRecoveryControls(picking = false, start = true, retry = false, walk = false), transitRecoveryControls(ui, true, walkAvailable = true))
-        val picking = ui.copy(pendingRecovery = PendingRecovery(token = 1, routeGen = 0, phase = PendingRecovery.Phase.pickStation))
-        assertEquals(TransitRecoveryControls(picking = true, start = false, retry = false, walk = false), transitRecoveryControls(picking, true, walkAvailable = true))
+        assertEquals(TransitRecoveryControls(askingGoal = false, picking = false, start = true, retry = false, walk = false), transitRecoveryControls(ui, true, walkAvailable = true))
+        val picking = ui.copy(pendingRecovery = PendingRecovery(token = 1, routeGen = 0, phase = PendingRecovery.Phase.pickStation, goal = PendingRecovery.Goal.finalDest))
+        assertEquals(TransitRecoveryControls(askingGoal = false, picking = true, start = false, retry = false, walk = false), transitRecoveryControls(picking, true, walkAvailable = true))
+        val asking = ui.copy(pendingRecovery = PendingRecovery(token = 1, routeGen = 0, phase = PendingRecovery.Phase.pickGoal, goal = PendingRecovery.Goal.transitEnd))
+        assertEquals(TransitRecoveryControls(askingGoal = true, picking = false, start = false, retry = false, walk = false), transitRecoveryControls(asking, true, walkAvailable = true))
         for (o in listOf(RecoveryOutcome.noLocation, RecoveryOutcome.fetchFailed)) {
-            assertEquals(TransitRecoveryControls(picking = false, start = true, retry = true, walk = false), transitRecoveryControls(ui.copy(recoveryOutcome = o), true, walkAvailable = true), "$o")
+            assertEquals(TransitRecoveryControls(askingGoal = false, picking = false, start = true, retry = true, walk = false), transitRecoveryControls(ui.copy(recoveryOutcome = o), true, walkAvailable = true), "$o")
         }
         for (o in listOf(RecoveryOutcome.noRoute, RecoveryOutcome.noGuidable)) {
-            assertEquals(TransitRecoveryControls(picking = false, start = true, retry = false, walk = true), transitRecoveryControls(ui.copy(recoveryOutcome = o), true, walkAvailable = true), "$o")
+            assertEquals(TransitRecoveryControls(askingGoal = false, picking = false, start = true, retry = false, walk = true), transitRecoveryControls(ui.copy(recoveryOutcome = o), true, walkAvailable = true), "$o")
             assertFalse(transitRecoveryControls(ui.copy(recoveryOutcome = o), true, walkAvailable = false)!!.walk, "목적지가 없으면 걷기 없음")
         }
     }
@@ -66,6 +68,8 @@ class TransitSheetRecoveryTest {
     private val guideUi = File("src/main/kotlin/space/dodoplanet/gildongmu/guide/ui")
     private val sheet = guideUi.resolve("TransitGuideSheet.kt").readText()
     private val rows = guideUi.resolve("TransitSheetRows.kt").readText()
+    /** 승차 구간의 줄(정차역·하차 준비)은 세 시트가 함께 쓴다(E97). */
+    private val shared = guideUi.resolve("GuideSegmentViews.kt").readText()
 
     @Test fun `시트 배선 — 복구 페이지, 첫 후보 착지, 후보 확정, 주변 확인`() {
         assertTrue(sheet.contains("TransitRecoverySearchPage("))
@@ -84,8 +88,8 @@ class TransitSheetRecoveryTest {
         assertTrue(rows.contains("transitLandingRow(c.targets, TransitSheetControl.recoveryStatus)"))
         assertTrue(sheet.contains("transitLandingRow(c.targets, TransitSheetControl.destChangeStatus)"))
         // 전화 결과는 문장과 진동을 함께(5-B 우려 3).
-        assertTrue(rows.contains("announceExternalResult("))
-        assertFalse(rows.contains("c.model.announceExternal("))
+        assertTrue(shared.contains("announceExternalResult("))
+        for (f in listOf(rows, shared)) assertFalse(Regex("""\bmodel\.announceExternal\(""").containsMatchIn(f))
     }
 
     @Test fun `5-D·5-E 표식이 남지 않는다`() {
@@ -93,7 +97,7 @@ class TransitSheetRecoveryTest {
         val left = files.filter { f -> f.readText().let { it.contains("// 5-" + "D:") || it.contains("// 5-" + "E:") } }.map { it.name }
         assertEquals(emptyList(), left)
         assertFalse(rows.contains("requestFocus("))   // 시트의 `requestFocus`는 착지 기구의 성패 판정 한 자리(5-A)뿐
-        for (f in listOf(rows, sheet)) {
+        for (f in listOf(rows, sheet, shared)) {
             assertFalse(f.contains("focusRequester("))
             assertFalse(f.contains("enabled = false"))
             assertFalse(f.contains("liveRegion"))
@@ -121,7 +125,7 @@ class TransitSheetRecoveryTest {
         assertTrue(sheet.contains("landRevealed(returnBring.bringFor(back), it,"))
         assertTrue(sheet.contains("landRevealed(returnBring.bringFor(ALT_ROUTES_TAG)"))
         assertTrue(sheet.contains("bringIntoViewRequester(returnBring.bringFor(ALT_ROUTES_TAG))"))
-        assertTrue(rows.contains("bringIntoViewRequester(c.returnBring.bringFor(key))"))
+        assertTrue(shared.contains("bringIntoViewRequester(rows.bringFor(key))"))
         assertTrue(rows.contains("bringIntoViewRequester(c.returnBring.bringFor(RECOVERY_FIND_TAG))"))
         assertTrue(sheet.contains("bringFor = { k -> c.returnBring.bringFor(k) }"))
         assertTrue(guideUi.resolve("GuideLanding.kt").readText().contains("bring.bringIntoView()"))

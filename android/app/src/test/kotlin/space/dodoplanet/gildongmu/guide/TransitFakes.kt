@@ -34,6 +34,8 @@ class TransitGuideHarness(
     val trackReplies: ArrayDeque<Pair<String, Long>> = ArrayDeque(),
     /** 도보 하네스와 포트를 공유할 때(M5 §6-5 — 앱은 한 벌을 두 모델에 주입한다). null이면 자기 페이크. */
     shared: GuideTestHarness? = null,
+    /** 구간 보기·자동 넘김 게이트(E97) — 단위 테스트는 정식판과 같은 꺼짐이 기본이고, 실험 변형의 시험만 켠다. */
+    segmentsEnabled: Boolean = false,
 ) {
     val catalog = CatalogStrings("ko")
     /** 데이터 언어 — 영어 화면 시험이 바꾼다(기본 ko). */
@@ -99,6 +101,7 @@ class TransitGuideHarness(
         haptics = haptics,
         env = env,
         coordinator = coordinator,
+        segmentsEnabled = segmentsEnabled,
         isSessionActive = { coordinator.isActive || walkStarting },
         currentCoordinate = { force ->
             coordinateCalls += force
@@ -114,7 +117,7 @@ class TransitGuideHarness(
     ).also { if (shared == null) controller.model = it }
     val dest = BeaconDest(37.5265, 126.9246)
     /** 도착 국면의 시작 버튼·도착 창이 부르는 것과 같은 호출(A93) — 반환은 말미 도보 인계가 남았는가. */
-    fun startNextLeg(): Boolean = model.startLeg(checkNotNull(model.ui.value.state).legIndex + 1)
+    fun startNextLeg(): Boolean = model.startLeg(checkNotNull(model.ui.value.state).legIndex + 1, byUser = true, fresh = null)
 
     /** 경로 조회(`/api/route/transit`) 응답을 큐에 넣는다 — null 결과는 「경로 없음」, `status`가 500이면 조회 실패(3-state). */
     fun queueRoute(result: TransitRoute?, status: Int = 200, delayMs: Long = 0, alternatives: List<TransitRoute> = emptyList()) {

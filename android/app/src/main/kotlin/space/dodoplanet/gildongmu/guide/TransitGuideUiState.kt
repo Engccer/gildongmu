@@ -79,9 +79,14 @@ data class PendingRecovery(
     /** 누른 시점의 경로 세대(커밋 가드 ③) — 그 사이 목적지 바꾸기·다른 경로 전환이 커밋되면 다르다. */
     val routeGen: Int,
     val phase: Phase,
+    /** 어디까지 다시 찾는가. 목적지를 묻는 동안(`pickGoal`)에는 읽지 않는다. */
+    val goal: Goal,
 ) {
-    /** 역 고르기(지하철 — 목록·검색 포함) → 조회 중. 버스는 곧장 조회 중이다. */
-    enum class Phase { pickStation, loading }
+    /** 역 고르기(지하철 — 목록·검색 포함) → 조회 중. 버스는 곧장 조회 중이다. 하차 역을 지정한 복합 경로는 그 앞에 목적지부터 묻는다(E97 D7). */
+    enum class Phase { pickGoal, pickStation, loading }
+
+    /** 다시 찾을 경로의 끝(E97 D7). 하차 역을 지정한 복합 경로만 둘이 다르다. */
+    enum class Goal { transitEnd, finalDest }
 }
 
 /** 슬롯이 끝난 뒤 버튼 아래에 남는 결과 한 줄(§3.3 3-state). 채택이면 null — 착지는 국면 전이가 맡는다. */
@@ -151,12 +156,14 @@ data class TransitGuideUiState(
     val arrivalSettled: Boolean = false,
     /** 안내 시트가 지금 알림창을 세울 수 있는가(펼쳐져 있고 그 위에 다른 창이 없다) — 시트만 아는 값이라 시트가 알린다. */
     val arrivalPromptHostReady: Boolean = false,
+    /** 도착하면 저절로 넘어간다(E97, 실험 변형) — 도착 창을 세우지 않는다. 모델이 조립할 때 한 번 정하고 바뀌지 않는다. */
+    val segmentsEnabled: Boolean = false,
 ) {
     val isTracking: Boolean get() = state != null
 
     /** 물을 도착이 있는가. 참인 동안 시트는 착지하지 않는다(창이 서 있거나 곧 선다). */
     val arrivalPromptDue: Boolean
-        get() = state?.let { transitArrivalPromptDue(it.phase, answered = arrivalAnswered, recoveryPending = pendingRecovery != null) } ?: false
+        get() = !segmentsEnabled && state?.let { transitArrivalPromptDue(it.phase, answered = arrivalAnswered, recoveryPending = pendingRecovery != null) } ?: false
 
     /** 전경·시트 펼침만 남은 창 조건 — 모델(`arrivalPromptPresented`)과 시트가 각자 아는 두 값을 더한다. */
     val arrivalPromptReady: Boolean get() = arrivalPromptDue && arrivalSettled && arrivalPromptHostReady

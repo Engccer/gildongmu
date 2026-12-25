@@ -39,7 +39,9 @@ enum class TransitSheetControl(val tag: String) {
     /** 목적지 전환 상태 행(조회 중·0건·오류). */
     destChangeStatus("transit-dest-change-status"),
     /** 잘못 내림 복구 상태 행(조회 중·위치 실패·조회 실패·경로 없음·안내 가능 경로 없음). */
-    recoveryStatus("transit-recovery-status");
+    recoveryStatus("transit-recovery-status"),
+    /** 「어디까지 다시 찾을까요?」 질문 헤딩(E97 D7) — 누른 버튼 자리를 질문이 대신한다. */
+    recoveryGoal("transit-recovery-goal");
 
     companion object {
         fun forTag(tag: String?): TransitSheetControl? = entries.firstOrNull { it.tag == tag }
@@ -99,17 +101,17 @@ fun transitUiLeg(ui: TransitGuideUiState): TransitGuideLeg? = ui.state?.let { s 
 /**
  * 대상이 지금 렌더되는가 — 렌더 조건의 **정본**이다(iOS `controlExists`). 그 행을 그리는 자리(뒤 묶음 5-B·5-D 포함)와 착지 판정이 이 한 함수를 읽는다
  * (도보 `sheetRowExists`와 같은 구조 — iOS는 렌더 조건과 판정이 두 벌이라 어긋난 적이 있다, 코드 리뷰 M3).
- * `expressPromptActive`: 급행 확인 질문이 펼쳐졌는가(시트 지역 상태). `recoveryOffered`: 모델 `recoveryOffered`(여정 훅을 모델만 안다). `viewed`: 넘겨 본 자리(A93) —
+ * `expressPromptActive`: 급행 확인 질문이 펼쳐졌는가(시트 지역 상태). `recoveryOffered`: 모델 `recoveryOffered`(여정 훅을 모델만 안다). `viewing`: 다른 구간을 넘겨 보는 중인가(A93·E97) —
  * 넘겨 보는 동안에는 안내 중인 구간의 줄·질문이 하나도 없고 목적지 전환 상태 행만 남는다. 셋 다 기본값 없음.
  */
-fun transitControlExists(ui: TransitGuideUiState, control: TransitSheetControl, expressPromptActive: Boolean, recoveryOffered: Boolean, viewed: TransitViewed?): Boolean {
+fun transitControlExists(ui: TransitGuideUiState, control: TransitSheetControl, expressPromptActive: Boolean, recoveryOffered: Boolean, viewing: Boolean): Boolean {
     val state = ui.state
     val phase = state?.phase
     val leg = transitUiLeg(ui)
-    if (viewed != null && control != TransitSheetControl.legLine && control != TransitSheetControl.destChangeStatus) return false
+    if (viewing && control != TransitSheetControl.legLine && control != TransitSheetControl.destChangeStatus) return false
     return when (control) {
         TransitSheetControl.status -> state != null && leg != null
-        TransitSheetControl.legLine -> viewed != null && state != null
+        TransitSheetControl.legLine -> viewing && state != null
         // 대기 목록은 추적 불가·지방버스 분기와 역 선택 단계에선 그려지지 않는다.
         TransitSheetControl.waitingLabel -> phase == TransitPhase.waiting && ui.aboardStep != TransitAboardStep.pickStation &&
             state?.signal != TransitSignal.untrackable && leg?.trackMode != TransitTrackMode.tagoBus
@@ -120,6 +122,7 @@ fun transitControlExists(ui: TransitGuideUiState, control: TransitSheetControl, 
         TransitSheetControl.expressBlocked -> phase == TransitPhase.waiting && ui.expressBlockedNote != null
         TransitSheetControl.destChangeStatus -> ui.pendingDestChange.let { it != null && it.phase !is DestChangePhase.Loaded }
         TransitSheetControl.recoveryStatus -> recoveryOffered && transitRecoveryStatusKey(ui) != null
+        TransitSheetControl.recoveryGoal -> recoveryOffered && ui.pendingRecovery?.phase == PendingRecovery.Phase.pickGoal
     }
 }
 
@@ -130,7 +133,7 @@ fun transitWaitingLabelKey(ui: TransitGuideUiState): String =
 /** 역 선택 질문 키(iOS `reboardPromptKey`) — riding 픽커는 역(서울버스는 정류장, E76 후속 ⓔ), 「이미 탑승」 pickStation은 지나는 역. */
 fun transitReboardPromptKey(ui: TransitGuideUiState): String = when {
     ui.aboardStep == TransitAboardStep.pickStation -> "transitGuide.aboardStationPrompt"
-    transitUiLeg(ui)?.trackMode == TransitTrackMode.seoulBus -> "transitGuide.reboardStopPrompt"
+    transitReboardAsksStop(ui) -> "transitGuide.reboardStopPrompt"
     else -> "transitGuide.reboardStationPrompt"
 }
 
@@ -167,6 +170,7 @@ fun transitLandingFallbackText(control: TransitSheetControl, ui: TransitGuideUiS
     TransitSheetControl.expressBlocked -> ui.expressBlockedNote.orEmpty()
     TransitSheetControl.destChangeStatus -> transitDestChangeStatusKey(ui)?.let { strings.get(it) }.orEmpty()
     TransitSheetControl.recoveryStatus -> transitRecoveryStatusKey(ui)?.let { strings.get(it) }.orEmpty()
+    TransitSheetControl.recoveryGoal -> strings.get("transitGuide.recoveryAskGoal")
 }
 
 /**
@@ -195,6 +199,8 @@ class TransitSheetLanding(
     private val pageOpen: () -> Boolean,
     /** 다른 구간을 넘겨 보는 중인가(A93) — 상태 문장 줄이 없어 그 화면의 첫 줄(구간 줄)이 대신한다. */
     private val viewing: () -> Boolean,
+    /** 넘겨 보는 줄이 포커스를 쥔 채 문장만 바뀌는가(E97 — 구간을 이어 넘긴다). 참이면 구간 줄은 비우고 다시 준다. */
+    private val rereadsLegLine: () -> Boolean,
     /** 대상이 지금 렌더되는가([transitControlExists] + 지금 Tracking 페이지인가). */
     private val exists: (TransitSheetControl) -> Boolean,
     /** 대상 행을 화면 안으로(`BringIntoViewRequester.bringIntoView`). */
@@ -296,7 +302,7 @@ class TransitSheetLanding(
         if (!isForeground()) { defer(target, "background", "inFlight", note); return }
         if (pageOpen()) { defer(target, "modal", "inFlight", note); return }
         if (!exists(target)) { log("controlFocus target=$target landed=false attempts=1 reason=vanished note=$note"); return }
-        if (afterDialog) { clearFocus(); sleep(REREAD_GAP_MS) }
+        if (afterDialog || (target == TransitSheetControl.legLine && rereadsLegLine())) { clearFocus(); sleep(REREAD_GAP_MS) }
         reveal(target)
         var attempts = 1
         var ok = focus(target)

@@ -64,7 +64,7 @@ class TransitLegViewTest {
             ).joinToString(" "),
             upcoming,
         )
-        h.model.startLeg(1)
+        h.model.startLeg(1, byUser = true, fresh = null)
         assertTrue(h.line(TransitViewed.Leg(0)).contains(h.catalog.get("transitGuide.overviewLegDone")), h.line(TransitViewed.Leg(0)))
         assertEquals("", h.line(null))
     }
@@ -83,7 +83,7 @@ class TransitLegViewTest {
         h.begin(twoLegs)
         runCurrent()
         assertEquals("transitGuide.startNextLeg", transitStartNextKey(h.model.ui.value, h.model.afterRide))
-        h.model.startLeg(1)
+        h.model.startLeg(1, byUser = true, fresh = null)
         assertEquals("transitGuide.walkHandoffStart", transitStartNextKey(h.model.ui.value, h.model.afterRide))
         assertEquals("transitGuide.startNextLeg", transitStartNextKey(h.model.ui.value, TransitGuideModel.AfterRide.nextStep))
         assertNull(transitStartNextKey(h.model.ui.value, afterRide = null))
@@ -112,7 +112,7 @@ class TransitLegViewTest {
         assertNotEquals(key, transitViewResetKey(ui.copy(state = ui.state!!.copy(legIndex = 1))))
         assertNotEquals(key, transitViewResetKey(ui.copy(routeGen = ui.routeGen + 1)))
         assertNotEquals(key, transitViewResetKey(ui.copy(state = ui.state!!.copy(phase = TransitPhase.arrived))))
-        assertNotEquals(key, transitViewResetKey(ui.copy(pendingRecovery = PendingRecovery(1, ui.routeGen, PendingRecovery.Phase.pickStation))))
+        assertNotEquals(key, transitViewResetKey(ui.copy(pendingRecovery = PendingRecovery(1, ui.routeGen, PendingRecovery.Phase.pickStation, goal = PendingRecovery.Goal.finalDest))))
         assertNotEquals(key, transitViewResetKey(ui.copy(recoveryOutcome = RecoveryOutcome.noRoute)))
     }
 
@@ -130,7 +130,7 @@ class TransitLegViewTest {
 
     @Test fun `보기 버튼 자리 — 국면 버튼 다음, 다시 길찾기 앞이고 도착 국면만 안내 시작이다`() {
         val controls = rows.substringAfter("internal fun PhaseControls(").substringBefore("\n}\n")
-        val order = listOf("transitGuide.changeBoarding", "CurrentLegViewControls(c)", "RecoveryControls(c, leg)").map(controls::indexOf)
+        val order = listOf("transitGuide.changeBoarding", "CurrentLegViewControls(c)", "RecoveryControls(c)").map(controls::indexOf)
         assertTrue(order.all { it >= 0 } && order == order.sorted(), order.toString())
         val current = rows.substringAfter("private fun CurrentLegViewControls(").substringBefore("\n}\n")
         assertTrue(Regex("""if \(state\.phase == TransitPhase\.arrived\) \{\s*transitStartNextKey\([\s\S]*?\} else \{\s*ViewNextButton\(c\)\s*\}\s*ViewPreviousButton\(c\)""").containsMatchIn(current), current)
