@@ -407,6 +407,18 @@ describe("여기서 다시 길찾기(E78·E97 D7)", () => {
     expect(has("recoveryStart")).toBe(false);
   });
 
+  it("대기 화면에서 하차역을 골라 도착한 것도 탄 것이다. 다음 대기에서 그 구간의 역을 묻는다", async () => {
+    stubFetch(() => [trackItem()]);
+    start(SAME_STATION, { dest: DEST });
+    fireEvent.click(await screen.findByRole("button", { name: "transitGuide.boardAlready" }));
+    fireEvent.click(await screen.findByRole("button", { name: "왕십리" }));
+    await arrived();
+    await tick(2700);
+    expect(live()).toContain("수도권 2호선");
+    press("recoveryStart");
+    expect(screen.getByRole("button", { name: "군자" })).toBeTruthy();
+  });
+
   it("지하철은 지금 있는 역을 묻고, 그 역에서 새 경로로 갈아 끼운다", async () => {
     const mock = await riding(() => ({ ok: true, body: { result: { recommended: NEW_ROUTE, alternatives: [], totalCandidates: 1 } } }));
     press("recoveryStart");

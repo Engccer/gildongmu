@@ -981,7 +981,9 @@ export function useTransitGuide(
         setSelectedDescription(null);
       }
       if (next.phase === "riding" && s.phase !== "riding") setBoardOverride(null);
-      if (next.phase === "riding" && s.phase !== "riding") {
+      // 탄 구간을 문맥이 기억한다(E97 D7). 대기 화면에서 하차역을 고른 도착도 탄 것이다.
+      const aboard = (at: TransitGuideState) => at.phase === "riding" || at.phase === "arrived";
+      if (aboard(next) && (!aboard(s) || next.legIndex !== s.legIndex)) {
         const ridden = r.legs[next.legIndex];
         if (ridden) onRideRef.current(ridden);
       }
