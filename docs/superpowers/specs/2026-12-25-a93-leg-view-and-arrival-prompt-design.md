@@ -93,7 +93,7 @@
 플랫폼:
 
 - **웹**: 네이티브 `<dialog>`(`JourneyTransferDialog` 선례). 전체 문장이 이름(`aria-labelledby`)이고 첫 버튼에 포커스를 준다. 모달이 열리면 바깥 live region은 읽히지 않으므로 도착 문장은 창 안에만 둔다. Esc는 「나중에」다.
-- **안드로이드**: `TransferQuestionDialog` 관용구(첫 버튼 착지 검증·재시도, `LocalModalOpen`). 한소네는 창이 열릴 때 창 이름만 읽으므로 전체 문장을 `paneTitle`로 준다. 이것으로 톡백이 두 번 읽으면 `PORTS.md`의 moment `ConfirmWindow` 처방(한소네에서만 창 이름을 본문으로)을 옮긴다. 한소네 7에서 확인한다.
+- **안드로이드**: `TransferQuestionDialog` 관용구(첫 버튼 착지 검증·재시도, `LocalModalOpen`). 한소네는 창이 열릴 때 창 이름만 읽으므로 전체 문장을 `paneTitle`로 준다. 이것으로 톡백이 두 번 읽으면 `PORTS.md`의 moment `ConfirmWindow` 처방(한소네에서만 창 이름을 본문으로)을 옮긴다. 한소네 7 확인(2026-12-25): 전체 문장이 한 번 나온다. 커서는 첫 버튼이 아니라 제목에 있고 본문, 시작 버튼, 「나중에」 순서로 이어진다. 버튼으로 옮기면 점자 줄의 전체 문장이 버튼 이름으로 바뀔 수 있어 그대로 둔다.
 
 ### D7. 위치 조회로 추정 도착
 
