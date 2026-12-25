@@ -733,18 +733,28 @@ struct TransitTrackingSheet: View {
     /// 안내 중인 구간으로 되돌린다. 구간이 바뀌었으면 커서가 있던 줄이 사라지는지를 남긴다(E97 D6) — 넘겨 보던 화면의 줄이나 펼쳐
     /// 둔 정차역이 그렇다. 제목·상태 문장·「안내 종료」에 있던 커서는 옮기지 않는다.
     private func resetView(legChanged: Bool) {
-        segmentRowLost = legChanged && (focusedSegmentRow != nil || focusedControl == .legLine)
+        segmentRowLost = legChanged && !guidedButtonStays && (focusedSegmentRow != nil || focusedControl == .legLine)
         viewed = nil
+    }
+
+    /// 안내 중인 구간의 앞뒤 버튼은 넘어가도 남는다 — 마지막 구간이 되어 사라지는 「다음 구간 보기」만 뺀다.
+    private var guidedButtonStays: Bool {
+        guard viewed == nil else { return false }
+        return switch focusedSegmentRow {
+        case .previous: true
+        case .next: GuideSession.shared.segmentStep(viewed: nil).next != nil
+        default: false
+        }
     }
 
     /// 정식 구성에는 붙이지 않는다.
     private var segmentFocus: GuideSegmentFocus? { GuideSession.shared.trip == nil ? nil : $focusedSegmentRow }
 
-    /// 안내 전체를 오가는 앞뒤 버튼(E97). 안내 중인 구간의 버튼은 넘어가도 남는 줄이라 커서를 보지 않는다.
+    /// 안내 전체를 오가는 앞뒤 버튼(E97).
     private func segmentButtons(proxy: ScrollViewProxy) -> some View {
         let at: Int? = if case .segment(let index)? = viewed { index } else { nil }
         return GuideSegmentButtons(
-            step: GuideSession.shared.segmentStep(viewed: at), pinned: false, focus: at == nil ? nil : segmentFocus
+            step: GuideSession.shared.segmentStep(viewed: at), pinned: false, focus: segmentFocus
         ) { index in
             show(index == GuideSession.shared.guidedIndex ? nil : .segment(index), proxy: proxy)
         }

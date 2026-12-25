@@ -73,6 +73,8 @@ describe("E97 자동 넘김(D4)", () => {
     const arrived = dispatch.indexOf("GuideSession.shared.transitArrived()");
     expect(arrived).toBeGreaterThan(-1);
     expect(arrived).toBeLessThan(dispatch.indexOf("updateKeepAlive()"));
+    // 푸는 쪽은 뒤다: 다시 승차 중이면 승차 스트림이 이어받은 다음에 놓는다.
+    expect(dispatch.indexOf("GuideSession.shared.transitLeftArrival()")).toBeGreaterThan(dispatch.indexOf("updateKeepAlive()"));
     expect(body(session(), "transitArrived")).toContain("LocationService.shared.beginHandoffHold()");
     // 도보·자동차도 같다: 세션이 스트림을 끄기 전에 알린다.
     const stop = body(beacon(), "stop");
@@ -94,6 +96,18 @@ describe("E97 자동 넘김(D4)", () => {
     }
     // 이어질 구간이 없으면 아무것도 세우지 않는다(마지막 도착은 화면에 머문다).
     expect(loop.indexOf("transit.hasNextAfterArrival")).toBeLessThan(loop.indexOf("beginHandoffHold"));
+  });
+
+  it("새 목적지의 경로 후보를 고르는 동안에는 넘기지 않는다 — 넘어가면 후보가 사라지고 옛 목적지로 걷기 시작한다", () => {
+    const covered = body(session(), "advanceCovered");
+    // 화면을 껐거나 안내를 접었으면 창도 후보도 기다리지 않는다.
+    expect(covered).toMatch(/^\{\s*guard GuideSpeechOutput\.isForeground else \{ return false \}/);
+    expect(covered).toContain(
+      "presentedScreen == .transit && (!transit.arrivalPromptHostReady || transit.pendingDestChange != nil)",
+    );
+    // 기다림이 풀리는 길: 후보 줄의 취소 버튼은 조회 중·없음·실패에도 있다(분기 밖).
+    const section = body(read("Directions/TransitTrackingSheet.swift"), "destChangeSection");
+    expect(section.indexOf("model.cancelDestinationChange()")).toBeGreaterThan(section.lastIndexOf("case .loaded"));
   });
 
   it("넘기는 주체는 세션 소유자이고 사용자 조작이 아니다", () => {
@@ -239,7 +253,17 @@ describe("E97 화면(D6)", () => {
   it("자동으로 넘어갈 때는 커서가 사라지는 줄에 있었을 때만 상태 문장으로 옮긴다", () => {
     const src = transitSheet();
     const reset = body(src, "resetView");
-    inOrder(reset, ["segmentRowLost = legChanged && (focusedSegmentRow != nil || focusedControl == .legLine)", "viewed = nil"]);
+    inOrder(reset, [
+      "segmentRowLost = legChanged && !guidedButtonStays && (focusedSegmentRow != nil || focusedControl == .legLine)",
+      "viewed = nil",
+    ]);
+    // 안내 중인 구간의 버튼은 남는 동안 커서를 빼앗지 않는다. 마지막 구간이 되어 「다음 구간 보기」가 사라질 때만 소실이다.
+    inOrder(body(read("Directions/TransitTrackingSheet.swift"), "guidedButtonStays"), [
+      "guard viewed == nil else { return false }",
+      "case .previous: true",
+      "case .next: GuideSession.shared.segmentStep(viewed: nil).next != nil",
+      "default: false",
+    ]);
     const phase = src.slice(src.indexOf(".onChange(of: PhaseTransitionKey("));
     inOrder(phase, ["let lostRow = segmentRowLost", "segmentRowLost = false", "phaseTransitionLanding(", "lostFocus || lostRow"]);
     // 읽기만 한다 — 대입하면 상태 문장 착지와 다툰다.
@@ -295,6 +319,19 @@ describe("E97 다시 길찾기(D7)", () => {
 
   it("누른 순간 걸어 둔 자동 넘김을 거둔다 — 곧장 실패해도 결과 줄이 구간 이동에 지워지지 않게", () => {
     expect(body(transit(), "startRecovery")).toContain("GuideSession.shared.transitLeftArrival()");
+  });
+
+  it("결과 줄 없이 거두면 도착 화면의 자동 넘김을 다시 건다 — 결과 줄이 선 종료는 걸지 않는다", () => {
+    const resume = body(transit(), "resumeAfterRecovery");
+    expect(resume).toMatch(/if state\?\.phase == \.arrived \{ GuideSession\.shared\.transitArrived\(\) \}/);
+    expect(body(transit(), "cancelRecovery")).toContain("resumeAfterRecovery()");
+    expect(body(transit(), "scheduleRecoveryPickTimeout")).toMatch(
+      /recoveryWithdrawnSeq \+= 1\s*if self\.state\?\.phase == \.arrived, GuideSession\.shared\.transitArrived\(\) \{ return \}/,
+    );
+    for (const name of ["prepareDestinationChange", "prepareAltRoutes"]) {
+      expect(body(transit(), name)).toContain("if invalidateRecovery() { resumeAfterRecovery() }");
+    }
+    expect(body(transit(), "finishRecovery")).not.toMatch(/resumeAfterRecovery|transitArrived/);
   });
 
   it("하차 역을 지정한 복합 경로만 먼저 어디까지인지 묻고, 고르면 출발점으로 간다", () => {
