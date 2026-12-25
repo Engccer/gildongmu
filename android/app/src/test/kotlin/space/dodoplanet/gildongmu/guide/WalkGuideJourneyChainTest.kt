@@ -247,6 +247,19 @@ class WalkGuideJourneyChainTest {
         assertEquals(GuideStatus.denied, h.model.ui.value.status)
     }
 
+    @Test fun `배경 여정 시작은 걸음 권한이 있어도 세지 않는다 - 저절로 넘어온 도보만 센다(E97)`() {
+        for (handingOff in listOf(false, true)) guideTest(dispatcher) { h ->
+            h.env.foreground = false
+            h.model.inJourney = { !handingOff }
+            h.model.handingOff = { handingOff }
+            h.model.requestStart(h.request)
+            settle()
+            assertEquals(GuideStatus.tracking, h.model.ui.value.status)
+            assertEquals(0, h.perms.activityRequests)
+            assertEquals(if (handingOff) 1 else 0, h.steps.starts)
+        }
+    }
+
     @Test fun `경유지 진입점 - 추적 중 ko면 서고, 여정 중이면 숨는다(iOS waypointAvailable journey == nil)`() = guideTest(dispatcher) { h ->
         assertFalse(h.model.waypointAvailable(), "추적 전")
         h.model.requestStart(h.request)
