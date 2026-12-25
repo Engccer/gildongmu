@@ -272,7 +272,9 @@ describe("역 장소 상세 레이아웃 (spec §3)", () => {
 
 describe("안내 시트 경유역 로터 (spec §5.2·§6)", () => {
   const SHEET = read("ios/Gildongmu/Directions/TransitTrackingSheet.swift");
-  const row = structBody(SHEET, "ViaStopStationRow");
+  // 정차역 행은 세 시트가 함께 쓰는 파일에 있다(E97 D6).
+  const SEGMENT_VIEWS = read("ios/Gildongmu/Directions/GuideSegmentViews.swift");
+  const row = structBody(SEGMENT_VIEWS, "ViaStopStationRow");
 
   // ⚠ E45 판정 ⑤로 개정: 로터 액션은 **상시 1개**이고 라벨만 직통·대표번호로 갈린다. 종전 계약
   //   (번호가 확정된 행에만 액션)은 "없음·조회 중·실패"를 액션 부재로 뭉개 3상태를 잃었다.
@@ -286,9 +288,10 @@ describe("안내 시트 경유역 로터 (spec §5.2·§6)", () => {
     // 저장소는 마지막 값을 신선도 없이 돌려준다 — 행이 떠 있는 동안 재확인하지 않으면 보관 한도에 지워진다.
     expect(row).toContain("while !Task.isCancelled");
     expect(row).toContain("StationPhoneStore.recheckSeconds");
-    const sheetBody = SHEET.slice(0, SHEET.indexOf("private struct ViaStopStationRow"));
-    // 수신자 이름과 무관하게(`phoneStore`·`StationPhoneStore.shared`) 저장소 읽기 호출 모양으로 잡는다.
-    expect(sheetBody).not.toMatch(/\.result\(stationName:/);
+    // 행 밖(시트 본문·공용 뷰의 나머지)은 저장소를 읽지 않는다. 수신자 이름과 무관하게(`phoneStore`·`StationPhoneStore.shared`)
+    // 저장소 읽기 호출 모양으로 잡는다.
+    expect(SHEET).not.toMatch(/\.result\(stationName:/);
+    expect(SEGMENT_VIEWS.slice(0, SEGMENT_VIEWS.indexOf("struct ViaStopStationRow"))).not.toMatch(/\.result\(\s*stationName:/);
   });
 
   it("목록을 펼치는 순간 그 구간 역을 일괄 조회한다", () => {

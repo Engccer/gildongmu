@@ -119,7 +119,17 @@ struct TransitTrackingSheet: View {
     /// 경유역 목록 펼침(§14.1) — leg가 바뀌면 접는다(다음 구간의 목록은 다른 목록).
     @State private var viaExpanded = false
     /// 넘겨 본 자리(A93 D1). nil이면 안내 중인 구간이다. 안내·통지·톤은 이 값을 모른다.
-    @State private var viewed: TransitViewed?
+    @State private var viewed: Viewed?
+    private enum Viewed: Equatable {
+        /// 승차 구간만 오간다(정식 구성).
+        case leg(TransitViewed)
+        /// 도보·자동차까지 안내 전체의 순번(E97, 문맥이 있을 때).
+        case segment(Int)
+    }
+    /// 커서가 올라탄 구간 보기의 줄(E97). 읽기 전용이다 — 저절로 넘어가 그 줄이 사라질 때만 본다.
+    @AccessibilityFocusState private var focusedSegmentRow: GuideSegmentRow?
+    /// 구간이 바뀌며 커서가 있던 줄이 사라졌다. 뒤이은 국면 전이가 읽고 지운다.
+    @State private var segmentRowLost = false
     /// 다른 경로 시트(E15-1 §5) — 목록 마지막 버튼이 연다.
     @State private var altRoutesPresented = false
     /// 역 전화 결과를 화면으로 띄우는 알림창(VoiceOver가 꺼져 있을 때만, E72). 도착 창과 동시에 서지 않게 시트가 든다.
@@ -299,8 +309,11 @@ struct TransitTrackingSheet: View {
         .onChange(of: model.state?.legIndex) { viaExpanded = false }
         // 안내 구간·경로가 바뀌거나 도착·복구가 시작되면 안내 중인 구간으로 돌아온다(A93 D1). 아래 착지들보다 먼저다.
         .onChange(of: ViewResetKey(
-            legIndex: model.state?.legIndex, routeGen: model.routeGen, arrival: model.arrivalPromptDue,
-            recovery: model.pendingRecovery?.phase, recoveryOutcome: model.recoveryOutcome)) { viewed = nil }
+            legIndex: model.state?.legIndex, routeGen: model.routeGen,
+            arrival: model.arrivalPromptDue || (GuideSession.shared.trip != nil && model.state?.phase == .arrived),
+            recovery: model.pendingRecovery?.phase, recoveryOutcome: model.recoveryOutcome)) { old, new in
+            resetView(legChanged: old.legIndex != new.legIndex)
+        }
         // 경유역 목록을 펼치는 순간 그 구간 역의 전화번호를 일괄 조회한다(E44 spec §6, 리뷰 M6).
         .onChange(of: viaExpanded) { _, expanded in
             if expanded { prefetchViaPhones() }
@@ -372,11 +385,13 @@ struct TransitTrackingSheet: View {
             expressPromptActive = false
             let byUser = new.userSeq != old.userSeq
             let lostFocus = old.phase != nil && focusedPhaseButton?.phase == old.phase
+            let lostRow = segmentRowLost
+            segmentRowLost = false
             let target = phaseTransitionLanding(
-                previous: old.phase, phase: new.phase, byUser: byUser, lostFocus: lostFocus)
+                previous: old.phase, phase: new.phase, byUser: byUser, lostFocus: lostFocus || lostRow)
             // 소실 복구 착지는 로그로 가른다 — 실기기에서 바인딩이 그 순간 값을 들고 있는지가 판정 축이다.
             if let target {
-                landControlFocus(target, proxy: proxy, note: !byUser && lostFocus ? "lost=phaseButton" : "")
+                landControlFocus(target, proxy: proxy, note: byUser ? "" : lostFocus ? "lost=phaseButton" : lostRow ? "lost=segmentRow" : "")
             }
         }
         .onChange(of: model.pendingDestChange?.phase) { _, phase in
@@ -543,51 +558,12 @@ struct TransitTrackingSheet: View {
         }
     }
 
-    /// 경유역 목록 1단계(§14.1, 피드백 #3): 기보유 viaStops의 정적 표시 — 추가
-    /// upstream 0회. 항목 무헤딩(도착편 관례)·단일 텍스트, 승차·하차 라벨과 현재
-    /// 위치(arvlMsg3 매칭, 지하철 잠금 추적에서만)를 쉼표로 흡수. 펼침 시맨틱은
-    /// DisclosureGroup이 정본(시뮬 무라벨 셰브런은 아티팩트 — 실기기 비문제).
-    /// 단계 공개(더 보기) 비적용: 정적 텍스트라 절단 너머가 행동을 바꾸지 않는다.
-    ///
-    /// **지하철 leg의 각 행은 행 전체가 그 역의 장소 상세를 여는 버튼**(E33 — 행 하나 = 역 하나인 목록 행이라
-    /// 장소 목록 행의 링크 행과 같은 모양이다). 라벨 뷰는 종전 단일 `Text` 그대로라 한 줄 = 한 객체가 유지되고, VO는
-    /// "{역}, 승차, 버튼"으로 읽는다. 버스 leg는 종전 `Text`(정류장 상세는 범위 밖, spec §2).
-    /// 지하철 행의 "전화 걸기"(E44 → E72 밀기 버튼)는 하위 뷰 `ViaStopStationRow`가 단다 — 저장소를 시트 본문이 읽지 않게.
-    /// `currentIndex`는 지금 있는 역의 자리다 — 넘겨 본 구간엔 없다(nil).
-    @ViewBuilder private func viaStopsRows(leg: TransitGuideLeg, currentIndex: Int?) -> some View {
-        if !leg.viaStops.isEmpty {
-            DisclosureGroup(isExpanded: $viaExpanded) {
-                // 현재역 인덱스(E35): 도착 `arvlMsg3`와 실시간 열차 위치 중 큰 값 — 판정은 모델 한 곳(조인은 한국어 원문).
-                let display = model.displayLeg(leg, useOverride: false)
-                // `display.stops`는 `leg.viaStops.map(stopLabel)`이라 인덱스가 1:1 — 상세 진입은 원본 stop(좌표·ID).
-                ForEach(Array(display.stops.enumerated()), id: \.offset) { index, stop in
-                    let isAlight = index == display.stops.count - 1
-                    let line = Text(TransitGuideTextRenderer.render(transitViaStopLine(
-                        isEn: transitGuideIsEn, stop: stop,
-                        role: index == 0 ? "board" : isAlight ? "alight" : "via",
-                        here: index == currentIndex,
-                        // 하차역 행에 출구 번호 병기(E25) — 정적 표시, 통지 없음.
-                        exit: isAlight ? display.exitAlight : nil)))
-                    if leg.mode == "subway" {
-                        ViaStopStationRow(
-                            stop: leg.viaStops[index], lineName: leg.lineName, label: line,
-                            onNotice: { phoneNotice = $0 }
-                        ) {
-                            openStationDetail(leg.viaStops[index], lineName: leg.lineName, source: "via")
-                        }
-                    } else {
-                        line
-                    }
-                }
-            } label: {
-                // 개수는 이동 역 수(승차역 제외 = viaStops − 1) — 목록은 승차·하차역을 다 싣지만 "경유역 N개"의
-                // 관례와 경로 브리핑의 ODsay `stationCount`가 이 수다(웹 `TransitGuidePanel`과 동일).
-                Text(appLocalized(
-                    leg.mode == "subway" ? "transitGuide.viaStopsTrain" : "transitGuide.viaStopsBus",
-                    max(0, leg.viaStops.count - 1)
-                ))
-            }
-        }
+    /// 정차역 목록(`TransitViaStopsRows`). `currentIndex`는 지금 있는 역의 자리다 — 넘겨 본 구간엔 없다(nil).
+    private func viaStopsRows(leg: TransitGuideLeg, currentIndex: Int?) -> some View {
+        TransitViaStopsRows(
+            leg: leg, currentIndex: currentIndex, expanded: $viaExpanded, focus: segmentFocus,
+            onNotice: { phoneNotice = $0 },
+            onOpen: { stop, lineName in openStationDetail(stop, lineName: lineName, source: "via") })
     }
 
     @ViewBuilder private var statusRows: some View {
@@ -721,23 +697,59 @@ struct TransitTrackingSheet: View {
 
     /// 정차역 목록이 지금 보여 주는 구간.
     private var shownLeg: TransitGuideLeg? {
-        guard case let .leg(index)? = viewed else { return viewed == nil ? model.currentLeg : nil }
-        guard let legs = model.route?.legs, legs.indices.contains(index) else { return nil }
-        return legs[index]
+        switch viewed {
+        case nil: return model.currentLeg
+        case .segment(let index)?: return GuideSession.shared.trip?.leg(at: index)
+        case .leg(.leg(let index))?:
+            guard let legs = model.route?.legs, legs.indices.contains(index) else { return nil }
+            return legs[index]
+        case .leg(.afterRide)?: return nil
+        }
     }
 
     private var viewStep: (previous: TransitViewed?, next: TransitViewed?) {
-        transitLegViewStep(
-            viewed: viewed, current: model.state?.legIndex ?? 0, legCount: legCount, hasAfterRide: model.afterRide != nil)
+        let at: TransitViewed? = if case .leg(let target)? = viewed { target } else { nil }
+        return transitLegViewStep(
+            viewed: at, current: model.state?.legIndex ?? 0, legCount: legCount, hasAfterRide: model.afterRide != nil)
+    }
+
+    private func view(_ target: TransitViewed, proxy: ScrollViewProxy) {
+        show(target == model.state.map { .leg($0.legIndex) } ? nil : .leg(target), proxy: proxy)
     }
 
     /// 넘겨 보기 — 누른 버튼의 뜻이 바뀌므로 구간 줄에 앉는다(통지는 없다). 안내 중인 구간으로 되짚어 오면 nil이다.
-    private func view(_ target: TransitViewed, proxy: ScrollViewProxy) {
+    private func show(_ target: Viewed?, proxy: ScrollViewProxy) {
         model.touchUserAction()
         viaExpanded = false
-        viewed = target == model.state.map { .leg($0.legIndex) } ? nil : target
-        transitGuideLog("legView target=\(target) current=\(model.state?.legIndex ?? -1)")
+        viewed = target
+        transitGuideLog("legView target=\(target.map { "\($0)" } ?? "guided") current=\(model.state?.legIndex ?? -1)")
         landControlFocus(viewed == nil ? .status : .legLine, proxy: proxy)
+    }
+
+    /// 안내 중인 구간으로 되돌린다. 구간이 바뀌었으면 커서가 있던 줄이 사라지는지를 남긴다(E97 D6) — 넘겨 보던 화면의 줄이나 펼쳐
+    /// 둔 정차역이 그렇다. 제목·상태 문장·「안내 종료」에 있던 커서는 옮기지 않는다.
+    private func resetView(legChanged: Bool) {
+        segmentRowLost = legChanged && (focusedSegmentRow != nil || focusedControl == .legLine)
+        viewed = nil
+    }
+
+    /// 정식 구성에는 붙이지 않는다.
+    private var segmentFocus: GuideSegmentFocus? { GuideSession.shared.trip == nil ? nil : $focusedSegmentRow }
+
+    /// 안내 전체를 오가는 앞뒤 버튼(E97). 안내 중인 구간의 버튼은 넘어가도 남는 줄이라 커서를 보지 않는다.
+    private func segmentButtons(proxy: ScrollViewProxy) -> some View {
+        let at: Int? = if case .segment(let index)? = viewed { index } else { nil }
+        return GuideSegmentButtons(
+            step: GuideSession.shared.segmentStep(viewed: at), pinned: false, focus: at == nil ? nil : segmentFocus
+        ) { index in
+            show(index == GuideSession.shared.guidedIndex ? nil : .segment(index), proxy: proxy)
+        }
+    }
+
+    /// 고른 구간부터 안내한다(E97 D3).
+    private func startSegment(_ index: Int) {
+        viewed = nil
+        GuideSession.shared.startSegment(index)
     }
 
     /// 그 구간부터 안내한다(D4). 말미 도보가 남았을 때만 인계를 부른다 — 복합 경로는 모델의 완주 콜백이 다음 단계를 연다.
@@ -767,17 +779,22 @@ struct TransitTrackingSheet: View {
         }
     }
 
-    /// 안내 화면의 앞뒤 버튼(D3) — 도착 전에는 보기, 도착하면 안내 시작이 같은 자리에 선다.
+    /// 안내 화면의 앞뒤 버튼(D3) — 도착 전에는 보기, 도착하면 안내 시작이 같은 자리에 선다. 도착하면 저절로 넘어가는 안내(E97)에서는
+    /// 도착해도 보기 버튼이다.
     @ViewBuilder private func currentLegViewControls(phase: TransitPhase, proxy: ScrollViewProxy) -> some View {
-        if phase == .arrived {
-            if let startNextLabel {
-                Button(startNextLabel) { startNext() }
-                    .accessibilityFocused($focusedPhaseButton, equals: .advance)
-            }
+        if GuideSession.shared.trip != nil {
+            segmentButtons(proxy: proxy)
         } else {
-            viewNextButton(proxy: proxy)
+            if phase == .arrived {
+                if let startNextLabel {
+                    Button(startNextLabel) { startNext() }
+                        .accessibilityFocused($focusedPhaseButton, equals: .advance)
+                }
+            } else {
+                viewNextButton(proxy: proxy)
+            }
+            viewPreviousButton(proxy: proxy)
         }
-        viewPreviousButton(proxy: proxy)
     }
 
     @ViewBuilder private func viewNextButton(proxy: ScrollViewProxy) -> some View {
@@ -793,28 +810,40 @@ struct TransitTrackingSheet: View {
     }
 
     /// 넘겨 본 화면(D2) — 이미 받은 경로 정보만 보인다(추가 조회 0건, 실시간 줄 없음).
-    @ViewBuilder private func viewedRows(_ viewed: TransitViewed, proxy: ScrollViewProxy) -> some View {
+    @ViewBuilder private func viewedRows(_ viewed: Viewed, proxy: ScrollViewProxy) -> some View {
         landingTarget(Text(viewedLineText), .legLine)
-        if let leg = shownLeg {
-            viaStopsRows(leg: leg, currentIndex: nil)
-            alightPrepRow(leg)
-        }
         switch viewed {
-        case let .leg(index):
-            Button(appLocalized("transitGuide.startThisLeg")) { startLeg(index) }
-        case .afterRide:
-            if let startAfterRideLabel {
-                Button(startAfterRideLabel) { startLeg(legCount) }
+        case .segment(let index):
+            GuideViewedSegment(
+                leg: shownLeg, stopsExpanded: $viaExpanded, focus: segmentFocus,
+                onStart: { startSegment(index) },
+                onNotice: { phoneNotice = $0 },
+                onOpen: { stop, lineName in openStationDetail(stop, lineName: lineName, source: "viewed") })
+            segmentButtons(proxy: proxy)
+        case .leg(let target):
+            if let leg = shownLeg {
+                viaStopsRows(leg: leg, currentIndex: nil)
+                alightPrepRow(leg)
             }
+            switch target {
+            case let .leg(index):
+                Button(appLocalized("transitGuide.startThisLeg")) { startLeg(index) }
+            case .afterRide:
+                if let startAfterRideLabel {
+                    Button(startAfterRideLabel) { startLeg(legCount) }
+                }
+            }
+            viewNextButton(proxy: proxy)
+            viewPreviousButton(proxy: proxy)
         }
-        viewNextButton(proxy: proxy)
-        viewPreviousButton(proxy: proxy)
     }
 
     /// 넘겨 본 구간의 줄. 뷰와 착지 폴백이 같은 식을 읽는다.
     private var viewedLineText: String {
         switch viewed {
-        case let .leg(index)?:
+        case .segment(let index)?:
+            return GuideSession.shared.segmentLine(index)
+        case let .leg(.leg(index))?:
             guard let leg = shownLeg, let state = model.state else { return "" }
             let display = model.displayLeg(leg, useOverride: false)
             let summary = joinText(
@@ -827,7 +856,7 @@ struct TransitTrackingSheet: View {
                 "\(summary).",
                 leg.stationCount.map { appLocalized("transitGuide.stationCountAbout", $0) },
             ].compactMap { $0 }.joined(separator: " ")
-        case .afterRide?:
+        case .leg(.afterRide)?:
             if model.afterRide == .nextStep {
                 return model.journeyNextStepLine ?? appLocalized("transitGuide.startNextLeg")
             }
@@ -1265,31 +1294,10 @@ struct TransitTrackingSheet: View {
         }
     }
 
-    /// 하차역 표시 라벨: 하차 준비 줄이 쓴다(조인 필드를 문장에 넣지 않는다, E27).
-    private func alightStationLabel(_ leg: TransitGuideLeg) -> String {
-        let alight = model.displayLeg(leg, useOverride: false).alight
-        return transitGuideIsEn ? (alight.en ?? alight.ko) : alight.ko
-    }
-
-    /// 하차 준비 줄(E84): 내릴 문과 나갈 출구를 한 줄로. 길찾기 결과의 하차 줄과 같은 함수·같은 문장이다. 안내 화면에서는 타려는
-    /// 순간과 타고 가는 동안(국면 버튼 다음, 주변 섹션 앞), 넘겨 본 화면에서는 그 구간의 정차역 목록 다음에 선다(A93). 정적 정보라
-    /// 통지·착지가 없다. 문 위치도 출구도 없으면 줄이 없다(부재 문구를 만들지 않는다).
-    /// 지하철이면 행 뿌리에 하차역 「전화 걸기」 밀기 버튼(E95 ②) — 경유역 행과 같은 하위 뷰라 저장소를 시트 본문이 읽지 않는다.
-    @ViewBuilder private func alightPrepRow(_ leg: TransitGuideLeg) -> some View {
-        if let text = alightLineText(
-               leg.quickExit, station: alightStationLabel(leg),
-               exitAlight: model.displayLeg(leg, useOverride: false).exitAlight,
-               lang: AppLanguage.current,
-               exitBound: { appLocalized("transitGuide.exitBound", $0) })
-        {
-            if leg.mode == "subway", let alight = leg.viaStops.last {
-                // guard:allow — 노선 이름(조인 필드)은 전화번호 조회 키로만 쓴다. 글줄은 위에서 표시 라벨로 만든 `text`다.
-                ViaStopStationRow(stop: alight, lineName: leg.lineName, label: Text(text),
-                    onNotice: { phoneNotice = $0 }, onOpen: nil)
-            } else {
-                Text(text)
-            }
-        }
+    /// 하차 준비 줄(`TransitAlightPrepRow`). 안내 화면에서는 타려는 순간과 타고 가는 동안(국면 버튼 다음, 주변 섹션 앞), 넘겨 본
+    /// 화면에서는 그 구간의 정차역 목록 다음에 선다(A93).
+    private func alightPrepRow(_ leg: TransitGuideLeg) -> some View {
+        TransitAlightPrepRow(leg: leg, focus: nil, onNotice: { phoneNotice = $0 })
     }
 
     /// 선택 차량 설명을 ko·en 쌍으로 얼린다. **비면 nil** — 서울버스는 행선·방향이 둘 다 없어
@@ -1348,74 +1356,6 @@ struct TransitTrackingSheet: View {
         }
     }
 
-}
-
-/// 지하철 경유역 행(E33 행 전체 버튼 + E44 "전화 걸기", E72부터 밀기 버튼). **저장소는 이 하위 뷰만 관찰한다** — 번호 도착이
-/// 시트 본문 재렌더가 되지 않게(spec §6, `rendered` 참조 상자와 같은 계열). 번호가 늦게 와도 뷰 종류는 언제나
-/// 같은 `Button`이라 포커스가 튀지 않는다. **액션은 저장소 상태와 무관하게 항상 하나**이고 라벨만 갈린다
-/// (E45 판정 ⑤ — 종전 "번호가 확정된 행에만"은 3상태를 액션 부재로 뭉갰다).
-private struct ViaStopStationRow: View {
-    let stop: TransitLegStop
-    let lineName: String
-    let label: Text
-    /// 전화 결과 문장을 화면으로 띄울 자리(VoiceOver가 꺼져 있을 때만, E72 — 역 목록 제목과 같은 계약). 알림창은 시트가 든다:
-    /// 행이 따로 들면 도착 창과 동시에 설 수 있다(A93 D6).
-    let onNotice: (String) -> Void
-    /// 행 전체가 여는 상세. nil이면 행은 글줄 그대로다(하차 준비 줄, E95 ② — 밀기 버튼만 얹는다).
-    let onOpen: (() -> Void)?
-    @Environment(\.openURL) private var openURL
-    private let phoneStore = StationPhoneStore.shared
-
-    var body: some View {
-        row
-        // ⚠ 전화 액션은 **저장소 상태와 무관하게 항상 있다**(E45 판정 ⑤ — E44 §5.5 개정). 종전엔 번호가
-        // 확정된 행에만 섰는데, 그러면 "번호 없음"·"찾는 중"·"조회 실패"가 전부 **액션 부재**로 뭉개져
-        // 3상태가 사라진다(헌장 §1). 지하는 통신이 끊기기 쉬워 이 화면에서 특히 필요하다. 액션 목록
-        // 길이가 불변이라 로터를 열어 둔 사이 목록이 변하지도 않는다.
-        // 밀기 버튼(E72 판정 1): iOS가 같은 버튼을 VoiceOver 동작 목록에 넣는다. 오른쪽 밀기이고 전화는 되돌릴 수
-        // 없어 끝까지 밀기 실행을 끈다(역 목록 제목과 같은 배치).
-        .swipeActions(edge: .leading, allowsFullSwipe: false) {
-            Button(callLabel) { call() }
-        }
-        // 행이 떠 있는 동안 `recheckSeconds`마다 다시 부른다(펼침 일괄 조회가 1차) — 신선하면 네트워크 없이 돌아오고,
-        // 낡으면 저장소 보관 한도 전에 갱신한다. 같은 키 중복은 저장소가 막는다.
-        .task(id: "\(stop.name)|\(lineName)") {
-            while !Task.isCancelled {
-                await phoneStore.resolve(stationName: stop.name, lat: stop.lat, lng: stop.lng, lineName: lineName)
-                try? await Task.sleep(for: .seconds(StationPhoneStore.recheckSeconds))
-            }
-        }
-    }
-
-    @ViewBuilder private var row: some View {
-        if let onOpen {
-            Button(action: onOpen) {
-                label.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-        } else {
-            label
-        }
-    }
-
-    /// **라벨만** 상태로 갈린다. 행 이름이 곧 역명이라 라벨에는 역 이름을 넣지 않는다.
-    private var callLabel: String {
-        if case .representative? = phoneStore.result(
-            stationName: stop.name, lat: stop.lat, lng: stop.lng, lineName: lineName) {
-            return appLocalized("ios.place.callRepresentative")
-        }
-        return appLocalized("ios.place.call")
-    }
-
-    /// 브리핑 로터와 같은 창구를 지난다 — 번호면 걸고, 그 밖이면 3상태를 통지·진동으로 알린다.
-    private func call() {
-        callStationPhone(
-            stationName: stop.name, lat: stop.lat, lng: stop.lng, lineName: lineName, openURL: openURL,
-            onNotice: { text in
-                // VoiceOver 사용자는 같은 문장을 통지로 이미 들었다(알림창까지 내면 두 번 듣는다).
-                if !UIAccessibility.isVoiceOverRunning { onNotice(text) }
-            })
-    }
 }
 
 /// 상태 문장의 역 로터(E72 「{역} 상세 보기」 + E95 ② 「{역} 전화 걸기」). **저장소는 이 수정자만 관찰한다** — 전화 라벨이

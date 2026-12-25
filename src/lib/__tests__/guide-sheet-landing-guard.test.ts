@@ -147,7 +147,7 @@ describe("BeaconTrackingSheet 착지 (E57)", () => {
     }
     // 도착 전이는 기다리던 착지를 버리고, 자식 시트가 떠 있으면 닫힌 뒤 도착 문장에.
     // 장소 상세도 닫는다(`stop()`이 dest를 비워 빈 모달이 된다, 증분 리뷰 M2) — 닫히는 시트가 있으면 닫힌 뒤 도착 문장에.
-    expect(BEACON).toMatch(/let closing = showRouteList \|\| showPlaceDetail\s*showRouteList = false\s*showPlaceDetail = false\s*clearPendingInfoLanding\(\)[\s\S]{0,300}if closing \|\| changeDestPresented \|\| waypointPresented \{\s*landAfterDismiss = DismissLanding\(note: "arrived", target: \.arrived\)/);
+    expect(BEACON).toMatch(/let closing = showRouteList \|\| showPlaceDetail \|\| segmentView\.modalUp\s*showRouteList = false\s*showPlaceDetail = false\s*segmentView = GuideSegmentViewState\(\)\s*clearPendingInfoLanding\(\)[\s\S]{0,300}if closing \|\| changeDestPresented \|\| waypointPresented \{\s*landAfterDismiss = DismissLanding\(note: "arrived", target: \.arrived\)/);
   });
 
   it("소실 복구: 행 집합이 바뀌는 순간 커서가 사라진 정보 행·새로고침 버튼에 있었으면, 그 통지가 끝난 뒤 첫 정보 행으로(B1, E75)", () => {

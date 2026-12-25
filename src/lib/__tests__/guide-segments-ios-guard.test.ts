@@ -166,3 +166,92 @@ describe("E97 구간 시작(D3)", () => {
     expect(read("GildongmuApp.swift")).toContain(".onChange(of: guideSession.hasScreen || guideSession.isHandingOff)");
   });
 });
+
+/** 조각들이 모두 있고 적은 순서로 나온다. */
+function inOrder(source: string, parts: string[]): void {
+  let from = 0;
+  for (const part of parts) {
+    const at = source.indexOf(part, from);
+    expect(at, part).toBeGreaterThan(-1);
+    from = at + part.length;
+  }
+}
+
+describe("E97 화면(D6)", () => {
+  const views = () => read("Directions/GuideSegmentViews.swift");
+  const transitSheet = () => read("Directions/TransitTrackingSheet.swift");
+  const beaconSheet = () => read("Directions/BeaconTrackingSheet.swift");
+  const journeySheet = () => read("Directions/JourneySheet.swift");
+  const struct = (source: string, name: string) => {
+    const start = source.indexOf(`struct ${name}`);
+    expect(start, name).toBeGreaterThan(-1);
+    return source.slice(start, source.indexOf("\n}\n", start));
+  };
+
+  it("넘겨 본 화면의 순서는 세 시트가 같다: 구간 줄 → 시작 → 정차역·하차 줄 → 다음 → 이전", () => {
+    inOrder(struct(views(), "GuideViewedSegment: View"), [
+      'Button(appLocalized("transitGuide.startThisLeg"), action: onStart)', "TransitViaStopsRows(", "TransitAlightPrepRow(",
+    ]);
+    inOrder(struct(views(), "GuideSegmentButtons: View"), ['"transitGuide.viewNextLeg"', '"transitGuide.viewPrevLeg"']);
+    inOrder(body(transitSheet(), "viewedRows"), ["landingTarget(Text(viewedLineText), .legLine)", "GuideViewedSegment(", "segmentButtons("]);
+    inOrder(body(beaconSheet(), "viewedRows"), [".segmentLine)", "GuideViewedSegment("]);
+    inOrder(body(journeySheet(), "body"), ["Text(segmentLine ?? journeyStatusText(session))", "GuideViewedSegment(", "GuideSegmentButtons("]);
+  });
+
+  it("없앤 버튼은 문맥이 없을 때(정식 구성)만 선다", () => {
+    const pinned = beaconSheet().slice(beaconSheet().indexOf(".safeAreaInset(edge: .bottom)"));
+    inOrder(pinned, ["if GuideSession.shared.trip != nil {", "GuideSegmentButtons(", "} else {", "model.declarePrewalkArrival()", "if let journeyButton {", "GuideStopButton("]);
+    expect(body(read("GildongmuApp.swift"), "journeyStageButton")).toMatch(/^\{\s*guard guideSession\.trip == nil else \{ return nil \}/);
+    expect(body(transitSheet(), "currentLegViewControls")).toMatch(
+      /^\{\s*if GuideSession\.shared\.trip != nil \{\s*segmentButtons\(proxy: proxy\)\s*\} else \{\s*if phase == \.arrived/,
+    );
+    const failed = body(journeySheet(), "failedControls");
+    inOrder(failed, ["if session.trip == nil {", '"ios.journey.taxiDropped"', '"ios.journey.taxiBoarded"']);
+  });
+
+  it("보기는 화면만 바꾸고, 시작은 세션의 한 입구를 부른다", () => {
+    for (const [name, source] of [["show", transitSheet()], ["view", beaconSheet()], ["view", journeySheet()]] as const) {
+      expect(body(source, name), name).not.toMatch(/startSegment|startLeg|dispatch|announce/);
+    }
+    for (const source of [transitSheet(), beaconSheet(), journeySheet()]) {
+      expect(source.match(/\b(?:GuideSession\.shared|session)\.startSegment\(/g)).toHaveLength(1);
+    }
+  });
+
+  it("도보·자동차 시트는 넘겨 보는 동안 정보 행을 내리고, 착지는 구간 줄로 간다", () => {
+    const src = beaconSheet();
+    expect(body(src, "rowExists")).toMatch(/^\{\s*if segmentView\.viewed != nil, row\.isInfoRow \|\| row == \.exitRelease \{ return false \}/);
+    expect(body(src, "bandExists")).toContain("case .next: segmentView.viewed == nil && ");
+    expect(body(src, "landFirstInfoRow")).toContain("segmentView.viewed == nil ? firstInfoRow : .segmentLine");
+    expect(body(src, "view")).toMatch(/requestInfoLanding\([\s\S]*landFocus\(\.segmentLine/);
+    // 다른 창이 떠 있으면 착지하지 않는다 — 넘겨 본 구간의 역 상세와 전화 알림도 창이다.
+    expect(body(src, "subSheetPresented")).toContain("segmentView.modalUp");
+  });
+
+  it("안내 구간이 바뀌면 안내 중인 구간으로 돌아온다", () => {
+    for (const source of [beaconSheet(), journeySheet()]) {
+      expect(source).toMatch(/\.onChange\(of: (?:GuideSession\.shared|session)\.guidedIndex\) \{ segmentView = GuideSegmentViewState\(\) \}/);
+    }
+    // 대중교통은 종전 키(구간·경로·도착·복구)에 자동 넘김의 도착을 더한다.
+    expect(transitSheet()).toContain("arrival: model.arrivalPromptDue || (GuideSession.shared.trip != nil && model.state?.phase == .arrived)");
+  });
+
+  it("자동으로 넘어갈 때는 커서가 사라지는 줄에 있었을 때만 상태 문장으로 옮긴다", () => {
+    const src = transitSheet();
+    const reset = body(src, "resetView");
+    inOrder(reset, ["segmentRowLost = legChanged && (focusedSegmentRow != nil || focusedControl == .legLine)", "viewed = nil"]);
+    const phase = src.slice(src.indexOf(".onChange(of: PhaseTransitionKey("));
+    inOrder(phase, ["let lostRow = segmentRowLost", "segmentRowLost = false", "phaseTransitionLanding(", "lostFocus || lostRow"]);
+    // 읽기만 한다 — 대입하면 상태 문장 착지와 다툰다.
+    expect(src).not.toMatch(/focusedSegmentRow = /);
+  });
+
+  it("구간 줄 문장은 문맥 한 곳이 만든다 — 뷰와 착지 폴백이 같은 식을 읽는다", () => {
+    const trip = read("Directions/GuideTrip.swift");
+    inOrder(body(trip, "lineText"), ['"transitGuide.overviewOrdinal"', '"transitGuide.stationCountAbout"']);
+    for (const key of ["transitGuide.segmentWalk", "transitGuide.segmentCar", "route.transit.legWalkToNoDistance", "route.transit.legWalkToDestNoDistance"]) {
+      expect(trip.match(new RegExp(`"${key.replaceAll(".", "\\.")}"`, "g")), key).not.toBeNull();
+    }
+    expect(body(session(), "segmentLine")).toContain("trip.lineText(index, guided: guidedIndex)");
+  });
+});

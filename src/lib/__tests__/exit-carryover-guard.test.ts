@@ -185,7 +185,10 @@ describe("시트", () => {
     expect(TRANSIT_SHEET.indexOf("alightPrepRow(leg)")).toBeLessThan(
       TRANSIT_SHEET.indexOf("surroundingsSection(proxy: proxy)"),
     );
-    const row = body(TRANSIT_SHEET, "@ViewBuilder private func alightPrepRow(_ leg: TransitGuideLeg) -> some View {");
+    // 줄 자체는 넘겨 본 화면과 함께 쓰는 공용 뷰다(E97 D6). 커서 표식(`GuideSegmentRowFocus`)은 읽기 전용이라 착지가 아니다.
+    expect(body(TRANSIT_SHEET, "private func alightPrepRow(_ leg: TransitGuideLeg) -> some View {")).toContain("TransitAlightPrepRow(leg: leg, focus: nil");
+    const views = read("GuideSegmentViews.swift");
+    const row = views.slice(views.indexOf("struct TransitAlightPrepRow: View {"), views.indexOf("struct ViaStopStationRow"));
     expect(row).toContain("alightLineText(");
     expect(row).not.toMatch(/announce|landingTarget|accessibilityFocused|\.arrived|\.waiting/);
   });
