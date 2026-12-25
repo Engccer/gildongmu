@@ -139,6 +139,26 @@ final class GuideSession {
     /// 동기 거부로 온 시작 실패는 `beacon.lastFailure`(지난 세션의 원인)를 실패 시트에 쓰지 않는다.
     private var ignoreFailureCause = false
 
+    // MARK: 안내 전체의 구간(E97) 상태 — spec 2026-12-26-e97-segment-view-and-auto-advance-design.md
+
+    /// 안내 전체의 문맥(D2). 실험 구성에서만 선다(`setTrip`) — nil이면 이 절의 어떤 일도 일어나지 않는다. 사용자가 끝낸 뒤에도 남지만
+    /// 화면이 없어 쓰이지 않고, 다음 시작이 비우거나 새로 세운다(승차 전 도보를 다시 여는 「정확한 위치 허용」만 같은 문맥을 이어 쓴다).
+    private(set) var trip: GuideTrip?
+    /// 말미 도보로 이어지는 시작이 `startBeacon`을 부르는 동안 true — 그 시작이 자기 문맥을 비우지 않게(`launchingPrewalk` 동형).
+    private var continuingTrip = false
+    /// 복합 경로의 대중교통 단계를 고른 구간부터 여는 재료(D3). `startJourneyStage(.transit)`이 한 번 쓰고 비운다.
+    private enum TripEntry {
+        case walk(TransitTransferWalkHandoff)
+        case ride(leg: Int, route: TransitGuideRoute)
+    }
+    private var tripEntry: TripEntry?
+    /// 도착 문장이 끝나기를 기다리는 자동 넘김(D4). 도착 국면을 벗어나거나 세션이 끝나면 거둔다.
+    private var advanceTask: Task<Void, Never>?
+    /// 다음 구간의 세션이 설 때까지 지켜보는 일(D5).
+    private var handoffTask: Task<Void, Never>?
+    /// 구간 사이를 넘기는 중인가. 이 사이의 화면 공백은 안내가 끝난 것이 아니라서 루트가 접힘을 풀지 않는다.
+    private(set) var isHandingOff = false
+
     private init() {}
 
     /// 세션 활성 = 코디네이터 점유 ∨ 비콘 시작 대기(권한 팝업 등, 설계 리뷰 M5). **단계 세션이 도는가**이고 모델
@@ -175,6 +195,7 @@ final class GuideSession {
 
     func startBeacon(_ request: BeaconModel.StartRequest) {
         guard !refuseIfActive() else { return }
+        if !continuingTrip { trip = nil }
         beginBeacon(request)
     }
 
@@ -208,6 +229,7 @@ final class GuideSession {
             outingNoticePending = true
             return
         }
+        trip = nil
         cancelPrewalk()
         retirePrewalkRestart()
         beacon.clearArrival()
@@ -346,6 +368,10 @@ final class GuideSession {
         retirePrewalkRestart()  // 새 대중교통 시작 — 승차 전 도보가 있으면 아래 `launchPrewalk`가 새 연결을 세운다
         beacon.clearArrival()
         outing.clearEnd()
+        if journey == nil {  // 복합 경로의 문맥은 `startJourney`가 이미 세웠다
+            let end = GuideTrip.Place(label: destinationLabel, roman: destinationRoman, dest: dest)
+            setTrip(route: route, plan: nil, startsAboard: aboard != nil, accessible: accessible, transitEnd: end, finalDest: end)
+        }
         // 승차 전 도보(A25): 첫 탑승 leg 앞 도보가 있으면 도보 실시간 안내를 먼저 돌리고, 도착하면
         // 같은 요청으로 대중교통 세션을 잇는다. 판정은 순수 함수(웹 미러) — nil이면 종전 경로.
         guard let guideRoute = buildTransitGuideRoute(route), aboard == nil,
@@ -567,6 +593,7 @@ final class GuideSession {
         guard !refuseIfActive() else { return }
         transit.clearWalkHandoff()
         outing.clearEnd()
+        if prewalkRestart == nil { trip = nil }  // 앞 구간이 없는 도보 하나만 다시 연다(E97) — 옛 문맥의 구간으로 읽히지 않게
         guard let context = prewalkRestart else {
             beacon.restart()
             return
@@ -619,12 +646,14 @@ final class GuideSession {
         walkHandoffTask = Task { @MainActor [weak self] in
             try? await Task.sleep(for: .milliseconds(600))
             guard !Task.isCancelled, let self else { return }
+            self.continuingTrip = true
             self.startBeacon(BeaconModel.StartRequest(
                 dest: dest, label: label, labelRoman: roman, kind: .walk, accessible: accessible,
                 // 내린 뒤 도보는 최단 경로다(E95 ⑤ 위원장 판정 2026-12-05 — 큰길 우선은 목적지를 가장 가까운 큰길에 붙여 끝나
                 // 마지막 구간이 직선 안내로 길어진다). 계단 회피를 켠 사용자는 그 축이 먼저다(최단×계단 회피는 서버가 경고하는 조합).
                 variant: accessible ? nil : .shortest, line: nil, alternate: nil,
                 waypoint: nil, carListener: nil, exitLead: exitLead))  // 대중교통 세션엔 경유지가 없다(ODsay 미지원)
+            self.continuingTrip = false
         }
     }
 
@@ -665,6 +694,10 @@ final class GuideSession {
         journeyPlan = plan
         journeyFailure = nil
         journey = state
+        tripEntry = nil
+        setTrip(
+            route: plan.variant.transit, plan: plan, startsAboard: plan.aboard != nil, accessible: false,
+            transitEnd: plan.transitEnd, finalDest: plan.finalDest)
         guard case .transitioning(let first) = state.phase else { return }
         // 첫 단계는 준비할 것이 없다(인계 지연·접근 도보 판정은 단계 사이의 일) — 곧바로 시작해 여정 시트가 한 턴 끼지 않게.
         advanceJourney(.prepared(first), token: state.token)
@@ -799,16 +832,22 @@ final class GuideSession {
                 transit.onJourneyRideCompleted = { [weak self] in self?.advanceJourney(.rideCompleted, token: token) }
                 transit.journeyNextStepLine = plan.egress.map { journeyEgressLine($0, variant: plan.variant) }
             }
-            // 역 B를 지정했으면 대중교통 구간의 끝은 그 역이다(말미 도보는 출구 도보·택시가 잇는다).
-            let alight = shape.alightDesignated ? plan.variant.alightStation : nil
-            let alightAtStop = plan.variant.alightsAtBusStop
-            beginTransit(
-                route: plan.variant.transit,
-                destinationLabel: alight.map { alightAtStop ? $0.name : journeyStationDisplayName($0.name) + "역" }
-                    ?? plan.destLabel,
-                destinationRoman: alight == nil ? plan.destRoman : nil,
-                dest: alight.map { BeaconDest(lat: $0.coord.lat, lng: $0.coord.lng) } ?? plan.dest,
-                accessible: false, aboard: plan.aboard)
+            // 구간을 골라 여는 길(E97 D3): 계획의 원래 경로가 아니라 문맥의 경로와 고른 구간으로 연다 — 원래 경로로 열면 두 번째 승차를
+            // 골랐는데 첫 승차부터 시작하고, 가는 길에 바꾼 경로도 되돌아간다.
+            if let entry = tripEntry {
+                tripEntry = nil
+                switch entry {
+                case .walk(let handoff):
+                    transitTransferWalk(handoff)  // 도보 세션은 자기 600ms 뒤에 선다 — 아래 불변식 검사 대상이 아니다
+                    return
+                case .ride(let leg, let route): startRide(leg: leg, route: route)
+                }
+            } else {
+                let end = plan.transitEnd
+                beginTransit(
+                    route: plan.variant.transit, destinationLabel: end.label, destinationRoman: end.roman, dest: end.dest,
+                    accessible: false, aboard: plan.aboard)
+            }
             // 불변식: 단계 세션 부재를 위에서 확인했으므로 대중교통 시작은 거부되지 않는다(§6.4). 깨지면 남기고 끝낸다.
             if !transit.isTracking, !beacon.isTracking, !beacon.starting {
                 guideDiagLog("journey transitStartInvariantBroken")
@@ -868,6 +907,7 @@ final class GuideSession {
         journeyTask?.cancel()
         journeyTask = nil
         journeyTransitionAt = nil
+        tripEntry = nil
         transit.onJourneyRideCompleted = nil
         transit.onJourneyStopped = nil
         transit.journeyNextStepLine = nil
@@ -875,6 +915,290 @@ final class GuideSession {
         cancelPrewalk()
         if beacon.isTracking || beacon.starting { beacon.stop(playStopTone: true) }
         if transit.isTracking { transit.stop(playStopTone: true) }
+    }
+
+    // MARK: - 안내 전체의 구간 (E97, spec 2026-12-26-e97-segment-view-and-auto-advance-design.md)
+
+    /// 문맥을 세우는 유일한 자리(D2). 정식 구성에서는 언제나 비운다 — 그래서 아래의 모든 일이 정식판에서 일어나지 않는다.
+    private func setTrip(
+        route: TransitRoute, plan: JourneyPlan?, startsAboard: Bool, accessible: Bool, transitEnd: GuideTrip.Place,
+        finalDest: GuideTrip.Place
+    ) {
+        trip = AppConfig.experimentalGuideSegmentsEnabled
+            ? GuideTrip(
+                route: route, plan: plan, startsAboard: startsAboard, accessible: accessible, transitEnd: transitEnd,
+                finalDest: finalDest)
+            : nil
+    }
+
+    /// 지금 안내 중인 구간(D2). 저장하지 않고 어느 세션이 서 있는지에서 유도한다.
+    var guidedSegment: GuideSegment? {
+        guard trip != nil else { return nil }
+        let stage: JourneyStage? = switch journey?.phase {
+        case .running(let stage), .transitioning(let stage), .failed(let stage): stage
+        case nil: nil
+        }
+        return guideGuidedSegment(
+            journeyStage: stage, walkingToLeg: prewalk?.startLeg, rideLeg: transit.state?.legIndex,
+            walkingToDest: beacon.isTracking || beacon.starting)
+    }
+
+    /// 세션의 구간이 바뀌었다(노선·정류장 재선택, E76).
+    func tripLegReplaced(_ leg: TransitGuideLeg, at index: Int) {
+        trip?.replaceLeg(leg, at: index)
+    }
+
+    /// 세션의 경로가 통째로 바뀌었다(다른 경로·목적지 바꾸기·다시 길찾기).
+    func tripRouteReplaced(_ route: TransitGuideRoute, transitEnd: GuideTrip.Place) {
+        trip?.replaceRoute(route, transitEnd: transitEnd)
+    }
+
+    /// 말미 도보 중에 목적지를 바꿨다 — 앞 구간은 더는 그 여행의 구간이 아니다.
+    func tripDestinationChanged() {
+        trip = nil
+    }
+
+    /// 그 구간을 탔다(D7 「한 번이라도 탄 뒤」의 근거).
+    func transitRode(_ leg: TransitGuideLeg) {
+        trip?.lastRide = leg
+    }
+
+    // MARK: 그 구간부터 시작 (D3)
+
+    /// 고른 구간부터 안내한다 — 세 시트의 「이 구간 안내 시작」이 부르는 한 길. 지난 도보·자동차 구간은 지금 위치에서 경로를 새로
+    /// 조회한다. 600ms 안에 다시 부르면 앞의 예약을 거두고 마지막에 고른 구간으로 간다(예약은 `prewalkTask`·`journeyTask` 한 칸씩이다).
+    func startSegment(_ index: Int) {
+        guard AppConfig.experimentalGuideSegmentsEnabled, let trip else { return }
+        let segments = trip.segments
+        let current = guidedSegment.flatMap { guideSegmentIndex(segments, target: $0) }
+        guard segments.indices.contains(index), index != current else { return }
+        let target = segments[index]
+        // 여는 재료를 세션을 끝내기 전에 모두 만든다 — 끝낸 뒤 만들지 못하면 안내가 통째로 사라진다.
+        let entry: TripEntry?
+        switch target {
+        case .ride(let leg):
+            entry = .ride(leg: leg, route: guideRideRoute(route: trip.route, segments: segments, leg: leg, current: current))
+        case .walkBefore(let leg):
+            guard let handoff = trip.walkHandoff(to: leg) else { return }
+            entry = .walk(handoff)
+        case .taxiIn, .accessWalk, .finalWalk, .egressWalk, .taxiOut:
+            entry = nil
+        }
+        guideDiagLog("startSegment target=\(target) index=\(index) from=\(current ?? -1)")
+        beginHandoff()  // 앞 세션이 위치 스트림을 끄기 전이어야 한다(D5)
+
+        if transit.isTracking {
+            switch (target, entry) {
+            case (.ride(let leg), .ride(_, let route)):
+                transit.startLeg(leg, byUser: true, route: route)
+                return
+            case (.walkBefore, .walk(let handoff)):
+                transitPassedPrewalk()
+                transitTransferWalk(handoff)  // 복합 경로 훅은 이 인계가 보존한다
+                return
+            case (.finalWalk, _) where transit.state?.legIndex == trip.route.legs.count - 1:
+                // 마지막 승차에서 바로 이어질 때만 출구 대기(E84)를 싣는 기존 인계를 지난다. 다른 구간에서 고른 말미 도보는 이미
+                // 지상일 수 있어, 출구 대기를 걸면 안내가 시작되지 않는다.
+                if transit.startLeg(trip.route.legs.count, byUser: true, route: nil) { acceptWalkHandoff() }
+                return
+            default:
+                break
+            }
+        }
+
+        endForSegment()
+        if let plan = trip.plan, let shape = trip.shape, let stage = target.journeyStage {
+            // 전이표에 사건을 더하지 않고 새 식별자로 그 단계에서 시작한다 — 옛 단계의 늦은 콜백은 식별자가 달라 버려진다.
+            let state = JourneyState.start(id: UUID(), shape: shape, at: stage)
+            journeyPlan = plan
+            journeyFailure = nil
+            journey = state
+            tripEntry = entry
+            let walks = if case .walk? = entry { true } else { false }
+            prepareJourneyStage(stage, token: state.token, delayed: !walks, waitsForWalkSpeech: false)
+            return
+        }
+        if journey != nil { finishJourney(stopSessions: false) }
+        if case .walk(let handoff)? = entry {
+            transitTransferWalk(handoff)
+            return
+        }
+        prewalkTask = Task { @MainActor [weak self] in
+            // 600ms: 앞 시트가 내려간 뒤 다음 시트가 뜬다(`transitTransferWalk`와 같은 값·같은 근거).
+            try? await Task.sleep(for: .milliseconds(600))
+            guard !Task.isCancelled, let self else { return }
+            guard !self.isOccupied else {
+                guideDiagLog("startSegment abandoned reason=occupied")
+                return
+            }
+            if case .ride(let leg, let route)? = entry {
+                self.startRide(leg: leg, route: route)
+            } else {
+                self.startFinalWalk(trip)
+            }
+        }
+    }
+
+    /// 지금 도는 세션을 정지음·종료 화면 없이 끝낸다(D3). 종료 훅을 먼저 뗀다 — 남겨 두면 끊은 도보가 대중교통을 잇거나 끊은
+    /// 대중교통이 복합 경로를 끝낸다.
+    private func endForSegment() {
+        beacon.onSessionEnd = nil
+        cancelPrewalk()
+        retirePrewalkRestart()
+        walkHandoffTask?.cancel()
+        if beacon.isTracking || beacon.starting { beacon.stop() }
+        beacon.clearArrival()
+        transit.onJourneyStopped = nil
+        if transit.isTracking { transit.stop() }
+        transit.clearWalkHandoff()
+    }
+
+    /// 대중교통 세션이 없는 자리에서 승차 구간 `leg`부터 연다. 앞 도보 분은 `guideRideRoute`가 이미 정리했다.
+    private func startRide(leg: Int, route: TransitGuideRoute) {
+        guard let trip else { return }
+        transit.startAfterPrewalk(
+            guideRoute: route, startLeg: leg, destinationLabel: trip.transitEnd.label,
+            destinationRoman: trip.transitEnd.roman, dest: trip.transitEnd.dest, accessible: trip.accessible,
+            prewalkCompleted: false)
+    }
+
+    /// 말미 도보를 지금 위치에서 연다(마지막 승차에서 바로 이어지는 길은 `acceptWalkHandoff`). 줄의 근거도 그쪽과 같다(E95 ⑤).
+    private func startFinalWalk(_ trip: GuideTrip) {
+        continuingTrip = true
+        self.startBeacon(BeaconModel.StartRequest(
+            dest: trip.finalDest.dest, label: trip.finalDest.label, labelRoman: trip.finalDest.roman, kind: .walk,
+            accessible: trip.accessible, variant: trip.accessible ? nil : .shortest, line: nil, alternate: nil,
+            waypoint: nil, carListener: nil, exitLead: nil))
+        continuingTrip = false
+    }
+
+    // MARK: 도착하면 넘어간다 (D4)
+
+    /// 대중교통이 도착 국면에 들어섰다 — 도착 문장이 끝나면 다음 구간으로 넘긴다. 넘길 구간은 지금 정하고, 부르기 직전에 그대로인지
+    /// Kit 판정에 다시 묻는다(기다리는 사이 사용자가 직접 넘겼으면 버린다).
+    /// ⚠ 승차 스트림을 끄는 판정(`TransitGuideModel.updateKeepAlive`)보다 먼저 불러야 한다.
+    func transitArrived() {
+        guard AppConfig.experimentalGuideSegmentsEnabled, trip != nil, transit.hasNextAfterArrival,
+              let leg = transit.state?.legIndex
+        else { return }
+        let routeGen = transit.routeGen
+        endHandoff()  // 앞 넘김을 지켜보던 일이 이번 도착의 보유를 풀지 않게
+        LocationService.shared.beginHandoffHold()
+        advanceTask?.cancel()
+        advanceTask = Task { @MainActor [weak self] in
+            var waitedMs = 0
+            var last = ContinuousClock.now
+            while true {
+                try? await Task.sleep(for: .milliseconds(100))
+                guard !Task.isCancelled, let self else { return }
+                let now = ContinuousClock.now
+                let stepMs = Self.milliseconds(last.duration(to: now))
+                last = now
+                let verdict = guideAdvanceVerdict(
+                    ticketRouteGen: routeGen, ticketLeg: leg, routeGen: self.transit.routeGen,
+                    legIndex: self.transit.state?.legIndex, arrived: self.transit.state?.phase == .arrived,
+                    recovering: self.transit.pendingRecovery != nil, covered: self.advanceCovered,
+                    speechQueued: self.transit.speechQueued,
+                    announcementsFinished: GuideSpeechOutput.announcementsFinished,
+                    deviceSpeaking: self.transit.deviceSpeaking, waitedMs: waitedMs)
+                switch verdict {
+                case .hold: continue
+                case .wait: waitedMs += stepMs
+                case .drop:
+                    guideDiagLog("autoAdvance drop leg=\(leg)")
+                    self.transitLeftArrival()
+                    return
+                case .go:
+                    self.advanceNow(from: leg, waitedMs: waitedMs)
+                    return
+                }
+            }
+        }
+    }
+
+    /// 다음 구간으로 넘긴다. 말미 도보 인계까지 여기서 잇는다 — 안내를 접으면 시트가 파괴되어 시트에 맡길 수 없다.
+    private func advanceNow(from leg: Int, waitedMs: Int) {
+        guideDiagLog(
+            "autoAdvance go leg=\(leg) waited=\(waitedMs) limit=\(waitedMs >= GuideAdvanceTuning.limitMs ? 1 : 0)"
+                + " fg=\(GuideSpeechOutput.isForeground ? 1 : 0)")
+        beginHandoff()
+        if transit.startLeg(leg + 1, byUser: false, route: nil) { acceptWalkHandoff() }
+    }
+
+    /// 도착 국면을 벗어났거나(신호 회복·직접 넘김) 세션이 끝났다 — 걸어 둔 넘김을 거둔다. 넘기는 중이면 보유는 놓지 않는다.
+    func transitLeftArrival() {
+        guard advanceTask != nil else { return }
+        advanceTask?.cancel()
+        advanceTask = nil
+        if !isHandingOff { LocationService.shared.endHandoffHold() }
+    }
+
+    /// 넘기면 안 되는 것이 덮고 있는가: 받아쓰기(접어 두었어도 — 새 안내 문장이 녹음에 섞인다), 펼친 시트 위의 다른 창(읽던 창이 말없이
+    /// 사라지면 커서를 잃는다). 화면을 껐거나 안내를 접었으면 창은 기다리지 않는다.
+    private var advanceCovered: Bool {
+        guard GuideSpeechOutput.isForeground else { return false }
+        return !dictationOwners.isEmpty || (presentedScreen == .transit && !transit.arrivalPromptHostReady)
+    }
+
+    // MARK: 넘기는 사이의 보유 (D5)
+
+    /// 도보·자동차 구간이 도착해 다음 구간이 이어진다 — 그 세션이 스트림을 끄기 직전에 `BeaconModel.stop`이 부른다. 말미 도보와
+    /// 마지막 자동차는 이어질 구간이 없다.
+    func beaconArrived() {
+        guard AppConfig.experimentalGuideSegmentsEnabled, trip != nil else { return }
+        let lastStage = if case .running(.taxiOut)? = journey?.phase { true } else { false }
+        guard prewalk != nil || (journey != nil && !lastStage) else { return }
+        beginHandoff()
+    }
+
+    /// 다음 구간의 세션이 설 때까지 위치 스트림과 접힘을 이어 쥔다. 풀 때는 Kit `guideHoldRelease`가 가른다.
+    private func beginHandoff() {
+        advanceTask?.cancel()
+        advanceTask = nil
+        LocationService.shared.beginHandoffHold()
+        isHandingOff = true
+        handoffTask?.cancel()
+        let started = ContinuousClock.now
+        handoffTask = Task { @MainActor [weak self] in
+            while true {
+                try? await Task.sleep(for: .milliseconds(200))
+                guard !Task.isCancelled, let self else { return }
+                let release = guideHoldRelease(
+                    walkStreaming: LocationService.shared.isBeaconTracking,
+                    rideStreaming: LocationService.shared.isKeepAliveActive, waitingSpoken: self.waitingSpoken,
+                    idle: self.handoffIdle, elapsedMs: Self.milliseconds(started.duration(to: .now)))
+                guard let release else { continue }
+                guideDiagLog("handoffHold end reason=\(release.rawValue) ms=\(Self.milliseconds(started.duration(to: .now)))")
+                self.endHandoff()
+                return
+            }
+        }
+    }
+
+    private func endHandoff() {
+        handoffTask?.cancel()
+        handoffTask = nil
+        isHandingOff = false
+        LocationService.shared.endHandoffHold()
+    }
+
+    /// 다음이 승차 대기이고 그 문장이 끝났는가 — 대기는 위치 스트림을 쓰지 않으므로 이것이 끝이다.
+    private var waitingSpoken: Bool {
+        transit.state?.phase == .waiting && !transit.speechQueued && GuideSpeechOutput.announcementsFinished
+            && !transit.deviceSpeaking
+    }
+
+    /// 세션도 예약된 단계도 없는가. 세션 사이의 600ms는 Kit이 유예로 가린다.
+    private var handoffIdle: Bool {
+        guard !isActive else { return false }
+        return switch journey?.phase {
+        case .running, .transitioning: false
+        case .failed, nil: true
+        }
+    }
+
+    private static func milliseconds(_ duration: Duration) -> Int {
+        Int(duration / .milliseconds(1))
     }
 
     // MARK: - 받아쓰기 중 출력 억제 (K1 ④, N1 후속)

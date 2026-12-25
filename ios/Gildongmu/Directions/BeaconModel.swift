@@ -1719,6 +1719,8 @@ final class BeaconModel {
     /// ⚠ 톤 엔진은 여기서 정리하지 않는다. 정지 톤을 예약한 직후 엔진을 멈추면
     /// 하강 3음이 한 프레임도 나지 않는다. 정리는 `teardown()` 몫이다.
     func stop(playStopTone: Bool = false) {
+        // 이어질 구간이 있는 도착이면 위치 스트림을 이어 쥔다(E97 D5) — 아래에서 끄기 전이어야 한다(배경에서는 다시 열지 못한다).
+        if pendingEndReason == .arrived { GuideSession.shared.beaconArrived() }
         // 갚지 못한 계단 경고는 세션과 함께 버린다. 전경 복귀 재생이 추적 가드보다
         // 앞이라(아래 `handleScenePhaseChange`) 남겨 두면 끝난 경로의 경고가 뒤늦게
         // 발화된다.
@@ -2030,6 +2032,7 @@ final class BeaconModel {
             announceNow(changed(), highPriority: true, bypassSuppression: true)
             return true
         }
+        GuideSession.shared.tripDestinationChanged()
         dest = newDest
         destinationLabel = label
         destinationRoman = labelRoman

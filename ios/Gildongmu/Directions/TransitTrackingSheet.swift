@@ -743,7 +743,7 @@ struct TransitTrackingSheet: View {
     /// 그 구간부터 안내한다(D4). 말미 도보가 남았을 때만 인계를 부른다 — 복합 경로는 모델의 완주 콜백이 다음 단계를 연다.
     private func startLeg(_ index: Int) {
         viewed = nil
-        if model.startLeg(index) { onWalkHandoff?() }
+        if model.startLeg(index, byUser: true, route: nil) { onWalkHandoff?() }
     }
 
     /// 도착 국면의 버튼과 도착 창이 함께 부른다.

@@ -198,8 +198,9 @@ struct GildongmuApp: App {
                     JourneySheet(session: guideSession, onMinimize: { guideSession.isMinimized = true })
                 }
             }
-            // 화면이 사라지면 최소화·띠바 포커스를 되돌린다(설계 리뷰 M1·M9).
-            .onChange(of: guideSession.hasScreen) { _, has in
+            // 화면이 사라지면 최소화·띠바 포커스를 되돌린다(설계 리뷰 M1·M9). 다음 구간으로 넘기는 사이(E97)의 짧은 공백은 사라진
+            // 것이 아니다 — 접어 둔 안내가 저절로 펼쳐져 쓰던 화면을 덮지 않게 한다.
+            .onChange(of: guideSession.hasScreen || guideSession.isHandingOff) { _, has in
                 guard !has else { return }
                 guideSession.isMinimized = false
                 bandFocusTask?.cancel()
