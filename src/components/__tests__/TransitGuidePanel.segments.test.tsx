@@ -536,6 +536,89 @@ describe("여기서 다시 길찾기(E78·E97 D7)", () => {
     expect(walk()).toBeNull();
     expect(screen.getByRole("heading", { name: "transitGuide.reboardStationPrompt" })).toBeTruthy();
   });
+
+  it("도착 화면에서 질문을 거두면 문장을 들을 시간 뒤 자동 넘김이 다시 걸린다", async () => {
+    stubFetch(() => [ARRIVED]);
+    start(TRANSFER, { dest: DEST });
+    await boardTrainAndTrack();
+    await arrived();
+    press("recoveryStart");
+    await tick(8000);
+    press("reboardCancel");
+    expect(document.activeElement).toBe(panelLine());
+    await tick(2300);
+    expect(walk()).toBeNull();
+    await tick(400);
+    expect(walk()).toBe("walk:상왕십리:null:");
+  });
+
+  it("도착 화면에서 조회가 실패해 결과 줄이 섰으면 넘기지 않는다", async () => {
+    stubFetch(() => [ARRIVED], () => ({ ok: false }));
+    start(TRANSFER, { dest: DEST });
+    await boardTrainAndTrack();
+    await arrived();
+    press("recoveryStart");
+    click("군자");
+    await waitFor(() => expect(document.activeElement?.textContent).toBe("transitGuide.recoveryFailed"));
+    await tick(8000);
+    expect(walk()).toBeNull();
+    expect(has("recoveryRetry")).toBe(true);
+    expect(has("viewNextLeg")).toBe(true);
+  });
+
+  it("승차 중에 선 실패 줄은 그 뒤의 도착을 붙들지 않는다", async () => {
+    let now = [trackItem()];
+    stubFetch(() => now, () => ({ ok: false }));
+    start(TRANSFER, { dest: DEST });
+    await boardTrainAndTrack();
+    press("recoveryStart");
+    click("군자");
+    await waitFor(() => expect(has("recoveryRetry")).toBe(true));
+    now = [ARRIVED];
+    await tick(90_000);
+    await arrived();
+    await tick(2700);
+    expect(walk()).toBe("walk:상왕십리:null:");
+  });
+});
+
+describe("저절로 넘어갈 때의 포커스(E97)", () => {
+  it("「다음 구간 보기」에 있던 포커스는 마지막 구간으로 넘어가며 버튼이 사라지면 상태 문장으로 간다", async () => {
+    stubFetch(() => [ARRIVED]);
+    start(SAME_STATION);
+    await boardTrainAndTrack();
+    await arrived();
+    const next = screen.getByRole("button", { name: "transitGuide.viewNextLeg" });
+    next.focus();
+    await tick(2700);
+    expect(live()).toContain("수도권 2호선");
+    expect(next.isConnected).toBe(false);
+    expect(document.activeElement).toBe(panelLine());
+  });
+
+  it("남아 있는 버튼 위의 포커스는 옮기지 않는다", async () => {
+    stubFetch(() => [ARRIVED]);
+    start(SAME_STATION, { dest: DEST });
+    await boardTrainAndTrack();
+    await arrived();
+    const stopButton = screen.getByRole("button", { name: "beacon.stop" });
+    stopButton.focus();
+    await tick(2700);
+    expect(live()).toContain("수도권 2호선");
+    expect(document.activeElement).toBe(stopButton);
+  });
+
+  it("도착한 뒤 다음 구간을 넘겨 보던 중 넘어가도 포커스를 잃지 않는다", async () => {
+    stubFetch(() => [ARRIVED]);
+    start(SAME_STATION);
+    await boardTrainAndTrack();
+    await arrived();
+    press("viewNextLeg");
+    expect(has("startThisLeg")).toBe(true);
+    await tick(2700);
+    expect(has("startThisLeg")).toBe(false);
+    expect(document.activeElement).toBe(panelLine());
+  });
 });
 
 describe("복합 경로 안의 다시 길찾기(E97 D7)", () => {

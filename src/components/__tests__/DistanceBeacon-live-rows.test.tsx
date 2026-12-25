@@ -86,6 +86,35 @@ describe("DistanceBeacon 하단 2행", () => {
     expect(top.compareDocumentPosition(next) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
+  it("포커스가 앉은 정보 줄이 사라지면 남은 줄로, 하나도 없으면 맨 앞 버튼으로 옮긴다(E97)", () => {
+    const view = () => <DistanceBeaconHost dest={dest} accessible={false} variant={null} />;
+    guideApi.currentText = "현재 도로, 올림픽대로";
+    guideApi.liveRows = { top: "200m 후 우회전하세요", next: null, crossing: null };
+    const { rerender } = render(view());
+    const trigger = screen.getByRole("button", { name: "walkHeading" });
+    fireEvent.click(trigger);
+    screen.getByText("현재 도로, 올림픽대로").focus();
+    guideApi.currentText = null;
+    rerender(view());
+    expect(document.activeElement).toBe(screen.getByText("200m 후 우회전하세요"));
+    guideApi.liveRows = { top: null, next: null, crossing: null };
+    rerender(view());
+    expect(document.activeElement).toBe(trigger);
+  });
+
+  it("다른 곳에 있던 포커스는 줄이 사라져도 옮기지 않는다", () => {
+    const view = () => <DistanceBeaconHost dest={dest} accessible={false} variant={null} />;
+    guideApi.currentText = "현재 도로, 올림픽대로";
+    const { rerender } = render(view());
+    fireEvent.click(screen.getByRole("button", { name: "walkHeading" }));
+    const line = screen.getByText("현재 도로, 올림픽대로");
+    line.focus();
+    line.blur();
+    guideApi.currentText = null;
+    rerender(view());
+    expect(document.activeElement).toBe(document.body);
+  });
+
   it("이탈 중에는 현재 도로 행을 숨긴다(경로 밖에서는 어느 도로인지 모른다)", () => {
     guideApi.currentText = "현재 도로, 올림픽대로";
     guideApi.offRoute = true;
