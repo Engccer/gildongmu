@@ -351,7 +351,7 @@ class WalkGuideScenarioTest {
         assertEquals(h.catalog.get("guide.offRouteRight"), h.model.ui.value.statusText)
         assertEquals(h.catalog.get("guide.offRouteRight"), h.model.ui.value.liveTopText)
         // 돌아가기 국면은 앱이 판정 중이다 — 버튼이 없다(E69).
-        assertFalse(sheetRowExists(h.model.ui.value, SheetRow.reroute))
+        assertFalse(sheetRowExists(h.model.ui.value, SheetRow.reroute, viewing = false))
         h.speaker.spoken.clear(); h.haptics.fired.clear()
         feed(h, offRouteFixes + awayFixes, base, from = offRouteFixes.size)
         settle()
@@ -381,7 +381,7 @@ class WalkGuideScenarioTest {
         assertTrue(ui.offRoute)
         assertFalse(ui.offRouteEndedByReroute)
         assertTrue(ui.rerouteGaveUp)
-        assertTrue(sheetRowExists(ui, SheetRow.reroute))
+        assertTrue(sheetRowExists(ui, SheetRow.reroute, viewing = false))
         assertEquals(listOf(h.catalog.get("guide.rerouteAutoGaveUp") to false), h.speaker.spoken.filter { it.first == h.catalog.get("guide.rerouteAutoGaveUp") })
         assertTrue(h.haptics.fired.isEmpty(), h.haptics.fired.toString())
         assertEquals(h.catalog.get("guide.offRouteRight"), ui.statusText)
@@ -455,7 +455,7 @@ class WalkGuideScenarioTest {
         assertEquals(2, h.transport.seenUrls.size, "시작 조회 + 실패한 자동 재조회")
         val ui = h.model.ui.value
         assertTrue(ui.offRoute)
-        assertTrue(sheetRowExists(ui, SheetRow.reroute))
+        assertTrue(sheetRowExists(ui, SheetRow.reroute, viewing = false))
         assertEquals(listOf(h.catalog.get("guide.rerouteAutoGaveUp") to false), h.speaker.spoken.filter { it.first == h.catalog.get("guide.rerouteAutoGaveUp") })
         assertEquals(h.catalog.get("guide.offRouteRight"), ui.statusText)
     }
@@ -468,14 +468,14 @@ class WalkGuideScenarioTest {
         // 확정 자리에서 1초 간격으로 선다(speed 0 — 도플러 정지).
         val still = (1..45).map { Fix(29.0 + it, 100.0, 80.0, 10.0, speed = 0.0) }
         feed(h, offRouteFixes + still.take(20), base, from = offRouteFixes.size)
-        assertFalse(sheetRowExists(h.model.ui.value, SheetRow.reroute))
+        assertFalse(sheetRowExists(h.model.ui.value, SheetRow.reroute, viewing = false))
         feed(h, offRouteFixes + still, base, from = offRouteFixes.size + 20)
-        assertTrue(sheetRowExists(h.model.ui.value, SheetRow.reroute))
+        assertTrue(sheetRowExists(h.model.ui.value, SheetRow.reroute, viewing = false))
         assertFalse(h.speaker.texts.contains(h.catalog.get("guide.rerouteAutoGaveUp")), "정지로 선 버튼은 말하지 않는다")
         val walkOn = listOf(Fix(75.0, 101.0, 80.0, 10.0), Fix(76.0, 102.5, 80.0, 10.0))
         feed(h, offRouteFixes + still + walkOn, base, from = offRouteFixes.size + still.size)
         assertTrue(h.model.ui.value.offRoute)
-        assertTrue(sheetRowExists(h.model.ui.value, SheetRow.reroute))
+        assertTrue(sheetRowExists(h.model.ui.value, SheetRow.reroute, viewing = false))
     }
 
     @Test fun `④'' 확정 뒤 경로로 돌아오면 복귀 문장(high)·success 진동, 재조회 없음`() = guideTest(dispatcher, { HttpResponse(200, routeJson(offRouteSteps)) }) { h ->
@@ -553,7 +553,7 @@ class WalkGuideScenarioTest {
     }
 
     @Test fun `⑱ 세션 없이 setForeground·setOutputSuppressed는 예외 없이 돌고 세션을 만들지 않는다`() = guideTest(dispatcher) { h ->
-        GuideSession.attachForTest(h.model, h.coordinator)
+        GuideSession.attachForTest(h.model, h.coordinator, segmentsEnabled = false)
         GuideSession.setForeground(false)
         GuideSession.setForeground(true)
         val owner = Any()

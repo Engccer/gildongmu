@@ -4,6 +4,7 @@ import android.os.SystemClock
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.layout.layoutId
@@ -43,11 +44,13 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -98,6 +101,7 @@ import space.dodoplanet.gildongmu.kit.WalkHealth
 import space.dodoplanet.gildongmu.kit.guideDestinationPlace
 import space.dodoplanet.gildongmu.kit.joinText
 import space.dodoplanet.gildongmu.kit.models.Place
+import space.dodoplanet.gildongmu.kit.transitStopPlace
 import space.dodoplanet.gildongmu.nearby.SceneButtonSection
 import space.dodoplanet.gildongmu.storage.SharedPreferencesStore
 
@@ -171,10 +175,11 @@ fun journeyStageButton(phase: JourneyPhase?): JourneyStageButton? = when ((phase
 
 /**
  * 행이 지금 렌더되는가 — 렌더 조건의 **정본**이다(행 렌더와 착지 판정이 같은 함수를 읽는다, iOS `rowExists`의 사본 문제를 구조로 막는다). 종료
- * 화면이면 전부 거짓.
+ * 화면이면 전부 거짓. `viewing`(기본값 없음): 다른 구간을 넘겨 보는 중인가(E97 D6) — 그동안은 안내 중인 구간의 줄이 하나도 없고 구간 줄만 선다.
  */
-fun sheetRowExists(ui: WalkGuideUiState, row: SheetRow): Boolean {
+fun sheetRowExists(ui: WalkGuideUiState, row: SheetRow, viewing: Boolean): Boolean {
     if (!ui.isTracking || ui.arrivalDest != null) return false
+    if (viewing || row == SheetRow.segmentLine) return viewing && row == SheetRow.segmentLine
     val detail = ui.mode == GuideMode.detail
     return when (row) {
         SheetRow.remaining -> detail && !ui.offRoute && !ui.remainingText.isNullOrEmpty()
@@ -184,6 +189,7 @@ fun sheetRowExists(ui: WalkGuideUiState, row: SheetRow): Boolean {
         SheetRow.exitRelease -> !detail && ui.exitHoldExit != null
         // 자동 판정이 손을 든 자리에서만(E69) — 돌아가는 중에는 앱이 이미 판정하고 있다.
         SheetRow.reroute -> detail && ui.offRoute && ui.rerouteGaveUp
+        SheetRow.segmentLine -> false  // 위에서 갈렸다
     }
 }
 
@@ -201,6 +207,12 @@ private fun TrackingContent(ui: WalkGuideUiState, strings: Strings, nav: GuideNa
     val sceneFocus = remember { mutableMapOf<String, FocusRequester>() }
     val requesterFor: (String) -> FocusRequester = { key -> if (key == GUIDE_TITLE_RETURN) titleFocus else sceneFocus.getOrPut(key) { FocusRequester() } }
     var page by remember { mutableStateOf<GuidePage>(GuidePage.Tracking) }
+    // 넘겨 보기(E97 D6) — 화면 상태일 뿐이라 안내·소리·통지는 모른다. 안내 중인 구간은 위에서 수집한 상태가 바뀔 때마다 다시 센다.
+    val trip = GuideSession.trip
+    val guided = GuideSession.guidedIndex
+    val segments = remember { GuideSegmentViewState.restored(guided, trip?.route) }
+    val viewing = segments.viewed != null
+    val rowBring = remember { mutableMapOf<String, BringIntoViewRequester>() }
     var reroutePressed by remember { mutableStateOf(false) }
     // 착지 요청 세대(페이지가 바뀐 뒤 그 페이지의 요소가 컴포지션에 올라온 다음 대입한다).
     var landTitleSeq by remember { mutableIntStateOf(0) }
@@ -210,16 +222,18 @@ private fun TrackingContent(ui: WalkGuideUiState, strings: Strings, nav: GuideNa
     var overviewReturnsFromPreview by remember { mutableStateOf(false) }
     // 첫 정보 행 착지(E57) — 시트 열림·띠바 복귀·사용자 전이·소실 복구·전경 복귀의 한 입구. 판정 입력은 모델의 최신 상태를 읽는다.
     val scope = rememberCoroutineScope()
+    val focusManager by rememberUpdatedState(LocalFocusManager.current)
     val landing = remember {
         GuideSheetLanding(
             scope = scope,
             clock = { SystemClock.elapsedRealtime() / 1000.0 },
             // 출구 대기(E84)는 몇 분짜리 창이라 조회를 기다리지 않는다: 출구 줄에 바로 앉는다(iOS `requestInfoLanding`).
-            awaitingRoute = { GuideSession.walk.ui.value.let { it.awaitingRoute && it.exitHoldExit == null } },
+            awaitingRoute = { segments.viewed == null && GuideSession.walk.ui.value.let { it.awaitingRoute && it.exitHoldExit == null } },
             announcementsSettled = { GuideSession.walk.announcementsSettled() },
             isForeground = { GuideSession.inForeground },
             isTracking = { GuideSession.walk.ui.value.let { it.isTracking && it.arrivalDest == null } },
-            rowExists = { row -> page == GuidePage.Tracking && sheetRowExists(GuideSession.walk.ui.value, row) },
+            rowExists = { row -> page == GuidePage.Tracking && sheetRowExists(GuideSession.walk.ui.value, row, segments.viewed != null) },
+            clearFocus = { focusManager.clearFocus() },
             // 성패는 `requestFocus(FocusDirection.Enter)`의 Boolean(`ChatLanding` 관용구) — 초점을 못 받으면 600ms 뒤 한 번 더.
             focus = { row -> runCatching { rowFocus.getValue(row).requestFocus(FocusDirection.Enter) }.getOrDefault(false) },
         )
@@ -240,7 +254,7 @@ private fun TrackingContent(ui: WalkGuideUiState, strings: Strings, nav: GuideNa
 
     // 스크린 리더 커서가 어느 행에 앉았는가 — 대기 중 사용자 이동·소실 복구·자동 채택 판정(시트 윈도의 초점 노드를 고정 표식으로 가린다. 표식은
     // 아래 `testTagsAsResourceId`가 리소스 id로 낸다).
-    ObserveA11yFocus { tag -> landing.onA11yFocus(SheetRow.forTag(tag)?.takeIf { sheetRowExists(GuideSession.walk.ui.value, it) }) }
+    ObserveA11yFocus { tag -> landing.onA11yFocus(SheetRow.forTag(tag)?.takeIf { sheetRowExists(GuideSession.walk.ui.value, it, segments.viewed != null) }) }
 
     // 진입 착지: 장소 상세(M4b 중첩)에서 돌아왔으면 그 자리(제목·주변 확인 행), 아니면 첫 정보 행(새로 열림·띠바 복귀 — E57 위원장 판정 Q1). 새로 열림은
     // 경로 조회 중이라 조회와 시작 요약을 기다리고, 띠바 복귀는 경로가 있어 곧장 앉는다(말하는 안내 문장이 있으면 그 끝까지).
@@ -249,7 +263,8 @@ private fun TrackingContent(ui: WalkGuideUiState, strings: Strings, nav: GuideNa
         if (back != null) {
             GuideSession.pendingSheetReturn = null
             // 돌아온 자리의 행이 없으면(앵커가 바뀌어 장면이 새로 시작됐다) 제목으로 물러난다 — 없는 키에 착지하면 커서가 어디에도 가지 않는다.
-            land(sceneFocus[back] ?: titleFocus, "장소 상세 복귀")
+            val bring = rowBring[back]
+            if (bring != null) landRevealed(bring, requesterFor(back), "장소 상세 복귀") else land(sceneFocus[back] ?: titleFocus, "장소 상세 복귀")
         } else {
             landing.request("open", expectsSystemPlacement = true)
         }
@@ -283,7 +298,7 @@ private fun TrackingContent(ui: WalkGuideUiState, strings: Strings, nav: GuideNa
         }
     }
     // 소실 복구(E57 §3.4): 커서가 앉아 있던 정보 행이 사라지면 그 시점의 첫 정보 행으로 — 판정은 행 집합이 바뀌는 순간의 커서 행이다.
-    val presentRows = SheetRow.lossRecoveryRows.filter { sheetRowExists(ui, it) }.toSet()
+    val presentRows = SheetRow.lossRecoveryRows.filter { sheetRowExists(ui, it, viewing) }.toSet()
     var lastRows by remember { mutableStateOf(presentRows) }
     LaunchedEffect(presentRows) {
         val old = lastRows
@@ -298,6 +313,9 @@ private fun TrackingContent(ui: WalkGuideUiState, strings: Strings, nav: GuideNa
         seenReturn = GuideSession.sheetReturnSeq
         landing.onForegroundReturn()
     }
+    // 안내 구간이 바뀌면 안내 중인 구간으로 돌아온다(E97 D6). 커서가 구간 줄에 있었으면 위의 소실 복구가 첫 정보 행으로 옮긴다.
+    OnChange(guided) { _, _ -> segments.reset() }
+    OnChange(segments.expanded) { _, expanded -> if (expanded) prefetchStationPhones(segments.viewed?.let { trip?.legAt(it) }) }
     LaunchedEffect(landTitleSeq) { if (landTitleSeq > 0) land(titleFocus, "시트 제목") }
     LaunchedEffect(landProgressSeq) { if (landProgressSeq > 0) land(progressFocus, "진행 상황 버튼") }
 
@@ -351,6 +369,25 @@ private fun TrackingContent(ui: WalkGuideUiState, strings: Strings, nav: GuideNa
                     Icon(Icons.Filled.KeyboardArrowDown, contentDescription = strings.get("guide.minimize"))
                 }
             }
+            val viewed = segments.viewed
+            if (viewed != null) {
+                // 넘겨 본 화면(E97 D6): 남은 거리·지금 할 행동·주변 확인은 안내 중인 구간의 것이라 내린다.
+                if (sheetRowExists(ui, SheetRow.segmentLine, viewing)) {
+                    Text(
+                        GuideSession.segmentLine(viewed, strings),
+                        Modifier.fillMaxWidth().mergedRow(SheetRow.segmentLine.tag, focus = rowFocus.getValue(SheetRow.segmentLine)).padding(vertical = 8.dp),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                }
+                val ride = GuideRideRows(
+                    strings, GuideSession.transit.renderer, GuideSession.transit.transitGuideIsEn, requesterFor = requesterFor, bringFor = { rowBring.bringFor(it) },
+                    openStation = { stop, lineName, returnTo ->
+                        segments.rememberForReturn(guided, trip?.route)
+                        nav.onOpenPlace(transitStopPlace(stop), false, returnTo, lineName)
+                    },
+                )
+                GuideViewedSegment(trip?.legAt(viewed), segments.expanded, { segments.expanded = it }, ride) { GuideSession.startSegment(viewed) }
+            } else {
             // 경유지(N4, iOS 위원장 판정: 목적지 메뉴와 진행 상황 사이) — 라벨이 곧 상태. ko 전용(상세 조회가 없는 로케일엔 두지 않는다).
             if (GuideSession.walk.waypointAvailable()) {
                 val waypoint = ui.waypointLabel
@@ -377,7 +414,7 @@ private fun TrackingContent(ui: WalkGuideUiState, strings: Strings, nav: GuideNa
             ui.dest?.let { dest ->
                 SceneButtonSection(GuideSession.sceneLookup(GuideSession.SceneSlot.tracking, dest), requesterFor, bringFor = null) { place, key -> nav.onOpenPlace(place, true, key, null) }
             }
-            if (sheetRowExists(ui, SheetRow.reroute)) {
+            if (sheetRowExists(ui, SheetRow.reroute, viewing)) {
                 Button(
                     onClick = { reroutePressed = true; GuideSession.walk.requestReroute() },
                     modifier = Modifier.fillMaxWidth().tapTarget().testTag(SheetRow.reroute.tag),
@@ -390,18 +427,18 @@ private fun TrackingContent(ui: WalkGuideUiState, strings: Strings, nav: GuideNa
             // 정보 행 셋(첫 정보 행 후보, 이 순서가 곧 착지 우선순위) — 렌더 조건은 `sheetRowExists` 한 곳.
             // 정보 띠(E81): 남은 거리 1 : 지금 할 행동(윗줄 또는 상태 문장) 2 : 다음 예고 1. 줄을 더하지 않고 키우기만 한다.
             val detail = ui.mode == GuideMode.detail
-            if (sheetRowExists(ui, SheetRow.remaining)) InfoRow(ui.remainingText.orEmpty(), SheetRow.remaining, detail, rowFocus)
+            if (sheetRowExists(ui, SheetRow.remaining, viewing)) InfoRow(ui.remainingText.orEmpty(), SheetRow.remaining, detail, rowFocus)
             // 자동차 "현재 도로, {이름}"(E56, iOS 동형) — 주행 중 "지금 어느 도로"가 정보다. 착지 후보·정보 띠가 아닌 고정 줄이고, 이탈 중엔 숨긴다.
             if (detail && ui.sessionKind == GuideSessionKind.car && !ui.offRoute) {
                 ui.currentRoadText?.let { BodyLine(it, "guide-current-road") }
             }
-            if (sheetRowExists(ui, SheetRow.liveTop)) InfoRow(ui.liveTopText.orEmpty(), SheetRow.liveTop, detail, rowFocus)
+            if (sheetRowExists(ui, SheetRow.liveTop, viewing)) InfoRow(ui.liveTopText.orEmpty(), SheetRow.liveTop, detail, rowFocus)
             if (detail) {
                 ui.liveNextText?.takeIf { it.isNotEmpty() }?.let { BandText(it, "guide-live-next", InfoBand.next, detail, focus = null) }
             }
-            if (sheetRowExists(ui, SheetRow.status)) InfoRow(statusLine(ui, strings), SheetRow.status, detail, rowFocus)
+            if (sheetRowExists(ui, SheetRow.status, viewing)) InfoRow(statusLine(ui, strings), SheetRow.status, detail, rowFocus)
             // 「출구로 나왔어요」(E84): 위치가 잡히기를 기다리지 않고 지금 경로를 조회한다. 출구 줄 바로 다음. 버튼이 사라지는 전이라 첫 정보 행에 앉는다.
-            if (sheetRowExists(ui, SheetRow.exitRelease)) {
+            if (sheetRowExists(ui, SheetRow.exitRelease, viewing)) {
                 Button(
                     onClick = { GuideSession.walk.declareExitedStation(); landing.request("exitDeclared", expectsSystemPlacement = false) },
                     modifier = Modifier.fillMaxWidth().tapTarget().testTag(SheetRow.exitRelease.tag),
@@ -411,8 +448,16 @@ private fun TrackingContent(ui: WalkGuideUiState, strings: Strings, nav: GuideNa
             if (ui.focusDenied) BodyLine(strings.get("android.guide.focusDenied"), "guide-sound-focus")
             if (ui.ttsUnavailable) BodyLine(strings.get("android.guide.ttsUnavailable"), "guide-sound-tts")
             if (ui.isSilenced) BodyLine(strings.get("android.beacon.soundUnavailable"), "guide-sound-silenced")
+            }
         }
         }
+        // 앞뒤 구간 보기(E97 D6)가 아래 선언 버튼들을 대신한다: 도착을 앱이 모르면 다음 구간을 보고 거기서 시작한다.
+        if (trip != null) {
+            GuideSegmentButtons(GuideSession.segmentStep(segments.viewed), strings, Modifier.padding(horizontal = 16.dp)) { index ->
+                segments.view(index, guided)
+                landing.request(if (segments.viewed == null) "segmentReturn" else "segmentView", expectsSystemPlacement = false)
+            }
+        } else {
         // 승차 전 도보(A25 §4.3): 도착 판정이 닿지 않을 때의 사용자 선언. 라벨에 역명을 넣어 무엇을 선언하는지 말한다(오조작 방지의 1선).
         ui.prewalkTarget?.let { station ->
             Button(
@@ -426,6 +471,7 @@ private fun TrackingContent(ui: WalkGuideUiState, strings: Strings, nav: GuideNa
                 onClick = { GuideSession.journeyAction(stageButton.event) },
                 modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp).tapTarget().testTag(stageButton.tag),
             ) { Text(strings.get(stageButton.key)) }
+        }
         }
         // 「안내 종료」는 두 배 높이(E81 판정 3·6) — 화면 맨 아래를 짚으면 바로 닿는다.
         Button(

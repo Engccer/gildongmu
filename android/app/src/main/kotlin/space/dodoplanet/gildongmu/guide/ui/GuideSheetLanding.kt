@@ -13,10 +13,12 @@ import space.dodoplanet.gildongmu.guide.GuideDiag
 enum class SheetRow(val tag: String) {
     remaining("guide-remaining"), liveTop("guide-live-top"), status("guide-status"), reroute("guide-reroute"),
     /** 「출구로 나왔어요」(E84) — 착지 대상이 아니라 커서가 앉은 행을 아는 자리(iOS `.exitRelease`). */
-    exitRelease("guide-exit-release");
+    exitRelease("guide-exit-release"),
+    /** 넘겨 본 구간의 줄(E97 D6) — 넘겨 보는 동안에는 정보 행이 없어 첫 정보 행 착지가 모두 이 줄로 온다. */
+    segmentLine("guide-segment-line");
 
     companion object {
-        val infoRows = listOf(remaining, liveTop, status)
+        val infoRows = listOf(segmentLine, remaining, liveTop, status)
 
         /** 커서가 앉은 채 사라지면 첫 정보 행으로 옮기는 행(iOS `presentInfoRows`) — 정보 행 셋과 「출구로 나왔어요」(E84, 출구 대기 창이 fix로 닫히면 버튼이 사라진다). */
         val lossRecoveryRows = infoRows + exitRelease
@@ -50,6 +52,8 @@ class GuideSheetLanding(
     /** 추적 중이고 종료 화면이 아닌가. */
     private val isTracking: () -> Boolean,
     private val rowExists: (SheetRow) -> Boolean,
+    /** 입력 포커스를 비운다 — 구간 줄은 이미 포커스를 쥔 채 문장만 바뀔 수 있고(「다음 구간 보기」를 이어 누름), 쥔 줄에 다시 요청하면 화면 읽기 커서가 오지 않는다. */
+    private val clearFocus: () -> Unit,
     /** 대입 — 초점을 받지 못했으면 false(`requestFocus(FocusDirection.Enter)`의 Boolean). 지연은 여기서 두지 않는다(이 클래스가 400ms를 센다). */
     private val focus: (SheetRow) -> Boolean,
     private val log: (String) -> Unit = { GuideDiag.log(it) },
@@ -117,6 +121,7 @@ class GuideSheetLanding(
             log("sheetFocus sheet=beacon target=none reason=noInfoRow note=$note")
             return
         }
+        if (row == SheetRow.segmentLine) { clearFocus(); sleep(TransitSheetLanding.REREAD_GAP_MS) }
         var attempts = 1
         var ok = focus(row)
         if (!ok) {

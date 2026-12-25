@@ -7,6 +7,7 @@ import space.dodoplanet.gildongmu.guide.TransitGuideModel
 import space.dodoplanet.gildongmu.guide.TransitGuideTextRenderer
 import space.dodoplanet.gildongmu.guide.TransitGuideUiState
 import space.dodoplanet.gildongmu.kit.TransitGuideLeg
+import space.dodoplanet.gildongmu.kit.TransitPhase
 import space.dodoplanet.gildongmu.kit.TransitViewed
 import space.dodoplanet.gildongmu.kit.joinText
 import space.dodoplanet.gildongmu.kit.transitExitBoundLine
@@ -27,7 +28,7 @@ data class TransitViewResetKey(
 )
 
 fun transitViewResetKey(ui: TransitGuideUiState): TransitViewResetKey =
-    TransitViewResetKey(ui.state?.legIndex, ui.routeGen, ui.arrivalPromptDue, ui.pendingRecovery?.phase, ui.recoveryOutcome)
+    TransitViewResetKey(ui.state?.legIndex, ui.routeGen, ui.arrivalPromptDue || (ui.segmentsEnabled && ui.state?.phase == TransitPhase.arrived), ui.pendingRecovery?.phase, ui.recoveryOutcome)
 
 /** 보기 버튼이 가리키는 자리를 화면 상태로 — 안내 중인 구간으로 되짚어 왔으면 null이다. */
 fun transitViewedAt(target: TransitViewed, currentLegIndex: Int?): TransitViewed? =

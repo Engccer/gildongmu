@@ -66,7 +66,8 @@ class GuideJourneyGuardTest {
 
     @Test fun `서비스 넘김 — 손잡이가 보유자 판정을 묻고, 알림 종료는 세대별 requestCode, 리스너는 세대를 캡처한다(§7-4)`() {
         assertTrue(session.contains("controller.retainer = ::retainServiceForJourney"))
-        assertTrue(body("private fun retainServiceForJourney(").contains("is JourneyPhase.Failed) return null"), "실패 국면은 들지 않는다")
+        assertTrue(body("private fun retainServiceForJourney(").contains("if (releasingJourneyService || !(journeyHolds || holding)) return null"), "여정 또는 인계 보유(E97 D5)일 때만 이어받는다")
+        assertTrue(session.contains("private val journeyHolds: Boolean get() = journey?.let { it.phase !is JourneyPhase.Failed } ?: false"), "실패 국면은 들지 않는다")
         val notification = guide.resolve("GuideNotification.kt").readText()
         assertTrue(notification.contains("STOP_REQUEST_BASE + generation"))
         val service = guide.resolve("GuideForegroundService.kt").readText()

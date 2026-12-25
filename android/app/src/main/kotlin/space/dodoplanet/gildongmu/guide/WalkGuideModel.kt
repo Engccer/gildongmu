@@ -334,6 +334,14 @@ class WalkGuideModel(
         private set
     /** 여정이 살아 있는가(`GuideSession`이 붙인다) — 여정 중 시작은 표식이 없어도(택시 taxiOut, 대중교통 단계가 연 승차 전 도보) 배경에서 권한을 묻지 않는다(§7-4). */
     var inJourney: () -> Boolean = { false }
+    /** 저절로 다음 구간으로 넘기는 중인가(E97, `GuideSession`이 붙인다) — 이때 서는 도보는 버튼이 아니라 배경에서도 시작하므로 여정처럼 배경에서 권한을 묻지 않는다. */
+    var handingOff: () -> Boolean = { false }
+
+    /** 도착으로 끝나는 세션이 서비스를 내리기 **직전**(E97 D5) — 이어질 구간이 있으면 `GuideSession`이 서비스를 이어 쥔다. `GuideSession`이 배선한다. */
+    var onArrivedStop: (() -> Unit)? = null
+
+    /** 가는 길에 목적지를 바꿨다(E97 D2) — 앞 구간은 더는 그 여행의 구간이 아니다. `GuideSession`이 배선한다. */
+    var onDestinationChanged: (() -> Unit)? = null
     /**
      * 마지막 실패의 문장 키와 해결 수단(E70 §6.1 `.ended` 원인 보존, iOS `lastFailure`). 여정의 실패 시트가 그 문장을 상태 줄로 쓰고 해결 수단 버튼을 고른다(새 문장·재통지 없음).
      * `fail`이 세우고 새 시작이 비운다(`stopAndFail`은 `fail`을 지난다). ⚠ `clearFailure()`는 건드리지 않는다 — 그것은 시트 행의 거둠이고 이 값은 여정의 원인 보존이다.
@@ -637,9 +645,9 @@ class WalkGuideModel(
         if (isTracking) return
         // 권한 게이트(§3-2 ②) — 위치 서비스 → 권한 → 정밀 순.
         if (!permissions.isLocationEnabled()) { fail(GuideStatus.unavailable, "beacon.weak", journeyBridgeAfterStop = false); return }
-        // 배경 자동 인계(M5 §7-4, 안드로이드 고유): 여정 중 시작(표식·여정 생존)은 앱이 전경일 때만 권한을 묻는다. 배경이면 묻지 않고 현재 허용값만 읽는다 — 권한 창 결과가 오지 않으면
+        // 배경 자동 인계(M5 §7-4, 안드로이드 고유): 여정 중 시작(표식·여정 생존)과 저절로 넘어온 시작(E97)은 앱이 전경일 때만 권한을 묻는다. 배경이면 묻지 않고 현재 허용값만 읽는다 — 권한 창 결과가 오지 않으면
         // `ask()`가 60초를 기다리고 여정은 이미 `Running(access)`라 30초 복구도 닿지 않는다.
-        val mayAsk = (journeyChain == null && !inJourney()) || env.isForeground()
+        val mayAsk = (journeyChain == null && !inJourney() && !handingOff()) || env.isForeground()
         var permission = permissions.currentLocation()
         if (permission == LocationPermission.None && mayAsk) permission = permissions.requestLocation()
         when (permission) {
@@ -649,9 +657,10 @@ class WalkGuideModel(
         }
         // ③ 알림·걸음 권한 — 거부는 차단이 아니다.
         if (mayAsk) permissions.requestNotifications()
-        // 걸음은 도보만 센다 — 자동차엔 만보계·걸음 요약이 없다(iOS `sessionStart = kind == .walk ? … : nil`). 배경 인계는 묻지 않는다(포트에 현재값 읽기가 없어 걸음 센서 없이
-        // 시작한다 — 여정 단계 세션은 종료 화면이 없어 걸음 요약이 쓰일 자리가 없다).
-        val stepsGranted = kind == GuideSessionKind.walk && mayAsk && permissions.requestActivityRecognition()
+        // 걸음은 도보만 센다 — 자동차엔 만보계·걸음 요약이 없다(iOS `sessionStart = kind == .walk ? … : nil`). 배경 인계는 묻지 않는다: 여정은 걸음 센서 없이
+        // 시작하고(단계 세션은 종료 화면이 없어 걸음 요약이 쓰일 자리가 없다), 저절로 넘어온 도보(E97)는 이미 허용돼 있을 때만 센다(말미 도보의 종료 화면이 요약을 낸다).
+        val stepsGranted = kind == GuideSessionKind.walk &&
+            (if (mayAsk) permissions.requestActivityRecognition() else handingOff() && permissions.activityRecognitionGranted())
         // ④ 세션 단일성 — 권한 대기 중 뒤집힌 경합의 최종 게이트. 토큰은 stop()이 반납한다.
         val token = coordinator.claim { stop() }
         if (token == null) {
@@ -806,6 +815,7 @@ class WalkGuideModel(
         sessionToken = null
         startJob?.cancel(); startJob = null; starting = false     // ⑤
         watchdogJob?.cancel(); watchdogJob = null                 // ⑥
+        if (pendingEndReason == BeaconEndReason.arrived) onArrivedStop?.invoke()  // ⑦ 앞 — 배경에서는 서비스를 다시 올리지 못한다(E97 D5)
         serviceGeneration?.let { controller.stop(it) }            // ⑦ 서비스·스트림·wake lock(자기 세대만)
         serviceGeneration = null
         steps.stop()                                              // ⑧ 값은 남긴다
@@ -2746,6 +2756,7 @@ class WalkGuideModel(
      */
     fun changeDestination(dest: BeaconDest, label: String, labelRoman: String?): Boolean {
         if (!isTracking) return false
+        onDestinationChanged?.invoke()
         // 확인 통지의 이름은 통지 언어로(A55). en이고 라틴 표기가 없으면 이름 없는 문구(iOS `destChangedNoName`).
         val changed = {
             TransitWalkLegText.destinationName(label = destinationLabel, roman = destinationRoman, english = transitGuideIsEn(dataLocale()))

@@ -37,7 +37,14 @@ class JourneySheetTest {
     private val precise = JourneyFailure("android.common.geoReducedDesc", FailResolution.precise)
     private val none = JourneyFailure("route.transit.error", FailResolution.none)
 
-    private fun buttons(stage: JourneyStage, failure: JourneyFailure?) = journeySheetButtons(JourneyPhase.Failed(stage), failure)
+    private fun buttons(stage: JourneyStage, failure: JourneyFailure?) = journeySheetButtons(JourneyPhase.Failed(stage), failure, hasTrip = false)
+
+    @Test fun `안내 전체의 문맥이 있으면 단계 버튼 대신 구간 보기라 어느 단계든 다시 조회만 남는다(E97)`() {
+        for (stage in JourneyStage.entries) {
+            assertEquals(listOf(JourneySheetButton.retry), journeySheetButtons(JourneyPhase.Failed(stage), null, hasTrip = true), stage.name)
+            assertEquals(listOf(JourneySheetButton.settings, JourneySheetButton.retry), journeySheetButtons(JourneyPhase.Failed(stage), settings, hasTrip = true), stage.name)
+        }
+    }
 
     @Test fun `버튼 순서 - 해결 수단 다시 조회 단계 버튼`() {
         val retry = JourneySheetButton.retry
@@ -61,8 +68,8 @@ class JourneySheetTest {
     }
 
     @Test fun `실패가 아니면 버튼이 없다`() {
-        assertEquals(emptyList(), journeySheetButtons(JourneyPhase.Transitioning(JourneyStage.transit), null))
-        assertEquals(emptyList(), journeySheetButtons(JourneyPhase.Running(JourneyStage.taxiIn), precise))
+        assertEquals(emptyList(), journeySheetButtons(JourneyPhase.Transitioning(JourneyStage.transit), null, hasTrip = false))
+        assertEquals(emptyList(), journeySheetButtons(JourneyPhase.Running(JourneyStage.taxiIn), precise, hasTrip = false))
     }
 
     @Test fun `착지는 실패일 때만 상태 문장에`() {

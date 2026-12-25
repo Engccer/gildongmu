@@ -481,7 +481,7 @@ class TransitGuideRouteChangeTest {
         rideSubway(h)
         h.model.beginRecovery()
         val picking = transitRecoveryControls(h.ui, h.model.recoveryOffered, walkAvailable = h.ui.dest != null)
-        assertEquals(TransitRecoveryControls(picking = true, start = false, retry = false, walk = false), picking, "역 질문이 버튼 자리를 대신한다")
+        assertEquals(TransitRecoveryControls(askingGoal = false, picking = true, start = false, retry = false, walk = false), picking, "역 질문이 버튼 자리를 대신한다")
         h.queueRoute(null, delayMs = 5_000)
         h.model.recoverFrom(37.55, 127.05)
         settle()
@@ -491,7 +491,7 @@ class TransitGuideRouteChangeTest {
         assertEquals(RecoveryOutcome.noRoute, h.ui.recoveryOutcome)
         assertEquals("android.transitGuide.recoveryNoRoute", transitRecoveryStatusKey(h.ui))
         val after = transitRecoveryControls(h.ui, h.model.recoveryOffered, walkAvailable = true)
-        assertEquals(TransitRecoveryControls(picking = false, start = true, retry = false, walk = true), after, "경로 없음의 다음 행동은 걸어가기 하나")
+        assertEquals(TransitRecoveryControls(askingGoal = false, picking = false, start = true, retry = false, walk = true), after, "경로 없음의 다음 행동은 걸어가기 하나")
         assertEquals(false, transitRecoveryControls(h.ui, h.model.recoveryOffered, walkAvailable = false)?.walk)
     }
 
@@ -508,7 +508,7 @@ class TransitGuideRouteChangeTest {
         settle()
         val loaded = assertIs<DestChangePhase.Loaded>(h.ui.pendingDestChange?.phase)
         assertNull(transitDestChangeStatusKey(h.ui), "후보가 실리면 상태 행이 없다")
-        assertFalse(transitControlExists(h.ui, TransitSheetControl.destChangeStatus, false, false, viewed = null))
+        assertFalse(transitControlExists(h.ui, TransitSheetControl.destChangeStatus, false, false, viewing = false))
         assertTrue(h.model.commitDestinationChange(loaded.result.recommended))
         assertNull(h.ui.pendingDestChange)
     }
