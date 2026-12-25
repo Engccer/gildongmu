@@ -1,5 +1,6 @@
 package space.dodoplanet.gildongmu.guide
 
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -48,6 +49,9 @@ class TransitSheetLandingTest {
         val focused = mutableListOf<TransitSheetControl>()
         val revealed = mutableListOf<TransitSheetControl>()
         val announced = mutableListOf<String>()
+        var windowReturnMs = 0L
+        val clearedAt = mutableListOf<Long>()
+        val focusedAt = mutableListOf<Long>()
         val logs = mutableListOf<String>()
         val landing = TransitSheetLanding(
             scope = scope,
@@ -59,7 +63,9 @@ class TransitSheetLandingTest {
             viewing = { viewing },
             exists = { it in present },
             reveal = { revealed += it },
-            focus = { c -> if (focusOk) { focused += c; true } else false },
+            focus = { c -> if (focusOk) { focused += c; focusedAt += scope.testScheduler.currentTime; true } else false },
+            awaitWindowReturn = { delay(windowReturnMs) },
+            clearFocus = { clearedAt += scope.testScheduler.currentTime },
             fallbackText = { fallback },
             announceFallback = { announced += it },
             log = { logs += it },
@@ -248,6 +254,35 @@ class TransitSheetLandingTest {
         h.settled = true
         advanceUntilIdle()
         assertEquals(listOf(TransitSheetControl.waitingLabel), h.focused)
+    }
+
+    @Test fun `도착 창이 닫힌 뒤에는 창이 돌아오고 커서가 놓인 다음 비우고 앉는다(A93)`() = runTest {
+        // 한소네 실측: 닫는 순간 준 포커스는 landed=true로 끝나고 커서는 창 제목 「길동무」로 덮였다.
+        val h = H(this)
+        h.windowReturnMs = 300
+        h.landing.onDialogClosing()
+        h.landing.land(TransitSheetControl.status, "arrivalLater", expectsSystemPlacement = true)
+        advanceTimeBy(350); h.landing.onA11yFocus(null)
+        advanceTimeBy(500); h.landing.onA11yFocus("guide-title")
+        advanceUntilIdle()
+        assertEquals(listOf(TransitSheetControl.status), h.focused)
+        assertTrue(h.clearedAt.single() >= 300 + TransitSheetLanding.DIALOG_SETTLE_MS, "${h.clearedAt}")
+        assertEquals(h.clearedAt.single() + TransitSheetLanding.REREAD_GAP_MS, h.focusedAt.single())
+        // 다음 착지는 종전 그대로다(비우지 않는다).
+        h.landing.land(TransitSheetControl.status, "transition", expectsSystemPlacement = false)
+        advanceUntilIdle()
+        assertEquals(1, h.clearedAt.size)
+    }
+
+    @Test fun `도착 창 대기 중 새 착지가 오면 그 대기를 물려받는다(A93)`() = runTest {
+        val h = H(this)
+        h.landing.onDialogClosing()
+        h.landing.land(TransitSheetControl.status, "arrivalLater", expectsSystemPlacement = true)
+        advanceTimeBy(100)
+        h.landing.land(TransitSheetControl.waitingLabel, "transition", expectsSystemPlacement = false)
+        advanceUntilIdle()
+        assertEquals(listOf(TransitSheetControl.waitingLabel), h.focused)
+        assertEquals(1, h.clearedAt.size)
     }
 
     @Test fun `넘겨 보는 동안 상태 문장 착지는 구간 줄로 온다(A93)`() = runTest {

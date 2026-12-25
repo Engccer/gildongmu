@@ -594,6 +594,15 @@ def check_arrival_prompt(out: list[str]) -> bool:
     h7.launch(f"{smoke.PACKAGE}/.MainActivity", wait=6)
     back = land_after(started, 3)
     again = [o for o in back if any(a in o for a in L_ARRIVAL_ASK)]
+    if os.environ.get("H7_PROMPT") == "start":  # 창의 첫 버튼으로 답하는 갈래(닫힌 뒤의 착지는 새 구간의 차량 질문)
+        if not find("다음 구간 안내 시작", limit=8):
+            record("FAIL", "도착 창의 시작 버튼 못 찾음", current(back)[:60])
+            return False
+        started = h7.now()
+        enter(4)
+        landing = current(land_after(started, 5))
+        record("PASS" if L_WAIT_LABEL in landing else "FAIL", "도착 창에서 시작 → 새 구간의 차량 질문에 앉음", landing[:80])
+        return False
     later = find(L_LATER, limit=8)
     record("PASS" if later else "FAIL", "홈에 나갔다 돌아와도 도착 창이 남음", f"나간 창 {away[:40]}, 다시 나온 문장 {len(again)}번, {current(back)[:50]}")
     if not later:
