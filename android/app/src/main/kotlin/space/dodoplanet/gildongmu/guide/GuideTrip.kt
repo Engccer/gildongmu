@@ -33,8 +33,8 @@ data class GuideTripPlace(val label: String, val roman: String?, val dest: Beaco
  */
 interface GuideTripHost {
     val trip: GuideTrip?
-    /** 도착 국면에 들어섰다. ⚠ 승차 서비스를 내리는 판정보다 먼저 부른다. */
-    fun transitArrived()
+    /** 도착 국면에 들어섰다. ⚠ 승차 서비스를 내리는 판정보다 먼저 부른다. 반환 = 자동 넘김을 걸었는가. */
+    fun transitArrived(): Boolean
     /** 도착 국면을 벗어났거나 세션이 끝났다. */
     fun transitLeftArrival()
     /** 그 구간을 탔다(D7 「한 번이라도 탄 뒤」의 근거). */

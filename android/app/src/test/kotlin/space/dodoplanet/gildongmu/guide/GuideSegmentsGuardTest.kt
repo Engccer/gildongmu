@@ -100,7 +100,7 @@ class GuideSegmentsGuardTest {
             "state.phase == TransitPhase.arrived && result.state.phase != TransitPhase.arrived) tripHost?.transitLeftArrival()",
         )
         inOrder(body(walk, "stop"), "if (pendingEndReason == BeaconEndReason.arrived) onArrivedStop?.invoke()", "controller.stop(it)")
-        inOrder(body(session, "transitArrived"), "!transit.hasNextAfterArrival) return", "beginHold()", "advanceJob = uiScope.launch")
+        inOrder(body(session, "transitArrived"), "!transit.hasNextAfterArrival) return false", "beginHold()", "advanceJob = uiScope.launch")
         assertTrue("walk.onArrivedStop" !in session, "배선은 `wireWalkHooks` 한 곳")
         inOrder(body(session, "wireWalkHooks"), "onArrivedStop = ::beaconArrived", "onDestinationChanged = { trip = null }")
         assertEquals(3, count(session, """\bwireWalkHooks\("""), "정의, 앱 조립, 테스트 조립")
@@ -211,7 +211,8 @@ class GuideSegmentsGuardTest {
         for (sheet in listOf(guideSheet, journeySheet)) assertTrue("OnChange(guided) { _, _ -> segments.reset() }" in sheet)
         inOrder(
             transitSheet.substringAfter("OnChange(transitViewResetKey(ui))"),
-            "segmentRowLost[0] = ui.segmentsEnabled && old.legIndex != new.legIndex && guideSegmentRowLost(", "viewedSegment = null",
+            "segmentRowLost[0] = ui.segmentsEnabled && old.legIndex != new.legIndex &&",
+            "guideSegmentRowLost(landing.cursorTag, viewing = viewedSegment != null, nextStays = GuideSession.segmentStep(viewed = null).next != null)", "viewedSegment = null",
         )
         inOrder(transitSheet.substringAfter("OnChange(TransitPhaseKey("), "val lostRow = segmentRowLost[0]", "segmentRowLost[0] = false", "transitPhaseTransitionLanding(", "lostFocus || lostRow")
         assertTrue("rereadsLegLine = { viewedSegment != null }" in transitSheet, "이어 넘길 때만 비우고 다시 앉는다")
@@ -245,6 +246,17 @@ class GuideSegmentsGuardTest {
             "\"transitGuide.recoveryAskGoal\"", ".headingText()", "trip.transitEnd.label", "recoverTo(PendingRecovery.Goal.transitEnd)", "trip.finalDest.label",
             "recoverTo(PendingRecovery.Goal.finalDest)", "\"transitGuide.recoveryCancel\"",
         )
+    }
+
+    @Test fun `결과 줄 없이 거두면 도착 화면의 자동 넘김을 다시 걸고, 결과 줄이 선 종료는 걸지 않는다`() {
+        assertTrue("if (state?.phase == TransitPhase.arrived) tripHost?.transitArrived()" in body(transit, "resumeAfterRecovery"))
+        assertTrue("resumeAfterRecovery()" in body(transit, "cancelRecovery"))
+        for (name in listOf("prepareDestinationChange", "prepareAltRoutes")) assertTrue("if (invalidateRecovery()) resumeAfterRecovery()" in body(transit, name), name)
+        inOrder(
+            body(transit, "scheduleRecoveryPickTimeout"), "recoveryWithdrawnSeq += 1",
+            "if (state?.phase == TransitPhase.arrived && tripHost?.transitArrived() == true) return@launch", "enterIdleIfDue()",
+        )
+        assertFalse(Regex("resumeAfterRecovery|transitArrived").containsMatchIn(body(transit, "finishRecovery")))
     }
 
     @Test fun `최종 목적지까지면 새 경로를 받은 뒤 복합 경로를 풀고, 경로 교체와 도보 인계보다 앞선다`() {

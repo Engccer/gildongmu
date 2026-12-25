@@ -1295,11 +1295,11 @@ object GuideSession : GuideTripHost {
 
     /**
      * 대중교통이 도착 국면에 들어섰다 — 도착 문장이 끝나면 다음 구간으로 넘긴다. 넘길 구간은 지금 정하고, 부르기 직전에 그대로인지 Kit 판정에 다시 묻는다(기다리는 사이 사용자가
-     * 직접 넘겼으면 버린다). 시간은 확인 횟수로 센다(`resumeTransitAfterWalkSpeech` 동형).
+     * 직접 넘겼으면 버린다). 시간은 확인 횟수로 센다(`resumeTransitAfterWalkSpeech` 동형). 반환 = 넘김을 걸었는가.
      */
-    override fun transitArrived() {
-        if (!segmentsEnabled || trip == null || !transit.hasNextAfterArrival) return
-        val leg = transit.ui.value.state?.legIndex ?: return
+    override fun transitArrived(): Boolean {
+        if (!segmentsEnabled || trip == null || !transit.hasNextAfterArrival) return false
+        val leg = transit.ui.value.state?.legIndex ?: return false
         val routeGen = transit.ui.value.routeGen
         // 앞 넘김을 지켜보던 일이 이번 도착의 보유를 풀지 않게 먼저 거둔다. 보유 자체는 놓지 않는다(놓으면 서비스가 내려간다).
         handoffJob?.cancel()
@@ -1332,6 +1332,7 @@ object GuideSession : GuideTripHost {
                 }
             }
         }
+        return true
     }
 
     /** 다음 구간으로 넘긴다. 말미 도보 인계까지 여기서 잇는다 — 안내를 접으면 시트가 파괴되어 시트에 맡길 수 없다. */
