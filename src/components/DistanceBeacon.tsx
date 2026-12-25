@@ -196,6 +196,16 @@ export function DistanceBeacon({
     }
   }, [guide.showReroute]);
 
+  // 구간 보기에서 돌아오면 정보 줄에 앉는다(E97). 그 줄은 국면에 따라 사라지므로 잃은 포커스를 남은 줄이나 트리거로 되찾는다.
+  const sectionRef = useRef<HTMLElement>(null);
+  const heldLineRef = useRef<Element | null>(null);
+  useLayoutEffect(() => {
+    if (!heldLineRef.current || heldLineRef.current.isConnected) return;
+    heldLineRef.current = null;
+    if (document.activeElement !== document.body && document.activeElement !== null) return;
+    (sectionRef.current?.querySelector<HTMLElement>("[data-guide-line]") ?? triggerRef.current)?.focus();
+  });
+
   // 핸드오프 마운트 포커스(§14.2) — 페인트 전 선점(레이아웃 이펙트, 재실행 없음).
   useLayoutEffect(() => {
     const lost = document.activeElement === document.body || document.activeElement === null;
@@ -254,7 +264,16 @@ export function DistanceBeacon({
     "mt-2 inline-flex min-h-11 items-center rounded-md border border-accent px-4 text-sm font-medium text-accent";
 
   return (
-    <section className="mt-4">
+    <section
+      ref={sectionRef}
+      className="mt-4"
+      onFocus={(e) => {
+        heldLineRef.current = e.target.hasAttribute("data-guide-line") ? e.target : null;
+      }}
+      onBlur={(e) => {
+        if (e.target.isConnected) heldLineRef.current = null;
+      }}
+    >
       {/* disclosure 트리거 — 형제 트리거 버튼과 동급(border-accent). 패널은 조건부
           렌더라 aria-controls는 닫힘 시 dangling되므로 생략(형제 동형, aria-expanded
           만으로 disclosure 상태 전달 충분 — First Rule of ARIA). */}

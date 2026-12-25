@@ -122,6 +122,21 @@ describe("실물 도보 안내와 이어진 구간(E97)", () => {
     expect(hasActiveGuideSession()).toBe(true);
   });
 
+  it("정보 줄에 앉아 있을 때 위치 권한이 끊겨 승차 대기로 옮겨 가도 포커스를 잃지 않는다", async () => {
+    start(PREWALK);
+    await waitFor(() => expect(watch()).toHaveBeenCalledTimes(1));
+    await tick(100);
+    fireEvent.click(button(g.viewNextLeg));
+    fireEvent.click(button(g.viewPrevLeg));
+    const line = document.activeElement!;
+    expect(line.hasAttribute("data-guide-line")).toBe(true);
+    const onError = watch().mock.calls[0][1]!;
+    act(() => onError({ code: 1, PERMISSION_DENIED: 1 } as GeolocationPositionError));
+    await tick(100);
+    expect(line.isConnected).toBe(false);
+    expect(document.activeElement).not.toBe(document.body);
+  });
+
   it("도보를 여는 문장을 들을 시간을 두고 도보 안내의 첫 문장을 낸다", async () => {
     start(PREWALK);
     const opening = "승차역 천호까지 도보 6분";

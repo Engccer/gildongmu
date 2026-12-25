@@ -510,13 +510,21 @@ export function TransitGuidePanel({
   // 발화의 끝을 알려 주지 않아 정한 시간을 기다린다. 가려진 탭에서는 넘기지 않고, 돌아오면 그때부터 다시 센다.
   const arrivedNow = state?.phase === "arrived";
   const recovering = recovery.pending;
+  /** 다시 길찾기가 실패나 경로 없음으로 끝나 결과 줄이 서 있다. */
+  const recoveryFailed = recovery.step?.kind === "failed";
+  /** 이번 도착 화면에서 다시 길찾기를 눌렀는가 — 승차 중에 선 결과 줄은 그 뒤의 도착을 붙들지 않는다. */
+  const soughtHereRef = useRef(false);
   const hasNext = guidedIndex !== null && guidedIndex + 1 < segments.length;
   const goNext = useEffectEvent(() => {
     if (guidedIndex !== null) go(guidedIndex + 1, false);
   });
   const { snapshot } = guide;
   useEffect(() => {
+    if (!arrivedNow) soughtHereRef.current = false;
+    else if (recovering) soughtHereRef.current = true;
     if (!arrivedNow || !hasNext || recovering) return;
+    // 거두면 여기서 다시 걸리고, 결과 줄이 섰으면 걸지 않는다 — 넘어가면 그 줄이 지워진다.
+    if (soughtHereRef.current && recoveryFailed) return;
     const ticket = snapshot();
     let timer = 0;
     const arm = () => {
@@ -549,7 +557,7 @@ export function TransitGuidePanel({
       document.removeEventListener("visibilitychange", onVisibility);
     };
     // 추정 도착이 확정으로 바뀌면 새 문장이 나가므로 다시 센다.
-  }, [arrivedNow, state?.arrivedCertain, legIndex, hasNext, recovering, snapshot]);
+  }, [arrivedNow, state?.arrivedCertain, legIndex, hasNext, recovering, recoveryFailed, snapshot]);
 
   const { viewed, view, lineRef: viewLineRef } = useSegmentView(
     guidedIndex,
