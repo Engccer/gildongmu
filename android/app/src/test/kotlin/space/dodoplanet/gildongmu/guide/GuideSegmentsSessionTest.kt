@@ -15,6 +15,7 @@ import space.dodoplanet.gildongmu.kit.GuideSegmentStep
 import space.dodoplanet.gildongmu.kit.JourneyEvent
 import space.dodoplanet.gildongmu.kit.JourneyPhase
 import space.dodoplanet.gildongmu.kit.JourneyStage
+import space.dodoplanet.gildongmu.kit.TransitLabel
 import space.dodoplanet.gildongmu.kit.TransitPhase
 import space.dodoplanet.gildongmu.kit.models.EgressKind
 import space.dodoplanet.gildongmu.kit.models.TransitRoute
@@ -529,7 +530,25 @@ class GuideSegmentsSessionTest {
     }
 
     @Test fun `질문을 둔 채 시한이 지나면 안내를 멈추었다고 하지 않고 다음 구간으로 간다`() = joint { j ->
-        askStationOnArrival(j)
+        // 확정 도착은 폴이 없어 유휴 정지 판정까지 가지 않는다 — 위치로 본 추정 도착이라야 두 일이 겹칠 수 있다.
+        fun train(code: String) =
+            """{"mode":"subway","status":"ok","rawCount":1,"items":[{"vehicleId":"v1","direction":"하행","message":"진입","remainingStops":null,"destinationName":"방화","express":false,"arrivalCode":"$code"}]}"""
+        fun at(station: String) = TransitGuideHarness.PathReply(200, """{"status":"found","station":"$station","dataAgeSeconds":10,"trainStatus":"1"}""")
+        j.t.trackReplies += train("2") to 0L
+        toFirstRide(j)
+        j.t.queuePath("/api/transit/position", at("가상중간"))
+        j.t.trackReplies += train("0") to 0L
+        j.t.model.board(j.t.model.ui.value.waitingLive.single(), TransitLabel("방화행", "To Banghwa"))
+        settle()
+        j.w.speaker.isSpeaking = true
+        j.t.queuePath("/api/transit/position", at("가상환승"))
+        repeat(60) { if (j.transitPhase == TransitPhase.riding) after(1_000) }
+        assertEquals(TransitPhase.arrived, j.transitPhase)
+        assertEquals(false, j.t.model.ui.value.state?.arrivedCertain)
+        j.t.model.beginRecovery()
+        j.w.speaker.isSpeaking = false
+        settle()
+        assertEquals(PendingRecovery.Phase.pickStation, j.t.model.ui.value.pendingRecovery?.phase)
         j.t.model.ui.value.recoveryWithdrawnSeq.let { before ->
             var waited = 0
             while (j.t.model.ui.value.recoveryWithdrawnSeq == before && waited < 7_200) { after(1_000); waited++ }
