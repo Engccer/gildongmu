@@ -1,0 +1,583 @@
+{
+  "_note": "E97 구간 목록·이웃·순번(spec 2026-12-26 D1·D2). 웹 guide-segments.ts, Kit GuideSegments.swift, :kit GuideSegments.kt가 함께 돌린다. 좌표는 합성이다.",
+  "cases": [
+    {
+      "name": "승차 하나뿐이면 구간도 하나다",
+      "fn": "segments",
+      "legs": [
+        {
+          "walk": null,
+          "board": [
+            37.4,
+            127.0
+          ],
+          "alight": [
+            37.6,
+            127.0
+          ]
+        }
+      ],
+      "walkAfter": null,
+      "journey": null,
+      "startsAboard": false,
+      "hasDest": true,
+      "expected": [
+        "ride:0"
+      ]
+    },
+    {
+      "name": "앞뒤 도보가 붙은 승차 하나",
+      "fn": "segments",
+      "legs": [
+        {
+          "walk": 4,
+          "board": [
+            37.4,
+            127.0
+          ],
+          "alight": [
+            37.6,
+            127.0
+          ]
+        }
+      ],
+      "walkAfter": 3,
+      "journey": null,
+      "startsAboard": false,
+      "hasDest": true,
+      "expected": [
+        "walkBefore:0",
+        "ride:0",
+        "finalWalk"
+      ]
+    },
+    {
+      "name": "0분 도보는 세지 않는다",
+      "fn": "segments",
+      "legs": [
+        {
+          "walk": 0,
+          "board": [
+            37.4,
+            127.0
+          ],
+          "alight": [
+            37.6,
+            127.0
+          ]
+        }
+      ],
+      "walkAfter": null,
+      "journey": null,
+      "startsAboard": false,
+      "hasDest": true,
+      "expected": [
+        "ride:0"
+      ]
+    },
+    {
+      "name": "환승 도보 30m 이상은 한 구간이다",
+      "fn": "segments",
+      "legs": [
+        {
+          "walk": 4,
+          "board": [
+            37.4,
+            127.0
+          ],
+          "alight": [
+            37.5,
+            127.0
+          ]
+        },
+        {
+          "walk": 2,
+          "board": [
+            37.501,
+            127.0
+          ],
+          "alight": [
+            37.6,
+            127.0
+          ]
+        }
+      ],
+      "walkAfter": 3,
+      "journey": null,
+      "startsAboard": false,
+      "hasDest": true,
+      "expected": [
+        "walkBefore:0",
+        "ride:0",
+        "walkBefore:1",
+        "ride:1",
+        "finalWalk"
+      ]
+    },
+    {
+      "name": "환승 도보 30m 미만은 다음 승차에 붙는다",
+      "fn": "segments",
+      "legs": [
+        {
+          "walk": 4,
+          "board": [
+            37.4,
+            127.0
+          ],
+          "alight": [
+            37.5,
+            127.0
+          ]
+        },
+        {
+          "walk": 2,
+          "board": [
+            37.5001,
+            127.0
+          ],
+          "alight": [
+            37.6,
+            127.0
+          ]
+        }
+      ],
+      "walkAfter": 3,
+      "journey": null,
+      "startsAboard": false,
+      "hasDest": true,
+      "expected": [
+        "walkBefore:0",
+        "ride:0",
+        "ride:1",
+        "finalWalk"
+      ]
+    },
+    {
+      "name": "앞 구간 하차 좌표가 없으면 거리를 건너뛰고 센다",
+      "fn": "segments",
+      "legs": [
+        {
+          "walk": null,
+          "board": [
+            37.4,
+            127.0
+          ],
+          "alight": null
+        },
+        {
+          "walk": 2,
+          "board": [
+            37.501,
+            127.0
+          ],
+          "alight": [
+            37.6,
+            127.0
+          ]
+        }
+      ],
+      "walkAfter": null,
+      "journey": null,
+      "startsAboard": false,
+      "hasDest": true,
+      "expected": [
+        "ride:0",
+        "walkBefore:1",
+        "ride:1"
+      ]
+    },
+    {
+      "name": "승차 좌표가 없으면 도보 안내가 서지 않는다",
+      "fn": "segments",
+      "legs": [
+        {
+          "walk": 4,
+          "board": null,
+          "alight": [
+            37.5,
+            127.0
+          ]
+        },
+        {
+          "walk": 2,
+          "board": null,
+          "alight": [
+            37.6,
+            127.0
+          ]
+        }
+      ],
+      "walkAfter": null,
+      "journey": null,
+      "startsAboard": false,
+      "hasDest": true,
+      "expected": [
+        "ride:0",
+        "ride:1"
+      ]
+    },
+    {
+      "name": "목적지가 없으면 말미 도보를 세지 않는다",
+      "fn": "segments",
+      "legs": [
+        {
+          "walk": null,
+          "board": [
+            37.4,
+            127.0
+          ],
+          "alight": [
+            37.6,
+            127.0
+          ]
+        }
+      ],
+      "walkAfter": 3,
+      "journey": null,
+      "startsAboard": false,
+      "hasDest": false,
+      "expected": [
+        "ride:0"
+      ]
+    },
+    {
+      "name": "복합 경로: 자동차로 시작",
+      "fn": "segments",
+      "legs": [
+        {
+          "walk": null,
+          "board": [
+            37.4,
+            127.0
+          ],
+          "alight": [
+            37.6,
+            127.0
+          ]
+        }
+      ],
+      "walkAfter": 5,
+      "journey": {
+        "startsWithTaxi": true,
+        "alightDesignated": false,
+        "hasEgressWalk": false
+      },
+      "startsAboard": false,
+      "hasDest": true,
+      "expected": [
+        "taxiIn",
+        "accessWalk",
+        "ride:0",
+        "finalWalk"
+      ]
+    },
+    {
+      "name": "복합 경로: 자동차로 시작하면 첫 승차 앞 도보를 따로 세지 않는다",
+      "fn": "segments",
+      "legs": [
+        {
+          "walk": 4,
+          "board": [
+            37.4,
+            127.0
+          ],
+          "alight": [
+            37.6,
+            127.0
+          ]
+        }
+      ],
+      "walkAfter": null,
+      "journey": {
+        "startsWithTaxi": true,
+        "alightDesignated": false,
+        "hasEgressWalk": false
+      },
+      "startsAboard": false,
+      "hasDest": true,
+      "expected": [
+        "taxiIn",
+        "accessWalk",
+        "ride:0"
+      ]
+    },
+    {
+      "name": "복합 경로: 내려서 출구까지 걷고 자동차",
+      "fn": "segments",
+      "legs": [
+        {
+          "walk": 4,
+          "board": [
+            37.4,
+            127.0
+          ],
+          "alight": [
+            37.5,
+            127.0
+          ]
+        },
+        {
+          "walk": 2,
+          "board": [
+            37.501,
+            127.0
+          ],
+          "alight": [
+            37.6,
+            127.0
+          ]
+        }
+      ],
+      "walkAfter": null,
+      "journey": {
+        "startsWithTaxi": false,
+        "alightDesignated": true,
+        "hasEgressWalk": true
+      },
+      "startsAboard": false,
+      "hasDest": false,
+      "expected": [
+        "walkBefore:0",
+        "ride:0",
+        "walkBefore:1",
+        "ride:1",
+        "egressWalk",
+        "taxiOut"
+      ]
+    },
+    {
+      "name": "복합 경로: 내려서 곧장 자동차",
+      "fn": "segments",
+      "legs": [
+        {
+          "walk": null,
+          "board": [
+            37.4,
+            127.0
+          ],
+          "alight": [
+            37.6,
+            127.0
+          ]
+        }
+      ],
+      "walkAfter": null,
+      "journey": {
+        "startsWithTaxi": false,
+        "alightDesignated": true,
+        "hasEgressWalk": false
+      },
+      "startsAboard": false,
+      "hasDest": false,
+      "expected": [
+        "ride:0",
+        "taxiOut"
+      ]
+    },
+    {
+      "name": "복합 경로: 하차 역을 지정하면 말미 도보 분이 있어도 세지 않는다",
+      "fn": "segments",
+      "legs": [
+        {
+          "walk": null,
+          "board": [
+            37.4,
+            127.0
+          ],
+          "alight": [
+            37.6,
+            127.0
+          ]
+        }
+      ],
+      "walkAfter": 3,
+      "journey": {
+        "startsWithTaxi": false,
+        "alightDesignated": true,
+        "hasEgressWalk": true
+      },
+      "startsAboard": false,
+      "hasDest": true,
+      "expected": [
+        "ride:0",
+        "egressWalk",
+        "taxiOut"
+      ]
+    },
+    {
+      "name": "복합 경로: 앞뒤 모두 자동차",
+      "fn": "segments",
+      "legs": [
+        {
+          "walk": null,
+          "board": [
+            37.4,
+            127.0
+          ],
+          "alight": [
+            37.6,
+            127.0
+          ]
+        }
+      ],
+      "walkAfter": null,
+      "journey": {
+        "startsWithTaxi": true,
+        "alightDesignated": true,
+        "hasEgressWalk": true
+      },
+      "startsAboard": false,
+      "hasDest": false,
+      "expected": [
+        "taxiIn",
+        "accessWalk",
+        "ride:0",
+        "egressWalk",
+        "taxiOut"
+      ]
+    },
+    {
+      "name": "지금 탄 열차에서 시작하면 첫 승차 앞 도보가 없다",
+      "fn": "segments",
+      "legs": [
+        {
+          "walk": 4,
+          "board": [
+            37.4,
+            127.0
+          ],
+          "alight": [
+            37.5,
+            127.0
+          ]
+        },
+        {
+          "walk": 2,
+          "board": [
+            37.501,
+            127.0
+          ],
+          "alight": [
+            37.6,
+            127.0
+          ]
+        }
+      ],
+      "walkAfter": null,
+      "journey": {
+        "startsWithTaxi": false,
+        "alightDesignated": false,
+        "hasEgressWalk": false
+      },
+      "startsAboard": true,
+      "hasDest": true,
+      "expected": [
+        "ride:0",
+        "walkBefore:1",
+        "ride:1"
+      ]
+    },
+    {
+      "name": "첫 구간에는 이전이 없다",
+      "fn": "step",
+      "viewed": null,
+      "current": 0,
+      "count": 3,
+      "expected": {
+        "previous": null,
+        "next": 1
+      }
+    },
+    {
+      "name": "가운데 구간",
+      "fn": "step",
+      "viewed": null,
+      "current": 1,
+      "count": 3,
+      "expected": {
+        "previous": 0,
+        "next": 2
+      }
+    },
+    {
+      "name": "마지막 구간에는 다음이 없다",
+      "fn": "step",
+      "viewed": null,
+      "current": 2,
+      "count": 3,
+      "expected": {
+        "previous": 1,
+        "next": null
+      }
+    },
+    {
+      "name": "넘겨 본 자리에서 센다",
+      "fn": "step",
+      "viewed": 2,
+      "current": 0,
+      "count": 3,
+      "expected": {
+        "previous": 1,
+        "next": null
+      }
+    },
+    {
+      "name": "안내 중인 구간으로 되짚어도 그 순번을 그대로 준다",
+      "fn": "step",
+      "viewed": 1,
+      "current": 0,
+      "count": 3,
+      "expected": {
+        "previous": 0,
+        "next": 2
+      }
+    },
+    {
+      "name": "구간이 하나면 앞뒤가 없다",
+      "fn": "step",
+      "viewed": null,
+      "current": 0,
+      "count": 1,
+      "expected": {
+        "previous": null,
+        "next": null
+      }
+    },
+    {
+      "name": "있는 구간",
+      "fn": "index",
+      "segments": [
+        "walkBefore:0",
+        "ride:0",
+        "ride:1",
+        "finalWalk"
+      ],
+      "target": "ride:1",
+      "expected": 2
+    },
+    {
+      "name": "따로 세지 않는 도보는 그 승차 구간이다",
+      "fn": "index",
+      "segments": [
+        "walkBefore:0",
+        "ride:0",
+        "ride:1",
+        "finalWalk"
+      ],
+      "target": "walkBefore:1",
+      "expected": 2
+    },
+    {
+      "name": "없는 구간은 null",
+      "fn": "index",
+      "segments": [
+        "walkBefore:0",
+        "ride:0",
+        "ride:1",
+        "finalWalk"
+      ],
+      "target": "taxiOut",
+      "expected": null
+    }
+  ]
+}
