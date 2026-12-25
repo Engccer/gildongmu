@@ -1269,7 +1269,9 @@
     "recoveryFindStation": "목록에 없는 역 찾기",
     "recoveryStationSearch": "지금 계신 역 검색",
     "transferWalkCancelledWith": "{reason}. 대중교통 안내도 종료했습니다.",
-    "transferWalkLostWith": "{reason}. 도보 안내를 멈추고 승차 대기로 넘어갑니다."
+    "transferWalkLostWith": "{reason}. 도보 안내를 멈추고 승차 대기로 넘어갑니다.",
+    "recoveryStationField": "지금 계신 역",
+    "walkHaltedToWait": "도보 안내가 멈춰 승차 대기로 넘어왔습니다."
   },
   "manualLocation": {
     "gps": "현재 위치",

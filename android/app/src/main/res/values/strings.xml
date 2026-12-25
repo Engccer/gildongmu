@@ -1586,6 +1586,7 @@
     <string name="transitGuide_recoveryNoRoute">여기서 가는 대중교통 경로가 없습니다.</string>
     <string name="transitGuide_recoveryRetry">다시 시도</string>
     <string name="transitGuide_recoveryStart">여기서 다시 길찾기</string>
+    <string name="transitGuide_recoveryStationField">지금 계신 역</string>
     <string name="transitGuide_recoveryStationSearch">지금 계신 역 검색</string>
     <string name="transitGuide_recoveryWalk">목적지까지 걸어가기</string>
     <string name="transitGuide_refresh">새로고침</string>
@@ -1658,6 +1659,7 @@
     <string name="transitGuide_waitingCount">탑승 후보 %1$s개.</string>
     <string name="transitGuide_waitingLabel">탑승할 차량을 선택하세요</string>
     <string name="transitGuide_waitingLabelAboard">타고 계신 차량을 선택하세요</string>
+    <string name="transitGuide_walkHaltedToWait">도보 안내가 멈춰 승차 대기로 넘어왔습니다.</string>
     <string name="transitGuide_walkHandoffStart">남은 도보 안내 시작</string>
     <string name="voice_cancelled">받아쓰기를 취소했습니다.</string>
     <string name="voice_errors_mic_denied">마이크 권한이 필요합니다. 브라우저 설정에서 허용해 주세요.</string>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { withBudget } from "@/lib/abort-budget";
 import { prefersEnglish } from "@/lib/data-locale";
 import { awaitGeolocation } from "@/lib/geolocation";
 import type { GuideTripPlace } from "@/lib/guide-trip";
@@ -76,7 +77,7 @@ export function useTransitRecovery(options: {
         origin,
         end.coord,
         prefersEnglish(optionsRef.current.locale) ? "en" : "ko",
-        AbortSignal.any([controller.signal, AbortSignal.timeout(RECOVERY_FETCH_TIMEOUT_MS)]),
+        withBudget(controller.signal, RECOVERY_FETCH_TIMEOUT_MS),
       );
       if (controller.signal.aborted) return;
       if (outcome.kind === "error") return fail("fetchFailed");

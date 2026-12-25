@@ -82,6 +82,8 @@ export function useSegmentText() {
     }
   };
 
+  const segmentSummary = (trip: GuideTrip, segment: GuideSegment): SegmentLine => tagged(summary(trip, segment));
+
   /** 넘겨 본 구간의 첫 줄: 「3구간 중 2번째 구간. {내용}, {완료|예정}.」 */
   const segmentLine = (trip: GuideTrip, index: number, current: number): SegmentLine => {
     const segments = tripSegments(trip);
@@ -98,7 +100,7 @@ export function useSegmentText() {
     );
   };
 
-  return { t, isEn, render, langOf, alightPrepOf, segmentLine };
+  return { t, isEn, render, langOf, alightPrepOf, segmentSummary, segmentLine };
 }
 
 /**

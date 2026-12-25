@@ -1501,6 +1501,7 @@
     <string name="transitGuide_recoveryNoRoute">Aucun itinéraire en transports en commun depuis ici.</string>
     <string name="transitGuide_recoveryRetry">Réessayer</string>
     <string name="transitGuide_recoveryStart">Rechercher un itinéraire d\'ici</string>
+    <string name="transitGuide_recoveryStationField">Station où vous êtes</string>
     <string name="transitGuide_recoveryStationSearch">Rechercher la station où vous êtes</string>
     <string name="transitGuide_recoveryWalk">Marcher jusqu\'à la destination</string>
     <string name="transitGuide_refresh">Actualiser</string>
@@ -1573,6 +1574,7 @@
     <string name="transitGuide_waitingCount">{1, plural, one {%1$s option d\'embarquement} other {%1$s options d\'embarquement}}.</string>
     <string name="transitGuide_waitingLabel">Choisissez votre véhicule</string>
     <string name="transitGuide_waitingLabelAboard">Sélectionnez le véhicule dans lequel vous êtes</string>
+    <string name="transitGuide_walkHaltedToWait">Le guidage à pied s\'est arrêté ; vous êtes maintenant en attente d\'embarquement.</string>
     <string name="transitGuide_walkHandoffStart">Démarrer le guidage à pied restant</string>
     <string name="voice_cancelled">Dictée annulée.</string>
     <string name="voice_errors_mic_denied">L\'autorisation du microphone est requise. Veuillez l\'autoriser dans les paramètres du navigateur.</string>

@@ -1269,7 +1269,9 @@
     "recoveryFindStation": "Cerca una stazione non in elenco",
     "recoveryStationSearch": "Cerca la stazione in cui ti trovi",
     "transferWalkCancelledWith": "{reason}. Anche la guida dei trasporti è terminata.",
-    "transferWalkLostWith": "{reason}. Guida a piedi interrotta; si passa all'attesa di salita."
+    "transferWalkLostWith": "{reason}. Guida a piedi interrotta; si passa all'attesa di salita.",
+    "recoveryStationField": "Stazione in cui ti trovi",
+    "walkHaltedToWait": "La guida a piedi si è interrotta; ora sei in attesa di salita."
   },
   "manualLocation": {
     "gps": "Posizione attuale",

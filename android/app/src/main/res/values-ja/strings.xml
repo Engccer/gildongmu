@@ -1501,6 +1501,7 @@
     <string name="transitGuide_recoveryNoRoute">ここから行ける公共交通機関の経路がありません。</string>
     <string name="transitGuide_recoveryRetry">再試行</string>
     <string name="transitGuide_recoveryStart">ここから経路を再検索</string>
+    <string name="transitGuide_recoveryStationField">今いる駅</string>
     <string name="transitGuide_recoveryStationSearch">今いる駅を検索</string>
     <string name="transitGuide_recoveryWalk">目的地まで歩く</string>
     <string name="transitGuide_refresh">更新</string>
@@ -1573,6 +1574,7 @@
     <string name="transitGuide_waitingCount">乗車候補%1$s件。</string>
     <string name="transitGuide_waitingLabel">乗車する車両を選んでください</string>
     <string name="transitGuide_waitingLabelAboard">乗っている車両を選択してください</string>
+    <string name="transitGuide_walkHaltedToWait">徒歩案内が止まったため、乗車待ちに移りました。</string>
     <string name="transitGuide_walkHandoffStart">残りの徒歩案内を開始</string>
     <string name="voice_cancelled">音声入力をキャンセルしました。</string>
     <string name="voice_errors_mic_denied">マイクの許可が必要です。ブラウザの設定で許可してください。</string>
