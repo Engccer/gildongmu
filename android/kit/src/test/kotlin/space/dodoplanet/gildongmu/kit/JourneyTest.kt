@@ -162,6 +162,13 @@ class JourneyTest {
         assertEquals(1, transitFirst.seq)
     }
 
+    @Test fun startAtStagePreparesThatStage() {
+        val s = JourneyState.start(journeyId, full, at = JourneyStage.egress)
+        assertEquals(trans(JourneyStage.egress), s.phase)
+        assertEquals(1, s.seq)
+        assertEquals(full, s.shape)
+    }
+
     @Test fun taxiStartRunsThroughToTaxiOut() {
         // 한 번에 끝까지: 시작 → taxiIn → access(30m 이상) → transit → egress → taxiOut → 끝
         var s = JourneyState.start(journeyId, full)
