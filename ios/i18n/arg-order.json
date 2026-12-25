@@ -1577,6 +1577,9 @@
     "station",
     "minutes"
   ],
+  "transitGuide.recoveryGoal": [
+    "name"
+  ],
   "transitGuide.remainingArrival": [
     "hour",
     "minute"
@@ -1598,6 +1601,13 @@
   ],
   "transitGuide.remainingWalk": [
     "minutes"
+  ],
+  "transitGuide.segmentCar": [
+    "name",
+    "minutes"
+  ],
+  "transitGuide.segmentWalk": [
+    "name"
   ],
   "transitGuide.selectBus": [
     "desc"
