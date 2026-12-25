@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -41,6 +42,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import space.dodoplanet.gildongmu.AppConfig
 import space.dodoplanet.gildongmu.a11y.mergedRow
+import space.dodoplanet.gildongmu.a11y.requesterFor
 import space.dodoplanet.gildongmu.a11y.tapTarget
 import space.dodoplanet.gildongmu.directions.Strings
 import space.dodoplanet.gildongmu.guide.FailResolution
@@ -51,6 +53,7 @@ import space.dodoplanet.gildongmu.guide.journeyStatusText
 import space.dodoplanet.gildongmu.kit.JourneyEvent
 import space.dodoplanet.gildongmu.kit.JourneyPhase
 import space.dodoplanet.gildongmu.kit.JourneyStage
+import space.dodoplanet.gildongmu.kit.transitStopPlace
 import space.dodoplanet.gildongmu.location.LocationPermission
 import space.dodoplanet.gildongmu.location.appDetailsSettingsIntent
 import space.dodoplanet.gildongmu.nav.tryStartActivity
@@ -67,9 +70,10 @@ enum class JourneySheetButton(val key: String, val tag: String) {
 /**
  * 실패일 때 보이는 버튼을 순서대로(iOS `failedControls`) — 해결 수단(권한 철회·정밀 위치 꺼짐으로 끊긴 경우, §6.1) → [경로 다시 조회] → 「자동차에서 내렸어요」 →
  * 「자동차에 탔어요」. 출구 도보 시작 실패는 「자동차에 탔어요」가 곧 다음 단계라 재시도를 두지 않는다(§6.4 표) — 끊긴 경우(`failure != null`)는 둔다.
- * 실패가 아니면(준비 중) 버튼이 없다 — 상태 문장과 [안내 종료]뿐이다. 순수 함수라 JVM 테스트가 순서를 잠그고, 그려진 시트는 계측 테스트 `JourneySheetA11yTest`가 본다.
+ * 안내 전체의 문맥이 있으면(`hasTrip`, E97) 단계 버튼 대신 구간 보기로
+ * 다음 구간을 시작하므로 두 버튼이 없고, 그 버튼이 없는 출구 도보에도 재시도를 둔다. 실패가 아니면(준비 중) 버튼이 없다 — 상태 문장과 [안내 종료]뿐이다. 순수 함수라 JVM 테스트가 순서를 잠그고, 그려진 시트는 계측 테스트 `JourneySheetA11yTest`가 본다.
  */
-fun journeySheetButtons(phase: JourneyPhase, failure: JourneyFailure?): List<JourneySheetButton> {
+fun journeySheetButtons(phase: JourneyPhase, failure: JourneyFailure?, hasTrip: Boolean): List<JourneySheetButton> {
     val stage = (phase as? JourneyPhase.Failed)?.at ?: return emptyList()
     return buildList {
         when (failure?.resolution) {
@@ -77,7 +81,8 @@ fun journeySheetButtons(phase: JourneyPhase, failure: JourneyFailure?): List<Jou
             FailResolution.precise -> add(JourneySheetButton.precise)
             FailResolution.none, null -> Unit
         }
-        if (stage != JourneyStage.egress || failure != null) add(JourneySheetButton.retry)
+        if (stage != JourneyStage.egress || failure != null || hasTrip) add(JourneySheetButton.retry)
+        if (hasTrip) return@buildList
         if (stage == JourneyStage.taxiIn) add(JourneySheetButton.taxiDropped)
         if (stage == JourneyStage.egress) add(JourneySheetButton.taxiBoarded)
     }
@@ -96,7 +101,7 @@ fun journeySheetLandsOnStatus(phase: JourneyPhase): Boolean = phase is JourneyPh
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun JourneySheet(ui: JourneyUiState?, strings: Strings) {
+fun JourneySheet(ui: JourneyUiState?, strings: Strings, nav: GuideNav) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
         onDismissRequest = { GuideSession.isMinimized = true },
@@ -104,12 +109,12 @@ fun JourneySheet(ui: JourneyUiState?, strings: Strings) {
         dragHandle = null,
         properties = ModalBottomSheetProperties(shouldDismissOnClickOutside = false),
     ) {
-        JourneySheetContent(ui, strings)
+        JourneySheetContent(ui, strings, nav)
     }
 }
 
 @Composable
-private fun JourneySheetContent(ui: JourneyUiState?, strings: Strings) {
+private fun JourneySheetContent(ui: JourneyUiState?, strings: Strings, nav: GuideNav) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val statusFocus = remember { FocusRequester() }
@@ -119,23 +124,40 @@ private fun JourneySheetContent(ui: JourneyUiState?, strings: Strings) {
     val lands = phase != null && journeySheetLandsOnStatus(phase)
     // 시트가 뜰 때 실패면, 그리고 국면이 실패로 바뀔 때(키가 거짓 → 참). 준비 중에는 착지하지 않는다. 실패 문장은 그 모델이 TTS로 막 말했으므로
     // 발화가 끝난 뒤 착지한다(TalkBack이 같은 문장을 겹쳐 읽지 않게, 도보 시트 착지와 같은 대기).
-    LaunchedEffect(lands) { if (lands) relandStatus(focusManager, statusFocus, waitForSpeech = true) }
+    // 넘겨 보기(E97 D6) — 실패 화면에서만 선다. 역 상세에서 돌아왔으면 누른 그 줄이 착지 대상이다.
+    val trip = GuideSession.trip
+    val guided = GuideSession.guidedIndex
+    val segments = remember { GuideSegmentViewState.restored(guided, trip?.route) }
+    val viewed = segments.viewed.takeIf { lands }
+    val rowFocus = remember { mutableMapOf<String, FocusRequester>() }
+    val rowBring = remember { mutableMapOf<String, BringIntoViewRequester>() }
+    LaunchedEffect(lands) {
+        val back = GuideSession.pendingSheetReturn
+        val bring = back?.let { rowBring[it] }
+        if (back != null && bring != null) {
+            GuideSession.pendingSheetReturn = null
+            landRevealed(bring, rowFocus.requesterFor(back), "장소 상세 복귀")
+        } else if (lands) relandStatus(focusManager, statusFocus, waitForSpeech = true)
+    }
+    OnChange(guided) { _, _ -> segments.reset() }
+    OnChange(segments.expanded) { _, expanded -> if (expanded) prefetchStationPhones(segments.viewed?.let { trip?.legAt(it) }) }
     // 누르면 자기가 사라지는 버튼(실패 → 준비 중): 커서를 남을 상태 문장으로 먼저 옮긴 뒤 전이한다(헌장 §5, iOS `act`). 상태 문장이
     // 「경로를 찾는 중입니다.」로 바뀌는 것이 곧 눌렸다는 신호다. 상태 문장은 실패 착지로 이미 입력 포커스를 쥐고 있어 다시 요청만으로는 커서가
     // 따라오지 않는다(한소네 재현) — 비우고 간격을 둔 뒤 준다. 그 사이 두 번 누름은 in-flight 표식이 막는다.
-    val act: (JourneyEvent) -> Unit = { event ->
+    val leaving: (() -> Unit) -> Unit = { transition ->
         if (!acting) {
             acting = true
             scope.launch {
                 try {
                     relandStatus(focusManager, statusFocus, waitForSpeech = false)
-                    GuideSession.journeyAction(event)
+                    transition()
                 } finally {
                     acting = false
                 }
             }
         }
     }
+    val act: (JourneyEvent) -> Unit = { event -> leaving { GuideSession.journeyAction(event) } }
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.End) {
             IconButton(onClick = { GuideSession.isMinimized = true }, modifier = Modifier.size(48.dp).testTag("guide-minimize")) {
@@ -143,13 +165,30 @@ private fun JourneySheetContent(ui: JourneyUiState?, strings: Strings) {
             }
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
+            // 넘겨 보는 동안은 같은 줄이 구간 줄이 된다 — 줄이 바뀌지 않아 착지할 자리가 늘 있다.
             Text(
-                journeyStatusText(ui, strings),
+                viewed?.let { GuideSession.segmentLine(it, strings) } ?: journeyStatusText(ui, strings),
                 Modifier.fillMaxWidth().mergedRow("journey-status", focus = statusFocus).padding(vertical = 8.dp),
                 style = MaterialTheme.typography.bodyLarge,
             )
-            if (phase != null) {
-                for (button in journeySheetButtons(phase, ui.failure)) {
+            if (viewed != null) {
+                val ride = GuideRideRows(
+                    strings, GuideSession.transit.renderer, GuideSession.transit.transitGuideIsEn,
+                    requesterFor = { rowFocus.requesterFor(it) }, bringFor = { rowBring.bringFor(it) },
+                    openStation = { stop, lineName, returnTo ->
+                        segments.rememberForReturn(guided, trip?.route)
+                        nav.onOpenPlace(transitStopPlace(stop), false, returnTo, lineName)
+                    },
+                )
+                // 누른 버튼이 사라지므로 커서를 첫 줄로 먼저 옮긴다(`act`와 같다).
+                GuideViewedSegment(trip?.legAt(viewed), segments.expanded, { segments.expanded = it }, ride) {
+                    leaving {
+                        segments.reset()
+                        GuideSession.startSegment(viewed)
+                    }
+                }
+            } else if (phase != null) {
+                for (button in journeySheetButtons(phase, ui.failure, hasTrip = trip != null)) {
                     Button(
                         onClick = {
                             when (button) {
@@ -167,6 +206,12 @@ private fun JourneySheetContent(ui: JourneyUiState?, strings: Strings) {
                         },
                         modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).tapTarget().testTag(button.tag),
                     ) { Text(strings.get(button.key)) }
+                }
+            }
+            if (lands) {
+                GuideSegmentButtons(GuideSession.segmentStep(segments.viewed), strings, Modifier) { index ->
+                    segments.view(index, guided)
+                    scope.launch { relandStatus(focusManager, statusFocus, waitForSpeech = false) }
                 }
             }
         }

@@ -64,7 +64,8 @@ fun journeyDestinationOf(s: DirectionsUiState): JourneyDestination? =
     s.promotedDestination?.let { JourneyDestination(it.label, BeaconDest(it.lat, it.lng)) }
         ?: (s.to as? DirectionsEndpoint.Place)?.let { JourneyDestination(it.label, BeaconDest(it.lat, it.lng)) }
 
-private fun minutesOf(briefing: CarRouteBriefing): Int = (briefing.durationSeconds / 60.0).roundToInt()
+/** 자동차 구간의 표시 분 — 결과 화면과 안내의 구간 줄(E97)이 같은 반올림을 쓴다. */
+internal fun minutesOf(briefing: CarRouteBriefing): Int = (briefing.durationSeconds / 60.0).roundToInt()
 
 private fun minutesText(briefing: CarRouteBriefing): String = minutesOf(briefing).toString()
 

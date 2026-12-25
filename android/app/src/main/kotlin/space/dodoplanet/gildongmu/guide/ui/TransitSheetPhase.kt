@@ -1,6 +1,7 @@
 package space.dodoplanet.gildongmu.guide.ui
 
 import space.dodoplanet.gildongmu.directions.Strings
+import space.dodoplanet.gildongmu.guide.PendingRecovery
 import space.dodoplanet.gildongmu.guide.TransitAboardStep
 import space.dodoplanet.gildongmu.guide.TransitDepartedItem
 import space.dodoplanet.gildongmu.guide.TransitGuideTextRenderer
@@ -34,7 +35,8 @@ import space.dodoplanet.gildongmu.kit.transitViaStopLine
 
 /** 서울버스는 역이 아니라 정류장을 묻는다(E76 후속 ⓔ). 「이미 탑승」 pickStation은 지하철 흐름이라 해당하지 않는다. */
 fun transitReboardAsksStop(ui: TransitGuideUiState): Boolean =
-    ui.aboardStep != TransitAboardStep.pickStation && transitUiLeg(ui)?.trackMode == TransitTrackMode.seoulBus
+    // 다시 길찾기의 질문은 언제나 지하철역이다 — 대기 화면에서는 지금 구간이 버스여도 마지막으로 탄 구간의 역을 묻는다(E97 D7).
+    ui.pendingRecovery?.phase != PendingRecovery.Phase.pickStation && ui.aboardStep != TransitAboardStep.pickStation && transitUiLeg(ui)?.trackMode == TransitTrackMode.seoulBus
 
 /** 역 선택 화면의 취소 버튼 키(iOS `reboardCancelKey`). */
 fun transitReboardCancelKey(ui: TransitGuideUiState): String =

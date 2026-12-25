@@ -334,6 +334,12 @@ class WalkGuideModel(
         private set
     /** 여정이 살아 있는가(`GuideSession`이 붙인다) — 여정 중 시작은 표식이 없어도(택시 taxiOut, 대중교통 단계가 연 승차 전 도보) 배경에서 권한을 묻지 않는다(§7-4). */
     var inJourney: () -> Boolean = { false }
+
+    /** 도착으로 끝나는 세션이 서비스를 내리기 **직전**(E97 D5) — 이어질 구간이 있으면 `GuideSession`이 서비스를 이어 쥔다. `GuideSession`이 배선한다. */
+    var onArrivedStop: (() -> Unit)? = null
+
+    /** 가는 길에 목적지를 바꿨다(E97 D2) — 앞 구간은 더는 그 여행의 구간이 아니다. `GuideSession`이 배선한다. */
+    var onDestinationChanged: (() -> Unit)? = null
     /**
      * 마지막 실패의 문장 키와 해결 수단(E70 §6.1 `.ended` 원인 보존, iOS `lastFailure`). 여정의 실패 시트가 그 문장을 상태 줄로 쓰고 해결 수단 버튼을 고른다(새 문장·재통지 없음).
      * `fail`이 세우고 새 시작이 비운다(`stopAndFail`은 `fail`을 지난다). ⚠ `clearFailure()`는 건드리지 않는다 — 그것은 시트 행의 거둠이고 이 값은 여정의 원인 보존이다.
@@ -806,6 +812,7 @@ class WalkGuideModel(
         sessionToken = null
         startJob?.cancel(); startJob = null; starting = false     // ⑤
         watchdogJob?.cancel(); watchdogJob = null                 // ⑥
+        if (pendingEndReason == BeaconEndReason.arrived) onArrivedStop?.invoke()  // ⑦ 앞 — 배경에서는 서비스를 다시 올리지 못한다(E97 D5)
         serviceGeneration?.let { controller.stop(it) }            // ⑦ 서비스·스트림·wake lock(자기 세대만)
         serviceGeneration = null
         steps.stop()                                              // ⑧ 값은 남긴다
@@ -2746,6 +2753,7 @@ class WalkGuideModel(
      */
     fun changeDestination(dest: BeaconDest, label: String, labelRoman: String?): Boolean {
         if (!isTracking) return false
+        onDestinationChanged?.invoke()
         // 확인 통지의 이름은 통지 언어로(A55). en이고 라틴 표기가 없으면 이름 없는 문구(iOS `destChangedNoName`).
         val changed = {
             TransitWalkLegText.destinationName(label = destinationLabel, roman = destinationRoman, english = transitGuideIsEn(dataLocale()))

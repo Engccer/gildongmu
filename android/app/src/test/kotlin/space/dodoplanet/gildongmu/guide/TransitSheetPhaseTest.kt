@@ -100,6 +100,10 @@ class TransitSheetPhaseTest {
         assertTrue(transitReboardAsksStop(bus))
         assertEquals("transitGuide.reboardStopPrompt", transitReboardPromptKey(bus))
         assertEquals("transitGuide.reboardStopCancel", transitReboardCancelKey(bus))
+        // 다시 길찾기의 질문은 지금 구간이 버스여도 지하철역을 묻는다(E97 D7).
+        val recovering = bus.copy(pendingRecovery = PendingRecovery(token = 1, routeGen = 0, phase = PendingRecovery.Phase.pickStation, goal = PendingRecovery.Goal.transitEnd))
+        assertFalse(transitReboardAsksStop(recovering))
+        assertEquals("transitGuide.reboardStationPrompt", transitReboardPromptKey(recovering))
         // 「이미 탑승」 pickStation은 수단과 무관하게 지나는 역을 묻고 취소 문구도 역 쪽이다.
         val aboard = bus.copy(aboardStep = TransitAboardStep.pickStation)
         assertFalse(transitReboardAsksStop(aboard))
@@ -209,12 +213,12 @@ class TransitSheetPhaseTest {
     @Test fun `국면 버튼 표식과 인계 배선 — 세 버튼 testTag, 인계는 모델 전이가 참일 때만`() {
         for (button in listOf("boardSelected", "reselect", "advance")) assertTrue(rows.contains("TransitPhaseButton.$button.tag"), button)
         // 구간을 시작하는 길은 시트의 `startLeg` 하나이고, 말미 도보 인계가 실제로 남았을 때만 세션을 연다(iOS `if model.startLeg(index) { onWalkHandoff?() }`).
-        assertTrue(sheet.contains("if (model.startLeg(index)) GuideSession.acceptWalkHandoff()"))
+        assertTrue(sheet.contains("if (model.startLeg(index, byUser = true, fresh = null)) GuideSession.acceptWalkHandoff()"))
         assertEquals(1, Regex("""\bmodel\.startLeg\(""").findAll(sheet + rows).count())
         assertEquals(1, Regex("""GuideSession\.acceptWalkHandoff\(\)""").findAll(sheet).count())
         assertEquals(1, Regex("""GuideSession\.acceptWalkHandoff\(\)""").findAll(rows).count(), "복구 걷기")
         assertFalse(rows.contains("WALK_HANDOFF_AVAILABLE"))
-        assertTrue(rows.contains("RecoveryControls(c, leg)"))
+        assertTrue(rows.contains("RecoveryControls(c)"))
         // 질문 화면 컨트롤은 렌더 조건(`exists`)을 지나고 착지 부착은 transitLandingRow 한 자리다 — focusRequester 직접 부착 없음.
         for (control in listOf("waitingLabel", "expressPrompt", "expressBlocked", "reboardPrompt")) {
             assertTrue(Regex("""c\.exists\(TransitSheetControl\.$control\)""").containsMatchIn(rows), control)

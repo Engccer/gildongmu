@@ -73,11 +73,11 @@ class GuideTransitHandoffTest {
         val w = GuideTestHarness(dispatcher)
         val t = TransitGuideHarness(dispatcher, shared = w)
         w.controller.route = GuideSession::serviceStartFailed
-        GuideSession.attachForTest(w.model, w.coordinator, t.model, w.speaker)
+        GuideSession.attachForTest(w.model, w.coordinator, t.model, w.speaker, segmentsEnabled = false)
         try { body(w, t) } finally {
             w.close()
             t.close()
-            GuideSession.attachForTest(w.model, w.coordinator)
+            GuideSession.attachForTest(w.model, w.coordinator, segmentsEnabled = false)
         }
     }
 

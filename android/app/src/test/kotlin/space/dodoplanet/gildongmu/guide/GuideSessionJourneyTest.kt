@@ -66,7 +66,7 @@ private val WALK_ROUTE_JSON = walkBriefingJson(
     finalApproach = "{\"offsetMeters\":20,\"relativeBearing\":0,\"bearingUnavailable\":null}",
 )
 
-private fun respond(url: String) = HttpResponse(200, if (url.contains("/api/route/car")) carRouteJson(315.0) else WALK_ROUTE_JSON)
+internal fun respond(url: String) = HttpResponse(200, if (url.contains("/api/route/car")) carRouteJson(315.0) else WALK_ROUTE_JSON)
 
 private fun stops(vararg names: String) = names.mapIndexed { i, n -> TransitLegStop(name = n, lat = 37.5 + i * 0.01, lng = 127.0 + i * 0.01) }
 
@@ -96,7 +96,7 @@ private fun egressOption(kind: EgressKind) = EgressOption(
 /**
  * 여정 계획. `taxiIn`이 역 A 지정, `egress`가 역 B 지정(null이면 미지정)과 출구 종류다.
  */
-private fun plan(
+internal fun plan(
     taxiIn: Boolean,
     egress: EgressKind?,
     transit: TransitRoute = transitRoute(),
@@ -121,7 +121,7 @@ private fun trackBoth() =
         """{"vehicleId":"vUp","direction":"상행","message":"전역 출발","remainingStops":null,"destinationName":"하남검단산","express":false,"arrivalCode":"2"}]}"""
 
 /** 서비스 손잡이 페이크(`GuideServiceRelay`의 주입 함수) — 다음 메인 턴(`post`)은 큐에 쌓아 테스트가 돌린다. */
-private class RelayRig {
+internal class RelayRig {
     val launches = mutableListOf<Int>()
     val rebinds = mutableListOf<Int>()
     var shutdowns = 0
@@ -142,13 +142,13 @@ private class RelayRig {
 }
 
 /** 두 모델이 한 손잡이를 쓴다 — 앱 조립(`AndroidGuideController`)과 같은 모양. */
-private class RelayController(private val relay: GuideServiceRelay) : FakeController() {
+internal class RelayController(private val relay: GuideServiceRelay) : FakeController() {
     override fun nextGeneration(): Int = relay.nextGeneration()
     override fun start(generation: Int) { relay.start(generation) }
     override fun stop(generation: Int) { relay.stop(generation) }
 }
 
-private class J(val w: GuideTestHarness, val t: TransitGuideHarness, val rig: RelayRig?) {
+internal class J(val w: GuideTestHarness, val t: TransitGuideHarness, val rig: RelayRig?) {
     /** 여정의 단조 시계(ms) — `attachForTest(clockMs)`. */
     var nowMs = 1_000L
     /** 접근 도보 판정의 캐시 위치. 기본은 목적지 315m 남쪽(30m 밖). */
@@ -179,11 +179,12 @@ class GuideSessionJourneyTest {
         GuideSession.attachForTest(
             w.model, w.coordinator, t.model, w.speaker, relay = rig?.relay, clockMs = { j.nowMs },
             coordinate = { j.coordinateCalls++; j.here },
+            segmentsEnabled = false,
         )
         try { body(j) } finally {
             w.close()
             t.close()
-            GuideSession.attachForTest(w.model, w.coordinator)  // 다음 테스트가 남은 여정·대중교통 모델을 보지 않게
+            GuideSession.attachForTest(w.model, w.coordinator, segmentsEnabled = false)  // 다음 테스트가 남은 여정·대중교통 모델을 보지 않게
         }
     }
 

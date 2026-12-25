@@ -73,7 +73,8 @@ class GuideTransitHandoffGuardTest {
         val calls = Regex("""(?<!fun )\bstartWalk\((?!\))""").findAll(code(session)).count()
         assertEquals(2, calls, "acceptCarWalkHandoff·acceptWalkHandoff")
         assertTrue(body("fun acceptCarWalkHandoff()").contains("startWalk(request)"))
-        assertTrue(body("fun acceptWalkHandoff()").contains("startWalk("))
+        assertTrue(body("fun acceptWalkHandoff()").contains("startTripWalk("))
+        assertTrue(body("private fun startTripWalk(").contains("startWalk("))
     }
 
     @Test fun `④ 대중교통 시작 창구는 GuideSession 한 곳`() {
@@ -101,13 +102,13 @@ class GuideTransitHandoffGuardTest {
 
     @Test fun `⑦ 하차 인계는 출구를 정지 앞에서 읽고 같은 전이 순서를 지킨다`() {
         val accept = body("fun acceptWalkHandoff()")
-        val order = listOf("pendingWalkHandoff", "transit.stop(", "transit.clearWalkHandoff()", "walkHandoffJob = uiScope.launch", "delay(HANDOFF_GAP_MS)", "startWalk(")
+        val order = listOf("pendingWalkHandoff", "transit.stop(", "transit.clearWalkHandoff()", "walkHandoffJob = uiScope.launch", "delay(HANDOFF_GAP_MS)", "startTripWalk(")
         val at = order.map { accept.indexOf(it) }
         assertTrue(at.all { it >= 0 } && at == at.sorted(), order.zip(at).toString())
-        // 출구 값을 싣는 자리는 이 한 곳(나머지 시작 요청은 `exitLead = null`을 적는다).
+        // 출구 값을 싣는 자리는 이 한 곳(나머지 시작 요청은 `exitLead = null`을 적는다). `startTripWalk`는 받은 값을 요청에 옮길 뿐이다.
         val lead = Regex("""(?<!val )\bexitLead = (?!null\b)""")
-        assertEquals(1, lead.findAll(code(session)).count())
-        assertTrue(lead.containsMatchIn(accept))
+        assertEquals(2, lead.findAll(code(session)).count())
+        assertTrue(lead.containsMatchIn(accept) && lead.containsMatchIn(body("private fun startTripWalk(")))
         assertEquals(listOf("WalkGuideModel.kt"), callersOutsideSession(lead), "모델 안은 저장 요청 동기화(`exitHold?.lead`) 한 곳")
     }
 
