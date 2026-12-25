@@ -247,7 +247,7 @@ def notice_on_relaunch() -> bool:
 def check_notice_paths() -> None:
     # 확인 키 하나만 지운다(앱 데이터 전체를 지우지 않는다). debug 빌드라 run-as가 된다.
     sh("am", "force-stop", smoke.PACKAGE)
-    sh("run-as", smoke.PACKAGE, "sed", "-i", "/releaseNoticeV2/d", "shared_prefs/gildongmu.xml")
+    sh("run-as", smoke.PACKAGE, "sed", "-i", "/releaseNoticeV[23]/d", "shared_prefs/gildongmu.xml")
     if not notice_on_relaunch():
         record("FAIL", "확인 키를 지운 뒤 새 소식 창이 뜸")
         return
@@ -584,8 +584,9 @@ def check_arrival_prompt(out: list[str]) -> bool:
     count = sum(o.count(a) for o in asked for a in L_ARRIVAL_ASK)
     record("PASS" if asked and "도착했습니다" in asked[0] else "FAIL", "도착 창이 열릴 때 전체 문장이 나옴", (asked[0] if asked else current(out))[:160])
     record("PASS" if count == 1 else "FAIL", "도착 창 문장은 한 번만 나옴", f"{count}번")
-    nxt = current(press("space 4", label="첫 버튼 다음 줄"))
-    record("PASS" if L_LATER in nxt else "FAIL", "첫 버튼에 앉음(다음 줄이 「나중에」)", f"다음 줄: {nxt[:60]}")
+    # 한소네 커서는 제목에 있다(A93 D5): 본문 → 시작 버튼 → 「나중에」가 차례로 이어진다.
+    lines = [current(press("space 4", label=f"도착 창 {i}번째 다음 줄")) for i in range(1, 4)]
+    record("PASS" if L_LATER in lines[2] else "FAIL", "제목에서 세 번째 다음 줄이 「나중에」", " / ".join(l[:40] for l in lines))
     # 창이 뜬 채 홈에 나갔다 돌아온다 — 앱이 가려진 것은 답이 아니다.
     sh("am", "start", "-a", "android.intent.action.MAIN", "-c", "android.intent.category.HOME")
     time.sleep(3)
