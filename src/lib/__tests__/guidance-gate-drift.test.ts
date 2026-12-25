@@ -335,8 +335,12 @@ describe("2. 도보 경로는 플래그를 졸업했다", () => {
     // S3 리뷰 반영(2026-11-14)이 「출발점으로」의 시작 요청을 종전(줄 지정 없음)으로 되돌렸다: 인계 함수가 호출자가 조립한 요청을
     // 받아 `self.startBeacon(`으로 시작하는 갈래 하나를 더해 다시 다섯이다(진입점이 는 것이 아니라 종전 귀환 호출이 인계 함수
     // 안으로 옮겨졌다).
+    // E97(2026-12-26)이 보기에서 말미 도보를 고른 시작 `startFinalWalk` 하나를 더해 여섯이다. 돌고 있던 안내의 구간을 옮기는
+    // 일이라 고지 대상이 아니고(`acceptWalkHandoff`와 같다), 호출자는 실험 게이트가 첫 문장인 `startSegment` 하나다.
     const session = readFileSync(GUIDE_SESSION, "utf8");
-    expect(session.match(/self\.startBeacon\(/g)).toHaveLength(5);
+    expect(session.match(/self\.startBeacon\(/g)).toHaveLength(6);
+    expect(declarationBody(session, "startFinalWalk")).toContain("self.startBeacon(");
+    expect(callersOf(session, "self.startFinalWalk(")).toEqual(["startSegment"]);
     expect(declarationBody(session, "startGuide").match(/self\.startBeacon\(/g)).toHaveLength(2);
     expect(declarationBody(session, "acceptOutingReturn")).not.toContain("self.startBeacon(");
     expect(declarationBody(session, "acceptOutingReturn")).toContain("handOverOuting(");
@@ -405,12 +409,13 @@ describe("3. 안내 세션 진입점이 늘지 않았다", () => {
   // 안내로 넘기는 자리(「출발점으로」·기록 줄의 「도보 안내 시작」)는 아래 "나들이에서 안내로 넘기는 길"이 잠근다.
   // S3 리뷰 반영(2026-11-14)이 다시 하나를 더했다(14 → 15): 「출발점으로」가 종전 도보 요청(줄 지정 없음)을 넘기고 인계 함수가
   // 그 요청을 `self.startBeacon(`으로 시작한다. 진입점은 그대로 「출발점으로」 하나다.
-  it("안내 세션 진입점 호출이 정확히 15곳이다", () => {
+  // E97(2026-12-26)이 하나를 더했다(15 → 16): 보기에서 고른 말미 도보를 여는 `startFinalWalk`. 실험 구성의 `startSegment`만 부른다.
+  it("안내 세션 진입점 호출이 정확히 16곳이다", () => {
     const sites = swiftFiles(IOS_DIR).flatMap((file) => {
       const hits = readFileSync(file, "utf8").match(ENTRY_CALL) ?? [];
       return hits.map(() => file);
     });
-    expect(sites).toHaveLength(15);
+    expect(sites).toHaveLength(16);
   });
 
   /**
@@ -731,6 +736,8 @@ describe("8. 정밀 위치 재시작은 승차 전 도보를 대중교통까지 
     // 진행 중인 대중교통·여정이 있으면 도보로 되돌아가지 않는다 — 어느 갈래보다 앞이어야 한다.
     expect(body).toMatch(/^\{\s*guard !refuseIfActive\(\) else \{ return \}/);
     expect(body).toMatch(/guard let context = prewalkRestart else \{\s*beacon\.restart\(\)\s*return\s*\}/);
+    // 문맥은 승차 전 도보를 다시 열 때만 이어 쓴다(E97).
+    expect(body).toMatch(/if prewalkRestart == nil \{ trip = nil \}/);
     expect(body).toMatch(/launchPrewalk\([^]*\{\s*beacon\.restart\(\)\s*\}/);
     // 세션 중 바꾼 목적지·경유지·줄이 모델의 시작 인자에 동기화돼 있다 — 여기서 걷기 인자를 조립하거나 대중교통 시작 본문을
     // 다시 돌리면(그 안에서 새 요청을 만든다) 그것이 처음 값으로 되돌아간다(A13 동형).
@@ -754,13 +761,13 @@ describe("8. 정밀 위치 재시작은 승차 전 도보를 대중교통까지 
 
   it("재시작 컨텍스트는 비콘의 직전 시작 인자와 짝이다: 세우는 자리 하나, 거두는 자리 하나", () => {
     // 세우는 자리(승차 전 도보 시작 — 여정 안이면 비운다)와 거두는 자리(`retirePrewalkRestart`, 실패 줄과 함께).
-    expect(clean().match(/\bprewalkRestart\s*=/g)).toHaveLength(2);
+    expect(clean().match(/\bprewalkRestart\s*=(?!=)/g)).toHaveLength(2);
     expect(declarationBody(session(), "launchPrewalk")).toContain("prewalkRestart = journey == nil ? context : nil");
     expect(declarationBody(session(), "retirePrewalkRestart")).toContain("prewalkRestart = nil");
     expect(declarationBody(session(), "beginBeacon")).toMatch(/if !launchingPrewalk \{ retirePrewalkRestart\(\) \}/);
     // 연결의 종료는 거두지 않는다 — 타기 전에 대중교통을 끝냈으면 남은 버튼이 걷기 → 대중교통을 다시 잇는다.
     for (const name of ["cancelPrewalk", "endPrewalk", "finishJourney", "restartBeacon"]) {
-      expect(declarationBody(session(), name), name).not.toContain("prewalkRestart =");
+      expect(declarationBody(session(), name), name).not.toMatch(/prewalkRestart =(?!=)/);
       expect(declarationBody(session(), name), name).not.toContain("retirePrewalkRestart(");
     }
   });
@@ -785,7 +792,10 @@ describe("8-2. 한 번 탔거나 무관한 안내가 시작되면 승차 전 도
 
   it("거두는 자리: 무관한 안내의 시작 넷(비콘·대중교통·나들이·여정)과 대중교통이 그 계획을 지나간 때", () => {
     const callers = callersOf(session(), "retirePrewalkRestart(").filter((name) => name !== "retirePrewalkRestart");
-    expect(callers).toEqual(["beginBeacon", "beginTransit", "startJourney", "startOuting", "transitPassedPrewalk"]);
+    // E97: 고른 구간으로 옮기려고 도는 세션을 끝내는 `endForSegment`도 거둔다 — 지나온 도보의 재시작이 남지 않게.
+    expect(callers).toEqual([
+      "beginBeacon", "beginTransit", "endForSegment", "startJourney", "startOuting", "transitPassedPrewalk",
+    ]);
     // 대중교통 시작은 거둔 뒤에 새 연결을 세운다(거꾸로면 새 연결을 지운다).
     const transit = declarationBody(session(), "beginTransit");
     expect(transit.indexOf("retirePrewalkRestart()")).toBeLessThan(transit.indexOf("launchPrewalk("));
@@ -797,7 +807,8 @@ describe("8-2. 한 번 탔거나 무관한 안내가 시작되면 승차 전 도
     // 셋째 자리는 환승 도보 인계(E73 `completeOrAdvance`) — 다음 구간으로 넘어가는데 전진을 커밋하지 않아 `dispatch`의 전이를 지나지 않는다.
     // 넷째 자리는 잘못 내림 복구(E78 `commitRecovery`)의 도보 갈래 — 경로가 바뀌지만 `changeRoute`를 지나지 않고 도보부터 연다.
     expect(blankSwiftCommentsAndStrings(model).match(/transitPassedPrewalk\(/g)).toHaveLength(4);
-    expect(callersOf(model, "GuideSession.shared.transitPassedPrewalk()")).toEqual([
+    // `dispatch`는 이름이 둘이다(분류를 밝히는 본문과 입력만 받는 입구, E97) — 이름으로 한 번만 센다.
+    expect([...new Set(callersOf(model, "GuideSession.shared.transitPassedPrewalk()"))]).toEqual([
       "changeRoute", "commitRecovery", "completeOrAdvance", "dispatch",
     ]);
     const dispatch = declarationBody(model, "dispatch");

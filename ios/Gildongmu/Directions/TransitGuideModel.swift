@@ -105,16 +105,16 @@ final class TransitGuideModel {
     /// 이번 도착의 통지 문장 — `post`가 창과 겹치는 문장을 이것으로 알아본다.
     private var arrivalText: String?
     /// 안내 시트가 지금 알림창을 세울 수 있는가(펼쳐져 있고 그 위에 다른 모달이 없다). 시트만 아는 값이라 시트가 알린다.
-    private var arrivalPromptHostReady = false
+    private(set) var arrivalPromptHostReady = false
 
     /// ⚠ `ready`는 기본값이 없다 — 시트가 사라질 때 거짓을 알리지 않으면 창도 통지도 나가지 않는다.
     func setArrivalPromptHost(ready: Bool) {
         arrivalPromptHostReady = ready
     }
 
-    /// 물을 도착이 있는가. 참인 동안 시트는 착지하지 않는다(창이 서 있거나 곧 선다).
+    /// 물을 도착이 있는가. 참인 동안 시트는 착지하지 않는다(창이 서 있거나 곧 선다). 자동 넘김(E97)이 켜져 있으면 묻지 않는다.
     var arrivalPromptDue: Bool {
-        guard let state else { return false }
+        guard !AppConfig.experimentalGuideSegmentsEnabled, let state else { return false }
         return transitArrivalPromptDue(
             phase: state.phase, answered: arrivalAnswered, recoveryPending: pendingRecovery != nil)
     }
@@ -154,6 +154,15 @@ final class TransitGuideModel {
         if onJourneyRideCompleted != nil { return .nextStep }
         return route?.walkAfterMinutes == nil ? nil : .walk
     }
+    /// 이 구간에 도착한 뒤 이어질 구간이 있는가. 없으면 자동으로 넘기지 않고 도착 화면에 머문다(E97 D4).
+    var hasNextAfterArrival: Bool {
+        guard let state, let route else { return false }
+        return state.legIndex + 1 < route.legs.count || afterRide != nil
+    }
+    /// 톤 뒤로 미룬 문장이 남았는가(E97 D4 — 자동 넘김이 기다리는 세 신호 중 이 모델이 아는 둘).
+    var speechQueued: Bool { deferredAnnouncer.hasPending }
+    /// 기기 음성이 말하는 중이거나 대기 칸에 문장이 있는가. 잠근 화면의 도착 문장은 VoiceOver 장부에 적히지 않는다.
+    var deviceSpeaking: Bool { GuideSpeechOutput.speechBusy(deviceSpeech) }
     /// 목적지 전환 준비 상태(스펙 2026-08-12 §4). nil = 진행 중인 전환 없음.
     /// 확정 전에는 세션·폼 어느 것도 변하지 않는다(2단 확정 단위).
     struct PendingDestChange {
@@ -493,6 +502,7 @@ final class TransitGuideModel {
     }
 
     func stop(playStopTone: Bool = false) {
+        GuideSession.shared.transitLeftArrival()  // 걸어 둔 자동 넘김(E97)도 세션과 함께 끝난다
         if let token = sessionToken {
             sessionToken = nil
             GuideSession.shared.coordinator.release(token)
@@ -867,6 +877,7 @@ final class TransitGuideModel {
         var legs = route.legs
         legs[state.legIndex] = leg
         self.route = TransitGuideRoute(legs: legs, walkAfterMinutes: route.walkAfterMinutes)
+        GuideSession.shared.tripLegReplaced(leg, at: state.legIndex)
     }
 
     func board(item: TransitTrackItem, description: TransitLabel?) {
@@ -942,15 +953,24 @@ final class TransitGuideModel {
         restartPollLoop(immediate: true)
     }
 
-    /// 그 구간부터 안내한다(A93 D4) — 「다음 구간 안내 시작」·「이 구간 안내 시작」·「남은 도보 안내 시작」과 도착 창이 함께 쓰는
-    /// 한 길. `index`가 구간 수와 같으면 승차가 끝난 것이다. 반환 = 말미 도보 인계가 남았는가: 참이면 시트가 인계를 부른다.
-    func startLeg(_ index: Int) -> Bool {
-        guard let state, let route, index != state.legIndex else { return false }
+    /// 그 구간부터 안내한다(A93 D4) — 「다음 구간 안내 시작」·「이 구간 안내 시작」·「남은 도보 안내 시작」과 도착 창, 자동 넘김(E97)이
+    /// 함께 쓰는 한 길. `index`가 구간 수와 같으면 승차가 끝난 것이다. 반환 = 말미 도보 인계가 남았는가: 참이면 부른 쪽이 인계를 잇는다.
+    /// `byUser`는 커서를 옮길 사용자 조작인가다(자동 넘김만 거짓). `fresh`가 있으면 세션의 경로를 그것으로 먼저 바꾼다 — 세션의 경로는
+    /// 걸어온 도보 분을 지우며 가므로, 앞 구간으로 갔다가 다시 올 때 환승 도보가 빠지지 않게 문맥의 경로를 받는다. 둘 다 기본값 없음.
+    @discardableResult
+    func startLeg(_ index: Int, byUser: Bool, route fresh: TransitGuideRoute?) -> Bool {
+        guard let state, var route, index != state.legIndex else { return false }
+        if let fresh {
+            route = fresh
+            self.route = fresh
+        }
+        // 자동으로 넘어온 것도 살아 있는 안내의 증거다 — 유휴 시계를 새로 재지 않으면 긴 승차 뒤 짧은 구간으로 넘어가자마자 조회가 멈춘다.
+        noteUserAction()
         // 되돌아간 승차 지점까지는 이미 걸었다 — 「도보 N분 이동 후」를 다시 말하지 않고 환승 도보도 걸리지 않는다.
         if index < state.legIndex { self.route = withoutWalkBefore(route, legIndex: index) }
-        completeOrAdvance(to: index)
+        completeOrAdvance(to: index, byUser: byUser)
         let pending = pendingWalkHandoff != nil
-        transitGuideLog("startLeg index=\(index) from=\(state.legIndex) handoff=\(pending)")
+        transitGuideLog("startLeg index=\(index) from=\(state.legIndex) byUser=\(byUser ? 1 : 0) handoff=\(pending)")
         return pending
     }
 
@@ -960,7 +980,7 @@ final class TransitGuideModel {
         return route.walkAfterMinutes
     }
 
-    private func completeOrAdvance(to index: Int) {
+    private func completeOrAdvance(to index: Int, byUser: Bool) {
         // 환승 도보(E73 spec D3): 리듀서를 순수하게 미리 돌려 다음 구간으로 넘어가는지 보고, 그 구간 앞 도보가 걷기 안내 대상이면
         // 전진을 커밋하지 않고 세션 소유자에게 넘긴다. `legAdvanced` 통지(「도보 N분 이동 후 …」)는 즉시 창구라 뒤의 세대
         // 증가로 취소되지 않는다 — 걷기 안내가 붙는 이 경우엔 내면 안 되는 문장이다. 버튼 유효 국면은 리듀서가 정본으로 남는다.
@@ -983,7 +1003,7 @@ final class TransitGuideModel {
                 return
             }
         }
-        dispatch(.startLeg(index: index))
+        dispatch(.startLeg(index: index), userAction: byUser)
         if state?.phase == .done {
             // 여정(E70 §6.3): 말미 도보와 무관하게 다음 단계로. 완료 문장은 다음 세션의 시작 통지가 대신한다(뻔한 꼬리 금지).
             if let rideCompleted = onJourneyRideCompleted {
@@ -1572,6 +1592,8 @@ final class TransitGuideModel {
             // 경로가 바뀌었다 — 옛 승차 전 도보가 남긴 실패 줄의 재시작은 옛 경로를 잇는다(A68 판정 2, `changeRoute`와 같은 자리).
             GuideSession.shared.transitPassedPrewalk()
             ResultHaptic.fire(.success)
+            GuideSession.shared.tripRouteReplaced(
+                guideRoute, transitEnd: GuideTrip.Place(label: destinationLabel, roman: destinationRoman, dest: dest))
             GuideSession.shared.transitTransferWalk(TransitTransferWalkHandoff(
                 route: guideRoute, legIndex: 0, target: target, destinationLabel: destinationLabel,
                 destinationRoman: destinationRoman, dest: dest, accessible: accessible,
@@ -1815,6 +1837,8 @@ final class TransitGuideModel {
         routeGen += 1
         // 경로·목적지가 바뀌었다 — 승차 전 도보가 남긴 실패 줄의 재시작은 옛 경로·옛 목적지를 잇는다(A68 판정 2).
         GuideSession.shared.transitPassedPrewalk()
+        GuideSession.shared.tripRouteReplaced(
+            guideRoute, transitEnd: GuideTrip.Place(label: destinationLabel, roman: destinationRoman, dest: dest))
         touchUserAction()  // 목적지 변경·경로 교체는 사용자 조작(유휴 정지 축 — 없으면 유휴 뒤 이 경로가 폴을 못 되살린다)
         pollTask?.cancel()
         pollTask = nil
@@ -2306,14 +2330,11 @@ final class TransitGuideModel {
 
     // MARK: - 상태 머신 배선·통지
 
-    private func dispatch(_ input: TransitGuideInput) {
+    /// `userAction`: 유휴 시계·착지 순번·복구 폐기를 움직이는 사용자 조작인가. 같은 구간 시작이라도 자동 넘김(E97)은 아니라서
+    /// 입력만으로 가를 수 없다 — 구간 시작은 이 인자를 밝히는 이 길로만 온다.
+    private func dispatch(_ input: TransitGuideInput, userAction: Bool) {
         guard let state, let route else { return }
-        // 폴과 폴이 부른 관측(`alightPresumed`)을 제외한 모든 입력은 사용자 조작이다(유휴 정지 축). 표식은 여기, 유휴 재개(주기 산정·재개 문장)는
-        // **상태 대입 뒤**(코드 리뷰 C4 — 입력 전 상태로 주기를 재지 않게).
-        let userAction: Bool = switch input {
-        case .poll, .alightPresumed: false
-        default: true
-        }
+        // 표식은 여기, 유휴 재개(주기 산정·재개 문장)는 **상태 대입 뒤**(코드 리뷰 C4 — 입력 전 상태로 주기를 재지 않게).
         if userAction { noteUserAction() }
         // 사용자 조작(다음 구간·탑승 변경·차량 선택·이미 탔어요·하차 선언)이 복구를 이긴다(§8-3). 폴 재개는 상태 대입 뒤(아래) —
         // 전이 전 상태로 주기를 재면 주기 0 전이(riding → arrived)에서 옛 주기로 즉폴이 나간다(코드 리뷰 NIT-1).
@@ -2329,7 +2350,9 @@ final class TransitGuideModel {
         if result.state.phase == .arrived, state.phase != .arrived {
             resetArrivalPrompt()
             arrivalPromptCertain = result.state.arrivedCertain
+            GuideSession.shared.transitArrived()  // ⚠ 아래 `updateKeepAlive()`가 승차 스트림을 끄기 전이어야 한다(E97 D5)
         }
+        if state.phase == .arrived, result.state.phase != .arrived { GuideSession.shared.transitLeftArrival() }
         if userAction { resumeIfIdle() }
         if recoveryWasPending { restartPollLoop(immediate: true) }
         // 자동 전이(국면·구간)가 지나간 결과 행은 낡았다 — 새 국면에 옛 「다시 시도」가 붙어 읽히지 않게 거둔다(spec 리뷰 NIT-3).
@@ -2371,6 +2394,12 @@ final class TransitGuideModel {
             [.riding, .arrived, .done].contains(s.phase) || s.legIndex > sessionStartLeg
         }
         if boarded(result.state), !boarded(state) { GuideSession.shared.transitPassedPrewalk() }
+        // 탄 구간을 문맥이 기억한다(E97 D7). 대기 화면에서 하차역을 고른 도착도 탄 것이다.
+        func riding(_ s: TransitGuideState) -> Bool { s.phase == .riding || s.phase == .arrived }
+        if riding(result.state), !riding(state) || result.state.legIndex != state.legIndex,
+           route.legs.indices.contains(result.state.legIndex) {
+            GuideSession.shared.transitRode(route.legs[result.state.legIndex])
+        }
         // "이미 탑승" 흐름은 대기 국면 전용 UI — 국면이 바뀌면 소거(`reboardPickerActive`와 같은 국면 기반 규칙). 다른 구간을 바로
         // 시작하면 대기 → 대기라 국면만 보면 새 구간에 남는다(A93).
         let leftWaiting = result.state.phase != .waiting || result.state.legIndex != state.legIndex
@@ -2429,6 +2458,15 @@ final class TransitGuideModel {
             // 추세 closer·farther는 백그라운드에서도, 신호 잃음 60초 반복음은 전경만(E79 판정 ①, Kit 판정).
             playTone(tone, allowedInBackground: transitToneAllowedInBackground(.trend(tone)))
         }
+    }
+
+    /// 입력만으로 분류가 정해지는 자리: 폴과 폴이 부른 관측(`alightPresumed`)을 제외한 모든 입력은 사용자 조작이다(유휴 정지 축).
+    private func dispatch(_ input: TransitGuideInput) {
+        let userAction: Bool = switch input {
+        case .poll, .alightPresumed: false
+        default: true
+        }
+        dispatch(input, userAction: userAction)
     }
 
     private var firstObservationInStep = false
@@ -2620,9 +2658,12 @@ final class TransitGuideModel {
                     remaining: nil, phase: state?.phase == .boarding ? .boarding : .riding))
             }
         case let .arrived(certain):
-            // 마지막 leg + 말미 도보(E34): 그 자리 버튼이 "남은 도보 안내 시작" 하나라 지시 문장이 그 이름을
-            // 부르고 도보 분을 담는다("다음: 대중교통 구간이 끝났습니다…" 조각은 내지 않는다 — 내리기 전이다).
-            if let walk = finalLegWalkMinutes {
+            if AppConfig.experimentalGuideSegmentsEnabled, let leg {
+                // 자동으로 넘어간다(E97 D4) — 누를 버튼도 다음 구간 예고도 말하지 않는다. 넘어간 구간이 자기 문장을 말한다.
+                parts.append(arrivalTitle(leg, certain: certain))
+            } else if let walk = finalLegWalkMinutes {
+                // 마지막 leg + 말미 도보(E34): 그 자리 버튼이 "남은 도보 안내 시작" 하나라 지시 문장이 그 이름을
+                // 부르고 도보 분을 담는다("다음: 대중교통 구간이 끝났습니다…" 조각은 내지 않는다 — 내리기 전이다).
                 parts.append(appLocalized(
                     certain ? "transitGuide.arrivedWalkNext" : "transitGuide.arrivedGuessWalkNext", walk))
             } else if let leg, let state, let route, state.legIndex >= route.legs.count - 1, afterRide == nil {
@@ -2699,6 +2740,7 @@ final class TransitGuideModel {
             out.append(TransitGuideTextRenderer.render(
                 transitExitBoundLine(isEn: transitGuideIsEn, exit: exit, sentence: true)))
         }
+        if AppConfig.experimentalGuideSegmentsEnabled { return out }
         if route.legs.indices.contains(legIndex + 1) {
             out.append(appLocalized(
                 "transitGuide.nextLeg", waitContextText(route.legs[legIndex + 1], isCurrentLeg: false)))

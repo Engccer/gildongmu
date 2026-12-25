@@ -36,7 +36,8 @@ describe("E73 환승 도보 — 대중교통 모델", () => {
     const target = body.indexOf("transitTransferWalkTarget(route, legIndex: nextIndex)");
     const passed = body.indexOf("GuideSession.shared.transitPassedPrewalk()");
     const handoff = body.indexOf("GuideSession.shared.transitTransferWalk(");
-    const commit = body.indexOf("dispatch(.startLeg(index: index))");
+    const commit = body.indexOf("dispatch(.startLeg(index: index), userAction: byUser)");
+    expect(commit).toBeGreaterThan(-1);
     expect(dryRun).toBeGreaterThan(-1);
     expect(dryRun).toBeLessThan(target);
     expect(target).toBeLessThan(passed);
@@ -59,8 +60,8 @@ describe("E73 환승 도보 — 대중교통 모델", () => {
     const body = functionBody(transit(), "startLeg");
     const cut = body.indexOf("if index < state.legIndex { self.route = withoutWalkBefore(route, legIndex: index) }");
     expect(cut).toBeGreaterThan(-1);
-    expect(cut).toBeLessThan(body.indexOf("completeOrAdvance(to: index)"));
-    expect(transit().match(/completeOrAdvance\(to: index\)/g)).toHaveLength(1);
+    expect(cut).toBeLessThan(body.indexOf("completeOrAdvance(to: index, byUser: byUser)"));
+    expect(transit().match(/(?<!func )completeOrAdvance\(/g)).toHaveLength(1);
     expect(transit()).not.toMatch(/dispatch\(\.advance\)|func advance\w*\(/);
     // 말미 도보로 이어지면 완료 문장을 내지 않는다(E34).
     expect(functionBody(transit(), "completeOrAdvance")).toContain(

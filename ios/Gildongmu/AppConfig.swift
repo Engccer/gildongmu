@@ -35,6 +35,14 @@ enum AppConfig {
     static let experimentalChatModelEnabled = false
     #endif
 
+    /// 안내 전체의 구간 보기와 자동 넘김(E97, 위원장 판정 2026-12-26 — 실험판에만 먼저 싣고 써 본 뒤 졸업을 판정한다). 가르는 자리는
+    /// 넷이다(spec 2026-12-26-e97 D9): 보기 버튼과 넘겨 본 화면, 도착 창 대신 자동 넘김, 다시 길찾기를 세우는 때, 없애는 버튼.
+    #if EXPERIMENTAL
+    static let experimentalGuideSegmentsEnabled = true
+    #else
+    static let experimentalGuideSegmentsEnabled = false
+    #endif
+
     /// 웹 개인정보 처리방침 URL(현재 앱 언어 로케일). 동의 화면·설정이 공유한다.
     static var privacyPolicyURL: URL {
         apiBaseURL.appending(path: "\(AppLanguage.current)/privacy")
