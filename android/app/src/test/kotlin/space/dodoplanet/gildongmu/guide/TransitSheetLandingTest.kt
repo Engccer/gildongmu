@@ -9,6 +9,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import space.dodoplanet.gildongmu.directions.Strings
 import space.dodoplanet.gildongmu.guide.ui.TransitPhaseButton
+import space.dodoplanet.gildongmu.guide.ui.TransitPhaseKey
 import space.dodoplanet.gildongmu.guide.ui.TransitSheetControl
 import space.dodoplanet.gildongmu.guide.ui.TransitSheetLanding
 import space.dodoplanet.gildongmu.guide.ui.transitControlExists
@@ -144,7 +145,95 @@ class TransitSheetLandingTest {
         assertEquals(listOf(TransitSheetControl.status), h.focused)
         assertFalse(h.logs.any { it.contains("reason=userMoved") }, h.logs.toString())
         assertTrue(Fixtures.repoRoot.resolve("android/app/src/main/kotlin/space/dodoplanet/gildongmu/guide/ui/TransitGuideSheet.kt").readText()
-            .contains("expectsSystemPlacement = transitTransitionExpectsPlacement(byUser, lostFocus || lostRow, inheritsPlacement)"), "시트의 전이 착지가 이 판정을 지난다")
+            .contains("landing.landTransition(old, new, ui.segmentsEnabled, lostRow,"), "시트의 전이 착지가 이 판정을 지난다")
+    }
+
+    // ── 자동 넘김이 끊은 도착 착지(E97) ──
+
+    private val riding = TransitPhaseKey(TransitPhase.riding, 3)
+    private val arrived = TransitPhaseKey(TransitPhase.arrived, 3)
+    private val nextWaiting = TransitPhaseKey(TransitPhase.waiting, 3)
+    private fun H.go(old: TransitPhaseKey, new: TransitPhaseKey, segments: Boolean = true, lostRow: Boolean = false) =
+        landing.landTransition(old, new, segmentsEnabled = segments, lostRow = lostRow, waitingLabelExists = true)
+
+    @Test fun `도착 착지가 기다리는 중이나 400ms 사이에 다음 구간으로 넘어가면 이어받아 상태 문장에 앉는다`() = runTest {
+        for (gapMs in listOf(0L, 100L)) {
+            val h = H(this)
+            h.settled = false
+            h.go(riding, arrived)
+            advanceTimeBy(3_000); runCurrent()
+            h.settled = true
+            advanceTimeBy(gapMs); runCurrent()
+            assertEquals(emptyList(), h.focused)
+            h.settled = false                       // 다음 구간의 대기 문장
+            h.go(arrived, nextWaiting)
+            advanceTimeBy(2_000); runCurrent()
+            h.settled = true
+            advanceUntilIdle()
+            assertEquals(listOf(TransitSheetControl.status), h.focused, "gap=$gapMs")
+        }
+    }
+
+    @Test fun `기다리는 동안 사용자가 커서를 옮긴 도착 착지는 이어받지 않는다`() = runTest {
+        val h = H(this)
+        h.settled = false
+        h.go(riding, arrived)
+        advanceTimeBy(1_500); runCurrent()
+        h.landing.onA11yFocus("guide-stop")
+        h.go(arrived, nextWaiting)
+        h.settled = true
+        advanceUntilIdle()
+        assertEquals(emptyList(), h.focused)
+        // 이어받은 뒤에 옮겨도 앉지 않는다.
+        h.settled = false
+        h.go(riding, arrived)
+        advanceTimeBy(1_500); runCurrent()
+        h.go(arrived, nextWaiting)
+        advanceTimeBy(1_500); runCurrent()
+        h.landing.onA11yFocus("guide-stop")
+        h.settled = true
+        advanceUntilIdle()
+        assertEquals(emptyList(), h.focused)
+    }
+
+    @Test fun `넘겨 보던 중 도착하면 줄이 사라지며 시스템이 옮긴 첫 이동을 세지 않고, 그 기대는 넘어간 뒤에도 이어진다`() = runTest {
+        for (advances in listOf(false, true)) {
+            val h = H(this)
+            h.settled = false
+            h.go(riding, arrived, lostRow = true)
+            advanceTimeBy(47); runCurrent()
+            h.landing.onA11yFocus(null)
+            advanceTimeBy(3_000); runCurrent()
+            if (advances) {
+                h.go(arrived, nextWaiting)
+                advanceTimeBy(47); runCurrent()
+                h.landing.onA11yFocus(null)
+            }
+            h.settled = true
+            advanceUntilIdle()
+            assertEquals(listOf(TransitSheetControl.status), h.focused, "advances=$advances")
+        }
+    }
+
+    @Test fun `이어받기는 자동 넘김에만 있다 - 정식 변형, 이미 앉은 착지, 다른 대상, 다른 전이는 종전 그대로`() = runTest {
+        val h = H(this)
+        h.settled = false
+        h.go(riding, arrived, segments = false)
+        h.go(arrived, nextWaiting, segments = false)
+        h.go(riding, arrived)
+        h.go(arrived, riding)
+        h.landing.land(TransitSheetControl.destChangeStatus, "destChange", expectsSystemPlacement = false)
+        h.go(arrived, nextWaiting)
+        h.settled = true
+        advanceUntilIdle()
+        assertEquals(emptyList(), h.focused)
+        h.go(riding, arrived)
+        advanceUntilIdle()
+        assertEquals(1, h.focused.size)
+        h.landing.onA11yFocus("guide-title")
+        h.go(arrived, nextWaiting)
+        advanceUntilIdle()
+        assertEquals(1, h.focused.size, "앉은 뒤에 떠난 커서는 데려오지 않는다")
     }
 
     @Test fun `시스템 배치 묶음이 지난 뒤의 이동은 사용자 이동이다`() = runTest {

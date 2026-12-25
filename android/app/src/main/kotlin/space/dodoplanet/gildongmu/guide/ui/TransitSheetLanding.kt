@@ -222,6 +222,8 @@ class TransitSheetLanding(
     }
 
     private var pending: Pending? = null
+    /** 아직 앉지도 포기하지도 않은 요청 — `pending`은 문장이 끝나면 비지만 이것은 대입이 끝날 때까지 남는다. */
+    private var unfinished: Pending? = null
     private var job: Job? = null
     private var dialogClosing = false
 
@@ -257,6 +259,7 @@ class TransitSheetLanding(
         dialogClosing = false
         job?.cancel()
         pending = null
+        unfinished = null
         val blocker = when {
             !isForeground() -> "background"
             pageOpen() -> "modal"
@@ -270,7 +273,30 @@ class TransitSheetLanding(
         deferred = null
         val p = Pending(target, clock(), note, expectsSystemPlacement || afterDialog, afterDialog)
         pending = p
-        job = scope.launch { run(p) }
+        unfinished = p
+        job = scope.launch {
+            run(p)
+            if (unfinished === p) unfinished = null
+        }
+    }
+
+    /**
+     * 국면 전이의 착지 — 진행 중 착지는 낡은 대상을 좇으므로 먼저 끊고, 이 전이가 앉을 자리가 있으면 새로 건다. `lostRow`: 커서가 있던 구간 줄이 이 전이와 함께 사라졌는가(E97 D6).
+     */
+    fun landTransition(old: TransitPhaseKey, new: TransitPhaseKey, segmentsEnabled: Boolean, lostRow: Boolean, waitingLabelExists: Boolean) {
+        val byUser = new.userSeq != old.userSeq
+        // 다른 경로 페이지의 닫힘 착지가 시스템 배치를 기다리는 중이면(경로 전환 확정이 페이지를 먼저 닫았다) 새 착지가 그 기대를 물려받는다 — 페이지 교체의 커서 이동을 사용자 이동으로 세지 않게.
+        val inheritsPlacement = awaitingSystemPlacement
+        // 자동 넘김(E97)은 도착 문장이 끝나는 대로 넘기므로, 같은 신호를 기다리던 도착 착지가 앉기 전에 끊긴다 — 상태 문장 착지를 이어받는다. 기다리는 동안 사용자가 커서를 옮긴 것은 뺀다.
+        val autoAdvance = segmentsEnabled && !byUser && old.phase == TransitPhase.arrived && new.phase == TransitPhase.waiting
+        val carried = unfinished?.takeIf { autoAdvance && it.target == TransitSheetControl.status && it.movedAfter == null }
+        cancel()
+        // 커서를 쥔 국면 버튼이 그 국면과 함께 사라졌는가(A47 소실 복구) — 초점 관찰이 아는 마지막 노드로 가린다.
+        val lostFocus = old.phase != null && TransitPhaseButton.forTag(cursorTag)?.phase == old.phase
+        val target = transitPhaseTransitionLanding(old.phase, new.phase, byUser, lostFocus || lostRow || carried != null, waitingLabelExists) ?: return
+        val note = if (byUser) "transition" else if (lostFocus) "lost=phaseButton" else if (lostRow) "lost=segmentRow" else if (carried != null) "carried" else "transition"
+        val inherited = inheritsPlacement || carried?.expectsSystemPlacement == true
+        land(target, note, expectsSystemPlacement = transitTransitionExpectsPlacement(byUser, lostFocus || lostRow, inherited))
     }
 
     private suspend fun run(p: Pending) {
@@ -354,6 +380,7 @@ class TransitSheetLanding(
     fun cancel() {
         job?.cancel()
         pending = null
+        unfinished = null
     }
 
     /** 시트 윈도의 접근성 초점 이동 — 그 노드의 고정 표식(모르면 null). 대기 중이면 사용자 이동으로 센다(시스템 배치를 기대한 요청이면 창 안 첫 이동은 제외). */

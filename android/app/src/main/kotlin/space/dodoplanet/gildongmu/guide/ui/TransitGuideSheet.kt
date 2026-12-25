@@ -224,8 +224,8 @@ private fun TransitTrackingContent(ui: TransitGuideUiState, strings: Strings, na
                 viewed == TransitSheetReturnMemo.viewedAtPush && viewedSegment == TransitSheetReturnMemo.segmentAtPush,
         )
     }
-    // 구간이 바뀌며 커서가 있던 줄이 사라졌다(E97 D6). 뒤이은 국면 전이가 읽고 지운다.
-    val segmentRowLost = remember { booleanArrayOf(false) }
+    // 커서가 있던 구간 줄이 사라진 전이(E97 D6). 같은 커밋의 국면 전이만 읽는다 — 전이 없이 되돌아온 표식이 다음 전이에 쓰이지 않는다.
+    val segmentRowLost = remember { arrayOfNulls<TransitPhaseKey>(1) }
     var titleMenuOpen by remember { mutableStateOf(false) }
     // 급행 확인 질문 표시(spec 2026-09-02 §6) — 「이미 탔어요」 뒤, 급행 집합이 있는 노선만. 연 국면 세대에 묶인다.
     var expressPromptActive by remember { mutableStateOf(false) }
@@ -422,8 +422,11 @@ private fun TransitTrackingContent(ui: TransitGuideUiState, strings: Strings, na
     DisposableEffect(Unit) { onDispose { model.setArrivalPromptHost(ready = false) } }
     // 안내 구간·경로가 바뀌거나 도착·복구가 시작되면 안내 중인 구간으로 돌아온다(A93 D1). 아래 착지들보다 먼저다.
     OnChange(transitViewResetKey(ui)) { old, new ->
-        segmentRowLost[0] = ui.segmentsEnabled && old.legIndex != new.legIndex &&
-            guideSegmentRowLost(landing.cursorTag, viewing = viewedSegment != null, nextStays = GuideSession.segmentStep(viewed = null).next != null)
+        val lost = ui.segmentsEnabled && guideSegmentRowLost(
+            landing.cursorTag, legChanged = old.legIndex != new.legIndex, viewing = viewedSegment != null,
+            nextStays = GuideSession.segmentStep(viewed = null).next != null,
+        )
+        segmentRowLost[0] = if (lost) TransitPhaseKey(ui.state?.phase, ui.userTransitionSeq) else null
         if (viewed != null || viewedSegment != null || old.legIndex != new.legIndex) viaExpanded = false
         viewed = null
         viewedSegment = null
@@ -455,19 +458,10 @@ private fun TransitTrackingContent(ui: TransitGuideUiState, strings: Strings, na
     OnChange(ui.state?.phaseGen) { _, _ -> expressPromptActive = false }
     // 키는 국면 + 사용자 전이 순번(A47) — 순번만 바뀐 커밋도 여기로 온다. 순번이 그대로인 국면 변화가 관측 전이다. 세션 종료(국면 null)도 온다.
     OnChange(TransitPhaseKey(ui.state?.phase, ui.userTransitionSeq)) { old, new ->
-        // 다른 경로 페이지의 닫힘 착지가 시스템 배치를 기다리는 중이면(경로 전환 확정이 페이지를 먼저 닫았다) 새 착지가 그 기대를 물려받는다 — 페이지 교체의 커서 이동을 사용자 이동으로 세지 않게.
-        val inheritsPlacement = landing.awaitingSystemPlacement
-        // 국면이 바뀌면 진행 중 착지는 낡은 대상을 좇는다 — 먼저 끊는다.
-        landing.cancel()
         expressPromptActive = false
-        val byUser = new.userSeq != old.userSeq
-        // 커서를 쥔 국면 버튼이 그 국면과 함께 사라졌는가(A47 소실 복구) — 초점 관찰이 아는 마지막 노드로 가린다.
-        val lostFocus = old.phase != null && TransitPhaseButton.forTag(landing.cursorTag)?.phase == old.phase
-        val lostRow = segmentRowLost[0]
-        segmentRowLost[0] = false
-        val target = transitPhaseTransitionLanding(old.phase, new.phase, byUser, lostFocus || lostRow, waitingLabelExists = exists(TransitSheetControl.waitingLabel))
-        val note = if (byUser) "transition" else if (lostFocus) "lost=phaseButton" else if (lostRow) "lost=segmentRow" else "transition"
-        if (target != null) landing.land(target, note, expectsSystemPlacement = transitTransitionExpectsPlacement(byUser, lostFocus || lostRow, inheritsPlacement))
+        val lostRow = segmentRowLost[0] == new
+        segmentRowLost[0] = null
+        landing.landTransition(old, new, ui.segmentsEnabled, lostRow, waitingLabelExists = exists(TransitSheetControl.waitingLabel))
     }
     // 목적지 전환 후보 조회 결과 — 0건·오류는 조회 중 행이 바뀐 같은 자리 문구 행에 착지(헌장 §5). 조회 중은 검색 닫힘이 이미 착지를 맡았다.
     OnChange(ui.pendingDestChange?.phase) { _, phase ->

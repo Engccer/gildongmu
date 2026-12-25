@@ -26,14 +26,20 @@ class GuideSegmentViewsTest {
     @Test fun `커서가 사라지는 줄에 있었을 때만 옮긴다`() {
         val viewedRows = listOf(TransitSheetControl.legLine.tag, SEGMENT_START_TAG, VIA_TOGGLE_TAG, ALIGHT_PREP_TAG, SEGMENT_NEXT_TAG, SEGMENT_PREVIOUS_TAG)
         for (tag in viewedRows) {
-            assertTrue(guideSegmentRowLost(tag, viewing = true, nextStays = true), tag)
-            assertFalse(guideSegmentRowLost(tag, viewing = false, nextStays = true), "$tag 는 안내 화면에도 있다")
+            assertTrue(guideSegmentRowLost(tag, legChanged = true, viewing = true, nextStays = true), tag)
+            assertFalse(guideSegmentRowLost(tag, legChanged = true, viewing = false, nextStays = true), "$tag 는 안내 화면에도 있다")
         }
+        // 넘겨 보던 중 도착하면 구간은 그대로여도 넘겨 보던 줄이 사라진다. 안내 화면을 보고 있었으면 사라지는 줄이 없다.
+        for (tag in viewedRows + "transit-via-3") {
+            assertTrue(guideSegmentRowLost(tag, legChanged = false, viewing = true, nextStays = true), tag)
+            assertFalse(guideSegmentRowLost(tag, legChanged = false, viewing = false, nextStays = false), tag)
+        }
+        for (tag in listOf(null, "guide-title", "transit-stop")) assertFalse(guideSegmentRowLost(tag, legChanged = false, viewing = true, nextStays = true), "$tag")
         // 마지막 구간이 되면 안내 화면의 「다음 구간 보기」만 사라진다.
-        assertEquals(listOf(SEGMENT_NEXT_TAG), viewedRows.filter { guideSegmentRowLost(it, viewing = false, nextStays = false) })
+        assertEquals(listOf(SEGMENT_NEXT_TAG), viewedRows.filter { guideSegmentRowLost(it, legChanged = true, viewing = false, nextStays = false) })
         for (viewing in listOf(true, false)) {
-            assertTrue(guideSegmentRowLost("transit-via-3", viewing, nextStays = true), "펼친 정차역은 접히며 사라진다")
-            for (tag in listOf(null, "guide-title", "transit-stop", TransitSheetControl.status.tag)) assertFalse(guideSegmentRowLost(tag, viewing, nextStays = false), "$tag")
+            assertTrue(guideSegmentRowLost("transit-via-3", legChanged = true, viewing, nextStays = true), "펼친 정차역은 접히며 사라진다")
+            for (tag in listOf(null, "guide-title", "transit-stop", TransitSheetControl.status.tag)) assertFalse(guideSegmentRowLost(tag, legChanged = true, viewing, nextStays = false), "$tag")
         }
     }
 
