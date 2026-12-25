@@ -1406,7 +1406,9 @@ describe("TransitGuidePanel — 승차 대기·탑승·도착 여정", () => {
     const before = calls.length;
     fireEvent.click(await screen.findByRole("button", { name: "여의도" }));
     await arrived();
-    expect(screen.getAllByRole("status")[0].textContent).toContain("transitGuide.arrivalTitle:왕십리(성동구청)");
+    await waitFor(() =>
+      expect(screen.getAllByRole("status")[0].textContent).toContain("transitGuide.arrivalTitle:왕십리(성동구청)"),
+    );
     await expectLandedOnStatus();
     // 선언 뒤 폴은 나가지 않는다(즉폴 게이트).
     await new Promise((r) => setTimeout(r, 50));
