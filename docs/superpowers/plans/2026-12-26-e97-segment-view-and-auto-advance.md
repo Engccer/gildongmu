@@ -1,6 +1,6 @@
 # E97 모든 구간 보기와 자동 넘김 구현 계획
 
-> **작업자에게:** 필수 하위 스킬은 `superpowers:subagent-driven-development` 또는 `superpowers:executing-plans`다. 단계는 체크박스(`- [ ]`)로 추적한다.
+> **작업자에게:** 필수 하위 스킬은 `superpowers:subagent-driven-development` 또는 `superpowers:executing-plans`다. 단계는 체크박스(`- [x]`)로 추적한다.
 
 **목표:** 자동차·도보·승차가 섞인 안내 전체를 구간 목록 하나로 넘겨 보고, 어느 구간에서든 안내를 다시 시작하며, 도착하면 묻지 않고 다음 구간으로 넘어간다.
 
@@ -70,11 +70,11 @@ export function guideRecoveryOffered(input: { phase: TransitPhase; untrackable: 
 export function guideRecoveryUsesLastRide(input: { phase: TransitPhase; untrackable: boolean }): boolean;
 ```
 
-- [ ] **1단계: fixture에 경우를 더하고 실패를 확인한다.** 넘김: 표가 다름(세대·구간·국면 각각) → `drop`, 다시 길찾기 중 → `drop`, 창에 덮임 → `hold`(8초가 지나도), 세 신호가 하나씩만 남음 → 각각 `wait`, 모두 끝남·0ms → `go`, 세 신호가 남았지만 8000ms → `go`. 보유: 다섯 사유와 `null`, `idle`은 1500ms부터. 다시 길찾기: 대기·승차 확인은 `hasRidden`일 때만, 승차 중·도착·추적 불가는 언제나, `done`은 거짓. 경로: 뒤로 고르면 그 구간 도보 분만 지워지고 다른 구간의 분은 남는다. 앞으로 고르되 따로 센 도보면 지우고, 따로 세지 않은 도보면 남긴다. `guideRouteWithLeg`는 새 구간에 옛 도보 분을 싣는다.
+- [x] **1단계: fixture에 경우를 더하고 실패를 확인한다.** 넘김: 표가 다름(세대·구간·국면 각각) → `drop`, 다시 길찾기 중 → `drop`, 창에 덮임 → `hold`(8초가 지나도), 세 신호가 하나씩만 남음 → 각각 `wait`, 모두 끝남·0ms → `go`, 세 신호가 남았지만 8000ms → `go`. 보유: 다섯 사유와 `null`, `idle`은 1500ms부터. 다시 길찾기: 대기·승차 확인은 `hasRidden`일 때만, 승차 중·도착·추적 불가는 언제나, `done`은 거짓. 경로: 뒤로 고르면 그 구간 도보 분만 지워지고 다른 구간의 분은 남는다. 앞으로 고르되 따로 센 도보면 지우고, 따로 세지 않은 도보면 남긴다. `guideRouteWithLeg`는 새 구간에 옛 도보 분을 싣는다.
   실행: `npx vitest run src/lib/__tests__/guide-segments.test.ts src/lib/__tests__/guide-advance.test.ts` → 실패(함수 없음)
-- [ ] **2단계: 구현하고 통과를 확인한다.** `guideAdvanceVerdict`의 순서는 표 대조 → 다시 길찾기 → 덮임 → 상한 → 세 신호다.
-- [ ] **3단계: 변이 주입.** 표 대조에서 구간 번호를 뺀 것, `deviceSpeaking`을 뺀 것이 각각 실패하는지 보고 되돌린다.
-- [ ] **4단계: 전체 테스트·tsc·lint 뒤 커밋·push.**
+- [x] **2단계: 구현하고 통과를 확인한다.** `guideAdvanceVerdict`의 순서는 표 대조 → 다시 길찾기 → 덮임 → 상한 → 세 신호다.
+- [x] **3단계: 변이 주입.** 표 대조에서 구간 번호를 뺀 것, `deviceSpeaking`을 뺀 것이 각각 실패하는지 보고 되돌린다.
+- [x] **4단계: 전체 테스트·tsc·lint 뒤 커밋·push.**
 
 ### 과제 2: Kit·`:kit` 미러 (sonnet·medium)
 
@@ -82,17 +82,17 @@ export function guideRecoveryUsesLastRide(input: { phase: TransitPhase; untracka
 
 **받는 것:** 과제 1의 함수와 fixture 둘. **내놓는 것:** 같은 이름의 함수. `GuideSegment`는 `enum { taxiIn, accessWalk, walkBefore(Int), ride(Int), finalWalk, egressWalk, taxiOut }`(코틀린은 `sealed interface`). `JourneyState.start(id:shape:at:)`는 `phase: .transitioning(to: stage), seq: 1`을 준다.
 
-- [ ] fixture를 돌리는 테스트를 먼저 넣고 실패 확인 → 구현 → `swift test`와 `./gradlew :kit:test` 통과
-- [ ] `guide.json`에 새 Kit 파일 둘을 `ported`로 등록하고 `npx vitest run src/lib/__tests__/mirror-registry.test.ts` 통과
-- [ ] 커밋(push는 주 세션)
+- [x] fixture를 돌리는 테스트를 먼저 넣고 실패 확인 → 구현 → `swift test`와 `./gradlew :kit:test` 통과
+- [x] `guide.json`에 새 Kit 파일 둘을 `ported`로 등록하고 `npx vitest run src/lib/__tests__/mirror-registry.test.ts` 통과
+- [x] 커밋(push는 주 세션)
 
 ### 과제 3: iOS 인계 보유 (`LocationService`)
 
 **내놓는 것:** `func beginHandoffHold() -> Bool`(권한이 없으면 거짓, 켜진 스트림이 없으면 저전력 스트림을 연다), `func endHandoffHold()`, `private(set) var isHandoffHeld: Bool`
 
-- [ ] **1단계: 소스 가드 `src/lib/__tests__/handoff-hold-guard.test.ts`.** 단언: `stopKeepAliveUpdates`·`stopBeaconUpdates`·`endOneShotIfIdle` 세 함수 본문이 모두 `isHandoffHeld`를 읽는다. `isKeepAliveOnly`가 `isHandoffHeld`를 읽는다. `beginHandoffHold`를 부르는 자리는 `GuideSessionCoordinator.swift` 하나다.
-- [ ] **2단계: 구현.** 끄는 쪽은 보유가 서 있으면 `applyProfile(.keepAlive)`로 내려오고 매니저를 멈추지 않는다. `endHandoffHold`는 다른 소유자가 없을 때만 `stopKeepAliveUpdates`와 같은 정리를 한다.
-- [ ] **3단계: 두 구성 빌드와 가드 통과, 커밋.**
+- [x] **1단계: 소스 가드 `src/lib/__tests__/handoff-hold-guard.test.ts`.** 단언: `stopKeepAliveUpdates`·`stopBeaconUpdates`·`endOneShotIfIdle` 세 함수 본문이 모두 `isHandoffHeld`를 읽는다. `isKeepAliveOnly`가 `isHandoffHeld`를 읽는다. `beginHandoffHold`를 부르는 자리는 `GuideSessionCoordinator.swift` 하나다.
+- [x] **2단계: 구현.** 끄는 쪽은 보유가 서 있으면 `applyProfile(.keepAlive)`로 내려오고 매니저를 멈추지 않는다. `endHandoffHold`는 다른 소유자가 없을 때만 `stopKeepAliveUpdates`와 같은 정리를 한다.
+- [x] **3단계: 두 구성 빌드와 가드 통과, 커밋.**
 
 ### 과제 4: iOS 문맥·구간 시작·자동 넘김
 
@@ -120,13 +120,13 @@ func startLeg(_ index: Int, byUser: Bool, route fresh: TransitGuideRoute?) -> Bo
 var speechQueued: Bool; var deviceSpeaking: Bool
 ```
 
-- [ ] **1단계: 가드를 먼저 쓴다.** 새 코드가 불리는 자리마다 게이트가 앞선다. `dispatch`에서 `transitArrived()`가 `updateKeepAlive()`보다 앞이다. 자동 넘김의 `startLeg`는 `byUser: false`다. 자동 넘김 뒤 `acceptWalkHandoff()`를 세션 소유자가 부른다. `resetArrivalPrompt()` 뒤 게이트가 켜져 있으면 `arrivalPromptDue`가 거짓이다. `guidance-gate-drift`의 시작 호출 수를 새 자리만큼 올리고 이유를 적는다.
-- [ ] **2단계: 문맥.** 세우는 자리는 `beginTransit`(복합 경로가 아니면)과 `startJourney`다. 바깥 시작(`startBeacon`·`startOuting`·문맥 없는 `restartBeacon`)이 비운다. 사용자가 끝낸 뒤에는 화면이 없어 쓰이지 않으므로 다음 시작이 비운다(「정확한 위치 허용」 재시작이 같은 문맥을 이어 쓴다).
-- [ ] **3단계: `startSegment`.** 갈래는 D3 표다. 대중교통 세션 안의 승차는 `startLeg(k, byUser: true, route: guideRideRoute(...))`, 환승·승차 전 도보는 `transitTransferWalk`, 바로 다음의 말미 도보는 `startLeg` + `acceptWalkHandoff`(출구 인계가 산다), 그 밖은 세션을 조용히 끝내고 계획이 있으면 `JourneyState.start(id:shape:at:)` + `prepareJourneyStage(delayed: true)`, 없으면 `prewalkTask` 한 칸에서 600ms 뒤 시작한다. 복합 경로의 대중교통 단계는 고른 자리(`tripEntry`)를 `startJourneyStage(.transit)`이 소비한다.
-- [ ] **4단계: 자동 넘김.** `transitArrived()`가 표(`routeGen`, 구간 번호)를 들고 보유를 세운 뒤 100ms마다 `guideAdvanceVerdict`를 묻는다. `hold` 동안은 기다린 시간을 세지 않는다. 덮임은 전경에서 (받아쓰기 중) 또는 (펼친 시트 위에 모달)이다. 다음 구간이 없으면 보유도 예약도 세우지 않는다.
-- [ ] **5단계: 보유 수명.** 넘김을 시작한 때부터 200ms마다 `guideHoldRelease`를 묻고 풀린 사유를 `guideDiagLog("handoffHold end reason=")`로 남긴다. 넘어간 사유는 `autoAdvance go waited= limit=`이다. 루트의 「화면이 없어지면 접힘을 푼다」는 `isHandingOff`면 건너뛰고, 보유가 풀릴 때 화면이 없으면 그때 푼다.
-- [ ] **6단계: 도착 문장.** 게이트 안에서는 `afterArrivalPieces`를 확정 도착의 출구만으로 줄인다. 묻는 말과 예고가 없다.
-- [ ] **7단계: 두 구성 빌드, Kit 테스트, 가드 통과, 변이 넷(게이트 삭제, 보유를 `updateKeepAlive` 뒤로, 다시 길찾기 조건 삭제, 표 대조 삭제)이 잡히는지 본 뒤 커밋.**
+- [x] **1단계: 가드를 먼저 쓴다.** 새 코드가 불리는 자리마다 게이트가 앞선다. `dispatch`에서 `transitArrived()`가 `updateKeepAlive()`보다 앞이다. 자동 넘김의 `startLeg`는 `byUser: false`다. 자동 넘김 뒤 `acceptWalkHandoff()`를 세션 소유자가 부른다. `resetArrivalPrompt()` 뒤 게이트가 켜져 있으면 `arrivalPromptDue`가 거짓이다. `guidance-gate-drift`의 시작 호출 수를 새 자리만큼 올리고 이유를 적는다.
+- [x] **2단계: 문맥.** 세우는 자리는 `beginTransit`(복합 경로가 아니면)과 `startJourney`다. 바깥 시작(`startBeacon`·`startOuting`·문맥 없는 `restartBeacon`)이 비운다. 사용자가 끝낸 뒤에는 화면이 없어 쓰이지 않으므로 다음 시작이 비운다(「정확한 위치 허용」 재시작이 같은 문맥을 이어 쓴다).
+- [x] **3단계: `startSegment`.** 갈래는 D3 표다. 대중교통 세션 안의 승차는 `startLeg(k, byUser: true, route: guideRideRoute(...))`, 환승·승차 전 도보는 `transitTransferWalk`, 바로 다음의 말미 도보는 `startLeg` + `acceptWalkHandoff`(출구 인계가 산다), 그 밖은 세션을 조용히 끝내고 계획이 있으면 `JourneyState.start(id:shape:at:)` + `prepareJourneyStage(delayed: true)`, 없으면 `prewalkTask` 한 칸에서 600ms 뒤 시작한다. 복합 경로의 대중교통 단계는 고른 자리(`tripEntry`)를 `startJourneyStage(.transit)`이 소비한다.
+- [x] **4단계: 자동 넘김.** `transitArrived()`가 표(`routeGen`, 구간 번호)를 들고 보유를 세운 뒤 100ms마다 `guideAdvanceVerdict`를 묻는다. `hold` 동안은 기다린 시간을 세지 않는다. 덮임은 전경에서 (받아쓰기 중) 또는 (펼친 시트 위에 모달)이다. 다음 구간이 없으면 보유도 예약도 세우지 않는다.
+- [x] **5단계: 보유 수명.** 넘김을 시작한 때부터 200ms마다 `guideHoldRelease`를 묻고 풀린 사유를 `guideDiagLog("handoffHold end reason=")`로 남긴다. 넘어간 사유는 `autoAdvance go waited= limit=`이다. 루트의 「화면이 없어지면 접힘을 푼다」는 `isHandingOff`면 건너뛰고, 보유가 풀릴 때 화면이 없으면 그때 푼다.
+- [x] **6단계: 도착 문장.** 게이트 안에서는 `afterArrivalPieces`를 확정 도착의 출구만으로 줄인다. 묻는 말과 예고가 없다.
+- [x] **7단계: 두 구성 빌드, Kit 테스트, 가드 통과, 변이 넷(게이트 삭제, 보유를 `updateKeepAlive` 뒤로, 다시 길찾기 조건 삭제, 표 대조 삭제)이 잡히는지 본 뒤 커밋.**
 
 ### 과제 5: iOS 화면
 
@@ -134,20 +134,20 @@ var speechQueued: Bool; var deviceSpeaking: Bool
 
 **새 문구:** `transitGuide.segmentWalk` 「{name}까지 도보」, `transitGuide.segmentCar` 「{name}까지 자동차로 {minutes}분」, `transitGuide.recoveryAskGoal` 「어디까지 다시 찾을까요?」, `transitGuide.recoveryGoal` 「{name}까지」
 
-- [ ] **1단계: 문구 6로케일과 카탈로그.** `npx vitest run src/lib/__tests__/i18n-messages.test.ts` 통과
-- [ ] **2단계: 공용 뷰.** `GuideSegmentButtons`(다음 → 이전), `GuideViewedSegment`(구간 줄 → 「이 구간 안내 시작」 → 승차면 정차역 목록·빠른 환승·출구 줄). 정차역 목록은 `TransitTrackingSheet.viaStopsRows`를 뷰로 떼어 정식 구성과 함께 쓴다.
-- [ ] **3단계: 세 시트.** 순서는 D6이다. 도보·자동차 시트는 넘겨 보는 동안 정보 띠·진행 상황·주석·대기 버튼을 감추고, 보기 버튼은 하단 고정 자리에 선다. 없애는 버튼은 게이트 밖에서만 선다.
-- [ ] **4단계: 착지.** 넘겨 보면 구간 줄, 돌아오면 대중교통은 상태 문장·도보와 자동차는 첫 정보 행. 자동 넘김은 사라지는 줄이나 버튼에 커서가 있을 때만 상태 문장으로 옮긴다.
-- [ ] **5단계: 시뮬레이터에서 세 시트의 라벨과 순서를 확인하고 커밋.**
+- [x] **1단계: 문구 6로케일과 카탈로그.** `npx vitest run src/lib/__tests__/i18n-messages.test.ts` 통과
+- [x] **2단계: 공용 뷰.** `GuideSegmentButtons`(다음 → 이전), `GuideViewedSegment`(구간 줄 → 「이 구간 안내 시작」 → 승차면 정차역 목록·빠른 환승·출구 줄). 정차역 목록은 `TransitTrackingSheet.viaStopsRows`를 뷰로 떼어 정식 구성과 함께 쓴다.
+- [x] **3단계: 세 시트.** 순서는 D6이다. 도보·자동차 시트는 넘겨 보는 동안 정보 띠·진행 상황·주석·대기 버튼을 감추고, 보기 버튼은 하단 고정 자리에 선다. 없애는 버튼은 게이트 밖에서만 선다.
+- [x] **4단계: 착지.** 넘겨 보면 구간 줄, 돌아오면 대중교통은 상태 문장·도보와 자동차는 첫 정보 행. 자동 넘김은 사라지는 줄이나 버튼에 커서가 있을 때만 상태 문장으로 옮긴다.
+- [x] **5단계: 시뮬레이터에서 세 시트의 라벨과 순서를 확인하고 커밋.**
 
 ### 과제 6: iOS 다시 길찾기 확대 (D7)
 
 **파일:** 수정 `TransitGuideModel.swift`, `TransitTrackingSheet.swift`, `GuideSessionCoordinator.swift`, 가드 1건
 
-- [ ] `recoveryOffered`가 게이트 안에서 `guideRecoveryOffered(phase:untrackable:hasRidden:)`를 쓴다. 역 목록과 출발점 수단은 `guideRecoveryUsesLastRide`면 `trip.lastRide`, 아니면 지금 구간이다.
-- [ ] `PendingRecovery.Phase`에 `pickGoal`을 더한다. 하차 역을 지정한 복합 경로만 이 국면에서 시작하고, 고른 목적지를 슬롯이 든다. 역 질문과 같은 시한 안전망을 지난다.
-- [ ] 커밋: 하차역까지면 `changeRoute`로 대중교통 단계만 바꾸고 훅을 지킨다. 최종 목적지까지면 복합 경로를 풀고(훅을 먼저 비워 `transitStopped`가 나가지 않게) 최종 목적지로 바꾼다. 두 갈래 모두 `tripRouteReplaced`를 부른다.
-- [ ] 두 구성 빌드·가드 통과, 커밋.
+- [x] `recoveryOffered`가 게이트 안에서 `guideRecoveryOffered(phase:untrackable:hasRidden:)`를 쓴다. 역 목록과 출발점 수단은 `guideRecoveryUsesLastRide`면 `trip.lastRide`, 아니면 지금 구간이다.
+- [x] `PendingRecovery.Phase`에 `pickGoal`을 더한다. 하차 역을 지정한 복합 경로만 이 국면에서 시작하고, 고른 목적지를 슬롯이 든다. 역 질문과 같은 시한 안전망을 지난다.
+- [x] 커밋: 하차역까지면 `changeRoute`로 대중교통 단계만 바꾸고 훅을 지킨다. 최종 목적지까지면 복합 경로를 풀고(훅을 먼저 비워 `transitStopped`가 나가지 않게) 최종 목적지로 바꾼다. 두 갈래 모두 `tripRouteReplaced`를 부른다.
+- [x] 두 구성 빌드·가드 통과, 커밋.
 
 ### 과제 7: 안드로이드 실험 변형 (opus·high)
 
