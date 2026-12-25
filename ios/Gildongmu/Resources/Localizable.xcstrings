@@ -31456,37 +31456,37 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "길동무 3.1을 설치해 주셔서 감사합니다"
+            "value": "길동무 3을 설치해 주셔서 감사합니다"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Thank you for installing Gildongmu 3.1"
+            "value": "Thank you for installing Gildongmu 3"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gracias por instalar Gildongmu 3.1"
+            "value": "Gracias por instalar Gildongmu 3"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Merci d’avoir installé Gildongmu 3.1"
+            "value": "Merci d’avoir installé Gildongmu 3"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Grazie per aver installato Gildongmu 3.1"
+            "value": "Grazie per aver installato Gildongmu 3"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "キルトンム 3.1 をインストールしていただきありがとうございます"
+            "value": "キルトンム 3 をインストールしていただきありがとうございます"
           }
         }
       }

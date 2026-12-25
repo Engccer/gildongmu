@@ -346,7 +346,7 @@
     <string name="android_releaseNotice_head2">ご注意いただきたいこと</string>
     <string name="android_releaseNotice_head3">キルトンム 3 の新機能</string>
     <string name="android_releaseNotice_intro">キルトンムは、場所を探し、経路を確認し、リアルタイムの案内を受けられるアプリです。</string>
-    <string name="android_releaseNotice_title">キルトンム 3.1 をインストールしていただきありがとうございます</string>
+    <string name="android_releaseNotice_title">キルトンム 3 をインストールしていただきありがとうございます</string>
     <string name="android_reorder_down">下へ</string>
     <string name="android_reorder_moved">%1$s番目に移動しました</string>
     <string name="android_reorder_toTop">一番上へ</string>

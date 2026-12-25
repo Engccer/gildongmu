@@ -53,11 +53,21 @@ describe("첫 실행 공지 배선", () => {
     expect(app).toMatch(/if !ReleaseNotice\.confirmed \{\s*releaseNoticePresented = true\s*\}/);
   });
 
-  it("확인 키는 3.1 공지의 V3이고 iOS와 안드로이드가 같다(지난 공지를 닫은 사용자에게도 한 번 더 뜬다)", () => {
+  it("확인 키는 V3이고, 2.0 공지(V2)를 닫은 기존 설치자에게도 뜨지 않는다(iOS·안드로이드 같음)", () => {
     const ios = read(join(APP, "ReleaseNoticeSheet.swift"));
     const android = read(join(ROOT, "android/app/src/main/kotlin/space/dodoplanet/gildongmu/guide/ui/ReleaseNoticeSheet.kt"));
     expect(ios).toContain('static let key = "releaseNoticeV3"');
     expect(android).toContain('const val KEY = "releaseNoticeV3"');
+    expect(ios).toContain('static let previousKey = "releaseNoticeV2"');
+    expect(ios).toMatch(/UserDefaults\.standard\.bool\(forKey: key\) \|\| UserDefaults\.standard\.bool\(forKey: previousKey\)/);
+    expect(android).toContain('const val PREVIOUS_KEY = "releaseNoticeV2"');
+  });
+
+  it("제목은 큰 판 번호 3만 말한다(다음 앱 버전에서 낡지 않게)", () => {
+    for (const locale of ["ko", "en", "es", "fr", "it", "ja"]) {
+      const { title } = JSON.parse(read(join(ROOT, `ios/i18n/ios-extra/${locale}.json`))).ios.releaseNotice;
+      expect(title, locale).toMatch(/ 3(?![.\d])/);
+    }
   });
 
   it("3.1 공지는 지난 판 번호를 말하지 않고, 한국어 전용 기능을 본문 4에서 알린다(E94)", () => {

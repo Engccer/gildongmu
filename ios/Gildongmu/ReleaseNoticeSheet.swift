@@ -1,11 +1,14 @@
 import SwiftUI
 
 /// 첫 실행 공지의 저장 키(2.0 spec 2026-10-01-release-2.0-graduation-design.md §1). 키의 V가 공지 버전이다 —
-/// V3은 3.1 공지(E94, 3.0 내용과 한국어 전용 기능 고지)라 V2를 닫은 사용자에게도 한 번 더 뜬다. 다음 큰 변경 때
-/// V4 키로 새 공지를 낸다. `AIChatConsent` 동형 — 뷰는 상태로, 표시 판정은 `confirmed`로 같은 키를 읽는다.
+/// V3은 길동무 3 공지(E94, 3.0 내용과 한국어 전용 기능 고지)다. 새로 설치하거나 다시 설치한 사람에게만 뜨도록 2.0 공지(V2)를 닫은
+/// 기존 설치자도 확인한 것으로 본다(위원장 판정 2026-12-25). 다음 큰 변경 때 V4 키로 새 공지를 낸다. `AIChatConsent` 동형 — 뷰는 상태로, 표시 판정은 `confirmed`로 같은 키를 읽는다.
 enum ReleaseNotice {
     static let key = "releaseNoticeV3"
-    static var confirmed: Bool { UserDefaults.standard.bool(forKey: key) }
+    static let previousKey = "releaseNoticeV2"
+    static var confirmed: Bool {
+        UserDefaults.standard.bool(forKey: key) || UserDefaults.standard.bool(forKey: previousKey)
+    }
 }
 
 /// 앱을 열면 바로 뜨는 1회 공지 시트. 계약은 "한 번 뜨면 다시 안 뜬다"가 아니라
