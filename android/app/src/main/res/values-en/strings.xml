@@ -1492,7 +1492,17 @@
     <string name="transitGuide_reboardStopPrompt">Which bus stop are you at now?</string>
     <string name="transitGuide_recoveryAskGoal">Where should the new route end?</string>
     <string name="transitGuide_recoveryCancel">Cancel route search</string>
+    <string name="transitGuide_recoveryFailed">Route lookup failed.</string>
+    <string name="transitGuide_recoveryFindStation">Find a station not listed</string>
     <string name="transitGuide_recoveryGoal">To %1$s</string>
+    <string name="transitGuide_recoveryLoading">Finding new routes.</string>
+    <string name="transitGuide_recoveryNoGuidable">There\'s no transit route from here with live guidance.</string>
+    <string name="transitGuide_recoveryNoLocation">Couldn\'t find your current location, so the route search didn\'t run.</string>
+    <string name="transitGuide_recoveryNoRoute">No transit route from here.</string>
+    <string name="transitGuide_recoveryRetry">Try again</string>
+    <string name="transitGuide_recoveryStart">Find a route from here</string>
+    <string name="transitGuide_recoveryStationSearch">Search for the station you\'re at</string>
+    <string name="transitGuide_recoveryWalk">Walk to destination</string>
     <string name="transitGuide_refresh">Refresh</string>
     <string name="transitGuide_remainingArrival">Estimated arrival %1$s:%2$s</string>
     <string name="transitGuide_remainingCount">{1, plural, one {%1$s stop} other {%1$s stops}} remaining.</string>
@@ -1504,6 +1514,7 @@
     <string name="transitGuide_remainingWalk">About %1$s min walk left</string>
     <string name="transitGuide_reselectVehicle">Choose another vehicle</string>
     <string name="transitGuide_resumed">Resuming guidance.</string>
+    <string name="transitGuide_routeSwitched">Route changed.</string>
     <string name="transitGuide_segmentCar">%2$s min by car to %1$s</string>
     <string name="transitGuide_segmentWalk">Walk to %1$s</string>
     <string name="transitGuide_selectBus">%1$s, select this bus</string>
@@ -1541,6 +1552,8 @@
     <string name="transitGuide_surroundingsAnchorCurrent">Around current station, %1$s</string>
     <string name="transitGuide_terminatesEarly">Bound for %1$s, does not reach %2$s</string>
     <string name="transitGuide_trackingStarted">Tracking started.</string>
+    <string name="transitGuide_transferWalkCancelledWith">%1$s. Transit guidance has also ended.</string>
+    <string name="transitGuide_transferWalkLostWith">%1$s. Walking guidance stopped, so going to waiting for your ride.</string>
     <string name="transitGuide_untrackable">Live information is not available for this segment.</string>
     <string name="transitGuide_upstreamFailed">Live signal lost.</string>
     <string name="transitGuide_vehiclePassed">The vehicle you selected seems to have left %1$s.</string>

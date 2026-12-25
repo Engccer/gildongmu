@@ -1256,7 +1256,20 @@
     "remainingNoTransfers": "乗り換えなし",
     "remainingMinutes": "約{minutes}分",
     "remainingArrival": "{hour}時{minute}分着予定",
-    "remainingWalk": "残り徒歩約{minutes}分"
+    "remainingWalk": "残り徒歩約{minutes}分",
+    "recoveryStart": "ここから経路を再検索",
+    "recoveryLoading": "新しいルートを検索しています。",
+    "recoveryFailed": "ルート検索に失敗しました。",
+    "routeSwitched": "経路を変更しました。",
+    "recoveryNoLocation": "現在地を確認できず、経路を再検索できませんでした。",
+    "recoveryNoRoute": "ここから行ける公共交通機関の経路がありません。",
+    "recoveryNoGuidable": "ここからリアルタイムで案内できる公共交通の経路がありません。",
+    "recoveryRetry": "再試行",
+    "recoveryWalk": "目的地まで歩く",
+    "recoveryFindStation": "一覧にない駅を探す",
+    "recoveryStationSearch": "今いる駅を検索",
+    "transferWalkCancelledWith": "{reason}。公共交通案内も終了しました。",
+    "transferWalkLostWith": "{reason}。徒歩案内を止めて乗車待ちに進みます。"
   },
   "manualLocation": {
     "gps": "現在地",
