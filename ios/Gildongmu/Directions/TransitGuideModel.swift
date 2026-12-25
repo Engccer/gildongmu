@@ -1122,6 +1122,7 @@ final class TransitGuideModel {
     /// [이미 탔어요] — 지하철이면 역부터 묻는다. 그 밖(서울버스)은 종전대로 곧장 근사(비관측) 잠금
     /// (서울버스는 정류소 ID 조회라 역 이름 질문이 성립하지 않는다 — [탑승 변경]의 정류장 질문과 다른 흐름이다).
     func beginAboard() {
+        if invalidateRecovery() { restartPollLoop(immediate: true) }  // 역 질문이 둘 뜨지 않게(E97 D7 — 대기 화면에도 다시 길찾기가 선다)
         touchUserAction()
         guard state?.phase == .waiting, let leg = currentLeg else { return }
         guard leg.trackMode == .subway, !leg.viaStops.isEmpty else {
@@ -1159,6 +1160,7 @@ final class TransitGuideModel {
 
     func pickAnotherAboardStation() {
         guard aboardStep == .pickVehicle else { return }
+        if invalidateRecovery() { restartPollLoop(immediate: true) }
         aboardStep = .pickStation
         transitGuideLog("aboard step=pickStation again")
     }
@@ -1322,6 +1324,7 @@ final class TransitGuideModel {
     /// 새로고침(§13.2) — 즉폴 + 결과를 직접 응답으로 통지(자동 폴 무낭독의 예외).
     func refreshWaiting() {
         guard state?.phase == .waiting else { return }
+        if pendingRecovery != nil { invalidateRecovery() }  // 남겨 두면 아래 즉폴이 막혀 새로고침이 말없이 끝난다(E97 D7)
         touchUserAction()
         refreshAnnounce = true
         restartPollLoop(immediate: true)
@@ -1332,13 +1335,18 @@ final class TransitGuideModel {
     /// 진행 중인 복구 — 이 슬롯이 있는 동안 옛 세션은 조용하다(폴·버스 하차 위치 통지 정지, §5-1). `pendingAltRoutes`·
     /// `pendingDestChange`와 공유하지 않는다(서로 덮거나 지연 취소가 다른 요청을 지우지 않게, E15-1 §5.2와 같은 근거).
     struct PendingRecovery: Equatable {
-        /// 역 고르기(지하철 — 목록·검색 포함) → 조회 중. 버스는 곧장 조회 중이다.
-        enum Phase: Equatable { case pickStation, loading }
+        /// 역 고르기(지하철 — 목록·검색 포함) → 조회 중. 버스는 곧장 조회 중이다. 하차 역을 지정한 복합 경로는 그 앞에 목적지부터
+        /// 묻는다(E97 D7).
+        enum Phase: Equatable { case pickGoal, pickStation, loading }
         let token: Int
         /// 누른 시점의 경로 세대(커밋 가드 ③) — 그 사이 목적지 바꾸기·다른 경로 전환이 커밋되면 다르다.
         let routeGen: Int
         var phase: Phase
+        /// 어디까지 다시 찾는가. 목적지를 묻는 동안(`pickGoal`)에는 읽지 않는다.
+        let goal: RecoveryGoal
     }
+    /// 다시 찾을 경로의 끝(E97 D7). 하차 역을 지정한 복합 경로만 둘이 다르다.
+    enum RecoveryGoal: Equatable { case transitEnd, finalDest }
     /// 슬롯이 끝난 뒤 버튼 아래에 남는 결과 한 줄(§3.3 3-state). 채택이면 nil — 착지는 국면 전이가 맡는다.
     enum RecoveryOutcome: Equatable {
         /// 버스 구간 새 측위 실패 — 「다시 시도」.
@@ -1357,25 +1365,69 @@ final class TransitGuideModel {
     private var recoveryToken = 0
     /// 지하철 구간에서 고른 역 좌표 — 조회 실패의 「다시 시도」가 같은 역으로 다시 조회한다. 버스는 매번 새 측위라 nil.
     private var recoveryRetryOrigin: (lat: Double, lng: Double)?
+    /// 결과 행이 말하는 조회의 목적지 — 「다시 시도」와 「목적지까지 걸어가기」가 이어 쓴다. `recoveryOutcome`이 있을 때만 읽는다.
+    private var recoveryGoal: RecoveryGoal = .transitEnd
     /// 경로 세대 — 세션 시작·경로 교체마다 오른다(복구 커밋 가드의 "누른 시점의 경로 그대로" 축).
     private(set) var routeGen = 0
 
-    /// 「여기서 다시 길찾기」를 세우는가(Kit 판정 — 승차 중·도착 뒤, 여정 단계 밖).
+    /// 「여기서 다시 길찾기」를 세우는가(Kit 판정). 안내 전체의 문맥이 있으면(E97, 실험 구성) 복합 경로와 한 번이라도 탄 뒤의 대기
+    /// 화면까지, 없으면 승차 중·도착 뒤이고 여정 단계 밖일 때만이다.
     var recoveryOffered: Bool {
         guard let state else { return false }
+        let untrackable = state.signal == .untrackable
+        if let trip = GuideSession.shared.trip {
+            return guideRecoveryOffered(phase: state.phase, untrackable: untrackable, hasRidden: trip.lastRide != nil)
+        }
         return transitRecoveryOffered(
-            phase: state.phase, untrackable: state.signal == .untrackable, inJourney: GuideSession.shared.journey != nil)
+            phase: state.phase, untrackable: untrackable, inJourney: GuideSession.shared.journey != nil)
     }
+
+    /// 출발점을 찾을 구간(E97 D7) — 대기·승차 확인 중이면 지금 구간은 아직 타지 않았으므로 마지막으로 탄 구간이다. 수단(측위냐 역
+    /// 질문이냐)과 역 목록이 여기서 나온다.
+    var recoveryLeg: TransitGuideLeg? {
+        guard let state else { return nil }
+        if let trip = GuideSession.shared.trip,
+           guideRecoveryUsesLastRide(phase: state.phase, untrackable: state.signal == .untrackable) {
+            return trip.lastRide
+        }
+        return currentLeg
+    }
+
+    /// 어디까지 다시 찾을지 먼저 묻는가. 하차 역을 지정하지 않은 복합 경로는 대중교통의 끝이 목적지라 묻지 않는다.
+    private var asksRecoveryGoal: Bool { GuideSession.shared.trip?.alightDesignated == true }
+
+    private func recoveryEnd(_ goal: RecoveryGoal) -> GuideTrip.Place? {
+        switch goal {
+        case .transitEnd: dest.map { GuideTrip.Place(label: destinationLabel, roman: destinationRoman, dest: $0) }
+        case .finalDest: GuideSession.shared.trip?.finalDest
+        }
+    }
+
+    /// 결과 행의 「목적지까지 걸어가기」를 세우는가. 하차 역까지 찾던 복합 경로에서는 걸어갈 곳이 목적지가 아니고, 뒤쪽 구간은 구간 보기로
+    /// 바로 시작할 수 있다.
+    var recoveryWalkOffered: Bool { !(asksRecoveryGoal && recoveryGoal == .transitEnd) }
+    /// 그 버튼이 복합 경로를 풀고 최종 목적지로 걷는가.
+    var recoveryWalksToFinalDest: Bool { recoveryOutcome != nil && recoveryGoal == .finalDest }
+    /// 내린 뒤 걸어갈 곳.
+    var walkHandoffEnd: GuideTrip.Place? { recoveryEnd(recoveryWalksToFinalDest ? .finalDest : .transitEnd) }
 
     /// 버튼. 버스는 곧장 새 측위·조회, 지하철은 역부터 묻는다(Q3). 조회 중 다시 누르면 같은 문장만 다시 말한다(E74 규칙).
     func beginRecovery() {
-        startRecovery(announcesLoading: true)
+        startRecovery(announcesLoading: true, goal: nil)
+    }
+
+    /// 「어디까지 다시 찾을까요?」의 답(E97 D7). 그 버튼이 사라지므로 응답은 통지가 아니라 다음 질문이나 조회 중 행의 착지다.
+    func recoverTo(_ goal: RecoveryGoal) {
+        guard pendingRecovery?.phase == .pickGoal else { return }
+        pendingRecovery = nil
+        startRecovery(announcesLoading: false, goal: goal)
     }
 
     /// `announcesLoading`: 버스 갈래의 조회 중 `.high` 통지를 낼까 — 버튼이 그대로 남는 첫 누름은 통지가 유일한 응답이고,
     /// 「다시 시도」는 그 행이 사라져 시트가 조회 중 행으로 착지하므로 통지를 겹치지 않는다(헌장 §5, 접근성 감사 M1). 기본값 없음.
-    private func startRecovery(announcesLoading: Bool) {
-        guard let leg = currentLeg, recoveryOffered else { return }
+    /// `goal`: 이미 고른 목적지. nil이면 아직 묻지 않았다 — 물어야 하는 경로면 질문부터 세운다(E97 D7).
+    private func startRecovery(announcesLoading: Bool, goal: RecoveryGoal?) {
+        guard let leg = recoveryLeg, recoveryOffered else { return }
         if let pending = pendingRecovery {
             if pending.phase == .loading {
                 announceNow(appLocalized("ios.transitGuide.destChangeLoading"), highPriority: true)
@@ -1387,19 +1439,31 @@ final class TransitGuideModel {
         noteUserAction()
         idlePaused = false
         reboardPickerActive = false
+        if aboardStep == .pickStation { aboardStep = nil }  // 「이미 탔어요」의 역 질문과 함께 뜨지 않게(E97 D7)
         recoveryOutcome = nil
         recoveryRetryOrigin = nil
         recoveryToken += 1
+        // 걸어 둔 자동 넘김(E97 D4)도 여기서 거둔다. 넘김의 주기 확인에 맡기면 조회가 그 사이에 실패로 끝난 때 놓쳐, 결과 행이 구간 이동에
+        // 지워진다.
+        GuideSession.shared.transitLeftArrival()
         quietForRecovery()
         updateKeepAlive()  // 유휴 정지 중 누름이면 꺼져 있던 스트림을 다시 켠다(코드 리뷰 NIT-2)
+        guard let goal = goal ?? (asksRecoveryGoal ? nil : .transitEnd) else {
+            transitGuideLog("recovery askGoal leg=\(state?.legIndex ?? -1)")
+            pendingRecovery = PendingRecovery(
+                token: recoveryToken, routeGen: routeGen, phase: .pickGoal, goal: .transitEnd)
+            scheduleRecoveryPickTimeout(token: recoveryToken)
+            return
+        }
         let origin = transitRecoveryOrigin(leg)
         transitGuideLog("recovery begin phase=\(state?.phase.rawValue ?? "-") leg=\(state?.legIndex ?? -1) origin=\(origin)")
         switch origin {
         case .askStation:
-            pendingRecovery = PendingRecovery(token: recoveryToken, routeGen: routeGen, phase: .pickStation)
+            pendingRecovery = PendingRecovery(
+                token: recoveryToken, routeGen: routeGen, phase: .pickStation, goal: goal)
             scheduleRecoveryPickTimeout(token: recoveryToken)
         case .deviceFix:
-            pendingRecovery = PendingRecovery(token: recoveryToken, routeGen: routeGen, phase: .loading)
+            pendingRecovery = PendingRecovery(token: recoveryToken, routeGen: routeGen, phase: .loading, goal: goal)
             // 버튼이 그대로 남아 커서가 움직이지 않는다 — 통지가 유일한 응답이다(.high).
             if announcesLoading {
                 announceNow(appLocalized("ios.transitGuide.destChangeLoading"), highPriority: true)
@@ -1409,9 +1473,9 @@ final class TransitGuideModel {
         }
     }
 
-    /// 지하철 역 고르기 응답 — 이번 구간 경유역 순번.
+    /// 지하철 역 고르기 응답 — 역을 물은 구간(`recoveryLeg`)의 경유역 순번.
     func recoverFrom(stationAt index: Int) {
-        guard let leg = currentLeg, leg.viaStops.indices.contains(index) else { return }
+        guard let leg = recoveryLeg, leg.viaStops.indices.contains(index) else { return }
         let stop = leg.viaStops[index]
         transitGuideLog("recovery station source=list index=\(index)")
         startRecoveryFetch(origin: (stop.lat, stop.lng))
@@ -1431,7 +1495,7 @@ final class TransitGuideModel {
         Task { await runRecovery(token: pending.token, origin: origin) }
     }
 
-    /// 역 질문을 연 채 잊힌 세션의 안전망(코드 리뷰 MAJOR-1): 슬롯이 있는 동안 폴이 없어 유휴 판정(`enterIdleIfDue`, 폴 루프 안)이
+    /// 역 질문(E97 D7의 목적지 질문 포함)을 연 채 잊힌 세션의 안전망(코드 리뷰 MAJOR-1): 슬롯이 있는 동안 폴이 없어 유휴 판정(`enterIdleIfDue`, 폴 루프 안)이
     /// 돌지 않는다 — 유휴 상한이 지나도록 역을 고르지 않으면 질문을 거두고 폴을 다시 세운다. 마지막 조작이 그 누름이라 재개된 첫 폴
     /// 직전에 기존 유휴 정지(폴·keep-alive 정지, 「한동안 조작이 없어 …」)가 판정된다.
     /// 시한의 축은 누른 시각이 아니라 마지막 조작(`lastUserActionAt`, 유휴 판정과 같은 시계)이다 — 질문을 다시 보고 있는 사용자 밑에서
@@ -1443,7 +1507,7 @@ final class TransitGuideModel {
         Task { @MainActor [weak self] in
             try? await Task.sleep(for: .seconds(wait))
             guard let self, self.isTracking, let pending = self.pendingRecovery, pending.token == token,
-                  pending.phase == .pickStation else { return }
+                  pending.phase != .loading else { return }
             let remaining = limitSeconds - (ProcessInfo.processInfo.systemUptime - self.lastUserActionAt)
             // 검색 시트 미룸은 전경에서만 — 백그라운드에선 그 시트에 입력이 일어날 수 없고, 미루면 안전망이 무기한 꺼진다(재재검토 MAJOR-B).
             if remaining > 0 || (self.outputSuppressed && self.isForeground) {
@@ -1460,7 +1524,7 @@ final class TransitGuideModel {
         }
     }
 
-    /// 역 고르기 취소 — 옛 문장을 재생하지 않고 즉폴로 현재 상태를 다시 판정한다(§8-5).
+    /// 역·목적지 고르기 취소 — 옛 문장을 재생하지 않고 즉폴로 현재 상태를 다시 판정한다(§8-5).
     func cancelRecovery() {
         guard pendingRecovery != nil else { return }
         noteUserAction()
@@ -1473,7 +1537,7 @@ final class TransitGuideModel {
     func retryRecovery() {
         guard recoveryOutcome == .noLocation || recoveryOutcome == .fetchFailed else { return }
         guard let origin = recoveryRetryOrigin, recoveryOffered else {
-            startRecovery(announcesLoading: false)
+            startRecovery(announcesLoading: false, goal: recoveryGoal)
             return
         }
         noteUserAction()
@@ -1482,7 +1546,8 @@ final class TransitGuideModel {
         recoveryToken += 1
         quietForRecovery()
         updateKeepAlive()
-        pendingRecovery = PendingRecovery(token: recoveryToken, routeGen: routeGen, phase: .loading)
+        pendingRecovery = PendingRecovery(
+            token: recoveryToken, routeGen: routeGen, phase: .loading, goal: recoveryGoal)
         // 「다시 시도」 행이 사라지고 상태 행이 조회 중으로 바뀐다 — 착지는 시트(상태 행), 통지는 내지 않는다.
         transitGuideLog("recovery retry origin=station")
         let token = recoveryToken
@@ -1514,9 +1579,10 @@ final class TransitGuideModel {
         neverSeenPending = nil
     }
 
-    /// 출발점 → 최종 목적지 재조회 → 안내 가능한 첫 경로로 자동 채택(Q4 나). `origin`이 nil이면 새 측위(`force: true`).
+    /// 출발점 → 고른 목적지 재조회 → 안내 가능한 첫 경로로 자동 채택(Q4 나). `origin`이 nil이면 새 측위(`force: true`).
     private func runRecovery(token: Int, origin: (lat: Double, lng: Double)?) async {
-        guard let dest else {
+        guard let pending = pendingRecovery, pending.token == token, isTracking else { return }
+        guard let end = recoveryEnd(pending.goal) else {
             finishRecovery(token: token, outcome: .fetchFailed)
             return
         }
@@ -1533,7 +1599,7 @@ final class TransitGuideModel {
         }
         guard pendingRecovery?.token == token, isTracking else { return }
         do {
-            let result = try await fetchTransitCandidates(origin: start, dest: dest)
+            let result = try await fetchTransitCandidates(origin: start, dest: end.dest)
             guard pendingRecovery?.token == token, isTracking else { return }
             guard let result else {
                 finishRecovery(token: token, outcome: .noRoute)
@@ -1551,8 +1617,9 @@ final class TransitGuideModel {
 
     /// 채택 없이 끝난 자기 슬롯을 비우고 결과 행을 세운다. 폴은 주기 0·유휴 게이트를 지나 다시 선다(§8-4).
     private func finishRecovery(token: Int, outcome: RecoveryOutcome) {
-        guard pendingRecovery?.token == token, isTracking else { return }
+        guard let pending = pendingRecovery, pending.token == token, isTracking else { return }
         pendingRecovery = nil
+        recoveryGoal = pending.goal
         recoveryOutcome = outcome
         transitGuideLog("recovery outcome=\(outcome)")
         // 결과 문장의 정본은 시트의 결과 행 착지다(백그라운드면 시트가 이월해 복귀 때 착지한다). 시트가 최소화돼 있으면 콘텐츠 뷰가
@@ -1574,7 +1641,7 @@ final class TransitGuideModel {
     /// 누름 자체가 "옛 세션의 위치 판단이 틀렸다"는 선언이다. 새 경로의 첫 승차 지점이 걸어가야 하는 곳이면 승차 전 도보부터(§5-5).
     private func commitRecovery(_ route: TransitRoute, token: Int) {
         guard let pending = pendingRecovery, pending.token == token, isTracking,
-              pending.routeGen == routeGen, let dest,
+              pending.routeGen == routeGen, let end = recoveryEnd(pending.goal),
               let guideRoute = buildTransitGuideRoute(route) else {
             // 실질 도달 불가(경쟁 커밋은 `invalidateRecovery`가 토큰부터 무효화한다)지만, 닿으면 조회 중 행이 말없이 사라지지 않게
             // 결과로 수렴한다(접근성 감사 N4). 변환 실패는 조회 실패가 아니라 안내 불가다(「다시 시도」가 같은 결과를 다시 받는다).
@@ -1585,6 +1652,8 @@ final class TransitGuideModel {
         // 슬롯을 먼저 비운다 — 경로 교체가 부르는 폴 재개가 복구 게이트에 막히지 않게.
         pendingRecovery = nil
         recoveryRetryOrigin = nil
+        // 최종 목적지까지면 복합 경로를 푼다(E97 D7) — 하차 역까지면 훅과 뒤쪽 구간(출구 도보·자동차)이 그대로 남아 대중교통 단계만 바뀐다.
+        if pending.goal == .finalDest { GuideSession.shared.leaveJourney() }
         if let target = transitPrewalkTarget(guideRoute) {
             // 대중교통보다 도보가 먼저 세션을 갖는다(§8-1): 이 모델은 인계에서 정지음 없이 끝나고, 걸어서 닿으면 새 경로 0번 구간
             // 대기부터 다시 연다(`startAfterPrewalk`). 대기 착지·시작 통지를 먼저 내지 않는다.
@@ -1592,18 +1661,18 @@ final class TransitGuideModel {
             // 경로가 바뀌었다 — 옛 승차 전 도보가 남긴 실패 줄의 재시작은 옛 경로를 잇는다(A68 판정 2, `changeRoute`와 같은 자리).
             GuideSession.shared.transitPassedPrewalk()
             ResultHaptic.fire(.success)
-            GuideSession.shared.tripRouteReplaced(
-                guideRoute, transitEnd: GuideTrip.Place(label: destinationLabel, roman: destinationRoman, dest: dest))
+            GuideSession.shared.tripRouteReplaced(guideRoute, transitEnd: end)
             GuideSession.shared.transitTransferWalk(TransitTransferWalkHandoff(
-                route: guideRoute, legIndex: 0, target: target, destinationLabel: destinationLabel,
-                destinationRoman: destinationRoman, dest: dest, accessible: accessible,
+                route: guideRoute, legIndex: 0, target: target, destinationLabel: end.label,
+                destinationRoman: end.roman, dest: end.dest, accessible: accessible,
                 lead: appLocalized("ios.transitGuide.routeSwitched")))
             return
         }
         let phaseBefore = state?.phase
-        guard changeRoute(transitRoute: route, destinationLabel: destinationLabel,
-                          destinationRoman: destinationRoman, dest: dest,
+        guard changeRoute(transitRoute: route, destinationLabel: end.label,
+                          destinationRoman: end.roman, dest: end.dest,
                           announcement: .routeSwitched) else {
+            recoveryGoal = pending.goal
             recoveryOutcome = .noGuidable
             ResultHaptic.fire(.attention)
             restartPollLoop(immediate: true)
@@ -1629,6 +1698,7 @@ final class TransitGuideModel {
     /// 복구 중 복귀 낭독의 문장 — 옛 안내 상태가 아니라 복구 상태만 말한다(§8-5).
     private func recoveryStatusText(_ pending: PendingRecovery) -> String {
         switch pending.phase {
+        case .pickGoal: appLocalized("transitGuide.recoveryAskGoal")
         case .pickStation: appLocalized("transitGuide.reboardStationPrompt")
         case .loading: appLocalized("ios.transitGuide.destChangeLoading")
         }

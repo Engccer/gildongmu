@@ -40,6 +40,9 @@ struct GuideTrip {
         self.finalDest = finalDest
     }
 
+    /// 하차 역을 지정한 복합 경로인가 — 대중교통의 끝이 최종 목적지가 아니다.
+    var alightDesignated: Bool { shape?.alightDesignated == true }
+
     var segments: [GuideSegment] {
         guideSegments(route: route, journey: shape, startsAboard: startsAboard, hasDest: true)
     }
@@ -58,8 +61,11 @@ struct GuideTrip {
             shape = JourneyShape(
                 startsWithTaxi: false, alightDesignated: old.alightDesignated, hasEgressWalk: old.hasEgressWalk)
         }
-        if shape?.alightDesignated != true { finalDest = end }
+        if !alightDesignated { finalDest = end }
     }
+
+    /// 가는 길에 최종 목적지까지 다시 찾았다(D7). 뒤쪽 출구 도보와 자동차는 더는 이 여행의 구간이 아니다.
+    mutating func leaveJourney() { shape = nil }
 
     /// 승차 구간 `leg` 앞의 도보로 넘기는 값. 걷기 안내가 따로 서는 도보가 아니면 nil.
     func walkHandoff(to leg: Int) -> TransitTransferWalkHandoff? {

@@ -1133,6 +1133,7 @@
     "segmentCar": "{minutes} min in auto fino a {name}",
     "recoveryAskGoal": "Fino a dove cercare il nuovo percorso?",
     "recoveryGoal": "Fino a {name}",
+    "recoveryCancel": "Annulla la ricerca del percorso",
     "arrivalTitle": "Sei arrivato a {station}.",
     "arrivalTitleGuess": "Sembra che tu sia arrivato a {station}.",
     "arrivalAskNext": "Passare alla tratta successiva?",

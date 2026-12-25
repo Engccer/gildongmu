@@ -1491,6 +1491,7 @@
     <string name="transitGuide_reboardStopCancel">Annulla selezione fermata dell\'autobus</string>
     <string name="transitGuide_reboardStopPrompt">A quale fermata dell\'autobus ti trovi adesso?</string>
     <string name="transitGuide_recoveryAskGoal">Fino a dove cercare il nuovo percorso?</string>
+    <string name="transitGuide_recoveryCancel">Annulla la ricerca del percorso</string>
     <string name="transitGuide_recoveryGoal">Fino a %1$s</string>
     <string name="transitGuide_refresh">Aggiorna</string>
     <string name="transitGuide_remainingArrival">Arrivo previsto alle %1$s:%2$s</string>

@@ -1491,6 +1491,7 @@
     <string name="transitGuide_reboardStopCancel">停留所の選択を取り消す</string>
     <string name="transitGuide_reboardStopPrompt">今どの停留所にいますか。</string>
     <string name="transitGuide_recoveryAskGoal">どこまでの経路を探しますか？</string>
+    <string name="transitGuide_recoveryCancel">経路の再検索を取り消す</string>
     <string name="transitGuide_recoveryGoal">%1$sまで</string>
     <string name="transitGuide_refresh">更新</string>
     <string name="transitGuide_remainingArrival">%1$s時%2$s分着予定</string>

@@ -28,10 +28,14 @@ const model = () => read(join(DIR, "TransitGuideModel.swift"));
 const sheet = () => read(join(DIR, "TransitTrackingSheet.swift"));
 
 describe("E78 복구 — 모델", () => {
-  it("버튼 국면은 Kit 판정 하나이고 여정 여부를 기본값 없이 넘긴다(§3.1·§5-3)", () => {
-    expect(model()).toContain(
-      "phase: state.phase, untrackable: state.signal == .untrackable, inJourney: GuideSession.shared.journey != nil)",
+  it("버튼 국면은 Kit 판정이고 여정 여부를 기본값 없이 넘긴다(§3.1·§5-3) — 문맥이 있으면(E97) 넓힌 판정이 앞선다", () => {
+    const offered = model().slice(model().indexOf("var recoveryOffered: Bool {"));
+    const wide = offered.indexOf("guideRecoveryOffered(");
+    const narrow = offered.indexOf(
+      "phase: state.phase, untrackable: untrackable, inJourney: GuideSession.shared.journey != nil)",
     );
+    expect(wide).toBeGreaterThan(-1);
+    expect(narrow).toBeGreaterThan(wide);
     expect(functionBody(model(), "startRecovery")).toContain("transitRecoveryOrigin(leg)");
   });
 
@@ -72,7 +76,11 @@ describe("E78 복구 — 모델", () => {
   });
 
   it("사용자 조작·경쟁 커밋·종료가 복구 토큰을 먼저 무효화한다(§8-3)", () => {
-    for (const name of ["beginReboard", "prepareDestinationChange", "prepareAltRoutes", "changeRoute", "stop"]) {
+    // 뒤의 셋은 대기 화면의 조작이다(E97 D7에서 버튼이 대기 화면에도 선다) — 빠지면 역 질문이 둘 뜨거나 새로고침이 말없이 막힌다.
+    for (const name of [
+      "beginReboard", "prepareDestinationChange", "prepareAltRoutes", "changeRoute", "stop",
+      "beginAboard", "pickAnotherAboardStation", "refreshWaiting",
+    ]) {
       expect(functionBody(model(), name), name).toContain("invalidateRecovery()");
     }
     const dispatch = functionBody(model(), "dispatch");
@@ -87,13 +95,15 @@ describe("E78 복구 — 모델", () => {
     expect(functionBody(model(), "startRecovery")).toContain("scheduleRecoveryPickTimeout(token: recoveryToken)");
     const body = functionBody(model(), "scheduleRecoveryPickTimeout");
     expect(body).toContain("transitIdlePollLimitMs(legMinutes: currentLeg?.minutes)");
-    expect(body).toContain("pending.phase == .pickStation");
+    // 역 질문과 목적지 질문(E97 D7)이 같은 안전망을 지난다 — 조회 중만 빼고 모두 답을 기다리는 국면이다.
+    expect(body).toContain("pending.phase != .loading");
     expect(body).toContain("self.restartPollLoop(immediate: true)");
   });
 
   it("버스 「다시 시도」는 조회 중 통지를 겹치지 않는다(착지가 응답)", () => {
-    expect(functionBody(model(), "beginRecovery")).toContain("startRecovery(announcesLoading: true)");
-    expect(functionBody(model(), "retryRecovery")).toContain("startRecovery(announcesLoading: false)");
+    expect(functionBody(model(), "beginRecovery")).toContain("startRecovery(announcesLoading: true, goal: nil)");
+    // 다시 시도는 목적지를 다시 묻지 않는다(E97 D7) — 앞 조회가 고른 값을 그대로 넘긴다.
+    expect(functionBody(model(), "retryRecovery")).toContain("startRecovery(announcesLoading: false, goal: recoveryGoal)");
     expect(functionBody(model(), "startRecovery")).toMatch(
       /if announcesLoading \{\s*announceNow\(appLocalized\("ios\.transitGuide\.destChangeLoading"\), highPriority: true\)/,
     );
@@ -149,7 +159,7 @@ describe("E78 복구 — 시트", () => {
   it("버튼은 국면 버튼 다음이고 Kit 판정으로만 선다(§3.1 Q2)", () => {
     const body = functionBody(sheet(), "phaseControls");
     const reboard = body.indexOf('Button(appLocalized("transitGuide.changeBoarding"))');
-    const recovery = body.indexOf("recoveryControls(leg: leg, proxy: proxy)");
+    const recovery = body.indexOf("recoveryControls(proxy: proxy)");
     expect(reboard).toBeGreaterThan(-1);
     expect(recovery).toBeGreaterThan(reboard);
     expect(functionBody(sheet(), "recoveryControls")).toMatch(/^\{\s*if model\.recoveryOffered \{/);
@@ -176,6 +186,8 @@ describe("E78 복구 — 시트", () => {
   it("걸어가기는 경로 없음·안내 가능 없음에만, 「다시 시도」는 실패에만 선다(§8-2)", () => {
     const body = functionBody(sheet(), "recoveryControls");
     expect(body).toMatch(/case \.noLocation, \.fetchFailed:\s*\/\/[^\n]*\n\s*Button\(appLocalized\("ios\.transitGuide\.recoveryRetry"\)\)/);
-    expect(body).toMatch(/case \.noRoute, \.noGuidable:\s*Button\(appLocalized\("ios\.transitGuide\.recoveryWalk"\)\) \{ onWalkHandoff\?\(\) \}/);
+    expect(body).toMatch(
+      /case \.noRoute, \.noGuidable:\s*\/\/[^\n]*\n\s*\/\/[^\n]*\n\s*if model\.recoveryWalkOffered \{\s*Button\(appLocalized\("ios\.transitGuide\.recoveryWalk"\)\) \{ onWalkHandoff\?\(\) \}/,
+    );
   });
 });

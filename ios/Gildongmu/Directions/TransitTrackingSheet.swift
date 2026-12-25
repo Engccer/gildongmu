@@ -72,6 +72,8 @@ struct TransitTrackingSheet: View {
         /// 잘못 내림 복구 상태 행(E78 §3.3 — 조회 중·위치 실패·조회 실패·경로 없음·안내 가능 경로 없음). 행이 사라지는 전이
         /// (역 목록·「다시 시도」)와 결과 도착의 착지 자리다.
         case recoveryStatus
+        /// 「어디까지 다시 찾을까요?」 질문 헤딩(E97 D7) — 누른 버튼 자리를 질문이 대신한다.
+        case recoveryGoal
         /// 넘겨 본 화면의 구간 줄(A93 D2). 보기 버튼을 누르면 그 버튼의 뜻이 바뀌므로 여기에 앉는다. 넘겨 보는 동안에는 상태
         /// 문장 행이 없어 상태 문장 착지도 이 줄로 온다.
         case legLine
@@ -354,9 +356,11 @@ struct TransitTrackingSheet: View {
         // 잘못 내림 복구(E78): 역 질문이 버튼 자리를 대신하면 질문 헤딩으로, 역을 골라 목록이 사라지면 조회 중 행으로. 버스의 첫
         // 누름은 버튼이 그대로라 착지하지 않는다(모델의 `.high` 통지가 응답이다). 검색 시트 위의 선택은 닫힘 이월이 맡는다.
         .onChange(of: model.pendingRecovery?.phase) { old, new in
-            if new == .pickStation {
+            if new == .pickGoal {
+                landControlFocus(.recoveryGoal, proxy: proxy)
+            } else if new == .pickStation {
                 landControlFocus(.reboardPrompt, proxy: proxy)
-            } else if new == .loading, old == .pickStation {
+            } else if new == .loading, old == .pickStation || old == .pickGoal {
                 landControlFocus(.recoveryStatus, proxy: proxy)
             }
         }
@@ -687,7 +691,7 @@ struct TransitTrackingSheet: View {
                 }
             }
             currentLegViewControls(phase: state.phase, proxy: proxy)
-            recoveryControls(leg: leg, proxy: proxy)
+            recoveryControls(proxy: proxy)
         }
     }
 
@@ -873,18 +877,23 @@ struct TransitTrackingSheet: View {
 
     /// 「여기서 다시 길찾기」(E78 spec §3·§8) — 국면 버튼과 구간 보기 버튼 바로 다음. 지하철은 역부터
     /// 묻고(버튼 자리를 역 목록이 대신한다), 상태 행은 버튼 아래 한 줄 + 그 결과의 다음 행동 하나다.
-    @ViewBuilder private func recoveryControls(leg: TransitGuideLeg, proxy: ScrollViewProxy) -> some View {
+    @ViewBuilder private func recoveryControls(proxy: ScrollViewProxy) -> some View {
         if model.recoveryOffered {
-            if model.pendingRecovery?.phase == .pickStation {
-                stationPicker(
-                    leg: leg, proxy: proxy,
-                    onPick: { index in model.recoverFrom(stationAt: index) },
-                    onFindStation: { recoverySearchPresented = true },
-                    onCancel: {
-                        model.cancelRecovery()
-                        landControlFocus(.status, proxy: proxy)
-                    })
-            } else {
+            switch model.pendingRecovery?.phase {
+            case .pickGoal:
+                recoveryGoalPicker(proxy: proxy)
+            case .pickStation:
+                if let leg = model.recoveryLeg {
+                    stationPicker(
+                        leg: leg, proxy: proxy,
+                        onPick: { index in model.recoverFrom(stationAt: index) },
+                        onFindStation: { recoverySearchPresented = true },
+                        onCancel: {
+                            model.cancelRecovery()
+                            landControlFocus(.status, proxy: proxy)
+                        })
+                }
+            case .loading, nil:
                 Button(appLocalized("ios.transitGuide.recoveryStart")) { model.beginRecovery() }
             }
             if let text = recoveryStatusText {
@@ -898,9 +907,27 @@ struct TransitTrackingSheet: View {
                     landControlFocus(.recoveryStatus, proxy: proxy)
                 }
             case .noRoute, .noGuidable:
-                Button(appLocalized("ios.transitGuide.recoveryWalk")) { onWalkHandoff?() }
+                // 하차 역까지 찾던 복합 경로(E97 D7)에는 서지 않는다 — 걸어갈 곳이 목적지가 아니고, 남은 구간은 바로 위 구간
+                // 보기로 시작한다.
+                if model.recoveryWalkOffered {
+                    Button(appLocalized("ios.transitGuide.recoveryWalk")) { onWalkHandoff?() }
+                }
             case nil:
                 EmptyView()
+            }
+        }
+    }
+
+    /// 「어디까지 다시 찾을까요?」(E97 D7) — 하차 역을 지정한 복합 경로만 묻는다. 역 고르기처럼 누른 버튼 자리를 질문이 대신한다.
+    @ViewBuilder private func recoveryGoalPicker(proxy: ScrollViewProxy) -> some View {
+        if let trip = GuideSession.shared.trip {
+            landingTarget(
+                Text(appLocalized("transitGuide.recoveryAskGoal")).accessibilityAddTraits(.isHeader), .recoveryGoal)
+            Button(appLocalized("transitGuide.recoveryGoal", trip.transitEnd.label)) { model.recoverTo(.transitEnd) }
+            Button(appLocalized("transitGuide.recoveryGoal", trip.finalDest.label)) { model.recoverTo(.finalDest) }
+            Button(appLocalized("transitGuide.recoveryCancel")) {
+                model.cancelRecovery()
+                landControlFocus(.status, proxy: proxy)
             }
         }
     }
@@ -1052,7 +1079,8 @@ struct TransitTrackingSheet: View {
         reboardAsksStop ? "transitGuide.reboardStopCancel" : "transitGuide.reboardCancel"
     }
     private var reboardAsksStop: Bool {
-        model.aboardStep != .pickStation && model.currentLeg?.trackMode == .seoulBus
+        // 다시 길찾기의 질문은 언제나 지하철역이다 — 대기 화면에서는 지금 구간이 버스여도 마지막으로 탄 구간의 역을 묻는다(E97 D7).
+        model.pendingRecovery == nil && model.aboardStep != .pickStation && model.currentLeg?.trackMode == .seoulBus
     }
 
     /// 역 선택 화면 — 두 흐름이 재사용한다: 승차 중 탑승 변경(A16 L3, "지금 어느 역에 계신가요?")과
@@ -1267,6 +1295,7 @@ struct TransitTrackingSheet: View {
             case .loaded, .none: return ""
             }
         case .recoveryStatus: return recoveryStatusText ?? ""
+        case .recoveryGoal: return appLocalized("transitGuide.recoveryAskGoal")
         case .legLine: return viewedLineText
         }
     }
@@ -1290,6 +1319,7 @@ struct TransitTrackingSheet: View {
             if case .loaded = model.pendingDestChange?.phase { return false }
             return model.pendingDestChange != nil
         case .recoveryStatus: return model.recoveryOffered && recoveryStatusText != nil
+        case .recoveryGoal: return model.recoveryOffered && model.pendingRecovery?.phase == .pickGoal
         case .legLine: return viewed != nil && model.state != nil
         }
     }
