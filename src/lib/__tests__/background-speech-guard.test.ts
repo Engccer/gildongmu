@@ -246,7 +246,7 @@ describe("백그라운드 음성 안내 배선 (E53)", () => {
     for (const name of MODELS) {
       const source = read(join(DIR, name));
       expect(source, name).toMatch(
-        /tones\.endSession\([\s\S]{0,200}?speechBusy: \{ \[weak self\] in GuideSpeechOutput\.speechBusy\(self\?\.deviceSpeech\) \}\)/,
+        /tones\.endSession\([\s\S]{0,260}?speechBusy: \{ \[weak self\] in GuideSpeechOutput\.speechBusy\(self\?\.deviceSpeech\)(?: \|\| [\w.]+)? \}\)/,
       );
     }
   });

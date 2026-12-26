@@ -375,6 +375,8 @@ final class BeaconModel {
     /// 이 안내가 낸 통지가 모두 끝났는가 — 톤 뒤로 미룬 문장이 없고, 게시한 VoiceOver 통지(세 모델 공용 장부)가 끝났다.
     /// 시트의 첫 정보 행 착지가 이것을 기다린다(E57 spec §3.3 — 착지 낭독이 요약·상환을 끊지 않게, 통지가 없으면 곧장).
     var announcementsSettled: Bool { !deferredAnnouncer.hasPending && GuideSpeechOutput.announcementsFinished }
+    /// 기기 음성까지 조용한가 — 잠근 화면에서는 문장이 기기 음성으로 나가 통지 장부가 비어 있다(E97).
+    var speechSettled: Bool { announcementsSettled && !GuideSpeechOutput.speechBusy(deviceSpeech) }
 
     /// 백그라운드에서 억제된 발화가 있었는가. 복귀 시 **현재 상태 하나만** 낭독한다 —
     /// 누적 재생은 낡은 정보를 순서대로 읽어 혼란만 준다(spec §6.5). 백그라운드 기기 음성으로 문장을 넘기면
@@ -1753,7 +1755,8 @@ final class BeaconModel {
         // 토글 켬이면 이어질 도착 문장이 기기 음성이다. 그 밖 0초 — 정식판 불변).
         tones.endSession(
             holdSeconds: driverChannel ? deviceSpeechEndBridgeSeconds : GuideSpeechOutput.sessionEndHoldSeconds(),
-            speechBusy: { [weak self] in GuideSpeechOutput.speechBusy(self?.deviceSpeech) })
+            // 다음 구간으로 넘기는 중(E97)이면 원복하지 않고 그 세션에 넘긴다 — 배경에서는 낮춘 뒤 다시 올리지 못한다.
+            speechBusy: { [weak self] in GuideSpeechOutput.speechBusy(self?.deviceSpeech) || GuideSession.shared.isHandingOff })
         if status == .tracking { status = .idle }
         statusText = ""
         failResolution = .none

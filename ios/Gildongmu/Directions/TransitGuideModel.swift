@@ -522,7 +522,8 @@ final class TransitGuideModel {
         // 완료 문장이 기기 음성이라 그 길이만큼 더 미룬다(E53 §7, 그 밖 0초 — 정식판 불변).
         tones.endSession(
             holdSeconds: GuideSpeechOutput.sessionEndHoldSeconds(),
-            speechBusy: { [weak self] in GuideSpeechOutput.speechBusy(self?.deviceSpeech) })
+            // 다음 구간으로 넘기는 중(E97)이면 원복하지 않고 그 세션에 넘긴다 — 배경에서는 낮춘 뒤 다시 올리지 못한다.
+            speechBusy: { [weak self] in GuideSpeechOutput.speechBusy(self?.deviceSpeech) || GuideSession.shared.isHandingOff })
         if keepAliveActive {
             LocationService.shared.stopKeepAliveUpdates()
             keepAliveActive = false
