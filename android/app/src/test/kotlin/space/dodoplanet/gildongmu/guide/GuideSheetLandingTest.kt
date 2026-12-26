@@ -51,6 +51,37 @@ class GuideSheetLandingTest {
         val last: String get() = logs.last()
     }
 
+    @Test fun `수동 보기와 복귀는 발화 중에도 1초 안에 앉고 행 교체가 이를 덮지 않는다(E97)`() = runTest {
+        val h = H(this)
+        h.settled = false
+        h.landing.onA11yFocus(SheetRow.remaining)
+        for (row in listOf(SheetRow.segmentLine, SheetRow.remaining)) {
+            val old = h.rows
+            h.rows = setOf(row)
+            h.landing.request("manual", expectsSystemPlacement = true, manualSegment = true)
+            h.landing.onRowsChanged(old, h.rows)
+            advanceTimeBy(100)
+            h.landing.onA11yFocus(null)
+            advanceTimeBy(900)
+            assertEquals(row, h.focused.lastOrNull())
+            assertTrue("speechWait=skipped" in h.last)
+        }
+        assertEquals(2, h.focused.size)
+    }
+
+    @Test fun `수동 전환 중 사용자가 먼저 움직이면 커서를 빼앗지 않는다(E97)`() = runTest {
+        val h = H(this)
+        h.rows = setOf(SheetRow.segmentLine)
+        h.landing.request("segmentView", expectsSystemPlacement = false, manualSegment = true)
+        advanceTimeBy(100)
+        h.landing.onA11yFocus(null, "guide-title")
+        advanceTimeBy(100)
+        h.landing.onA11yFocus(null, "guide-stop")
+        advanceUntilIdle()
+        assertEquals(1, h.clearedAt.size)
+        assertTrue(h.focused.isEmpty())
+    }
+
     @Test fun `넘겨 보기 — 구간 줄은 비우고 간격을 둔 뒤 앉고, 다른 정보 행은 비우지 않는다(E97)`() = runTest {
         val h = H(this)
         h.landing.request("segmentReturn", expectsSystemPlacement = false)

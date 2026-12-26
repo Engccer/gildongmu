@@ -263,7 +263,7 @@ private fun TrackingContent(ui: WalkGuideUiState, strings: Strings, nav: GuideNa
 
     // 스크린 리더 커서가 어느 행에 앉았는가 — 대기 중 사용자 이동·소실 복구·자동 채택 판정(시트 윈도의 초점 노드를 고정 표식으로 가린다. 표식은
     // 아래 `testTagsAsResourceId`가 리소스 id로 낸다).
-    ObserveA11yFocus { tag -> landing.onA11yFocus(SheetRow.forTag(tag)?.takeIf { sheetRowExists(GuideSession.walk.ui.value, it, segments.viewed != null) }) }
+    ObserveA11yFocus { tag -> landing.onA11yFocus(SheetRow.forTag(tag)?.takeIf { sheetRowExists(GuideSession.walk.ui.value, it, segments.viewed != null) }, tag) }
 
     // 진입 착지: 장소 상세(M4b 중첩)에서 돌아왔으면 그 자리(제목·주변 확인 행), 아니면 첫 정보 행(새로 열림·띠바 복귀 — E57 위원장 판정 Q1). 새로 열림은
     // 경로 조회 중이라 조회와 시작 요약을 기다리고, 띠바 복귀는 경로가 있어 곧장 앉는다(말하는 안내 문장이 있으면 그 끝까지).
@@ -466,7 +466,7 @@ private fun TrackingContent(ui: WalkGuideUiState, strings: Strings, nav: GuideNa
             GuideSegmentButtons(GuideSession.segmentStep(segments.viewed), strings) { index, pressedNext ->
                 GuideSession.viewAdjacentSegment(segments.viewed, index, pressedNext) { viewed, buttonRemoved ->
                     segments.view(viewed)
-                    landing.request(if (viewed == null) "segmentReturn" else "segmentView", expectsSystemPlacement = buttonRemoved)
+                    landing.request(if (viewed == null) "segmentReturn" else "segmentView", expectsSystemPlacement = buttonRemoved, manualSegment = true)
                 }
             }
         } else {

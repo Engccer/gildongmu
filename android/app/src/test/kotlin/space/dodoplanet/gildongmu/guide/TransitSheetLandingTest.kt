@@ -393,6 +393,61 @@ class TransitSheetLandingTest {
         assertEquals(1, h.clearedAt.size)
     }
 
+    @Test fun `수동 구간 보기와 복귀는 발화 중에도 1초 안에 앉고 사용자 이동은 존중한다(E97)`() = runTest {
+        val h = H(this)
+        h.settled = false
+        h.rereads = true
+        for (row in listOf(TransitSheetControl.legLine, TransitSheetControl.status)) {
+            h.viewing = row == TransitSheetControl.legLine
+            h.landing.land(row, "segmentView", expectsSystemPlacement = false, manualSegment = true)
+            advanceTimeBy(100)
+            h.landing.onA11yFocus("guide-title")
+            advanceTimeBy(900)
+            assertEquals(row, h.focused.lastOrNull())
+            assertTrue("speechWait=skipped" in h.last)
+        }
+        h.landing.land(TransitSheetControl.status, "segmentView", expectsSystemPlacement = false, manualSegment = true)
+        advanceTimeBy(200)
+        h.landing.onA11yFocus("guide-stop")
+        advanceUntilIdle()
+        assertEquals(2, h.focused.size)
+    }
+
+    @Test fun `마지막 구간의 자동 배치 뒤 사용자 이동은 재대입과 대체 낭독까지 취소한다(E97)`() = runTest {
+        for (ms in listOf(250L, 700L, 2_000L)) {
+            val h = H(this)
+            h.settled = false
+            h.focusOk = false
+            h.viewing = true
+            h.landing.land(TransitSheetControl.legLine, "segmentView", expectsSystemPlacement = true, manualSegment = true)
+            advanceTimeBy(50)
+            h.landing.onA11yFocus("guide-stop")
+            h.landing.onA11yFocus("transit-view-previous")
+            advanceTimeBy(ms - 50)
+            h.landing.onA11yFocus("guide-minimize")
+            h.settled = true
+            advanceUntilIdle()
+            assertEquals(listOf(350L, 950L).count { it < ms }, h.revealed.size)
+            assertTrue(h.announced.isEmpty())
+        }
+    }
+
+    @Test fun `수동 착지 실패 통지는 안내를 끊지 않고 아직 있는 대상만 읽는다(E97)`() = runTest {
+        for (stillPresent in listOf(true, false)) {
+            val h = H(this)
+            h.settled = false
+            h.focusOk = false
+            h.landing.land(TransitSheetControl.status, "segmentView", expectsSystemPlacement = false, manualSegment = true)
+            advanceTimeBy(2_000)
+            assertEquals(2, h.revealed.size)
+            assertTrue(h.announced.isEmpty())
+            if (!stillPresent) h.present -= TransitSheetControl.status
+            h.settled = true
+            advanceUntilIdle()
+            assertEquals(if (stillPresent) listOf(h.fallback) else emptyList(), h.announced)
+        }
+    }
+
     @Test fun `안내 전체를 이어 넘기면 구간 줄은 비우고 다시 앉는다 - 정식 변형의 넘겨 보기는 종전 그대로(E97)`() = runTest {
         val h = H(this)
         h.present += TransitSheetControl.legLine
@@ -523,7 +578,7 @@ class TransitSheetLandingTest {
         assertFalse(has(pick, TransitSheetControl.waitingLabel))
         assertTrue(has(pick, TransitSheetControl.reboardPrompt), "이미 탑승 역 선택")
         assertFalse(has(ui, TransitSheetControl.reboardPrompt))
-        assertTrue(has(ui.copy(state = ui.state!!.copy(phase = TransitPhase.riding), reboardPickerActive = true), TransitSheetControl.reboardPrompt))
+        assertTrue(has(ui.copy(state = ui.state.copy(phase = TransitPhase.riding), reboardPickerActive = true), TransitSheetControl.reboardPrompt))
         assertTrue(has(ui, TransitSheetControl.expressPrompt, express = true))
         assertFalse(has(ui, TransitSheetControl.expressPrompt, express = false))
         assertTrue(has(ui.copy(expressBlockedNote = "급행은 서지 않아요"), TransitSheetControl.expressBlocked))
@@ -533,7 +588,7 @@ class TransitSheetLandingTest {
         val failed = ui.copy(recoveryOutcome = RecoveryOutcome.noRoute)
         assertTrue(has(failed, TransitSheetControl.recoveryStatus, recovery = true))
         assertFalse(has(failed, TransitSheetControl.recoveryStatus, recovery = false), "복구가 제공되지 않으면 행이 없다")
-        val picking = ui.copy(state = ui.state!!.copy(phase = TransitPhase.riding), pendingRecovery = PendingRecovery(1, 0, PendingRecovery.Phase.pickStation, goal = PendingRecovery.Goal.finalDest))
+        val picking = ui.copy(state = ui.state.copy(phase = TransitPhase.riding), pendingRecovery = PendingRecovery(1, 0, PendingRecovery.Phase.pickStation, goal = PendingRecovery.Goal.finalDest))
         assertTrue(has(picking, TransitSheetControl.reboardPrompt, recovery = true))
         assertFalse(has(picking, TransitSheetControl.recoveryStatus, recovery = true), "역 고르기 중엔 상태 행이 아니라 질문 헤딩")
         // 넘겨 보는 동안(A93): 구간 줄이 상태 문장 자리를 대신하고, 안내 중인 구간의 줄·질문은 하나도 없다. 목적지 전환 상태 행은 남는다.
@@ -598,7 +653,7 @@ class TransitSheetLandingTest {
     }
 
     @Test fun `5-A 표식이 남지 않는다`() {
-        val left = guideUi.parentFile.walkTopDown().filter { it.extension == "kt" && it.readText().contains("// 5-" + "A:") }.map { it.name }.toList()
+        val left = requireNotNull(guideUi.parentFile).walkTopDown().filter { it.extension == "kt" && it.readText().contains("// 5-" + "A:") }.map { it.name }.toList()
         assertEquals(emptyList(), left)
     }
 }

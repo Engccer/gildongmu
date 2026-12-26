@@ -18,6 +18,18 @@ import space.dodoplanet.gildongmu.guide.GuideDiag
  * 순서는 비우기 → 간격 → 화면 안으로 들이기 → 포커스 → 600ms 뒤 한 번 더. 언제 앉을지(대기·사용자 이동·이월)는 각 착지 클래스가 정한다.
  */
 
+// 같은 시트 안에서 구간을 넘길 때는 화면 교체를 기다린 뒤 250ms 재낭독 간격을 둔다.
+internal const val SEGMENT_SETTLE_MS = 100L
+
+// 한소네가 정보 행을 교체할 때 제목으로, 끝에서 버튼이 사라질 때 남은 구간 버튼이나 종료 버튼으로 커서를 옮긴다.
+internal fun segmentSystemPlacement(tag: String?, buttonRemoved: Boolean, elapsed: Double): Boolean =
+    elapsed <= GuideSheetLanding.SYSTEM_PLACEMENT_BURST_SECONDS &&
+        when (tag) {
+            "guide-title" -> true
+            SEGMENT_PREVIOUS_TAG, SEGMENT_NEXT_TAG, "guide-stop", null -> buttonRemoved
+            else -> false
+        }
+
 internal sealed interface SheetAssign {
     val attempts: Int
 
