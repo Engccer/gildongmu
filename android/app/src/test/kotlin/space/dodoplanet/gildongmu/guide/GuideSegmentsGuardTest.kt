@@ -253,6 +253,10 @@ class GuideSegmentsGuardTest {
         assertEquals(2, count(session, """\.handingOff = \{ isHandingOff \}"""))
     }
 
+    @Test fun `뒤에 구간이 있는가는 배선 두 곳이 같다`() {
+        assertEquals(2, count(session, """\.leadsToNextSegment = \{ segmentStep\(viewed = null\)\.next != null \}"""))
+    }
+
     @Test fun `결과 줄 없이 거두면 도착 화면의 자동 넘김을 다시 걸고, 결과 줄이 선 종료는 걸지 않는다`() {
         assertTrue("if (state?.phase == TransitPhase.arrived) tripHost?.transitArrived()" in body(transit, "resumeAfterRecovery"))
         assertTrue("resumeAfterRecovery()" in body(transit, "cancelRecovery"))
