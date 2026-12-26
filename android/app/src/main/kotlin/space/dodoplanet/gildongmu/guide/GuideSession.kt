@@ -318,6 +318,7 @@ object GuideSession : GuideTripHost {
         )
         walk.inJourney = { journey != null }
         walk.handingOff = { isHandingOff }
+        walk.leadsToNextSegment = { segmentStep(viewed = null).next != null }
         wireWalkHooks(walk)
         segmentsEnabled = AppConfig.experimentalGuideSegmentsEnabled
         transitModel = TransitGuideModel(
@@ -1575,6 +1576,7 @@ object GuideSession : GuideTripHost {
         transit?.let { wireTransitHooks(it) }
         model.inJourney = { journey != null }
         model.handingOff = { isHandingOff }
+        model.leadsToNextSegment = { segmentStep(viewed = null).next != null }
         wireWalkHooks(model)
         prewalk = null
         prewalkRestart = null
