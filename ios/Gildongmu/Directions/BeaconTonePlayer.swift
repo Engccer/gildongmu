@@ -172,7 +172,8 @@ final class BeaconTonePlayer {
     /// `holdSeconds`: 톤 뒤에 이어질 **발화**까지의 다리(초). 운전자 모드(K2 §6.4)는 도착 문장이 VO가 아니라 이 세션 위의
     /// AVSpeech로 나가므로, 톤 잔여만큼만 미루면 원복이 발화를 자른다.
     ///
-    /// `speechBusy`(기본값 없음 — E53 설계 리뷰 M4): 기기 음성이 아직 말하거나 대기 칸에 문장이 있는가. 참인 동안은
+    /// `speechBusy`(기본값 없음 — E53 설계 리뷰 M4): 기기 음성이 아직 말하거나 대기 칸에 문장이 있는가, 또는 다음 구간으로
+    /// 넘기는 중인가(E97). 참인 동안은
     /// 원복하지 않는다(0.3초 간격, 상한 `deviceSpeechEndWaitMaxSeconds`). 시계 어림(글자 수)은 앞 문장이 길면 모자라
     /// 백그라운드 도착 문장 끝을 `.ambient` 아래에서 잘랐다. 정식판에는 안내 기기 음성이 없어 늘 거짓이다(종전과 같다).
     func endSession(holdSeconds: Double = 0, speechBusy: @escaping () -> Bool) {
@@ -521,7 +522,9 @@ final class BeaconTonePlayer {
             try session.setActive(true)
             appliedCategory = category
             isSilenced = false
+            guideDiagLog("audioApply ok label=\(label) category=\(category) app=\(UIApplication.shared.applicationState.rawValue)")
         } catch {
+            guideDiagLog(Self.diag("audioApply fail label=\(label) want=\(category)", error))
             // 실패는 리듀서에 회신한다(코드 리뷰 O2): 활성을 내려 다음 톤의 `play()`가 재확보(재승격)를 시도하게.
             audio.isActive = false
             guard category == .playback else {
@@ -539,10 +542,20 @@ final class BeaconTonePlayer {
                 appliedCategory = .ambient
                 isSilenced = false
             } catch {
+                guideDiagLog(Self.diag("audioApply fallbackFail label=\(label)", error))
                 appliedCategory = nil
                 isSilenced = true
             }
         }
+    }
+
+    /// 오디오 세션 적용 실패의 계측 한 줄 — 오류 코드와 그 순간의 세션 상태(배경에서만 나는 실패라 화면으로는 가를 수 없다).
+    private static func diag(_ head: String, _ error: Error) -> String {
+        let session = AVAudioSession.sharedInstance()
+        let state = UIApplication.shared.applicationState.rawValue
+        let outputs = session.currentRoute.outputs.map(\.portType.rawValue).joined(separator: "+")
+        return "\(head) code=\((error as NSError).code) app=\(state) category=\(session.category.rawValue) "
+            + "options=\(session.categoryOptions.rawValue) otherAudio=\(session.isOtherAudioPlaying) route=\(outputs)"
     }
 
     /// 전화 한 통이나 다른 컴포넌트의 `setActive(false)`가 세션을 멈추면 톤이 영영

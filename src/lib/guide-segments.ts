@@ -6,9 +6,10 @@
  * ⚠ 경로는 **앞 도보 분을 지우지 않은 것**을 넘긴다. 걸어온 구간의 도보 분을 지운 세션 경로(`withoutWalkBefore`)를 넘기면
  * 진행 중에 구간 수가 줄어든다.
  */
-import type { JourneyShape, JourneyStage } from "./journey/journey-step";
+import { haversineMeters } from "./geo";
+import { JOURNEY_ACCESS_WALK_MIN_M, type JourneyShape, type JourneyStage } from "./journey/journey-step";
 import { transitPrewalkTarget, withoutWalkBefore, type TransitGuideLeg, type TransitGuideRoute } from "./transit-guide";
-import { transitTransferWalkTarget } from "./transit-transfer-walk";
+import { transitTransferWalkTarget, usableStop } from "./transit-transfer-walk";
 
 export type GuideSegment =
   /** 승차 지점까지 자동차. */
@@ -25,6 +26,16 @@ export type GuideSegment =
   | { kind: "taxiOut" };
 
 /**
+ * 마지막 하차 뒤의 도보를 한 구간으로 세는가. 환승 도보와 같은 기준이다: 하차 지점에서 목적지까지 직선 30m 미만이면 세지 않고,
+ * 하차 좌표를 모르면 센다. 역을 목적지로 고르면 경로 제공자는 1m짜리 도보를 붙여 준다 — 세면 도착한 사람을 다시 걷게 한다.
+ */
+function countsFinalWalk(route: TransitGuideRoute, dest: { lat: number; lng: number } | null): boolean {
+  if (!dest || route.walkAfterMinutes == null) return false;
+  const from = usableStop(route.legs.at(-1)?.alightStop);
+  return !from || haversineMeters(from.lat, from.lng, dest.lat, dest.lng) >= JOURNEY_ACCESS_WALK_MIN_M;
+}
+
+/**
  * 구간 목록. 걷기 안내가 따로 서지 않는 도보는 세지 않고 다음 승차 구간에 붙는다.
  * `startsAboard`: 지금 탄 열차에서 시작한다(E71) — 첫 승차 앞에 걸을 길이 없다.
  */
@@ -32,9 +43,9 @@ export function guideSegments(input: {
   route: TransitGuideRoute;
   journey: JourneyShape | null;
   startsAboard: boolean;
-  hasDest: boolean;
+  dest: { lat: number; lng: number } | null;
 }): GuideSegment[] {
-  const { route, journey, startsAboard, hasDest } = input;
+  const { route, journey, startsAboard, dest } = input;
   const out: GuideSegment[] = [];
   if (journey?.startsWithTaxi) out.push({ kind: "taxiIn" }, { kind: "accessWalk" });
   route.legs.forEach((_, leg) => {
@@ -48,7 +59,7 @@ export function guideSegments(input: {
   if (journey?.alightDesignated) {
     if (journey.hasEgressWalk) out.push({ kind: "egressWalk" });
     out.push({ kind: "taxiOut" });
-  } else if (hasDest && route.walkAfterMinutes != null) {
+  } else if (countsFinalWalk(route, dest)) {
     out.push({ kind: "finalWalk" });
   }
   return out;

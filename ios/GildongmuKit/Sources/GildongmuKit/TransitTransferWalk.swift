@@ -57,6 +57,6 @@ public func initTransitGuide(route: TransitGuideRoute, startingAt legIndex: Int,
     return state
 }
 
-private func isUsableStopCoord(_ stop: TransitLegStop) -> Bool {
+func isUsableStopCoord(_ stop: TransitLegStop) -> Bool {
     stop.lat.isFinite && stop.lng.isFinite && !(stop.lat == 0 && stop.lng == 0)
 }
