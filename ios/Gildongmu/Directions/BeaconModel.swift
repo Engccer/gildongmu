@@ -2731,7 +2731,11 @@ final class BeaconModel {
         // 성립하므로 아래 handleFinalApproach의 서술 분기가 nil 기하에서 스스로 건너뛴다.
         let usableGeometry = finalApproachGeometry.flatMap { $0.unavailableReason == .tooClose ? nil : $0 }
         // 이탈 중 진입은 이미 목적지 30m 안이라 기하가 없어도 간략 인계로 빠지지 않는다(A70 §4.2).
-        guard entry == .offRoute || usableGeometry != nil || tuning.entersFinalApproachWithoutGeometry else {
+        // 뒤에 이어 안내할 구간이 있는 도보도 그렇다(E97, 위원장 판정 2026-12-26): 간략 안내에서는 5분 멈추거나 위치가 3분 끊겨야
+        // 도착이라, 정류장 앞에 선 사용자가 차량 목록을 받지 못한다. 이 국면이면 15m 안에서 도착해 다음 구간으로 넘어간다.
+        guard entry == .offRoute || usableGeometry != nil || tuning.entersFinalApproachWithoutGeometry
+            || GuideSession.shared.segmentStep(viewed: nil).next != nil
+        else {
             guideDiagLog("briefHandoff reason=\(finalApproachGeometry == nil ? "noGeometry" : "tooClose")")
             resetArrivalWindow()  // 간략 창은 다음 usable fix가 Kit 리듀서로 연다(spec 2026-09-02 §2.2)
             mode = .brief

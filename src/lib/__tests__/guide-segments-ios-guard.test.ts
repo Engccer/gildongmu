@@ -379,3 +379,16 @@ describe("E97 다시 길찾기(D7)", () => {
     ]);
   });
 });
+
+describe("E97 걸어서 닿은 도착", () => {
+  it("도보 경로가 목적지 바로 앞에서 끝나도 뒤에 구간이 있으면 간략 안내로 빠지지 않고 15m 도착 판정으로 들어간다", () => {
+    const begin = body(read("Directions/BeaconModel.swift"), "beginFinalApproach");
+    inOrder(begin, [
+      "tuning.entersFinalApproachWithoutGeometry",
+      "|| GuideSession.shared.segmentStep(viewed: nil).next != nil",
+      "briefHandoff reason=",
+      "finalApproachGeometry = usableGeometry",
+      "inFinalApproach = true",
+    ]);
+  });
+});
