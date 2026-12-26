@@ -122,7 +122,7 @@ class TransitSheetRecoveryTest {
 
     @Test fun `리뷰 반영 소스 가드 3 — 화면 밖일 수 있는 복귀 착지 세 곳은 들이기를 기다린 뒤 포커스를 준다`() {
         assertTrue(sheet.contains("landRevealed(returnBring.bringFor(RECOVERY_FIND_TAG)"))
-        assertTrue(sheet.contains("landRevealed(returnBring.bringFor(back), it,"))
+        assertTrue(sheet.contains("landSheetReturn({ windowInfo.isWindowFocused }, { clearSheetFocus(titleBring, focusManager) }, returnBring.bringFor(back), it,"))
         assertTrue(sheet.contains("landRevealed(returnBring.bringFor(ALT_ROUTES_TAG)"))
         assertTrue(sheet.contains("bringIntoViewRequester(returnBring.bringFor(ALT_ROUTES_TAG))"))
         assertTrue(shared.contains("bringIntoViewRequester(rows.bringFor(key))"))

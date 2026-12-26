@@ -148,7 +148,7 @@ internal fun PhaseControls(c: TransitRowsCtx) {
                         onFindStation = null,
                         onCancel = {
                             c.model.cancelReboard()
-                            c.landing.land(TransitSheetControl.status, "reboardCancel", expectsSystemPlacement = false)
+                            c.landing.land(TransitSheetControl.status, "reboardCancel", expectsSystemPlacement = true)
                         },
                     )
                 } else {
@@ -239,7 +239,7 @@ private fun RecoveryControls(c: TransitRowsCtx) {
     val controls = transitRecoveryControls(c.ui, c.model.recoveryOffered, walkAvailable = c.ui.dest != null && c.model.recoveryWalkOffered) ?: return
     val cancel: () -> Unit = {
         c.model.cancelRecovery()
-        c.landing.land(TransitSheetControl.status, "recoveryCancel", expectsSystemPlacement = false)
+        c.landing.land(TransitSheetControl.status, "recoveryCancel", expectsSystemPlacement = true)
     }
     if (controls.askingGoal) {
         RecoveryGoalPicker(c, cancel)
@@ -263,7 +263,7 @@ private fun RecoveryControls(c: TransitRowsCtx) {
         // 누르면 이 행이 사라진다 — 상태 행(조회 중)으로 커서를 옮긴다(헌장 §5).
         SheetButton(c.strings.get("android.transitGuide.recoveryRetry"), Modifier.testTag("transit-recovery-retry")) {
             c.model.retryRecovery()
-            c.landing.land(TransitSheetControl.recoveryStatus, "recoveryRetry", expectsSystemPlacement = false)
+            c.landing.land(TransitSheetControl.recoveryStatus, "recoveryRetry", expectsSystemPlacement = true)
         }
     }
     if (controls.walk) {
@@ -327,12 +327,12 @@ private fun WaitingList(c: TransitRowsCtx, leg: TransitGuideLeg) {
                 c.setExpressPromptActive(false)
                 c.model.pickAboardStation(index)
                 // 하차역이면 국면 전이 착지(arrived → 상태 문장)가 맡는다.
-                if (c.model.ui.value.aboardStep == TransitAboardStep.pickVehicle) c.landing.land(TransitSheetControl.waitingLabel, "aboardPicked", expectsSystemPlacement = false)
+                if (c.model.ui.value.aboardStep == TransitAboardStep.pickVehicle) c.landing.land(TransitSheetControl.waitingLabel, "aboardPicked", expectsSystemPlacement = true)
             },
             onFindStation = null,
             onCancel = {
                 c.model.cancelAboard()
-                c.landing.land(TransitSheetControl.status, "aboardCancel", expectsSystemPlacement = false)
+                c.landing.land(TransitSheetControl.status, "aboardCancel", expectsSystemPlacement = true)
             },
         )
         return
@@ -401,7 +401,7 @@ private fun WaitingList(c: TransitRowsCtx, leg: TransitGuideLeg) {
             c.setExpressPromptActive(false)
             c.model.boardAlready(express = true)
             // 거절이면 문장 행 착지(착지 낭독 = 답). 착지 실패 폴백(`.high` 통지)은 전 대상 공용(A35).
-            if (c.model.ui.value.expressBlockedNote != null) c.landing.land(TransitSheetControl.expressBlocked, "expressBlocked", expectsSystemPlacement = false)
+            if (c.model.ui.value.expressBlockedNote != null) c.landing.land(TransitSheetControl.expressBlocked, "expressBlocked", expectsSystemPlacement = true)
         }
         SheetButton(strings.get("transitGuide.expressNo"), Modifier.testTag("transit-express-no")) {
             c.setExpressPromptActive(false)

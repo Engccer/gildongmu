@@ -25,7 +25,7 @@ class GuideInfoBandTest {
         assertTrue(tracking.contains("BandText(it, \"guide-live-next\", InfoBand.next"), "다음 예고 띠(착지 대상 아님)")
         assertTrue(tracking.contains("defaultMinSize(minHeight = GuideStopTallHeight).testTag(\"guide-stop\")"), "종료 두 배")
         // 띠는 줄을 더하지 않는다 — 병합 노드 하나(Box)에 글자 하나.
-        assertTrue(sheet.contains("Box(Modifier.layoutId(band).fillMaxWidth().mergedRow(tag, focus = focus)"))
+        assertTrue(sheet.contains("Box(target.layoutId(band).fillMaxWidth().mergedRow(tag, focus = focus)"))
     }
 
     /** 띠에 넘기는 최소 높이는 몫이 작아도 줄 하한 48dp를 지킨다(`da12b53d`) — 최소 제약이 0보다 크면 `mergedRow`의 하한이 꺼진다. */

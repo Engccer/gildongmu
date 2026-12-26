@@ -1,6 +1,7 @@
 package space.dodoplanet.gildongmu.guide
 
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -26,6 +27,9 @@ class GuideSheetLandingTest {
         var tracking = true
         var rows = setOf(SheetRow.remaining, SheetRow.liveTop)
         var focusOk = true
+        var clearTakesMs = 0L
+        var holds: SheetRow? = null
+        val revealed = mutableListOf<SheetRow>()
         val focused = mutableListOf<SheetRow>()
         val focusedAt = mutableListOf<Long>()
         val clearedAt = mutableListOf<Long>()
@@ -38,7 +42,9 @@ class GuideSheetLandingTest {
             isForeground = { foreground },
             isTracking = { tracking },
             rowExists = { it in rows },
-            clearFocus = { clearedAt += scope.testScheduler.currentTime },
+            holdsFocus = { it == holds },
+            reveal = { revealed += it },
+            clearFocus = { delay(clearTakesMs); clearedAt += scope.testScheduler.currentTime },
             focus = { row -> if (focusOk) { focused += row; focusedAt += scope.testScheduler.currentTime; true } else false },
             log = { logs += it },
         )
@@ -58,6 +64,58 @@ class GuideSheetLandingTest {
         }
         assertEquals(2, h.clearedAt.size, "이어 넘겨도 매번 다시 준다")
         assertEquals(listOf(SheetRow.remaining, SheetRow.segmentLine, SheetRow.segmentLine), h.focused)
+    }
+
+    @Test fun `넘겨 보기 — 제목을 들이고 비우는 일이 끝난 뒤부터 간격을 센다(E97)`() = runTest {
+        val h = H(this)
+        h.rows = setOf(SheetRow.segmentLine)
+        h.clearTakesMs = 300
+        h.landing.request("segmentView", expectsSystemPlacement = false)
+        advanceUntilIdle()
+        assertEquals(listOf(h.clearedAt.single() + TransitSheetLanding.REREAD_GAP_MS), h.focusedAt)
+    }
+
+    @Test fun `대입 전에 그 행을 화면 안으로 들인다`() = runTest {
+        val h = H(this)
+        h.landing.request("open", expectsSystemPlacement = true)
+        advanceUntilIdle()
+        assertEquals(listOf(SheetRow.remaining), h.revealed)
+        assertEquals(h.revealed, h.focused)
+    }
+
+    @Test fun `이미 입력 포커스를 쥔 행은 커서가 다른 곳일 때만 비우고 다시 준다`() = runTest {
+        val h = H(this)
+        h.holds = SheetRow.remaining
+        h.landing.onA11yFocus(null)
+        h.landing.request("waypointRemoved", expectsSystemPlacement = false)
+        advanceUntilIdle()
+        assertEquals(h.clearedAt.single() + TransitSheetLanding.REREAD_GAP_MS, h.focusedAt.single())
+        h.landing.onA11yFocus(SheetRow.remaining)
+        h.landing.request("again", expectsSystemPlacement = false)
+        advanceUntilIdle()
+        assertEquals(1, h.clearedAt.size, "커서도 그 줄이면 비우지 않는다")
+    }
+
+    @Test fun `끝 구간으로 넘겨 누른 버튼이 사라지면 요청 직후 1초 안의 이동은 몇 번이든 시스템 배치다(E97)`() = runTest {
+        val h = H(this)
+        h.rows = setOf(SheetRow.segmentLine)
+        h.settled = false
+        h.landing.request("segmentView", expectsSystemPlacement = true)
+        advanceTimeBy(408); h.landing.onA11yFocus(null)
+        advanceTimeBy(58); h.landing.onA11yFocus(null)
+        advanceTimeBy(800)
+        h.settled = true
+        advanceUntilIdle()
+        assertEquals(listOf(SheetRow.segmentLine), h.focused, h.last)
+        // 묶음이 지난 뒤의 이동은 사용자 이동이다.
+        h.settled = false
+        h.landing.request("segmentView", expectsSystemPlacement = true)
+        advanceTimeBy(408); h.landing.onA11yFocus(null)
+        advanceTimeBy(800); h.landing.onA11yFocus(null)
+        h.settled = true
+        advanceUntilIdle()
+        assertEquals(1, h.focused.size)
+        assertTrue(h.last.contains("reason=userMoved"), h.last)
     }
 
     @Test fun `넘겨 보는 동안에는 안내 중인 구간의 줄이 하나도 없고 구간 줄만 선다(E97)`() {
@@ -188,7 +246,9 @@ class GuideSheetLandingTest {
         h.settled = false
         h.landing.request("moved", expectsSystemPlacement = true)
         advanceTimeBy(100); runCurrent()
-        h.landing.onA11yFocus(null); h.landing.onA11yFocus(null)
+        h.landing.onA11yFocus(null)
+        advanceTimeBy(1_000); runCurrent()   // 시스템 배치 묶음(1초)이 지난 뒤
+        h.landing.onA11yFocus(null)
         h.foreground = false
         h.settled = true
         advanceUntilIdle()

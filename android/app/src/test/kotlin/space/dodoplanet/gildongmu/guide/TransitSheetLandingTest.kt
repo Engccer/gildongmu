@@ -53,6 +53,7 @@ class TransitSheetLandingTest {
         var windowReturnMs = 0L
         val clearedAt = mutableListOf<Long>()
         var rereads = false
+        var holds: TransitSheetControl? = null
         val focusedAt = mutableListOf<Long>()
         val logs = mutableListOf<String>()
         val landing = TransitSheetLanding(
@@ -67,6 +68,7 @@ class TransitSheetLandingTest {
             exists = { it in present },
             reveal = { revealed += it },
             focus = { c -> if (focusOk) { focused += c; focusedAt += scope.testScheduler.currentTime; true } else false },
+            holdsFocus = { it == holds },
             awaitWindowReturn = { delay(windowReturnMs) },
             clearFocus = { clearedAt += scope.testScheduler.currentTime },
             fallbackText = { fallback },
@@ -368,6 +370,18 @@ class TransitSheetLandingTest {
         assertEquals(1, h.clearedAt.size)
     }
 
+    @Test fun `장소 상세에서 돌아온 시트는 화면 읽기가 창 이름을 낸 뒤에 비우고 앉는다`() = runTest {
+        // 한소네 실측: 「하단 시트」 출력은 창이 돌아오고 1.61~1.98초 뒤다. 그보다 먼저 앉으면 커서는 와도 줄이 읽히지 않는다.
+        val h = H(this)
+        h.windowReturnMs = 300
+        h.landing.onSheetReopening()
+        h.landing.land(TransitSheetControl.status, "placeReturn", expectsSystemPlacement = true)
+        advanceTimeBy(400); h.landing.onA11yFocus("transit-view-next")
+        advanceUntilIdle()
+        assertEquals(listOf(TransitSheetControl.status), h.focused)
+        assertTrue(h.clearedAt.single() >= 300 + 2_000, "${h.clearedAt}")
+    }
+
     @Test fun `도착 창 대기 중 새 착지가 오면 그 대기를 물려받는다(A93)`() = runTest {
         val h = H(this)
         h.landing.onDialogClosing()
@@ -393,6 +407,22 @@ class TransitSheetLandingTest {
             assertEquals(h.clearedAt.last() + TransitSheetLanding.REREAD_GAP_MS, h.focusedAt.last())
         }
         assertEquals(2, h.clearedAt.size)
+    }
+
+    @Test fun `상태 문장이 이미 입력 포커스를 쥐고 있어도 커서가 다른 곳이면 비우고 다시 준다`() = runTest {
+        // 한소네 실측: 버스 「이미 탔어요」 뒤 landed=true인데 커서는 오지 않았다(엔터는 입력 포커스를 버튼으로 옮기지 않는다).
+        val h = H(this)
+        h.holds = TransitSheetControl.status
+        h.landing.onA11yFocus("transit-board-already")
+        h.landing.landTransition(TransitPhaseKey(TransitPhase.waiting, 1), TransitPhaseKey(TransitPhase.riding, 2), segmentsEnabled = true, lostRow = false, waitingLabelExists = false)
+        advanceTimeBy(47); h.landing.onA11yFocus("guide-title")
+        advanceUntilIdle()
+        assertEquals(h.clearedAt.single() + TransitSheetLanding.REREAD_GAP_MS, h.focusedAt.single())
+        // 커서도 그 줄에 있으면 비우지 않는다 — 비우면 제목이 끼어들어 듣던 문장을 끊는다.
+        h.landing.onA11yFocus(TransitSheetControl.status.tag)
+        h.landing.land(TransitSheetControl.status, "transition", expectsSystemPlacement = false)
+        advanceUntilIdle()
+        assertEquals(1, h.clearedAt.size)
     }
 
     @Test fun `목적지 질문은 복구가 열려 있고 그 국면일 때만 서고, 넘겨 보는 동안에는 없다(E97)`() {
