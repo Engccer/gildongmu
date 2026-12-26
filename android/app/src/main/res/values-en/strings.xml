@@ -1476,8 +1476,11 @@
     <string name="transitGuide_noCandidatesFiltered">Only vehicles from other routes are showing</string>
     <string name="transitGuide_noCandidatesUnavailable">Couldn\'t load the realtime list</string>
     <string name="transitGuide_openStation">View details for %1$s</string>
-    <string name="transitGuide_overviewLeg">%1$s, %2$s to %3$s</string>
+    <string name="transitGuide_overviewLeg">Subway %1$s, %2$s to %3$s</string>
+    <string name="transitGuide_overviewLegBus">Bus %1$s, %2$s to %3$s</string>
     <string name="transitGuide_overviewLegDone">done</string>
+    <string name="transitGuide_overviewLegUnnamed">Subway, %1$s to %2$s</string>
+    <string name="transitGuide_overviewLegUnnamedBus">Bus, %1$s to %2$s</string>
     <string name="transitGuide_overviewLegUpcoming">upcoming</string>
     <string name="transitGuide_overviewOrdinal">Segment %2$s of %1$s.</string>
     <string name="transitGuide_pickAnotherStation">Choose another station</string>

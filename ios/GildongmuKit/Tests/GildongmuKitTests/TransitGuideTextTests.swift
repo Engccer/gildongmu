@@ -27,9 +27,6 @@ private struct TextFixture: Decodable {
         let departedMinutes: Int?
         let minutes: Int?
         let certain: Bool?
-        let line: TransitLabel?
-        let board: TransitLabel?
-        let alight: TransitLabel?
         let remaining: Int?
         let phase: String?
         let lineUnconfirmed: Bool?
@@ -81,7 +78,7 @@ private func run(_ c: TextFixture.Case) -> TransitTextLine {
     case "exitBound": return transitExitBoundLine(isEn: e, exit: c.exit!, sentence: c.sentence ?? false)
     case "viaStop": return transitViaStopLine(isEn: e, stop: c.stop!, role: c.role!, here: c.here!, exit: c.exit)
     case "overviewLeg":
-        return transitOverviewLegLine(isEn: e, line: c.line!, board: c.board!, alight: c.alight!)
+        return transitOverviewLegLine(isEn: e, leg: c.leg!)
     case "arrivalTitle":
         return transitArrivalTitleLine(isEn: e, station: c.station!, certain: c.certain!)
     case "prewalkStart":

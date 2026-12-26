@@ -36,9 +36,6 @@ class TransitGuideTextTest {
             val departedMinutes: Int? = null,
             val minutes: Int? = null,
             val certain: Boolean? = null,
-            val line: TransitLabel? = null,
-            val board: TransitLabel? = null,
-            val alight: TransitLabel? = null,
             val remaining: Int? = null,
             val phase: String? = null,
         )
@@ -81,7 +78,7 @@ class TransitGuideTextTest {
             "expressStatus" -> transitExpressStatusLine(e, need(c.leg, "leg", c), expressOf(c))
             "exitBound" -> transitExitBoundLine(e, need(c.exit, "exit", c), c.sentence ?: false)
             "viaStop" -> transitViaStopLine(e, need(c.stop, "stop", c), need(c.role, "role", c), need(c.here, "here", c), c.exit)
-            "overviewLeg" -> transitOverviewLegLine(e, need(c.line, "line", c), need(c.board, "board", c), need(c.alight, "alight", c))
+            "overviewLeg" -> transitOverviewLegLine(e, need(c.leg, "leg", c))
             "arrivalTitle" -> transitArrivalTitleLine(e, need(c.station, "station", c), need(c.certain, "certain", c))
             "prewalkStart" -> transitPrewalkStartLine(e, need(c.station, "station", c), need(c.minutes, "minutes", c))
             "prewalkArrived" -> transitPrewalkArrivedLine(e, need(c.station, "station", c))

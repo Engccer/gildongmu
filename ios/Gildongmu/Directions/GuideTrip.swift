@@ -106,8 +106,7 @@ extension GuideTrip {
         switch segment {
         case .ride(let leg):
             let display = transitDisplayLeg(route.legs[leg], boardOverrideIndex: nil)
-            return TransitGuideTextRenderer.render(transitOverviewLegLine(
-                isEn: transitGuideIsEn, line: display.line, board: display.board, alight: display.alight))
+            return TransitGuideTextRenderer.render(transitOverviewLegLine(isEn: transitGuideIsEn, leg: display))
         case .walkBefore(let leg):
             guard let target = leg == 0 ? transitPrewalkTarget(route) : transitTransferWalkTarget(route, legIndex: leg)
             else { return "" }

@@ -1090,6 +1090,19 @@
     "board",
     "alight"
   ],
+  "transitGuide.overviewLegBus": [
+    "line",
+    "board",
+    "alight"
+  ],
+  "transitGuide.overviewLegUnnamed": [
+    "board",
+    "alight"
+  ],
+  "transitGuide.overviewLegUnnamedBus": [
+    "board",
+    "alight"
+  ],
   "transitGuide.overviewOrdinal": [
     "count",
     "n"

@@ -963,7 +963,7 @@ function ViewedLegLines({
 }) {
   const t = useTranslations("transitGuide");
   const display = transitDisplayLeg(leg, null);
-  const line = overviewLegLine(prefersEnglish(useLocale()), display.line, display.board, display.alight);
+  const line = overviewLegLine(prefersEnglish(useLocale()), display);
   return (
     <>
       <p ref={lineRef} tabIndex={-1} className="text-sm" lang={langOf(line)}>

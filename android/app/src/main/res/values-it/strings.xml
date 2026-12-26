@@ -1476,8 +1476,11 @@
     <string name="transitGuide_noCandidatesFiltered">Vengono mostrati solo veicoli di altre linee</string>
     <string name="transitGuide_noCandidatesUnavailable">Impossibile caricare l\'elenco in tempo reale</string>
     <string name="transitGuide_openStation">Vedi dettagli di %1$s</string>
-    <string name="transitGuide_overviewLeg">%1$s, da %2$s a %3$s</string>
+    <string name="transitGuide_overviewLeg">Metropolitana %1$s, da %2$s a %3$s</string>
+    <string name="transitGuide_overviewLegBus">Autobus %1$s, da %2$s a %3$s</string>
     <string name="transitGuide_overviewLegDone">completata</string>
+    <string name="transitGuide_overviewLegUnnamed">Metropolitana, da %1$s a %2$s</string>
+    <string name="transitGuide_overviewLegUnnamedBus">Autobus, da %1$s a %2$s</string>
     <string name="transitGuide_overviewLegUpcoming">successiva</string>
     <string name="transitGuide_overviewOrdinal">Tratta %2$s di %1$s.</string>
     <string name="transitGuide_pickAnotherStation">Scegli un\'altra stazione</string>
