@@ -111,6 +111,8 @@ describe("JourneyGuide × 실물 DistanceBeacon", () => {
     fireEvent.click(screen.getByRole("button", { name: ko.transitGuide.viewNextLeg }));
     expect(document.activeElement?.textContent).toContain("아현역까지 도보, 예정.");
     expect(screen.queryByRole("button", { name: ko.guide.progressButton })).toBeNull();
+    const names = screen.getAllByRole("button").map((button) => button.textContent);
+    expect(names.slice(-3)).toEqual([ko.transitGuide.viewPrevLeg, ko.transitGuide.viewNextLeg, ko.beacon.stop]);
     expect(navigator.geolocation.clearWatch).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: ko.transitGuide.viewPrevLeg }));
     expect(screen.getByRole("button", { name: ko.guide.progressButton })).toBeTruthy();

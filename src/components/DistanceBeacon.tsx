@@ -10,6 +10,7 @@ import {
 } from "@/hooks/useRouteGuide";
 import { formatDistance, joinText } from "@/lib/format";
 import { SurroundingsScene } from "@/components/SurroundingsScene";
+import { GuidePanel } from "./GuidePanel";
 
 /** 화면 켜기 힌트 영구 해제(피드백 라운드1 13번, iOS UserDefaults 미러). */
 const SCREEN_HINT_DISMISSED_KEY = "gildongmu:screen-hint-dismissed";
@@ -135,7 +136,7 @@ export function DistanceBeacon({
   leadsToNextSegment?: boolean;
   /** 넘겨 본 다른 구간의 내용(E97 D3). 있으면 이 안내의 정보 줄·버튼 자리에 대신 선다. 안내는 그대로 돈다. */
   viewedContent?: ReactNode;
-  /** 정보 줄 다음에 서는 버튼(앞뒤 구간 보기). */
+  /** 복합·대중교통 인계 안내의 하단 구간 버튼. 있으면 종료 버튼을 같은 하단에 둔다. */
   footer?: ReactNode;
 }) {
   const t = useTranslations("beacon");
@@ -206,13 +207,16 @@ export function DistanceBeacon({
     if (!heldLineRef.current || heldLineRef.current.isConnected) return;
     heldLineRef.current = null;
     if (document.activeElement !== document.body && document.activeElement !== null) return;
-    (sectionRef.current?.querySelector<HTMLElement>("[data-guide-line]") ?? triggerRef.current)?.focus();
+    const fallback = footer ? stopToggleRef.current : triggerRef.current;
+    (sectionRef.current?.querySelector<HTMLElement>("[data-guide-line]") ?? fallback)?.focus();
   });
 
   // 핸드오프 마운트 포커스(§14.2) — 페인트 전 선점(레이아웃 이펙트, 재실행 없음).
   useLayoutEffect(() => {
     const lost = document.activeElement === document.body || document.activeElement === null;
-    if (focusTriggerOnMount === true || (focusTriggerOnMount === "ifLost" && lost)) triggerRef.current?.focus();
+    if (focusTriggerOnMount === true || (focusTriggerOnMount === "ifLost" && lost)) {
+      (stopToggleRef.current ?? triggerRef.current)?.focus();
+    }
     // 마운트 1회 계약 — prop은 마운트 시점에만 의미가 있다.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -240,7 +244,13 @@ export function DistanceBeacon({
   }, [tracking]);
   useEffect(() => () => onActiveChangeRef.current?.(false), []);
 
-  if (!guide.supported) return null;
+  if (!guide.supported && !footer) return null;
+
+  const stopFromFooter = () => {
+    onUserStop?.();
+    if (tracking) guide.stop();
+    else onSessionEnd?.("ended");
+  };
 
   const togglePanel = () => {
     // 시작/중지 겸용 트리거(startOnOpen·autoStart)는 **추적 상태로 동작을 고른다** — 라벨이 이미
@@ -248,6 +258,7 @@ export function DistanceBeacon({
     // 끝내면(웹 claim 규칙 — 도보 줄 바꾸기, E42 접근성 감사 M1) 패널은 열린 채 추적만 멈춘다.
     // 그때 "안내 시작"이라 읽히는 버튼이 접기만 하면 라벨 거짓말이다.
     if ((startOnOpen || autoStart) && !tracking) {
+      if (footer) stopToggleRef.current?.focus();
       guide.start();
       onStart?.();
       setOpen(true);
@@ -266,39 +277,23 @@ export function DistanceBeacon({
   const controlClass =
     "mt-2 inline-flex min-h-11 items-center rounded-md border border-accent px-4 text-sm font-medium text-accent";
 
-  return (
-    <section
-      ref={sectionRef}
-      className="mt-4"
-      onFocus={(e) => {
-        heldLineRef.current = e.target.hasAttribute("data-guide-line") ? e.target : null;
-      }}
-      onBlur={(e) => {
-        if (e.target.isConnected) heldLineRef.current = null;
-      }}
-    >
-      {/* disclosure 트리거 — 형제 트리거 버튼과 동급(border-accent). 패널은 조건부
-          렌더라 aria-controls는 닫힘 시 dangling되므로 생략(형제 동형, aria-expanded
-          만으로 disclosure 상태 전달 충분 — First Rule of ARIA). */}
-      <button
-        ref={triggerRef}
-        type="button"
-        onClick={togglePanel}
-        aria-expanded={open}
-        className="min-h-11 rounded-md border border-accent px-4 py-2 text-sm font-medium text-accent"
-      >
-        {/* startOnOpen 트리거는 시작/중지를 겸하므로 추적 중엔 라벨이 곧 상태 신호다
-            — "시작"이라 읽히는데 누르면 세션이 끝나는 라벨 거짓말 금지(a11y 감사). */}
-        {(startOnOpen || autoStart) && tracking ? t("stop") : (triggerLabel ?? t("walkHeading"))}
-      </button>
-
-      {open && viewedContent && (
-        <div className="mt-2">
-          {viewedContent}
-          {footer}
-        </div>
+  const body = (
+    <>
+      {/* disclosure 트리거는 세션 시작 및 일반 비콘의 열기·닫기를 맡는다. */}
+      {guide.supported && (!footer || !tracking) && (
+        <button
+          ref={triggerRef}
+          type="button"
+          onClick={togglePanel}
+          aria-expanded={open}
+          className="min-h-11 rounded-md border border-accent px-4 py-2 text-sm font-medium text-accent"
+        >
+          {(startOnOpen || autoStart) && tracking ? t("stop") : (triggerLabel ?? t("walkHeading"))}
+        </button>
       )}
-      {open && !viewedContent && (
+
+      {open && viewedContent && <div className="mt-2">{viewedContent}</div>}
+      {open && guide.supported && !viewedContent && (
         <div className="mt-2">
           {/* 강등 사유 상시 표시(E16 축2 §A2). ⚠ 종전 "직선거리 기준입니다."를 대체한다 —
               강등 상태에 **모드 이름을 주지 않는다**(이름을 주면 고를 수 있는 모드로 읽힌다).
@@ -334,7 +329,7 @@ export function DistanceBeacon({
             {/* 상태 신호는 라벨 교체가 전부다 — aria-pressed 병기는 "안내 중지,
                 선택됨"처럼 모호한 이중 상태를 만든다(W3C APG, a11y 감사).
                 startOnOpen 패널에선 트리거가 시작/중지를 겸해 이 토글이 잉여다. */}
-            {!(startOnOpen || autoStart) && (
+            {!footer && !(startOnOpen || autoStart) && (
               <button
                 ref={stopToggleRef}
                 type="button"
@@ -422,8 +417,6 @@ export function DistanceBeacon({
             </p>
           )}
 
-          {footer}
-
           {/* M1 부근 재구성 — 앵커는 **목적지** 좌표다(실시간 안내는 실좌표를 쓰지만
               이 기능은 "도착지 부근이 어떤 모습인가"를 묻는다, spec §5).
               headingLevel=3: 이 섹션엔 자체 헤딩이 없어 직전 헤딩이 장소 상세 h2다. */}
@@ -432,6 +425,27 @@ export function DistanceBeacon({
             headingLevel={3}
           />
         </div>
+      )}
+    </>
+  );
+
+  return (
+    <section
+      ref={sectionRef}
+      className="mt-4"
+      onFocus={(e) => {
+        heldLineRef.current = e.target.hasAttribute("data-guide-line") ? e.target : null;
+      }}
+      onBlur={(e) => {
+        if (e.target.isConnected) heldLineRef.current = null;
+      }}
+    >
+      {open && footer ? (
+        <GuidePanel buttons={footer} onStop={stopFromFooter} stopRef={stopToggleRef}>
+          {body}
+        </GuidePanel>
+      ) : (
+        body
       )}
     </section>
   );

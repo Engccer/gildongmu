@@ -224,6 +224,8 @@ describe("JourneyGuide 이어 안내(E70-f §7, E97)", () => {
     expect(document.activeElement).toBe(status);
     click("transitGuide.viewNextLeg");
     expect(document.activeElement?.textContent).toContain("transitGuide.segmentWalk:아현역");
+    const names = screen.getAllByRole("button").map((button) => button.textContent);
+    expect(names.slice(-3)).toEqual(["transitGuide.viewPrevLeg", "transitGuide.viewNextLeg", "beacon.stop"]);
     click("transitGuide.viewPrevLeg");
     expect(document.activeElement).toBe(screen.getByText("journey.taxiOutFailed"));
     click("guide.rerouteButton");

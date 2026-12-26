@@ -34,7 +34,7 @@ vi.mock("../DistanceBeacon", () => ({
           p.onSessionEnd?.("ended");
         }}
       >
-        fake-stop
+        beacon.stop
       </button>
       <button onClick={() => p.onSessionEnd?.("ended")}>fake-end</button>
       <button onClick={() => p.onFailure?.("start")}>fake-fail-start</button>
@@ -291,7 +291,7 @@ describe("환승 도보(E73·E97)", () => {
 
   it("사용자가 멈추면 안내 전체가 끝난다", async () => {
     await toTransferWalk();
-    click("fake-stop");
+    click("beacon.stop");
     expect(live()).toBe("transitGuide.transferWalkCancelledWith:beacon.stopped");
     await tick(3000);
     expect(screen.getByRole("button", { name: "시작" })).toBe(document.activeElement);
@@ -631,6 +631,8 @@ describe("여기서 다시 길찾기(E78·E97 D7)", () => {
     await boardTrainAndTrack();
     await arrived();
     press("recoveryStart");
+    expect(has("viewNextLeg")).toBe(false);
+    expect(screen.getByRole("button", { name: "beacon.stop" })).toBeTruthy();
     await tick(8000);
     expect(walk()).toBeNull();
     expect(screen.getByRole("heading", { name: "transitGuide.reboardStationPrompt" })).toBeTruthy();

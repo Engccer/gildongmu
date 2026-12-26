@@ -278,6 +278,8 @@ describe("구간 보기(A93 D1~D3)", () => {
     await screen.findByRole("button", { name: /selectTrain/ });
     expect(has("viewNextLeg")).toBe(false);
     expect(has("viewPrevLeg")).toBe(false);
+    const stop = screen.getByRole("button", { name: "beacon.stop" });
+    expect(stop.parentElement?.children.length).toBe(1);
   });
 });
 
@@ -319,6 +321,8 @@ describe("도착 국면(A93 D7, E97 D4)", () => {
 
   it("추정 도착도 「도착한 것 같습니다」를 말하고 2.5초 뒤 넘어간다", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.spyOn(HTMLMediaElement.prototype, "canPlayType").mockReturnValue("probably");
+    const play = vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(undefined);
     const { alightPolls } = stubFetch((n) =>
       n === 1
         ? [trackItem({ message: "전역 출발", remainingStops: 1 })]
@@ -330,6 +334,7 @@ describe("도착 국면(A93 D7, E97 D4)", () => {
     await waitFor(() => expect(live()).toBe("transitGuide.arrivalTitleGuess:왕십리"));
     await tick(3000);
     expect(live()).toContain("수도권 2호선");
+    expect(play).not.toHaveBeenCalled();
   });
 
   it("다음 구간이 없는 추정 도착은 머물며 재관측한다. 승차 중이 되면 상태 문장에 앉고, 다시 도착하면 다시 말한다", async () => {

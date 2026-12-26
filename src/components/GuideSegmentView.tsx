@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode, type RefObject } from "react";
+import { useCallback, useLayoutEffect, useRef, useState, type ComponentProps, type RefObject } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { prefersEnglish } from "@/lib/data-locale";
 import { joinText } from "@/lib/format";
@@ -118,10 +118,22 @@ export function useSegmentView(current: number | null, resetKey: string, onRetur
   const movedRef = useRef(false);
   const view = useCallback(
     (index: number) => {
+      const from = viewed ?? current;
+      if (from === null || index === from) return;
       movedRef.current = true;
       setViewed(index === current ? null : index);
+
+      // 안내 효과음의 재생기와 오디오 세션 설정을 건드리지 않는다.
+      const direction = index < from ? "previous" : "next";
+      const audio = new Audio(`/sounds/guide/segment-${direction}.mp3`);
+      if (audio.canPlayType("audio/mpeg")) void audio.play().catch(() => {});
+      try {
+        navigator.vibrate?.(20);
+      } catch {
+        // 지원하는 기기에서만 보조 신호를 준다.
+      }
     },
-    [current],
+    [current, viewed],
   );
   const onReturnRef = useRef(onReturn);
   useLayoutEffect(() => {
@@ -144,25 +156,27 @@ export function SegmentViewButtons({
   onView,
 }: {
   viewed: number | null;
-  current: number;
+  current: number | null;
   count: number;
   onView: (index: number) => void;
 }) {
   const t = useTranslations("transitGuide");
+  if (current === null || count < 2) return null;
   const { previous, next } = guideSegmentStep({ viewed, current, count });
+  const buttonClass = "row-start-1 min-h-11 min-w-0 rounded-md border border-gray-400 px-2 text-sm wrap-break-word";
   return (
-    <>
-      {next !== null && (
-        <button type="button" onClick={() => onView(next)} className={secondaryButton}>
-          {t("viewNextLeg")}
-        </button>
-      )}
+    <div className="grid grid-cols-2 gap-2">
       {previous !== null && (
-        <button type="button" onClick={() => onView(previous)} className={secondaryButton}>
+        <button type="button" onClick={() => onView(previous)} className={`col-start-1 ${buttonClass}`}>
           {t("viewPrevLeg")}
         </button>
       )}
-    </>
+      {next !== null && (
+        <button type="button" onClick={() => onView(next)} className={`col-start-2 ${buttonClass}`}>
+          {t("viewNextLeg")}
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -267,29 +281,20 @@ export function SegmentedBeacon({
   const { viewed, view, lineRef } = useSegmentView(current, `${current}`, () => {
     // 첫 정보 줄, 아직 없으면(첫 위치를 기다리는 중) 「안내 종료」.
     const root = rootRef.current;
-    (root?.querySelector<HTMLElement>("[data-guide-line]") ?? root?.querySelector("button"))?.focus();
+    (root?.querySelector<HTMLElement>("[data-guide-line]") ?? root?.querySelector<HTMLElement>("[data-guide-stop]"))?.focus();
   });
-  let viewedContent: ReactNode = null;
-  let footer: ReactNode = null;
-  if (trip && current !== null) {
-    if (viewed !== null) {
-      viewedContent = (
-        <ViewedSegment trip={trip} index={viewed} current={current} lineRef={lineRef} onStart={onStartSegment} />
-      );
-    }
-    footer = (
-      <div className="mt-2 flex flex-wrap gap-2">
-        <SegmentViewButtons viewed={viewed} current={current} count={tripSegments(trip).length} onView={view} />
-      </div>
-    );
-  }
+  const count = trip ? tripSegments(trip).length : 0;
+  const viewedContent =
+    trip && current !== null && viewed !== null ? (
+      <ViewedSegment trip={trip} index={viewed} current={current} lineRef={lineRef} onStart={onStartSegment} />
+    ) : null;
   return (
     <div ref={rootRef}>
       <DistanceBeacon
         {...beacon}
-        leadsToNextSegment={trip !== null && current !== null && current + 1 < tripSegments(trip).length}
+        leadsToNextSegment={current !== null && current + 1 < count}
         viewedContent={viewedContent}
-        footer={footer}
+        footer={<SegmentViewButtons viewed={viewed} current={current} count={count} onView={view} />}
       />
     </div>
   );

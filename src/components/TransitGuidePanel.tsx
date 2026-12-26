@@ -48,6 +48,7 @@ import {
   ViaStops,
   ViewedSegment,
 } from "./GuideSegmentView";
+import { GuidePanel } from "./GuidePanel";
 import { StationPicker } from "./StationPicker";
 import { TransitRecovery } from "./TransitRecovery";
 
@@ -65,8 +66,8 @@ export interface TransitPanelJourney {
 type PanelStage =
   /** 승차 구간 `leg` 앞의 도보 안내(승차 전·환승). */
   | { kind: "walk"; key: number; leg: number; target: TransitPrewalkTarget }
-  /** 마지막 하차 뒤 목적지까지. `halted`면 멈춘 채 남아 다시 시작을 기다린다. */
-  | { kind: "finalWalk"; key: number; exitLead: string | null; halted: boolean }
+  /** 마지막 하차 뒤 목적지까지. 멈췄을 때도 같은 패널에 남아 다시 시작할 수 있다. */
+  | { kind: "finalWalk"; key: number; exitLead: string | null }
   /** 고른 구간을 여는 세션 사이의 틈. */
   | { kind: "pending"; key: number; segment: GuideSegment; from: number | null; delayMs: number; walkHalted: boolean };
 
@@ -293,7 +294,7 @@ export function TransitGuidePanel({
     }
     if (segment.kind === "finalWalk") {
       guide.stop();
-      changeStage({ kind: "finalWalk", key, exitLead: input.exitLead, halted: false });
+      changeStage({ kind: "finalWalk", key, exitLead: input.exitLead });
     }
   };
   /** 대중교통의 처음부터: 승차 전 도보가 있으면 그 도보, 없으면 첫 승차의 대기. */
@@ -451,15 +452,11 @@ export function TransitGuidePanel({
     const byUser = userStopRef.current;
     userStopRef.current = false;
     if (!isCurrent(key)) return;
-    if (reason === "ended" && !byUser && document.visibilityState === "hidden") return haltFinalWalk(key, true);
+    if (reason === "ended" && !byUser && document.visibilityState === "hidden") return;
     changeStage(null);
     // 비콘이 사라지는 커밋이라 비콘의 통지 effect는 돌지 않는다 — 창구에 직접 낸다.
     if (reason === "arrived") announce(tGuide("arrived"));
     else if (byUser) guide.setLiveMessage(tBeacon("stopped"));
-  };
-  const haltFinalWalk = (key: number, halted: boolean) => {
-    const now = stageRef.current;
-    if (now?.kind === "finalWalk" && now.key === key && now.halted !== halted) changeStage({ ...now, halted });
   };
 
   // 세션 활성 전이를 부모에 통지(식별자는 ref로 고정 — 부모 인라인 콜백이
@@ -723,109 +720,19 @@ export function TransitGuidePanel({
 
   const opening =
     trip && stage?.kind === "pending" && stage.segment.kind === "ride" ? segmentSummary(trip, stage.segment) : null;
-  const stopButton = (
-    <button type="button" onClick={stopGuide} className="mt-2 min-h-11 rounded-md border border-gray-400 px-3 text-sm">
-      {tBeacon("stop")}
-    </button>
-  );
 
-  return (
-    <div className="mt-1">
-      {/* 복합 경로의 단계는 스스로 시작하고, 끝나면 복합 경로가 자기 시작 버튼을 세운다. */}
-      {!active && !journey && (
-        <button
-          type="button"
-          ref={triggerRef}
-          onClick={start}
-          className="min-h-11 rounded-md border border-blue-700 px-3 text-sm text-blue-700 dark:text-blue-300"
-        >
-          {triggerLabel}
-        </button>
-      )}
-
-      {stage?.kind === "pending" && (
-        <div className="rounded-md border border-gray-300 p-3">
-          {/* 승차 구간은 경로를 조회하지 않으므로 고른 구간을 그대로 보인다. */}
-          <p ref={pendingRef} tabIndex={-1} className="text-sm" lang={opening?.lang}>
-            {opening?.text ?? tDirections("loading")}
-          </p>
-          {stopButton}
-        </div>
-      )}
-
-      {stage?.kind === "walk" && (
-        <SegmentedBeacon
-          key={stage.key}
+  const activeDetails =
+    state && leg ? (
+      trip && guidedIndex !== null && viewed !== null ? (
+        <ViewedSegment
           trip={trip}
+          index={viewed}
           current={guidedIndex}
-          onStartSegment={(index) => go(index, true)}
-          // ⚠ 도보 안내의 목적지 라벨도 통지와 **같은 표시 이름**을 쓴다 — 한국어로 두면 한 세션 안에서 같은 역이 두 이름으로
-          // 불려, 화면을 못 보는 사용자에게 둘이 같은 곳이라는 근거가 없다(a11y 감사 검출). 표시 전용이라 조인이 걸리지 않는다.
-          dest={{
-            lat: stage.target.lat,
-            lng: stage.target.lng,
-            name: isEn ? (stage.target.nameEn ?? stage.target.name) : stage.target.name,
-          }}
-          kind="walk"
-          accessible={trip?.accessible ?? walkAccessible}
-          variant={null}
-          announce={announceWalk}
-          autoStart
-          focusTriggerOnMount="ifLost"
-          onUserStop={onUserStop}
-          onSessionEnd={(reason) => onWalkEnd(stage, reason)}
-          onFailure={(when) => onWalkFailure(stage, when)}
+          lineRef={viewLineRef}
+          onStart={(index) => go(index, true)}
         />
-      )}
-
-      {/* 말미 도보(E34·E97): 마운트 즉시 시작한다. 위치 권한이 없거나 탭이 가려져 멎으면 멈춘 채 남아 다시 시작할 수 있다. */}
-      {stage?.kind === "finalWalk" && trip?.finalDest?.coord && (
+      ) : (
         <>
-          <SegmentedBeacon
-            key={stage.key}
-            trip={trip}
-            current={guidedIndex}
-            onStartSegment={(index) => go(index, true)}
-            dest={{ ...trip.finalDest.coord, name: trip.finalDest.name }}
-            kind="walk"
-            accessible={trip.accessible}
-            // 내린 뒤 도보는 최단 경로다(E95 ⑤ 위원장 판정 2026-12-05). 계단 회피가 켜져 있으면 그 축이 먼저다.
-            variant={trip.accessible ? null : "shortest"}
-            announce={announce}
-            autoStart
-            focusTriggerOnMount="ifLost"
-            exitLead={stage.exitLead}
-            triggerLabel={t("walkHandoffStart")}
-            onUserStop={onUserStop}
-            onSessionEnd={(reason) => onFinalWalkEnd(stage.key, reason)}
-            onFailure={() => haltFinalWalk(stage.key, true)}
-            onActiveChange={(tracking) => {
-              if (tracking) haltFinalWalk(stage.key, false);
-            }}
-          />
-          {stage.halted && stopButton}
-        </>
-      )}
-
-      {open && trip && guidedIndex !== null && viewed !== null && (
-        // 넘겨 본 화면 — 이미 받은 경로 정보만 보인다(추가 조회 0건, 실시간 줄 없음).
-        <div className="rounded-md border border-gray-300 p-3">
-          <ViewedSegment
-            trip={trip}
-            index={viewed}
-            current={guidedIndex}
-            lineRef={viewLineRef}
-            onStart={(index) => go(index, true)}
-          />
-          <div className="mt-2 flex flex-wrap gap-2">
-            <SegmentViewButtons viewed={viewed} current={guidedIndex} count={segments.length} onView={view} />
-          </div>
-          {stopButton}
-        </div>
-      )}
-
-      {open && state && leg && viewed === null && (
-        <div className="rounded-md border border-gray-300 p-3">
           {/* 상시 표시(live region 밖, 묶음 A 계약) — 통지와 같은 조립기를
               공유한다(§12.3: 완성 문장 공백 연결, 쉼표 조립(joinText) 폐기 —
               문장 키와 쉼표 조립이 섞이며 "기준., " 이중 구두점이 났었다). */}
@@ -1096,9 +1003,6 @@ export function TransitGuidePanel({
                 {t("changeBoarding")}
               </button>
             )}
-            {guidedIndex !== null && (
-              <SegmentViewButtons viewed={null} current={guidedIndex} count={segments.length} onView={view} />
-            )}
             {recoveryOffered && (
               <button
                 type="button"
@@ -1159,9 +1063,87 @@ export function TransitGuidePanel({
             onCancel={recovery.cancel}
             announce={announce}
           />
+        </>
+      )
+    ) : null;
 
-          {stopButton}
-        </div>
+  return (
+    <div className="mt-1">
+      {/* 복합 경로의 단계는 스스로 시작하고, 끝나면 복합 경로가 자기 시작 버튼을 세운다. */}
+      {!active && !journey && (
+        <button
+          type="button"
+          ref={triggerRef}
+          onClick={start}
+          className="min-h-11 rounded-md border border-blue-700 px-3 text-sm text-blue-700 dark:text-blue-300"
+        >
+          {triggerLabel}
+        </button>
+      )}
+
+      {stage?.kind === "pending" && (
+        <GuidePanel onStop={stopGuide}>
+          {/* 승차 구간은 경로를 조회하지 않으므로 고른 구간을 그대로 보인다. */}
+          <p ref={pendingRef} tabIndex={-1} className="text-sm" lang={opening?.lang}>
+            {opening?.text ?? tDirections("loading")}
+          </p>
+        </GuidePanel>
+      )}
+
+      {stage?.kind === "walk" && (
+        <SegmentedBeacon
+          key={stage.key}
+          trip={trip}
+          current={guidedIndex}
+          onStartSegment={(index) => go(index, true)}
+          // ⚠ 도보 안내의 목적지 라벨도 통지와 **같은 표시 이름**을 쓴다 — 한국어로 두면 한 세션 안에서 같은 역이 두 이름으로
+          // 불려, 화면을 못 보는 사용자에게 둘이 같은 곳이라는 근거가 없다(a11y 감사 검출). 표시 전용이라 조인이 걸리지 않는다.
+          dest={{
+            lat: stage.target.lat,
+            lng: stage.target.lng,
+            name: isEn ? (stage.target.nameEn ?? stage.target.name) : stage.target.name,
+          }}
+          kind="walk"
+          accessible={trip?.accessible ?? walkAccessible}
+          variant={null}
+          announce={announceWalk}
+          autoStart
+          focusTriggerOnMount="ifLost"
+          onUserStop={onUserStop}
+          onSessionEnd={(reason) => onWalkEnd(stage, reason)}
+          onFailure={(when) => onWalkFailure(stage, when)}
+        />
+      )}
+
+      {/* 말미 도보(E34·E97): 마운트 즉시 시작한다. 위치 권한이 없거나 탭이 가려져 멎으면 멈춘 채 남아 다시 시작할 수 있다. */}
+      {stage?.kind === "finalWalk" && trip?.finalDest?.coord && (
+        <SegmentedBeacon
+          key={stage.key}
+          trip={trip}
+          current={guidedIndex}
+          onStartSegment={(index) => go(index, true)}
+          dest={{ ...trip.finalDest.coord, name: trip.finalDest.name }}
+          kind="walk"
+          accessible={trip.accessible}
+          // 내린 뒤 도보는 최단 경로다(E95 ⑤ 위원장 판정 2026-12-05). 계단 회피가 켜져 있으면 그 축이 먼저다.
+          variant={trip.accessible ? null : "shortest"}
+          announce={announce}
+          autoStart
+          focusTriggerOnMount="ifLost"
+          exitLead={stage.exitLead}
+          triggerLabel={t("walkHandoffStart")}
+          onUserStop={onUserStop}
+          onSessionEnd={(reason) => onFinalWalkEnd(stage.key, reason)}
+        />
+      )}
+
+      {activeDetails && (
+        <GuidePanel
+          buttons={!recovering && <SegmentViewButtons viewed={viewed} current={guidedIndex} count={segments.length} onView={view} />}
+          onStop={stopGuide}
+        >
+          {activeDetails}
+        </GuidePanel>
       )}
     </div>
   );

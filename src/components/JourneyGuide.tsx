@@ -4,6 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { useTranslations } from "next-intl";
 import type { Coord, EgressOption, JourneyVariant } from "@/lib/types";
 import { SegmentedBeacon, SegmentViewButtons, useSegmentText, useSegmentView, ViewedSegment } from "./GuideSegmentView";
+import { GuidePanel } from "./GuidePanel";
 import { TransitGuidePanel, type TransitPanelJourney } from "./TransitGuidePanel";
 import { useGuideTrip } from "@/hooks/useGuideTrip";
 import { guideGuidedSegment, guideSegmentIndex } from "@/lib/guide-segments";
@@ -405,7 +406,10 @@ export function JourneyGuide({
   const failedStage = phase.kind === "failed" ? phase.stage : null;
   const buttonClass = "min-h-11 rounded-md border border-blue-700 px-3 text-sm text-blue-700 dark:text-blue-300";
   return (
-    <div className="mt-2 rounded-md border border-gray-300 p-3">
+    <GuidePanel
+      buttons={failedStage && <SegmentViewButtons viewed={viewed} current={current} count={segments.length} onView={view} />}
+      onStop={() => act({ kind: "userEnded" }, token)}
+    >
       {trip && current !== null && viewed !== null ? (
         <ViewedSegment trip={trip} index={viewed} current={current} lineRef={lineRef} onStart={startSegment} />
       ) : (
@@ -413,21 +417,11 @@ export function JourneyGuide({
           {failedStage ? failedText(failedStage) : (opening?.text ?? tDirections("loading"))}
         </p>
       )}
-      {failedStage && (
-        <div className="mt-2 flex flex-wrap gap-2">
-          {viewed === null && (
-            <button type="button" onClick={() => act({ kind: "retry" }, token)} className={buttonClass}>
-              {tGuide("rerouteButton")}
-            </button>
-          )}
-          {current !== null && (
-            <SegmentViewButtons viewed={viewed} current={current} count={segments.length} onView={view} />
-          )}
-        </div>
+      {failedStage && viewed === null && (
+        <button type="button" onClick={() => act({ kind: "retry" }, token)} className={`mt-2 ${buttonClass}`}>
+          {tGuide("rerouteButton")}
+        </button>
       )}
-      <button type="button" onClick={() => act({ kind: "userEnded" }, token)} className={`mt-2 ${buttonClass}`}>
-        {tBeacon("stop")}
-      </button>
-    </div>
+    </GuidePanel>
   );
 }
