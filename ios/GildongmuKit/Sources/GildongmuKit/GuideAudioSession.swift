@@ -107,6 +107,9 @@ public func guideAudioStep(
         return (next, .apply(.ambient))
 
     case let .suppressionChanged(suppressed):
+        // 바뀐 것이 없으면 해제가 아니다. 세션 시작이 늘 「억제 아님」을 먼저 보내므로, 여기서 재조정하면 앞 안내가 쥔
+        // `.playback`을 `.ambient`로 낮추고 배경에서는 다시 올리지 못한다(cannotInterruptOthers).
+        guard suppressed != state.isSuppressed else { return (next, .none) }
         next.isSuppressed = suppressed
         // 억제 진입에는 아무것도 하지 않는다. 점유자의 카테고리를 되돌리면 진행 중인
         // 녹음 세션이 깨진다.
