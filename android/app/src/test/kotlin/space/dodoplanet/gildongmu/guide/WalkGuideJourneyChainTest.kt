@@ -98,6 +98,28 @@ class WalkGuideJourneyChainTest {
         assertEquals(listOf(BeaconEndReason.arrived), reasons)
     }
 
+    /** 도보 경로가 목적지 바로 앞(10m 안쪽)에서 끝나 말할 배치가 없는 경로. */
+    private val tooCloseRoute = walkBriefingJson(
+        steps = listOf(TestStep("천호대로를 따라 309m 이동", listOf(north(0.0), north(309.0)), target = "길동역")),
+        distanceMeters = 309, finalApproach = "{\"offsetMeters\":6,\"bearingUnavailable\":\"tooClose\"}",
+    )
+
+    @Test fun `경로가 목적지 바로 앞에서 끝나도 뒤에 구간이 있으면 15m 안에서 도착한다(E97)`() = guideTest(dispatcher, { HttpResponse(200, tooCloseRoute) }) { h ->
+        val reasons = h.reasons()
+        h.model.leadsToNextSegment = { true }
+        h.model.markChained(arrivalText = null, bridgesStartFailure = false)
+        walkToArrival(h)
+        assertEquals(listOf(BeaconEndReason.arrived), reasons)
+        assertFalse(h.speaker.texts.contains(h.catalog.get("guide.handoff")), "직선 안내로 바꾼다고 말하지 않는다")
+    }
+
+    @Test fun `뒤에 구간이 없는 도보는 종전대로 간략 안내로 넘어간다(대조)`() = guideTest(dispatcher, { HttpResponse(200, tooCloseRoute) }) { h ->
+        val reasons = h.reasons()
+        walkToArrival(h)
+        assertEquals(emptyList<BeaconEndReason>(), reasons)
+        assertTrue(h.speaker.texts.contains(h.catalog.get("guide.handoff")))
+    }
+
     @Test fun `접근 도보 시작 실패 — accessFailedWith 한 통지(high), 상태 줄은 원인만, lastFailure에 키와 해결 수단`() = guideTest(dispatcher) { h ->
         h.perms.location = LocationPermission.None
         h.perms.requestResult = LocationPermission.None

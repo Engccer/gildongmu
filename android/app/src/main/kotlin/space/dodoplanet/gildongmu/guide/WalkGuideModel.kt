@@ -336,6 +336,8 @@ class WalkGuideModel(
     var inJourney: () -> Boolean = { false }
     /** 저절로 다음 구간으로 넘기는 중인가(E97, `GuideSession`이 붙인다) — 이때 서는 도보는 버튼이 아니라 배경에서도 시작하므로 여정처럼 배경에서 권한을 묻지 않는다. */
     var handingOff: () -> Boolean = { false }
+    /** 이 도보 뒤에 이어 안내할 구간이 있는가(E97, `GuideSession`이 붙인다) — 경로가 목적지 바로 앞에서 끝나도 15m 안에서 도착해 다음 구간으로 넘어간다. */
+    var leadsToNextSegment: () -> Boolean = { false }
 
     /** 도착으로 끝나는 세션이 서비스를 내리기 **직전**(E97 D5) — 이어질 구간이 있으면 `GuideSession`이 서비스를 이어 쥔다. `GuideSession`이 배선한다. */
     var onArrivedStop: (() -> Unit)? = null
@@ -2175,7 +2177,8 @@ class WalkGuideModel(
         val usable = finalApproachGeometry?.takeIf { it.unavailableReason != BearingUnavailable.tooClose }
         // 자동차는 기하 없이도 국면에 들어간다(`entersFinalApproachWithoutGeometry`, iOS spec 2026-08-31 §2) — 아니면 `carArrivalStep`에
         // 영영 닿지 않는다(K2-a 실사고). 진입 서술은 기하가 있어야 성립하므로 `handleFinalApproach`가 null 기하에서 스스로 건너뛴다.
-        if (usable == null && !tuning.entersFinalApproachWithoutGeometry) {
+        // 뒤에 구간이 있는 도보도 들어간다(E97, 위원장 판정 2026-12-26) — 간략 안내에서는 5분 멈추거나 위치가 3분 끊겨야 도착이다.
+        if (usable == null && !tuning.entersFinalApproachWithoutGeometry && !leadsToNextSegment()) {
             GuideDiag.log("briefHandoff reason=${if (finalApproachGeometry == null) "noGeometry" else "tooClose"}")
             resetArrivalWindow()
             mode = GuideMode.brief
