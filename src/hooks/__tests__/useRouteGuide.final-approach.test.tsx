@@ -93,9 +93,10 @@ function tick(ms: number) {
 /** A25 세션 종료 통지 스파이. */
 const endSpy = vi.fn<(reason: "arrived" | "ended") => void>();
 
-function Harness() {
+function Harness({ leadsToNextSegment = false }: { leadsToNextSegment?: boolean }) {
   const g = useRouteGuide(DEST, "walk", { accessible: false, variant: null }, {
     onSessionEnd: endSpy,
+    leadsToNextSegment,
   });
   return (
     <div>
@@ -376,5 +377,58 @@ describe("최종 접근 신호 횡단보도(E95 ⑤)", () => {
     }
     // 진입 fix가 마지막 usable fix일 수 있다 — 결과를 기다리느라 서술을 미루지 않는다.
     expect(live()).toBe(BASE);
+  });
+});
+
+describe("경로를 받지 못한 도보의 도착(E97, 역 바로 앞에서 시작)", () => {
+  /** 조회가 실패해 간략 안내로 선 세션. 목적지는 (200, 0)이다. */
+  async function startWithoutRoute(leadsToNextSegment: boolean) {
+    endSpy.mockClear();
+    setGeometry({}, 0);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({ ok: false, status: 502, json: async () => ({ error: "실패" }) })),
+    );
+    render(
+      <NextIntlClientProvider locale="ko" messages={ko}>
+        <Harness leadsToNextSegment={leadsToNextSegment} />
+      </NextIntlClientProvider>,
+    );
+    fireEvent.click(screen.getByText("start"));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10);
+    });
+    expect(status()).toBe("tracking");
+  }
+  const stand = (a: number, seconds: number, accuracy = 10) => {
+    for (let i = 0; i < seconds; i += 1) {
+      emitFix(a, 0, accuracy);
+      tick(1000);
+    }
+  };
+
+  it("뒤에 구간이 있으면 목적지 곁에 5초 머문 뒤 도착으로 끝난다", async () => {
+    await startWithoutRoute(true);
+    stand(200, 5);
+    expect(endSpy).not.toHaveBeenCalled();
+    stand(200, 2);
+    expect(endSpy).toHaveBeenCalledExactlyOnceWith("arrived");
+  });
+
+  it("뒤에 구간이 없으면 종전대로 간략 안내에 머문다", async () => {
+    await startWithoutRoute(false);
+    stand(200, 20);
+    expect(endSpy).not.toHaveBeenCalled();
+    expect(status()).toBe("tracking");
+  });
+
+  it("곁을 스치거나 위치가 흐리면 시간을 처음부터 다시 센다", async () => {
+    await startWithoutRoute(true);
+    stand(200, 4);
+    stand(150, 1);
+    stand(200, 4);
+    stand(200, 1, 45);
+    stand(200, 4);
+    expect(endSpy).not.toHaveBeenCalled();
   });
 });
