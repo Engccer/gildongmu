@@ -32,6 +32,22 @@ import UIKit
 /// 셋(안내 톤·TTS·받아쓰기)이라 무조건 원복하면 다른 소비자를 깬다.
 @MainActor
 final class BeaconTonePlayer {
+    // 수동 구간 전환은 안내 세션을 붙잡거나 재생 중인 도착음·발화 대기를 바꾸지 않는다.
+    private static let segmentHaptic = UISelectionFeedbackGenerator()
+    private static var segmentPlayer: AVAudioPlayer?
+
+    static func segmentFeedback(forward: Bool) {
+        let session = GuideSession.shared
+        guard !session.beacon.outputSuppressed, !session.transit.outputSuppressed else { return }
+        segmentHaptic.selectionChanged()
+        // 오디오 출력 전환 뒤에도 유효하도록 누를 때마다 만들고, 재생이 끝나기 전에 해제되지 않게 잡는다.
+        let name = forward ? "guide-segment-next" : "guide-segment-previous"
+        guard let url = Bundle.main.url(forResource: name, withExtension: "mp3"),
+              let player = try? AVAudioPlayer(contentsOf: url) else { return }
+        segmentPlayer = player
+        player.play()
+    }
+
     /// 재생 수단이 죽었는데 되살리지 못한 상태. 호출부가 통지 대상으로 삼는다
     /// (조용한 무음은 금지. hold·정지엔 통지가 없어 사용자가 침묵의 원인을 모른다).
     private(set) var isSilenced = false

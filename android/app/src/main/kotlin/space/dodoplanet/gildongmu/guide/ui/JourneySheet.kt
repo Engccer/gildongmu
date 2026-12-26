@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -120,6 +121,7 @@ private fun JourneySheetContent(ui: JourneyUiState?, strings: Strings, nav: Guid
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val statusFocus = remember { FocusRequester() }
+    val statusBring = remember { BringIntoViewRequester() }
     val focusManager = LocalFocusManager.current
     val windowInfo by rememberUpdatedState(LocalWindowInfo.current)
     var acting by remember { mutableStateOf(false) }
@@ -140,7 +142,7 @@ private fun JourneySheetContent(ui: JourneyUiState?, strings: Strings, nav: Guid
         if (back != null && bring != null) {
             GuideSession.pendingSheetReturn = null
             landSheetReturn({ windowInfo.isWindowFocused }, { focusManager.clearFocus() }, bring, rowFocus.requesterFor(back), "장소 상세 복귀")
-        } else if (lands) relandStatus(focusManager, statusFocus, waitForSpeech = true)
+        } else if (lands) relandStatus(focusManager, statusFocus, statusBring, waitForSpeech = true)
     }
     OnChange(guided) { _, _ -> segments.reset() }
     OnChange(segments.expanded) { _, expanded -> if (expanded) prefetchStationPhones(segments.viewed?.let { trip?.legAt(it) }) }
@@ -152,7 +154,7 @@ private fun JourneySheetContent(ui: JourneyUiState?, strings: Strings, nav: Guid
             acting = true
             scope.launch {
                 try {
-                    relandStatus(focusManager, statusFocus, waitForSpeech = false)
+                    relandStatus(focusManager, statusFocus, statusBring, waitForSpeech = false)
                     transition()
                 } finally {
                     acting = false
@@ -171,7 +173,7 @@ private fun JourneySheetContent(ui: JourneyUiState?, strings: Strings, nav: Guid
             // 넘겨 보는 동안은 같은 줄이 구간 줄이 된다 — 줄이 바뀌지 않아 착지할 자리가 늘 있다.
             Text(
                 viewed?.let { GuideSession.segmentLine(it, strings) } ?: journeyStatusText(ui, strings),
-                Modifier.fillMaxWidth().mergedRow("journey-status", focus = statusFocus).padding(vertical = 8.dp),
+                Modifier.fillMaxWidth().bringIntoViewRequester(statusBring).mergedRow("journey-status", focus = statusFocus).padding(vertical = 8.dp),
                 style = MaterialTheme.typography.bodyLarge,
             )
             if (viewed != null) {
@@ -211,10 +213,12 @@ private fun JourneySheetContent(ui: JourneyUiState?, strings: Strings, nav: Guid
                     ) { Text(strings.get(button.key)) }
                 }
             }
-            if (lands) {
-                GuideSegmentButtons(GuideSession.segmentStep(segments.viewed), strings, Modifier) { index ->
-                    segments.view(index, guided)
-                    scope.launch { relandStatus(focusManager, statusFocus, waitForSpeech = false) }
+        }
+        if (lands) {
+            GuideSegmentButtons(GuideSession.segmentStep(viewed), strings) { index, pressedNext ->
+                GuideSession.viewAdjacentSegment(segments.viewed, index, pressedNext) { viewed, _ ->
+                    segments.view(viewed)
+                    scope.launch { relandStatus(focusManager, statusFocus, statusBring, waitForSpeech = false) }
                 }
             }
         }
@@ -230,7 +234,7 @@ private fun JourneySheetContent(ui: JourneyUiState?, strings: Strings, nav: Guid
  * 상태 문장 행에 (다시) 착지한다. 이미 입력 포커스를 쥔 행은 다시 요청해도 접근성 이벤트가 나가지 않으므로 비우고 이벤트 묶음 간격을 둔 뒤 준다
  * (`MovedRowLanding` 관용구). `waitForSpeech`면 안내 모델(도보·대중교통)의 발화가 끝나기를 상한 안에서 기다린다(도보 시트 `SPEECH_WAIT_MS`).
  */
-private suspend fun relandStatus(focusManager: FocusManager, requester: FocusRequester, waitForSpeech: Boolean) {
+private suspend fun relandStatus(focusManager: FocusManager, requester: FocusRequester, bring: BringIntoViewRequester, waitForSpeech: Boolean) {
     withFrameNanos { }
     if (waitForSpeech) {
         val start = SystemClock.elapsedRealtime()
@@ -242,6 +246,7 @@ private suspend fun relandStatus(focusManager: FocusManager, requester: FocusReq
     }
     focusManager.clearFocus()
     delay(JOURNEY_FOCUS_EVENT_GAP_MS)
+    revealRow(bring, "journey-status")
     val landed = runCatching { requester.requestFocus(); true }.getOrElse { e -> Log.w("Guide", "여정 상태 문장 착지 실패", e); false }
     Log.i("Guide", "journeySheetFocus target=status landed=$landed speechWait=$waitForSpeech")
 }

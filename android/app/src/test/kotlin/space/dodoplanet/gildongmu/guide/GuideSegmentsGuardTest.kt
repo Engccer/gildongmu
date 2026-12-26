@@ -183,28 +183,33 @@ class GuideSegmentsGuardTest {
 
     // ── 화면(D6) ──
 
-    @Test fun `넘겨 본 화면의 순서는 세 시트가 같다 - 구간 줄, 시작, 정차역, 하차 줄, 다음, 이전`() {
+    @Test fun `세 시트는 구간 줄과 시작 버튼 뒤 고정 하단에 이전, 다음, 안내 종료를 둔다`() {
         inOrder(body(views, "GuideViewedSegment"), "\"transitGuide.startThisLeg\"", "onStart", "LegViaStopsRows(", "LegAlightPrepRow(")
-        inOrder(body(views, "GuideSegmentButtons"), "\"transitGuide.viewNextLeg\"", "\"transitGuide.viewPrevLeg\"")
-        inOrder(body(transitRows, "ViewedSegmentRows"), "GuideSession.segmentLine(index", "GuideViewedSegment(", "GuideSegmentButtons(")
+        inOrder(body(views, "GuideSegmentButtons"), "\"transitGuide.viewPrevLeg\"", "\"transitGuide.viewNextLeg\"")
+        inOrder(body(transitRows, "ViewedSegmentRows"), "GuideSession.segmentLine(index", "GuideViewedSegment(")
+        assertFalse("GuideSegmentButtons(" in transitRows)
+        inOrder(body(transitSheet, "TransitTrackingContent"), "ViewedSegmentRows(rows)", "GuideSegmentButtons(", "\"guide-stop\"")
         inOrder(body(guideSheet, "TrackingContent"), "GuideSession.segmentLine(viewed", "GuideViewedSegment(", "GuideSegmentButtons(", "\"guide-stop\"")
         inOrder(body(journeySheet, "JourneySheetContent"), "GuideSession.segmentLine(it", "GuideViewedSegment(", "GuideSegmentButtons(", "\"journey-stop\"")
     }
 
     @Test fun `없앤 버튼은 문맥이 없을 때(정식 변형)만 선다`() {
         inOrder(body(guideSheet, "TrackingContent"), "if (trip != null) {", "GuideSegmentButtons(", "} else {", "declarePrewalkArrival()", "journeyStageButton(", "\"guide-stop\"")
-        inOrder(body(transitRows, "CurrentLegViewControls"), "if (GuideSession.trip != null) {", "GuideSegmentButtons(", "return", "if (state.phase == TransitPhase.arrived)")
+        inOrder(body(transitRows, "CurrentLegViewControls"), "if (GuideSession.trip != null) return", "if (state.phase == TransitPhase.arrived)")
         assertTrue("journeySheetButtons(phase, ui.failure, hasTrip = trip != null)" in journeySheet)
     }
 
     @Test fun `보기는 화면만 바꾸고, 시작은 세션의 한 입구를 화면마다 한 번 부른다`() {
         val viewers = listOf(
-            transitSheet.substringAfter("val viewSegment: (Int) -> Unit = {").substringBefore("\n    }\n"),
+            transitSheet.substringAfter("val viewSegment: (Int, Boolean) -> Boolean = {").substringBefore("\n    }\n"),
             guideSheet.substringAfter("GuideSegmentButtons(").substringBefore("\n            }\n"),
             journeySheet.substringAfter("GuideSegmentButtons(").substringBefore("\n                }\n"),
             body(views, "view"),
         )
         for (viewer in viewers) assertFalse(Regex("startSegment|startLeg|dispatch|announce").containsMatchIn(viewer), viewer)
+        for (sheet in listOf(transitSheet, guideSheet, journeySheet)) assertEquals(1, count(sheet, """\bGuideSession\.viewAdjacentSegment\("""))
+        inOrder(body(session, "viewAdjacentSegment"), "!= target) return false", "onView(newViewed", "segmentViewFeedback?.invoke(pressedNext)", "return true")
+        assertEquals(1, count(session, """segmentViewFeedback\?\.invoke\("""))
         for (sheet in listOf(transitSheet, guideSheet, journeySheet)) assertEquals(1, count(sheet, """\bGuideSession\.startSegment\("""))
         assertEquals(0, count(transitRows, """\bGuideSession\.startSegment\("""))
     }
@@ -214,7 +219,7 @@ class GuideSegmentsGuardTest {
         inOrder(
             transitSheet.substringAfter("OnChange(transitViewResetKey(ui))"),
             "val lost = ui.segmentsEnabled && guideSegmentRowLost(", "legChanged = old.legIndex != new.legIndex, viewing = viewedSegment != null,",
-            "nextStays = GuideSession.segmentStep(viewed = null).next != null",
+            "stepAfter = GuideSession.segmentStep(viewed = null)",
             "segmentRowLost[0] = if (lost) TransitPhaseKey(ui.state?.phase, ui.userTransitionSeq) else null", "viewedSegment = null",
         )
         inOrder(transitSheet.substringAfter("OnChange(TransitPhaseKey("), "val lostRow = segmentRowLost[0] == new", "segmentRowLost[0] = null", "landing.landTransition(old, new, ui.segmentsEnabled, lostRow,")

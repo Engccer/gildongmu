@@ -321,6 +321,10 @@ object GuideSession : GuideTripHost {
         walk.leadsToNextSegment = { segmentStep(viewed = null).next != null }
         wireWalkHooks(walk)
         segmentsEnabled = AppConfig.experimentalGuideSegmentsEnabled
+        if (segmentsEnabled) {
+            tones.preloadSegmentView()
+            segmentViewFeedback = tones::playSegmentView
+        }
         transitModel = TransitGuideModel(
             routes = routes,
             track = TransitTrackService(AppConfig.apiClient),
@@ -1087,6 +1091,7 @@ object GuideSession : GuideTripHost {
 
     /** 구간 보기·자동 넘김·다시 길찾기 확대의 게이트. `attach`가 [AppConfig] 값을 한 번 싣는다(JVM 테스트는 주입). */
     private var segmentsEnabled = false
+    private var segmentViewFeedback: ((pressedNext: Boolean) -> Unit)? = null
 
     /**
      * 안내 전체의 문맥(D2). 실험 변형에서만 선다([setTrip]) — null이면 이 절의 어떤 일도 일어나지 않는다. 사용자가 끝낸 뒤에도 남지만 화면이 없어 쓰이지 않고, 다음 시작이
@@ -1175,6 +1180,19 @@ object GuideSession : GuideTripHost {
         val current = guidedIndex
         if (count == null || current == null) return GuideSegmentStep(previous = null, next = null)
         return guideSegmentStep(viewed, current, count)
+    }
+
+    /** 이미 바뀐 화면의 버튼 이벤트는 버린다. 구간이 바뀐 누름만 짧은 피드백을 낸다. */
+    internal fun viewAdjacentSegment(viewed: Int?, target: Int, pressedNext: Boolean, onView: (Int?, Boolean) -> Unit): Boolean {
+        val guided = guidedIndex ?: return false
+        val before = segmentStep(viewed)
+        if ((if (pressedNext) before.next else before.previous) != target) return false
+        val newViewed = target.takeIf { it != guided }
+        val after = segmentStep(newViewed)
+        onView(newViewed, (if (pressedNext) after.next else after.previous) == null)
+        GuideDiag.log("segmentView index=$target viewed=${newViewed ?: -1} next=$pressedNext")
+        segmentViewFeedback?.invoke(pressedNext)
+        return true
     }
 
     /** 넘겨 본 구간의 줄. 뷰와 착지 폴백이 같은 식을 읽는다. */

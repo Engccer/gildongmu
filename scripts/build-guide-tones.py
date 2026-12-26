@@ -2,7 +2,7 @@
 """도보 안내 결정 지점 톤 5종 세분화(N2, 2026-08-22)의 소리 정본 생성기.
 
 기존 9종 중 closer·farther가 합성 렌더 파일이라 합성은 선례가 있다. 이 스크립트가
-만드는 6개 파일은 **웹 `public/sounds/guide/<이름>.mp3`와 iOS
+만드는 파일은 **웹 `public/sounds/guide/<이름>.mp3`와 iOS
 `ios/Gildongmu/Resources/Sounds/guide-<이름>.mp3`에 같은 바이트로 배치**된다
 (`sounds-drift.test.ts`가 강제). 재생성은 결정론적이다(같은 파라미터 → 같은 wav →
 같은 ffmpeg 인코딩).
@@ -13,6 +13,7 @@
   left-pitch  낮은 모티프(440→523Hz) 모노
   right-pitch 높은 모티프(880→1047Hz) 모노
   back        하강 글라이드 2회(1200→400Hz) — "되돌아감"                 0.9초
+  segment-previous / segment-next  구간 보기 단음(480 / 800Hz)          0.09초
 
 인자로 이름을 주면 그 파일만 만든다(`python3 scripts/build-guide-tones.py <새 톤 이름>`). 인코더 판본이
 바뀌면 같은 파라미터라도 바이트가 달라질 수 있어, 새 톤을 더할 때 기존 파일을 다시 쓰지 않는다.
@@ -116,6 +117,8 @@ def main() -> int:
         "left-pitch": (motif(440, 523), None),
         "right-pitch": (motif(880, 1047), None),
         "back": (glide_back(), None),
+        "segment-previous": (tone(480, 0.09, amp=0.32), None),
+        "segment-next": (tone(800, 0.09, amp=0.32), None),
     }
     only = sys.argv[1:]
     unknown = [name for name in only if name not in specs]
@@ -140,6 +143,9 @@ def write_all(specs: dict[str, tuple[list[float], list[float] | None]], tmp: Pat
             check=True,
         )
         (IOS / f"guide-{name}.mp3").write_bytes(web.read_bytes())
+        if name.startswith("segment-"):
+            raw = REPO / "android/app/src/main/res/raw"
+            (raw / f"guide_{name.replace('-', '_')}.mp3").write_bytes(web.read_bytes())
         print(f"{name}: {len(l) / SR:.2f}s")
 
 

@@ -209,7 +209,7 @@ private fun TrackingContent(ui: WalkGuideUiState, strings: Strings, nav: GuideNa
     val sceneFocus = remember { mutableMapOf<String, FocusRequester>() }
     val requesterFor: (String) -> FocusRequester = { key -> if (key == GUIDE_TITLE_RETURN) titleFocus else sceneFocus.getOrPut(key) { FocusRequester() } }
     var page by remember { mutableStateOf<GuidePage>(GuidePage.Tracking) }
-    // 넘겨 보기(E97 D6) — 화면 상태일 뿐이라 안내·소리·통지는 모른다. 안내 중인 구간은 위에서 수집한 상태가 바뀔 때마다 다시 센다.
+    // 넘겨 보기(E97 D6)는 화면 상태다. 안내 중인 구간은 위에서 수집한 상태가 바뀔 때마다 다시 센다.
     val trip = GuideSession.trip
     val guided = GuideSession.guidedIndex
     val segments = remember { GuideSegmentViewState.restored(guided, trip?.route) }
@@ -463,14 +463,11 @@ private fun TrackingContent(ui: WalkGuideUiState, strings: Strings, nav: GuideNa
         }
         // 앞뒤 구간 보기(E97 D6)가 아래 선언 버튼들을 대신한다: 도착을 앱이 모르면 다음 구간을 보고 거기서 시작한다.
         if (trip != null) {
-            GuideSegmentButtons(GuideSession.segmentStep(segments.viewed), strings, Modifier.padding(horizontal = 16.dp)) { index ->
-                val before = segments.viewed ?: guided ?: index
-                segments.view(index, guided)
-                val after = GuideSession.segmentStep(segments.viewed)
-                landing.request(
-                    if (segments.viewed == null) "segmentReturn" else "segmentView",
-                    expectsSystemPlacement = viewPressRemovesButton(pressedNext = index > before, nextAfter = after.next, previousAfter = after.previous),
-                )
+            GuideSegmentButtons(GuideSession.segmentStep(segments.viewed), strings) { index, pressedNext ->
+                GuideSession.viewAdjacentSegment(segments.viewed, index, pressedNext) { viewed, buttonRemoved ->
+                    segments.view(viewed)
+                    landing.request(if (viewed == null) "segmentReturn" else "segmentView", expectsSystemPlacement = buttonRemoved)
+                }
             }
         } else {
         // 승차 전 도보(A25 §4.3): 도착 판정이 닿지 않을 때의 사용자 선언. 라벨에 역명을 넣어 무엇을 선언하는지 말한다(오조작 방지의 1선).

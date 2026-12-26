@@ -6,8 +6,16 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
@@ -17,6 +25,7 @@ import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.tryPerformAccessibilityChecks
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -30,9 +39,14 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import space.dodoplanet.gildongmu.guide.ui.GuideBottomBar
 import space.dodoplanet.gildongmu.guide.ui.GuideNav
+import space.dodoplanet.gildongmu.guide.ui.GuideSegmentButtons
+import space.dodoplanet.gildongmu.guide.ui.SEGMENT_NEXT_TAG
+import space.dodoplanet.gildongmu.guide.ui.SEGMENT_PREVIOUS_TAG
+import space.dodoplanet.gildongmu.guide.ui.SheetButton
 import space.dodoplanet.gildongmu.guide.ui.WalkGuideStartButton
 import space.dodoplanet.gildongmu.kit.BeaconDest
 import space.dodoplanet.gildongmu.kit.WalkHealthSummary
+import space.dodoplanet.gildongmu.kit.guideSegmentStep
 import space.dodoplanet.gildongmu.kit.models.WalkLineKind
 
 /**
@@ -94,6 +108,74 @@ class GuideSheetA11yTest {
         rule.onNodeWithTag("guide-minimize").assertHeightIsAtLeast(48.dp)
         assertEquals(tabsBefore, rule.onNodeWithTag("tabs").getBoundsInRoot())
         checkAllRoots()
+    }
+
+    @Test
+    fun segmentButtonsKeepTheirSlotsAndTickOnlyAfterASuccessfulMove() {
+        val current = mutableIntStateOf(0)
+        val count = mutableIntStateOf(3)
+        val ticks = mutableListOf<HapticFeedbackType>()
+        val direction = mutableListOf<Boolean>()
+        var accept = false
+        val haptics = object : HapticFeedback {
+            override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) { ticks += hapticFeedbackType }
+        }
+        val strings = guideStrings { rule.activity.resources }
+        rule.setContent {
+            CompositionLocalProvider(LocalHapticFeedback provides haptics) {
+                MaterialTheme {
+                    Column(Modifier.fillMaxWidth().height(290.dp)) {
+                        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+                            repeat(6) { Text("본문 $it", Modifier.height(72.dp).testTag("body-$it")) }
+                        }
+                        GuideSegmentButtons(guideSegmentStep(null, current.intValue, count.intValue), strings) { index, next ->
+                            if (accept) {
+                                direction += next
+                                current.intValue = index
+                            }
+                            accept
+                        }
+                        SheetButton(strings.get("beacon.stop"), Modifier.testTag("segment-test-stop")) {}
+                    }
+                }
+            }
+        }
+        val next = rule.onNodeWithTag(SEGMENT_NEXT_TAG)
+        val previous = rule.onNodeWithTag(SEGMENT_PREVIOUS_TAG)
+        val stop = rule.onNodeWithTag("segment-test-stop")
+        previous.assertDoesNotExist()
+        val initialNext = next.assertIsDisplayed().assertHeightIsAtLeast(48.dp).getBoundsInRoot()
+        val initialStop = stop.getBoundsInRoot()
+        rule.onNodeWithTag("body-5").performScrollTo()
+        assertEquals(initialNext, next.getBoundsInRoot())
+        assertEquals(initialStop, stop.getBoundsInRoot())
+
+        next.performClick()
+        rule.runOnIdle { assertTrue(ticks.isEmpty()); accept = true }
+        next.performClick()
+        val middleNext = next.getBoundsInRoot()
+        val middlePrevious = previous.assertIsDisplayed().assertHeightIsAtLeast(48.dp).getBoundsInRoot()
+        assertEquals(initialNext.left, middleNext.left)
+        assertEquals(initialNext.right, middleNext.right)
+        assertTrue(middlePrevious.right < middleNext.left)
+        assertTrue(middlePrevious.bottom <= stop.getBoundsInRoot().top)
+        assertTrue(middleNext.bottom <= stop.getBoundsInRoot().top)
+
+        next.performClick()
+        next.assertDoesNotExist()
+        val lastPrevious = previous.getBoundsInRoot()
+        assertEquals(middlePrevious.left, lastPrevious.left)
+        assertEquals(middlePrevious.right, lastPrevious.right)
+        previous.performClick()
+        rule.runOnIdle {
+            assertEquals(listOf(true, true, false), direction)
+            assertEquals(List(3) { HapticFeedbackType.SegmentTick }, ticks)
+            current.intValue = 0
+            count.intValue = 1
+        }
+        next.assertDoesNotExist()
+        previous.assertDoesNotExist()
+        rule.runOnIdle { assertEquals(3, ticks.size) }
     }
 
     /** M4b: 제목 = 헤딩+버튼(메뉴 두 항목, 목적지 바꾸기 → 장소 상세), 주변 확인 트리거는 진행 상황 다음(iOS 읽기 순서). */

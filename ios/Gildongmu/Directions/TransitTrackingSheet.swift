@@ -299,7 +299,12 @@ struct TransitTrackingSheet: View {
         // 안내 종료는 목록 밖 최하단 고정(GuideStopButton 주석).
         .safeAreaInset(edge: .bottom) {
             if model.state != nil {
-                GuideStopButton(tall: false, action: onStop)
+                VStack(spacing: 0) {
+                    if GuideSession.shared.trip != nil {
+                        segmentButtons(proxy: proxy)
+                    }
+                    GuideStopButton(tall: false, action: onStop)
+                }
             }
         }
         // 시트 열림 착지 — 띠바에서 돌아온 시트도 같다(E57 위원장 판정 Q1 2026-09-30, 종전 접기 버튼 착지 폐기).
@@ -745,11 +750,10 @@ struct TransitTrackingSheet: View {
         viewed = nil
     }
 
-    /// 안내 중인 구간의 앞뒤 버튼은 넘어가도 남는다 — 마지막 구간이 되어 사라지는 「다음 구간 보기」만 뺀다.
+    /// 본문과 별개인 고정 행에서는 안내 중인 구간으로 돌아온 뒤에도 남는 버튼에 커서를 둔다.
     private var guidedButtonStays: Bool {
-        guard viewed == nil else { return false }
-        return switch focusedSegmentRow {
-        case .previous: true
+        switch focusedSegmentRow {
+        case .previous: GuideSession.shared.segmentStep(viewed: nil).previous != nil
         case .next: GuideSession.shared.segmentStep(viewed: nil).next != nil
         default: false
         }
@@ -760,10 +764,10 @@ struct TransitTrackingSheet: View {
 
     /// 안내 전체를 오가는 앞뒤 버튼(E97).
     private func segmentButtons(proxy: ScrollViewProxy) -> some View {
-        let at: Int? = if case .segment(let index)? = viewed { index } else { nil }
-        return GuideSegmentButtons(
-            step: GuideSession.shared.segmentStep(viewed: at), pinned: false, focus: segmentFocus
-        ) { index in
+        GuideSegmentButtons(step: {
+            let at: Int? = if case .segment(let index)? = viewed { index } else { nil }
+            return GuideSession.shared.segmentStep(viewed: at)
+        }, focus: segmentFocus) { index in
             show(index == GuideSession.shared.guidedIndex ? nil : .segment(index), proxy: proxy)
         }
     }
@@ -804,9 +808,7 @@ struct TransitTrackingSheet: View {
     /// 안내 화면의 앞뒤 버튼(D3) — 도착 전에는 보기, 도착하면 안내 시작이 같은 자리에 선다. 도착하면 저절로 넘어가는 안내(E97)에서는
     /// 도착해도 보기 버튼이다.
     @ViewBuilder private func currentLegViewControls(phase: TransitPhase, proxy: ScrollViewProxy) -> some View {
-        if GuideSession.shared.trip != nil {
-            segmentButtons(proxy: proxy)
-        } else {
+        if GuideSession.shared.trip == nil {
             if phase == .arrived {
                 if let startNextLabel {
                     Button(startNextLabel) { startNext() }
@@ -841,7 +843,6 @@ struct TransitTrackingSheet: View {
                 onStart: { startSegment(index) },
                 onNotice: { phoneNotice = $0 },
                 onOpen: { stop, lineName in openStationDetail(stop, lineName: lineName, source: "viewed") })
-            segmentButtons(proxy: proxy)
         case .leg(let target):
             if let leg = shownLeg {
                 viaStopsRows(leg: leg, currentIndex: nil)

@@ -242,14 +242,34 @@ describe("E97 화면(D6)", () => {
     return source.slice(start, source.indexOf("\n}\n", start));
   };
 
-  it("넘겨 본 화면의 순서는 세 시트가 같다: 구간 줄 → 시작 → 정차역·하차 줄 → 다음 → 이전", () => {
+  it("구간 줄과 시작은 본문에, 이전과 다음은 안내 종료 바로 위 고정 행에 한 번만 둔다", () => {
     inOrder(struct(views(), "GuideViewedSegment: View"), [
       'Button(appLocalized("transitGuide.startThisLeg"), action: onStart)', "TransitViaStopsRows(", "TransitAlightPrepRow(",
     ]);
-    inOrder(struct(views(), "GuideSegmentButtons: View"), ['"transitGuide.viewNextLeg"', '"transitGuide.viewPrevLeg"']);
-    inOrder(body(transitSheet(), "viewedRows"), ["landingTarget(Text(viewedLineText), .legLine)", "GuideViewedSegment(", "segmentButtons("]);
+    const buttons = struct(views(), "GuideSegmentButtons: View");
+    inOrder(buttons, ["targets.previous != nil || targets.next != nil", "HStack(",
+      '"transitGuide.viewPrevLeg"), row: .previous, target: targets.previous',
+      '"transitGuide.viewNextLeg"), row: .next, target: targets.next']);
+    expect(buttons).toContain("control.hidden().accessibilityHidden(true)");
+    inOrder(body(transitSheet(), "viewedRows"), ["landingTarget(Text(viewedLineText), .legLine)", "GuideViewedSegment("]);
     inOrder(body(beaconSheet(), "viewedRows"), [".segmentLine)", "GuideViewedSegment("]);
-    inOrder(body(journeySheet(), "body"), ["Text(segmentLine ?? journeyStatusText(session))", "GuideViewedSegment(", "GuideSegmentButtons("]);
+    inOrder(body(journeySheet(), "body"), ["Text(segmentLine ?? journeyStatusText(session))", "GuideViewedSegment(", "if failedStage != nil, session.trip != nil", "GuideSegmentButtons("]);
+    for (const [source, buttons] of [[beaconSheet(), "GuideSegmentButtons("], [transitSheet(), "segmentButtons(proxy: proxy)"], [journeySheet(), "GuideSegmentButtons("]]) {
+      inOrder(source, [".safeAreaInset(edge: .bottom)", buttons, "GuideStopButton(tall:"]);
+      expect(source.split(buttons)).toHaveLength(2);
+    }
+  });
+
+  it("수동 전환만 방향별 단음과 선택 진동 한 번을 낸다. 안내 세션과 재생 중인 톤은 건드리지 않는다", () => {
+    const buttons = struct(views(), "GuideSegmentButtons: View");
+    inOrder(buttons, ["let control = Button {", "guard let target, target ==", "onView(target)", "BeaconTonePlayer.segmentFeedback(forward: row == .next)"]);
+    const tones = read("Directions/BeaconTonePlayer.swift");
+    const feedback = body(tones, "segmentFeedback");
+    inOrder(feedback, ["outputSuppressed", "segmentHaptic.selectionChanged()",
+      'forward ? "guide-segment-next" : "guide-segment-previous"', "AVAudioPlayer(contentsOf: url)", "segmentPlayer = player", "player.play()"]);
+    expect(feedback.match(/selectionChanged\(\)/g)).toHaveLength(1);
+    expect(feedback).not.toMatch(/dispatch\(|\.stop\(|toneEndsAt|AVAudioSession/);
+    expect([views(), transitSheet(), beaconSheet(), journeySheet(), session()].join("").match(/\.segmentFeedback\(/g)).toHaveLength(1);
   });
 
   it("없앤 버튼은 문맥이 없을 때(정식 구성)만 선다", () => {
@@ -257,7 +277,7 @@ describe("E97 화면(D6)", () => {
     inOrder(pinned, ["if GuideSession.shared.trip != nil {", "GuideSegmentButtons(", "} else {", "model.declarePrewalkArrival()", "if let journeyButton {", "GuideStopButton("]);
     expect(body(read("GildongmuApp.swift"), "journeyStageButton")).toMatch(/^\{\s*guard guideSession\.trip == nil else \{ return nil \}/);
     expect(body(transitSheet(), "currentLegViewControls")).toMatch(
-      /^\{\s*if GuideSession\.shared\.trip != nil \{\s*segmentButtons\(proxy: proxy\)\s*\} else \{\s*if phase == \.arrived/,
+      /^\{\s*if GuideSession\.shared\.trip == nil \{\s*if phase == \.arrived/,
     );
     const failed = body(journeySheet(), "failedControls");
     inOrder(failed, ["if session.trip == nil {", '"ios.journey.taxiDropped"', '"ios.journey.taxiBoarded"']);
@@ -297,10 +317,11 @@ describe("E97 화면(D6)", () => {
       "segmentRowLost = legChanged && !guidedButtonStays && (focusedSegmentRow != nil || focusedControl == .legLine)",
       "viewed = nil",
     ]);
-    // 안내 중인 구간의 버튼은 남는 동안 커서를 빼앗지 않는다. 마지막 구간이 되어 「다음 구간 보기」가 사라질 때만 소실이다.
-    inOrder(body(read("Directions/TransitTrackingSheet.swift"), "guidedButtonStays"), [
-      "guard viewed == nil else { return false }",
-      "case .previous: true",
+    // 다른 구간을 보던 중이라도 남는 버튼에서 커서를 빼앗지 않는다.
+    const stays = body(src, "guidedButtonStays");
+    expect(stays).not.toContain("guard viewed");
+    inOrder(stays, [
+      "case .previous: GuideSession.shared.segmentStep(viewed: nil).previous != nil",
       "case .next: GuideSession.shared.segmentStep(viewed: nil).next != nil",
       "default: false",
     ]);

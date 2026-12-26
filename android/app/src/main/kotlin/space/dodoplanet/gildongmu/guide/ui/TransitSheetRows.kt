@@ -89,7 +89,6 @@ class TransitRowsCtx(
     val startLeg: (index: Int) -> Unit,
     /** 안내 전체에서 넘겨 본 순번(E97, 실험 변형). 이것이 있으면 [viewed]는 null이다. */
     val viewedSegment: Int?,
-    val viewSegment: (index: Int) -> Unit,
     /** 고른 구간부터 안내한다(E97 D3). */
     val startSegment: (index: Int) -> Unit,
 ) {
@@ -163,15 +162,12 @@ internal fun PhaseControls(c: TransitRowsCtx) {
 
 /**
  * 안내 화면의 앞뒤 버튼(A93 D3, iOS `currentLegViewControls`) — 도착 전에는 「다음 구간 보기」, 도착하면 안내 시작이 같은 자리에 선다. 도착 전에 안내를 옮기는 버튼은 없다.
- * 도착하면 저절로 넘어가는 안내(E97)에서는 도착해도 보기 버튼이다.
+ * 안내 전체 구간 보기(E97)는 시트 하단의 고정 버튼이 맡는다.
  */
 @Composable
 private fun CurrentLegViewControls(c: TransitRowsCtx) {
     val state = c.ui.state ?: return
-    if (GuideSession.trip != null) {
-        GuideSegmentButtons(GuideSession.segmentStep(viewed = null), c.strings, Modifier, c.viewSegment)
-        return
-    }
+    if (GuideSession.trip != null) return
     if (state.phase == TransitPhase.arrived) {
         transitStartNextKey(c.ui, c.model.afterRide)?.let { key ->
             SheetButton(c.strings.get(key), Modifier.testTag(TransitPhaseButton.advance.tag)) { c.startLeg(state.legIndex + 1) }
@@ -204,7 +200,6 @@ internal fun ViewedSegmentRows(c: TransitRowsCtx) {
         )
     }
     GuideViewedSegment(GuideSession.trip?.legAt(index), c.viaExpanded, c.setViaExpanded, c.ride) { c.startSegment(index) }
-    GuideSegmentButtons(GuideSession.segmentStep(index), c.strings, Modifier, c.viewSegment)
 }
 
 /** 넘겨 본 화면(A93 D2, iOS `viewedRows`) — 이미 받은 경로 정보만 보인다(추가 조회 0건, 실시간 줄 없음). 구간 줄이 착지 대상이다. */

@@ -33,15 +33,19 @@ struct JourneySheet: View {
                     } else {
                         failedControls(failedStage)
                     }
-                    GuideSegmentButtons(
-                        step: session.segmentStep(viewed: segmentView.viewed), pinned: false, focus: nil, onView: view)
                 }
             }
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) { GuideMinimizeButton(action: onMinimize) }
             }
             .safeAreaInset(edge: .bottom) {
-                GuideStopButton(tall: false) { session.journeyAction(.userEnded) }
+                VStack(spacing: 0) {
+                    if failedStage != nil, session.trip != nil {
+                        GuideSegmentButtons(
+                            step: { session.segmentStep(viewed: segmentView.viewed) }, focus: nil, onView: view)
+                    }
+                    GuideStopButton(tall: false) { session.journeyAction(.userEnded) }
+                }
             }
         }
         .onChange(of: session.guidedIndex) { segmentView = GuideSegmentViewState() }
