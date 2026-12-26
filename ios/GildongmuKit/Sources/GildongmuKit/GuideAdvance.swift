@@ -6,8 +6,8 @@ import Foundation
 public enum GuideAdvanceTuning {
     /// 도착 문장을 기다리는 상한. 끝 신호가 오지 않아도 여기서 넘어간다.
     public static let limitMs = 8_000
-    /// 인계 보유의 상한. 넘김을 시작한 때부터 센다.
-    public static let holdLimitMs = 20_000
+    /// 인계 보유의 상한. 넘김을 시작한 때부터 센다. 도착 문장 대기(8초)와 승차 대기 문장(한소네 78자에 11초)을 합친 것보다 길어야 말하는 도중에 풀리지 않는다.
+    public static let holdLimitMs = 30_000
     /// 세션 사이의 짧은 틈(600ms)을 「예약 없음」으로 읽지 않게 두는 유예.
     public static let holdIdleGraceMs = 1_500
 }

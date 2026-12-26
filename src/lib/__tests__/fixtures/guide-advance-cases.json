@@ -286,13 +286,23 @@
       "expected": null
     },
     {
+      "name": "긴 승차 문장이 아직 나오는 중이면 든다",
+      "fn": "release",
+      "walkStreaming": false,
+      "rideStreaming": false,
+      "waitingSpoken": false,
+      "idle": false,
+      "elapsedMs": 29900,
+      "expected": null
+    },
+    {
       "name": "상한에 닿으면 푼다",
       "fn": "release",
       "walkStreaming": false,
       "rideStreaming": false,
       "waitingSpoken": false,
       "idle": false,
-      "elapsedMs": 20000,
+      "elapsedMs": 30000,
       "expected": "timeout"
     },
     {
