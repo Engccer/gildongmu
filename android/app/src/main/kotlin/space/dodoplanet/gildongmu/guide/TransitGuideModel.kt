@@ -406,14 +406,6 @@ class TransitGuideModel(
             else -> null
         }
 
-    /** 이 구간에 도착한 뒤 이어질 구간이 있는가. 없으면 자동으로 넘기지 않고 도착 화면에 머문다(E97 D4). */
-    val hasNextAfterArrival: Boolean
-        get() {
-            val s = state ?: return false
-            val r = route ?: return false
-            return s.legIndex + 1 < r.legs.size || afterRide != null
-        }
-
     /** 톤 뒤로 미룬 문장이 남았는가(E97 D4 — 자동 넘김이 기다리는 세 신호 가운데 둘은 이 모델만 안다). */
     val speechQueued: Boolean get() = deferredAnnouncer.hasPending
 

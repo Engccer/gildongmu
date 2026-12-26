@@ -33,7 +33,7 @@ class GuideSegmentsTest {
             val walkAfter: Int? = null,
             val journey: Journey? = null,
             val startsAboard: Boolean? = null,
-            val hasDest: Boolean? = null,
+            val dest: List<Double>? = null,
             val expected: JsonElement = JsonNull,
             val viewed: Int? = null,
             val current: Int? = null,
@@ -101,7 +101,7 @@ class GuideSegmentsTest {
                 val got = guideSegments(
                     route = routeOf(c),
                     journey = c.journey?.let { JourneyShape(it.startsWithTaxi, it.alightDesignated, it.hasEgressWalk) },
-                    startsAboard = c.startsAboard!!, hasDest = c.hasDest!!,
+                    startsAboard = c.startsAboard!!, dest = c.dest?.let { RoutePoint(it[0], it[1]) },
                 )
                 assertEquals(c.expected.jsonArray.map { it.jsonPrimitive.content }, got.map(::toKey), c.name)
             }

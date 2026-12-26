@@ -95,7 +95,7 @@ describe("E97 자동 넘김(D4)", () => {
       expect(loop, arg).toContain(arg);
     }
     // 이어질 구간이 없으면 아무것도 세우지 않는다(마지막 도착은 화면에 머문다).
-    expect(loop.indexOf("transit.hasNextAfterArrival")).toBeLessThan(loop.indexOf("beginHandoffHold"));
+    expect(loop.indexOf("segmentStep(viewed: nil).next != nil")).toBeLessThan(loop.indexOf("beginHandoffHold"));
   });
 
   it("새 목적지의 경로 후보를 고르는 동안에는 넘기지 않는다 — 넘어가면 후보가 사라지고 옛 목적지로 걷기 시작한다", () => {

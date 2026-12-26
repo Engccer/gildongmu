@@ -1115,7 +1115,7 @@ final class GuideSession {
     /// ⚠ 승차 스트림을 끄는 판정(`TransitGuideModel.updateKeepAlive`)보다 먼저 불러야 한다. 반환 = 넘김을 걸었는가.
     @discardableResult
     func transitArrived() -> Bool {
-        guard AppConfig.experimentalGuideSegmentsEnabled, trip != nil, transit.hasNextAfterArrival,
+        guard AppConfig.experimentalGuideSegmentsEnabled, trip != nil, segmentStep(viewed: nil).next != nil,
               let leg = transit.state?.legIndex
         else { return false }
         let routeGen = transit.routeGen

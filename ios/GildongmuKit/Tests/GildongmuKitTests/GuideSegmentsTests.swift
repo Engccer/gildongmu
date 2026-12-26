@@ -44,7 +44,7 @@ private struct SegmentCase: Decodable, Sendable, CustomTestStringConvertible {
     let walkAfter: Int?
     let journey: Journey?
     let startsAboard: Bool?
-    let hasDest: Bool?
+    let dest: [Double]?
     let expected: Expected?
     let viewed: Int?
     let current: Int?
@@ -133,7 +133,7 @@ struct GuideSegmentsSharedTests {
                         startsWithTaxi: $0.startsWithTaxi, alightDesignated: $0.alightDesignated,
                         hasEgressWalk: $0.hasEgressWalk)
                 },
-                startsAboard: try #require(c.startsAboard as Bool?), hasDest: try #require(c.hasDest as Bool?))
+                startsAboard: try #require(c.startsAboard as Bool?), dest: c.dest.map { RoutePoint(lat: $0[0], lng: $0[1]) })
             #expect(SegmentCase.Expected.keys(got.map(toKey)) == c.expected)
         case "step":
             let got = guideSegmentStep(

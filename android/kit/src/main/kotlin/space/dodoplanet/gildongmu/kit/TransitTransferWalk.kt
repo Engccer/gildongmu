@@ -63,5 +63,5 @@ fun initTransitGuide(route: TransitGuideRoute, startingAt: Int, now: Double): Tr
     )
 }
 
-private fun isUsableStopCoord(stop: TransitLegStop): Boolean =
+internal fun isUsableStopCoord(stop: TransitLegStop): Boolean =
     stop.lat.isFinite() && stop.lng.isFinite() && !(stop.lat == 0.0 && stop.lng == 0.0)

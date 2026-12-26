@@ -32,10 +32,20 @@ sealed interface GuideSegment {
 data class GuideSegmentStep(val previous: Int?, val next: Int?)
 
 /**
+ * 마지막 하차 뒤의 도보를 한 구간으로 세는가. 환승 도보와 같은 기준이다: 하차 지점에서 목적지까지 직선 30m 미만이면 세지 않고, 하차 좌표를 모르면 센다. 역을
+ * 목적지로 고르면 경로 제공자는 1m짜리 도보를 붙여 준다 — 세면 도착한 사람을 다시 걷게 한다.
+ */
+private fun countsFinalWalk(route: TransitGuideRoute, dest: RoutePoint?): Boolean {
+    if (dest == null || route.walkAfterMinutes == null) return false
+    val from = route.legs.lastOrNull()?.alightStop?.takeIf { isUsableStopCoord(it) } ?: return true
+    return transferWalkDistanceQualifies(haversineMeters(lat1 = from.lat, lng1 = from.lng, lat2 = dest.lat, lng2 = dest.lng))
+}
+
+/**
  * 구간 목록. 걷기 안내가 따로 서지 않는 도보는 세지 않고 다음 승차 구간에 붙는다.
  * `startsAboard`: 지금 탄 열차에서 시작한다(E71) — 첫 승차 앞에 걸을 길이 없다.
  */
-fun guideSegments(route: TransitGuideRoute, journey: JourneyShape?, startsAboard: Boolean, hasDest: Boolean): List<GuideSegment> {
+fun guideSegments(route: TransitGuideRoute, journey: JourneyShape?, startsAboard: Boolean, dest: RoutePoint?): List<GuideSegment> {
     val out = mutableListOf<GuideSegment>()
     if (journey?.startsWithTaxi == true) {
         out += GuideSegment.TaxiIn
@@ -53,7 +63,7 @@ fun guideSegments(route: TransitGuideRoute, journey: JourneyShape?, startsAboard
     if (journey?.alightDesignated == true) {
         if (journey.hasEgressWalk) out += GuideSegment.EgressWalk
         out += GuideSegment.TaxiOut
-    } else if (hasDest && route.walkAfterMinutes != null) {
+    } else if (countsFinalWalk(route, dest)) {
         out += GuideSegment.FinalWalk
     }
     return out

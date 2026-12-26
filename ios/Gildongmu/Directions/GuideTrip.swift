@@ -44,7 +44,9 @@ struct GuideTrip {
     var alightDesignated: Bool { shape?.alightDesignated == true }
 
     var segments: [GuideSegment] {
-        guideSegments(route: route, journey: shape, startsAboard: startsAboard, hasDest: true)
+        guideSegments(
+            route: route, journey: shape, startsAboard: startsAboard,
+            dest: RoutePoint(lat: finalDest.dest.lat, lng: finalDest.dest.lng))
     }
 
     /// 노선·정류장을 다시 골랐다(E76). 앞 도보 분은 문맥의 값을 지킨다.

@@ -31,7 +31,7 @@ export function transitTransferWalkMeters(route: TransitGuideRoute, legIndex: nu
   return from && to ? haversineMeters(from.lat, from.lng, to.lat, to.lng) : null;
 }
 
-function usableStop(stop: TransitLegStop | null | undefined): TransitLegStop | null {
+export function usableStop(stop: TransitLegStop | null | undefined): TransitLegStop | null {
   if (!stop || !Number.isFinite(stop.lat) || !Number.isFinite(stop.lng)) return null;
   return stop.lat === 0 && stop.lng === 0 ? null : stop;
 }
