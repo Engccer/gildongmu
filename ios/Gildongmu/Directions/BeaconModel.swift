@@ -64,8 +64,17 @@ final class BeaconModel {
     /// 그대로 발화하므로 표시용 라벨을 여기 넣으면 음성으로 샌다(리뷰 MEDIUM).
     /// "다음 안내," 라벨은 아래 `statusIsNextPreview` 플래그로 뷰가 붙인다.
     private(set) var statusText = "" {
-        didSet { statusIsNextPreview = false }
+        didSet {
+            statusIsNextPreview = false
+            statusIsHandoffArrival = false
+        }
     }
+    /// 상태 문장이 다음 안내로 넘기는 도착(승차 전 도보·복합 경로 단계)의 문장인가(A98). 종료 화면이 없어 `clearArrival()`을
+    /// 지나지 않으므로 값은 남는다 — 전경 복귀 상환의 재료라 지우지 않고 길찾기 탭 표시만 가른다. statusText가 바뀌면
+    /// 자동 해제되므로 반드시 그 대입 **뒤에** 세운다.
+    private(set) var statusIsHandoffArrival = false
+    /// 추적 중이 아닐 때 길찾기 탭 선두에 보일 상태 문장 — 시작 실패와 종료 화면이 있는 종료의 문장만이다.
+    var idleStatusText: String { statusIsHandoffArrival ? "" : statusText }
     /// 상태 행이 주기 예고(다음 구간 미리보기)인가 — 뷰가 "다음 안내," 라벨을 붙이는
     /// 근거(실보행 판정 2026-08-10 ②, 표시 전용). statusText가 바뀌면 자동 해제된다.
     private(set) var statusIsNextPreview = false
@@ -719,6 +728,7 @@ final class BeaconModel {
         pendingEndReason = .arrived
         stop()
         statusText = text
+        statusIsHandoffArrival = true
         lastGuidance = text
         liveTopText = text
         announce(text, highPriority: true, speechClass: .actionable)
@@ -2927,6 +2937,7 @@ final class BeaconModel {
                 arrivalSessionKind = nil
             }
             statusText = text
+            statusIsHandoffArrival = prewalk != nil || chained != nil
             lastGuidance = text
             liveTopText = text  // 시트 dismiss 동안의 가시 상태(statusText 동형)
             announce(text, highPriority: true, speechClass: .actionable)
@@ -3060,6 +3071,7 @@ final class BeaconModel {
             arrivalSessionKind = nil  // 종료 화면이 없으니 그 수단 표식도 없다(확정 도착 동형)
         }
         statusText = text
+        statusIsHandoffArrival = prewalk != nil || chained != nil
         lastGuidance = text
         liveTopText = text
         // 사후 정리라 미룸(도착 3~5분 뒤, 종도 전경만). 단 승차 전 도보의 승차역 도착·여정 단계의 도착은 이어질 안내의

@@ -105,12 +105,16 @@ private let countInTitleThreshold = 3
 struct SurroundingsSceneSection: View {
     let anchor: NearbyCoord
     let proxy: ScrollViewProxy
+    /// 장소 행을 눌렀을 때(A97) — 이 섹션이 서는 안내 시트에는 `NavigationStack`이 없어 링크가 비활성으로 그려진다.
+    /// 상세는 시트가 중첩 시트로 연다. ⚠ 기본값 없음 — 빠뜨리면 같은 결함이 조용히 돌아온다.
+    let onOpenPlace: (Place) -> Void
     @State private var model: SurroundingsSceneModel
     @AccessibilityFocusState private var focusedID: String?
 
-    init(anchor: NearbyCoord, proxy: ScrollViewProxy) {
+    init(anchor: NearbyCoord, proxy: ScrollViewProxy, onOpenPlace: @escaping (Place) -> Void) {
         self.anchor = anchor
         self.proxy = proxy
+        self.onOpenPlace = onOpenPlace
         _model = State(initialValue: SurroundingsSceneModel(anchor: anchor))
     }
 
@@ -178,7 +182,7 @@ struct SurroundingsSceneSection: View {
                 Task { await land(on: "scene-trigger") }
             }
             SurroundingsSceneGroupsView(
-                scene: scene, reveal: model.reveal, proxy: proxy, focusedID: $focusedID)
+                scene: scene, reveal: model.reveal, proxy: proxy, focusedID: $focusedID, onOpenPlace: onOpenPlace)
         }
     }
 
@@ -263,8 +267,8 @@ private enum SceneText {
 }
 
 /// 장면 본문(묶음 헤딩 + 장소 행 + 더 보기 + 출처 각주). 버튼형(`SurroundingsSceneSection`)과
-/// 자동 펼침(`SurroundingsSceneAutoSection`)이 공유한다. 각 장소 행은 **장소 상세로 열리는
-/// NavigationLink**(M4 판정 ⑤ — 실재성 헤지는 출처 각주가 그대로 맡는다).
+/// 자동 펼침(`SurroundingsSceneAutoSection`)이 공유한다. 각 장소 행은 **장소 상세로 열린다**
+/// (M4 판정 ⑤ — 실재성 헤지는 출처 각주가 그대로 맡는다). 스택 안이면 NavigationLink, 스택이 없는 안내 시트면 버튼(`onOpenPlace`).
 struct SurroundingsSceneGroupsView: View {
     let scene: SurroundingsScene
     let reveal: SceneRevealWindows
@@ -280,6 +284,8 @@ struct SurroundingsSceneGroupsView: View {
     /// 장소 상세의 길찾기 프리필·목적지 바꾸기(E75) — 안내 중 「지금 여기는 어디?」 창만 false(시트 뒤 탭을 조작하고, 시트 세
     /// 겹 깊이에서 목적지 착지 계약을 우회한다).
     var showsDirectionsEntry = true
+    /// 값이 있으면 장소 행은 링크가 아니라 이 동작을 부르는 버튼이다(A97) — `NavigationStack`이 없는 안내 시트용.
+    var onOpenPlace: ((Place) -> Void)? = nil
 
     var body: some View {
         // 위치 확인 문장 먼저, 그다음 묶음(spec 판정 3).
@@ -309,7 +315,13 @@ struct SurroundingsSceneGroupsView: View {
                     focusedID,
                     equals: sceneItemRowID(bucket: group.bucket, index: index))
                 // 밀기 버튼은 행의 뿌리(링크)에 단다(E72) — 라벨 안쪽에선 `List` 행 밀기가 서지 않는다.
-                if let rowActionsAskAbout {
+                if let onOpenPlace {
+                    Button { onOpenPlace(sceneItemToPlace(item)) } label: { SceneText.itemRow(item) }
+                        .id(sceneItemRowID(bucket: group.bucket, index: index))
+                        .accessibilityFocused(
+                            focusedID,
+                            equals: sceneItemRowID(bucket: group.bucket, index: index))
+                } else if let rowActionsAskAbout {
                     let place = sceneItemToPlace(item)
                     link.placeRowSwipeActions(place, onAskAbout: { rowActionsAskAbout(place) })
                 } else {

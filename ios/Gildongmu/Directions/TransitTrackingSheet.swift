@@ -440,7 +440,8 @@ struct TransitTrackingSheet: View {
            let anchor = transitSurroundingsAnchor(state: state, leg: leg) {
             Section {
                 SurroundingsSceneSection(
-                    anchor: (lat: anchor.stop.lat, lng: anchor.stop.lng), proxy: proxy)
+                    anchor: (lat: anchor.stop.lat, lng: anchor.stop.lng), proxy: proxy,
+                    onOpenPlace: openSurroundingPlace)
             } header: {
                 Text(surroundingsHeading(anchor))
                     .accessibilityAddTraits(.isHeader)
@@ -636,6 +637,13 @@ struct TransitTrackingSheet: View {
         transitGuideLog("stationDetail open station=\(stop.name) source=\(source)")
         detailLineHint = lineName
         detailPlace = transitStopPlace(stop)
+    }
+
+    /// 「주변 확인」 장소 행의 상세(A97) — 역 상세와 같은 중첩 시트 하나를 지난다. 역이 아니라 노선 힌트가 없다.
+    private func openSurroundingPlace(_ place: Place) {
+        model.touchUserAction()
+        detailLineHint = nil
+        detailPlace = place
     }
 
     /// 펼친 경유역 목록의 전화번호 일괄 조회(E44 §6). 지하철 leg만.

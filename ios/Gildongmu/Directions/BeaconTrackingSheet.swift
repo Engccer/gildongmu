@@ -100,6 +100,8 @@ struct BeaconTrackingSheet: View {
     @State private var waypointPresented = false
     /// 장소 상세 시트(스펙 §2) — 안내 신호는 유지(억제 없음, 임박 큐는 안전 계층).
     @State private var showPlaceDetail = false
+    /// 도착 화면 「주변 확인」에서 연 장소의 상세 시트(A97).
+    @State private var surroundingPlace: Place?
     /// 넘겨 보기(E97 D6) — 화면 상태일 뿐이라 안내·소리·통지는 모른다.
     @State private var segmentView = GuideSegmentViewState()
     /// 도착 화면 "체중 입력하기" → 설정 시트(표준 중첩 시트). 루트의 `openSettings`
@@ -433,6 +435,10 @@ struct BeaconTrackingSheet: View {
                     showsDirectionsEntry: false)
             }
         }
+        // 도착 화면의 주변 장소 상세(A97): 같은 표준 중첩 시트. 닫으면 시스템이 눌렀던 행으로 커서를 되돌린다.
+        .sheet(item: $surroundingPlace, onDismiss: landAfterSubSheet) { place in
+            PlaceDetailSheet(place: place, showsDirectionsEntry: false)
+        }
         // 경로 새로고침(E75, 종전 E74 「다른 길로 가기」) 채택: 경로를 바꾸는 제목 행 동작은 전부 새 경로의 첫 정보 행에 앉는다
         // (목적지·경유지 바꾸기와 같은 규칙, spec 2026-10-19 §2.2). 채택 통지가 끝난 뒤다(E57). 실패는 무이동 — 커서는 버튼에 남는다.
         .onChange(of: model.differentRouteAdoptedSeq) {
@@ -568,7 +574,8 @@ struct BeaconTrackingSheet: View {
             }
             if model.endKind != .stopped {
                 SurroundingsSceneSection(
-                    anchor: (lat: dest.lat, lng: dest.lng), proxy: proxy)
+                    anchor: (lat: dest.lat, lng: dest.lng), proxy: proxy,
+                    onOpenPlace: { surroundingPlace = $0 })
             }
             Button(appLocalized("actions.close")) {
                 // 권유가 실제로 떠 있던 화면을 아무 행동 없이 닫은 것만 무시로 센다(E31).
@@ -708,7 +715,7 @@ struct BeaconTrackingSheet: View {
     /// 시트 위에 떠 있는 다른 시트 — 그동안은 착지하지 않는다(커서가 그 시트 안이다).
     private var subSheetPresented: Bool {
         showRouteList || changeDestPresented || waypointPresented || showPlaceDetail || showsSettings
-            || segmentView.modalUp
+            || surroundingPlace != nil || segmentView.modalUp
     }
 
     /// 전경인가 — 대입 시점의 실제 값이다(모델 `isForeground`와 같은 식). `@Environment` scenePhase는 Task가 잡은
