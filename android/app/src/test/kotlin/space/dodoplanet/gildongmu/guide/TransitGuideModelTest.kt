@@ -101,6 +101,23 @@ class TransitGuideModelTest {
         assertEquals(listOf("new"), h.model.ui.value.waitingLive.map { it.vehicleId })
     }
 
+    @Test fun `배경에서 시작한 안내도 앱으로 돌아오면 바로 다시 조회한다(E97)`() = transitTest(dispatcher) { h ->
+        // 걸어서 승차역에 닿으면 휴대폰이 주머니에 있는 채로 이 안내가 시작된다. 배경 조회는 실패한다(한소네 7: 세 번 연속).
+        h.env.foreground = false
+        h.model.setForeground(false)
+        h.failNextTrack = true
+        h.begin()
+        runCurrent()
+        assertEquals(emptyList(), h.model.ui.value.waitingLive)
+        advanceTimeBy(5_000)
+        h.trackReplies += TransitGuideHarness.okTrack("new") to 0L
+        h.env.foreground = true
+        h.model.setForeground(true)
+        advanceTimeBy(100)
+        runCurrent()
+        assertEquals(listOf("new"), h.model.ui.value.waitingLive.map { it.vehicleId }, "다음 주기(20초)를 기다리지 않는다")
+    }
+
     @Test fun `떠난 열차는 180초 보존되고 경과 분이 붙는다`() = transitTest(dispatcher) { h ->
         h.trackReplies += TransitGuideHarness.okTrack("v1") to 0L
         h.begin()

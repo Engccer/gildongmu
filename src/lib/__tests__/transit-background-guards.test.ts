@@ -39,6 +39,11 @@ describe("대중교통 백그라운드 폴 소스 가드 (E36)", () => {
     expect(post).not.toContain("AccessibilityNotification.Announcement(");
   });
 
+  it("배경에서 시작한 안내도 돌아올 때 즉폴이 돈다(E97) — 시작이 표식을 꺼 두면 다음 주기까지 끊긴 신호로 남는다", () => {
+    const begin = MODEL.slice(0, MODEL.indexOf("state = initTransitGuide(route: guideRoute, startingAt: startLeg"));
+    expect(begin.slice(begin.lastIndexOf("deviceSpeech.reset()"))).toContain("wasBackgrounded = !isForeground");
+  });
+
   it("백그라운드 톤 허용은 Kit 판정 하나를 지난다(E79) — 리터럴 true 0곳, 호출부 전부 인자를 밝힌다", () => {
     // 허용을 참으로 만드는 형태(대입·호출부 리터럴)가 파일에 없다 — Kit 판정을 우회하는 자리(코드 리뷰 C3 변이).
     expect(MODEL.match(/allowedInBackground\s*=\s*true/g) ?? []).toHaveLength(0);
