@@ -154,11 +154,6 @@ final class TransitGuideModel {
         if onJourneyRideCompleted != nil { return .nextStep }
         return route?.walkAfterMinutes == nil ? nil : .walk
     }
-    /// 이 구간에 도착한 뒤 이어질 구간이 있는가. 없으면 자동으로 넘기지 않고 도착 화면에 머문다(E97 D4).
-    var hasNextAfterArrival: Bool {
-        guard let state, let route else { return false }
-        return state.legIndex + 1 < route.legs.count || afterRide != nil
-    }
     /// 톤 뒤로 미룬 문장이 남았는가(E97 D4 — 자동 넘김이 기다리는 세 신호 중 이 모델이 아는 둘).
     var speechQueued: Bool { deferredAnnouncer.hasPending }
     /// 기기 음성이 말하는 중이거나 대기 칸에 문장이 있는가. 잠근 화면의 도착 문장은 VoiceOver 장부에 적히지 않는다.
@@ -522,7 +517,8 @@ final class TransitGuideModel {
         // 완료 문장이 기기 음성이라 그 길이만큼 더 미룬다(E53 §7, 그 밖 0초 — 정식판 불변).
         tones.endSession(
             holdSeconds: GuideSpeechOutput.sessionEndHoldSeconds(),
-            speechBusy: { [weak self] in GuideSpeechOutput.speechBusy(self?.deviceSpeech) })
+            // 다음 구간으로 넘기는 중(E97)이면 원복하지 않고 그 세션에 넘긴다 — 배경에서는 낮춘 뒤 다시 올리지 못한다.
+            speechBusy: { [weak self] in GuideSpeechOutput.speechBusy(self?.deviceSpeech) || GuideSession.shared.isHandingOff })
         if keepAliveActive {
             LocationService.shared.stopKeepAliveUpdates()
             keepAliveActive = false

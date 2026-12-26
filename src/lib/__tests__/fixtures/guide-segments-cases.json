@@ -20,7 +20,10 @@
       "walkAfter": null,
       "journey": null,
       "startsAboard": false,
-      "hasDest": true,
+      "dest": [
+        37.7,
+        127.0
+      ],
       "expected": [
         "ride:0"
       ]
@@ -44,7 +47,10 @@
       "walkAfter": 3,
       "journey": null,
       "startsAboard": false,
-      "hasDest": true,
+      "dest": [
+        37.7,
+        127.0
+      ],
       "expected": [
         "walkBefore:0",
         "ride:0",
@@ -70,7 +76,10 @@
       "walkAfter": null,
       "journey": null,
       "startsAboard": false,
-      "hasDest": true,
+      "dest": [
+        37.7,
+        127.0
+      ],
       "expected": [
         "ride:0"
       ]
@@ -105,7 +114,10 @@
       "walkAfter": 3,
       "journey": null,
       "startsAboard": false,
-      "hasDest": true,
+      "dest": [
+        37.7,
+        127.0
+      ],
       "expected": [
         "walkBefore:0",
         "ride:0",
@@ -144,7 +156,10 @@
       "walkAfter": 3,
       "journey": null,
       "startsAboard": false,
-      "hasDest": true,
+      "dest": [
+        37.7,
+        127.0
+      ],
       "expected": [
         "walkBefore:0",
         "ride:0",
@@ -179,7 +194,10 @@
       "walkAfter": null,
       "journey": null,
       "startsAboard": false,
-      "hasDest": true,
+      "dest": [
+        37.7,
+        127.0
+      ],
       "expected": [
         "ride:0",
         "walkBefore:1",
@@ -210,7 +228,10 @@
       "walkAfter": null,
       "journey": null,
       "startsAboard": false,
-      "hasDest": true,
+      "dest": [
+        37.7,
+        127.0
+      ],
       "expected": [
         "ride:0",
         "ride:1"
@@ -235,7 +256,7 @@
       "walkAfter": 3,
       "journey": null,
       "startsAboard": false,
-      "hasDest": false,
+      "dest": null,
       "expected": [
         "ride:0"
       ]
@@ -263,7 +284,10 @@
         "hasEgressWalk": false
       },
       "startsAboard": false,
-      "hasDest": true,
+      "dest": [
+        37.7,
+        127.0
+      ],
       "expected": [
         "taxiIn",
         "accessWalk",
@@ -294,7 +318,10 @@
         "hasEgressWalk": false
       },
       "startsAboard": false,
-      "hasDest": true,
+      "dest": [
+        37.7,
+        127.0
+      ],
       "expected": [
         "taxiIn",
         "accessWalk",
@@ -335,7 +362,7 @@
         "hasEgressWalk": true
       },
       "startsAboard": false,
-      "hasDest": false,
+      "dest": null,
       "expected": [
         "walkBefore:0",
         "ride:0",
@@ -368,7 +395,7 @@
         "hasEgressWalk": false
       },
       "startsAboard": false,
-      "hasDest": false,
+      "dest": null,
       "expected": [
         "ride:0",
         "taxiOut"
@@ -397,7 +424,10 @@
         "hasEgressWalk": true
       },
       "startsAboard": false,
-      "hasDest": true,
+      "dest": [
+        37.7,
+        127.0
+      ],
       "expected": [
         "ride:0",
         "egressWalk",
@@ -427,7 +457,7 @@
         "hasEgressWalk": true
       },
       "startsAboard": false,
-      "hasDest": false,
+      "dest": null,
       "expected": [
         "taxiIn",
         "accessWalk",
@@ -470,11 +500,97 @@
         "hasEgressWalk": false
       },
       "startsAboard": true,
-      "hasDest": true,
+      "dest": [
+        37.7,
+        127.0
+      ],
       "expected": [
         "ride:0",
         "walkBefore:1",
         "ride:1"
+      ]
+    },
+    {
+      "name": "목적지가 내린 역이면(30m 미만) 마지막 도보를 세지 않는다",
+      "fn": "segments",
+      "legs": [
+        {
+          "walk": 4,
+          "board": [
+            37.4,
+            127.0
+          ],
+          "alight": [
+            37.6,
+            127.0
+          ]
+        }
+      ],
+      "walkAfter": 1,
+      "journey": null,
+      "startsAboard": false,
+      "dest": [
+        37.6001,
+        127.0
+      ],
+      "expected": [
+        "walkBefore:0",
+        "ride:0"
+      ]
+    },
+    {
+      "name": "마지막 도보가 30m 이상이면 센다",
+      "fn": "segments",
+      "legs": [
+        {
+          "walk": 4,
+          "board": [
+            37.4,
+            127.0
+          ],
+          "alight": [
+            37.6,
+            127.0
+          ]
+        }
+      ],
+      "walkAfter": 1,
+      "journey": null,
+      "startsAboard": false,
+      "dest": [
+        37.6004,
+        127.0
+      ],
+      "expected": [
+        "walkBefore:0",
+        "ride:0",
+        "finalWalk"
+      ]
+    },
+    {
+      "name": "마지막 하차 좌표가 없으면 거리를 건너뛰고 센다",
+      "fn": "segments",
+      "legs": [
+        {
+          "walk": 4,
+          "board": [
+            37.4,
+            127.0
+          ],
+          "alight": null
+        }
+      ],
+      "walkAfter": 1,
+      "journey": null,
+      "startsAboard": false,
+      "dest": [
+        37.6001,
+        127.0
+      ],
+      "expected": [
+        "walkBefore:0",
+        "ride:0",
+        "finalWalk"
       ]
     },
     {

@@ -34,6 +34,17 @@ struct GuideAudioSessionTests {
         #expect(next.didPromote)
     }
 
+    /// 세션 시작은 억제 잔류를 막으려고 늘 「억제 아님」을 먼저 보낸다. 바뀐 것이 없는데 해제로 읽으면, 앞 안내가 `.playback`을
+    /// 쥔 채 넘겨주는 순간 `.ambient`로 낮춘다. 배경에서는 다시 올리지 못해 새 안내가 통째로 무음이 된다(E97 실기기 2026-12-26).
+    @Test("억제 값이 그대로면 세션을 건드리지 않는다")
+    func unchangedSuppressionIsNoop() {
+        let fresh = guideAudioStep(state: .initial, event: .suppressionChanged(false))
+        #expect(fresh.action == .none)
+        #expect(fresh.state == .initial)
+        let started = guideAudioStep(state: .initial, event: .sessionStarted).state
+        #expect(guideAudioStep(state: started, event: .suppressionChanged(false)).action == .none)
+    }
+
     @Test("우리가 승격하지 않았으면 종료 시 원복하지 않는다")
     func noRevertWithoutPromotion() {
         var state = GuideAudioSessionState.initial

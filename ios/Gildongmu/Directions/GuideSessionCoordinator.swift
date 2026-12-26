@@ -158,6 +158,8 @@ final class GuideSession {
     private var handoffTask: Task<Void, Never>?
     /// 구간 사이를 넘기는 중인가. 이 사이의 화면 공백은 안내가 끝난 것이 아니라서 루트가 접힘을 풀지 않는다.
     private(set) var isHandingOff = false
+    /// 넘기는 중 앞 구간의 도착 문장을 기다리고 있는가 — 그동안은 세션이 없어도 다음 구간이 예약돼 있다(`handoffIdle`).
+    private var awaitsArrivalSpeech = false
 
     private init() {}
 
@@ -484,6 +486,8 @@ final class GuideSession {
             prewalkTask = Task { @MainActor [weak self] in
                 try? await Task.sleep(for: .milliseconds(600))
                 guard !Task.isCancelled, let self else { return }
+                await self.awaitArrivalSpeech()
+                guard !Task.isCancelled else { return }
                 self.transit.startAfterPrewalk(
                     guideRoute: context.guideRoute, startLeg: context.startLeg,
                     destinationLabel: context.destinationLabel, destinationRoman: context.destinationRoman,
@@ -768,6 +772,8 @@ final class GuideSession {
         journeyTask = Task { @MainActor [weak self] in
             if delayed { try? await Task.sleep(for: .milliseconds(JourneyTuning.handoffDelayMs)) }
             guard !Task.isCancelled, let self else { return }
+            await self.awaitArrivalSpeech()
+            guard !Task.isCancelled else { return }
             // 도보 모델의 통지(원인 + 다리 문장)가 끝날 때까지 — 안내 시트 첫 정보 행 착지(E57)와 같은 장부·상한 계측.
             // VoiceOver가 꺼져 있으면 장부에 적히지 않으므로 기다리지 않는다.
             if waitsForWalkSpeech, UIAccessibility.isVoiceOverRunning {
@@ -1109,7 +1115,7 @@ final class GuideSession {
     /// ⚠ 승차 스트림을 끄는 판정(`TransitGuideModel.updateKeepAlive`)보다 먼저 불러야 한다. 반환 = 넘김을 걸었는가.
     @discardableResult
     func transitArrived() -> Bool {
-        guard AppConfig.experimentalGuideSegmentsEnabled, trip != nil, transit.hasNextAfterArrival,
+        guard AppConfig.experimentalGuideSegmentsEnabled, trip != nil, segmentStep(viewed: nil).next != nil,
               let leg = transit.state?.legIndex
         else { return false }
         let routeGen = transit.routeGen
@@ -1152,7 +1158,9 @@ final class GuideSession {
     private func advanceNow(from leg: Int, waitedMs: Int) {
         guideDiagLog(
             "autoAdvance go leg=\(leg) waited=\(waitedMs) limit=\(waitedMs >= GuideAdvanceTuning.limitMs ? 1 : 0)"
-                + " fg=\(GuideSpeechOutput.isForeground ? 1 : 0)")
+                + " fg=\(GuideSpeechOutput.isForeground ? 1 : 0) vo=\(UIAccessibility.isVoiceOverRunning ? 1 : 0)"
+                + " queued=\(transit.speechQueued ? 1 : 0) open=\(GuideSpeechOutput.openAnnouncements)"
+                + " device=\(transit.deviceSpeaking ? 1 : 0)")
         beginHandoff()
         if transit.startLeg(leg + 1, byUser: false, route: nil) { acceptWalkHandoff() }
     }
@@ -1183,6 +1191,22 @@ final class GuideSession {
         let lastStage = if case .running(.taxiOut)? = journey?.phase { true } else { false }
         guard prewalk != nil || (journey != nil && !lastStage) else { return }
         beginHandoff()
+    }
+
+    /// 넘기는 중이면 방금 끝난 도보·자동차의 도착 문장이 끝날 때까지 기다린다(상한은 다른 도보 통지 대기와 같다). 그 문장은 도착음 뒤로
+    /// 미뤄져 있어서, 곧장 다음 구간을 열면 새 구간의 첫 문장을 뒤늦게 끊는다. 넘기는 중이 아니면 기다리지 않는다 — 소리 원복이 먼저
+    /// 끝나 배경에서는 다음 구간의 소리를 켤 수 없다.
+    private func awaitArrivalSpeech() async {
+        guard isHandingOff else { return }
+        awaitsArrivalSpeech = true
+        defer { awaitsArrivalSpeech = false }
+        var waited = 0
+        while !beacon.speechSettled, waited < Self.walkSpeechWaitLimitMs {
+            try? await Task.sleep(for: .milliseconds(100))
+            guard !Task.isCancelled else { return }
+            waited += 100
+        }
+        guideDiagLog("handoff arrivalSpeechWait ms=\(waited) open=\(GuideSpeechOutput.openAnnouncements)")
     }
 
     /// 다음 구간의 세션이 설 때까지 위치 스트림과 접힘을 이어 쥔다. 풀 때는 Kit `guideHoldRelease`가 가른다.
@@ -1224,7 +1248,7 @@ final class GuideSession {
 
     /// 세션도 예약된 단계도 없는가. 세션 사이의 600ms는 Kit이 유예로 가린다.
     private var handoffIdle: Bool {
-        guard !isActive else { return false }
+        guard !isActive, !awaitsArrivalSpeech else { return false }
         return switch journey?.phase {
         case .running, .transitioning: false
         case .failed, nil: true

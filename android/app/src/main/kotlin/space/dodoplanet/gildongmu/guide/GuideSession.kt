@@ -1300,7 +1300,7 @@ object GuideSession : GuideTripHost {
      * 직접 넘겼으면 버린다). 시간은 확인 횟수로 센다(`resumeTransitAfterWalkSpeech` 동형). 반환 = 넘김을 걸었는가.
      */
     override fun transitArrived(): Boolean {
-        if (!segmentsEnabled || trip == null || !transit.hasNextAfterArrival) return false
+        if (!segmentsEnabled || trip == null || segmentStep(viewed = null).next == null) return false
         val leg = transit.ui.value.state?.legIndex ?: return false
         val routeGen = transit.ui.value.routeGen
         // 앞 넘김을 지켜보던 일이 이번 도착의 보유를 풀지 않게 먼저 거둔다. 보유 자체는 놓지 않는다(놓으면 서비스가 내려간다).

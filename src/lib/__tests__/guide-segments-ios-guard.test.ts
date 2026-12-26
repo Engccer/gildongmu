@@ -95,7 +95,7 @@ describe("E97 자동 넘김(D4)", () => {
       expect(loop, arg).toContain(arg);
     }
     // 이어질 구간이 없으면 아무것도 세우지 않는다(마지막 도착은 화면에 머문다).
-    expect(loop.indexOf("transit.hasNextAfterArrival")).toBeLessThan(loop.indexOf("beginHandoffHold"));
+    expect(loop.indexOf("segmentStep(viewed: nil).next != nil")).toBeLessThan(loop.indexOf("beginHandoffHold"));
   });
 
   it("새 목적지의 경로 후보를 고르는 동안에는 넘기지 않는다 — 넘어가면 후보가 사라지고 옛 목적지로 걷기 시작한다", () => {
@@ -140,6 +140,46 @@ describe("E97 자동 넘김(D4)", () => {
     const left = body(session(), "transitLeftArrival");
     // 넘기는 중이면 보유를 놓지 않는다(다음 세션이 받을 때까지 이어 쥔다).
     expect(left).toMatch(/if !isHandingOff \{ LocationService\.shared\.endHandoffHold\(\) \}/);
+  });
+});
+
+describe("E97 넘기는 사이의 소리", () => {
+  it("앞 세션의 오디오 원복은 넘기는 중이면 기다린다 — 배경에서는 낮춘 뒤 다시 올리지 못해 다음 구간이 통째로 무음이 된다", () => {
+    for (const source of [beacon(), transit()]) {
+      const calls = source.match(/tones\.endSession\([\s\S]*?\}\)\n/g) ?? [];
+      expect(calls).toHaveLength(1);
+      expect(calls[0]).toContain("GuideSession.shared.isHandingOff");
+    }
+  });
+
+  it("넘기는 중 표식은 앞 세션을 끝내기 전에 선다", () => {
+    const stop = beacon().slice(beacon().indexOf("func stop(playStopTone"));
+    expect(stop.indexOf("GuideSession.shared.beaconArrived()")).toBeGreaterThan(-1);
+    expect(stop.indexOf("GuideSession.shared.beaconArrived()")).toBeLessThan(stop.indexOf("tones.endSession("));
+    const go = session().slice(session().indexOf("private func advanceNow("));
+    expect(go.indexOf("beginHandoff()")).toBeGreaterThan(-1);
+    expect(go.indexOf("beginHandoff()")).toBeLessThan(go.indexOf("transit.startLeg("));
+  });
+});
+
+describe("E97 도보·자동차로 도착했을 때의 문장 순서", () => {
+  it("앞 구간의 도착 문장이 끝난 뒤 다음 구간을 연다 — 도착음 뒤로 미뤄진 문장이 새 구간의 첫 문장을 끊지 않게", () => {
+    const end = session().slice(session().indexOf("private func endPrewalk("));
+    inOrder(end, ["case .arrived:", "await self.awaitArrivalSpeech()", "guard !Task.isCancelled", "self.transit.startAfterPrewalk("]);
+    inOrder(body(session(), "prepareJourneyStage"), ["await self.awaitArrivalSpeech()", "self.advanceJourney(.prepared(ready)"]);
+  });
+
+  it("기다림은 넘기는 중에만 걸리고, 미룬 문장·통지 장부·기기 음성을 모두 본다", () => {
+    const wait = body(session(), "awaitArrivalSpeech");
+    inOrder(wait, ["guard isHandingOff else { return }", "awaitsArrivalSpeech = true", "beacon.speechSettled", "Self.walkSpeechWaitLimitMs"]);
+    expect(beacon()).toContain(
+      "var speechSettled: Bool { announcementsSettled && !GuideSpeechOutput.speechBusy(deviceSpeech) }",
+    );
+  });
+
+  it("기다리는 동안은 예약 없음으로 읽지 않는다 — 1.5초 만에 위치와 소리의 보유가 풀리지 않게", () => {
+    const idle = session().slice(session().indexOf("private var handoffIdle: Bool {"));
+    expect(idle.slice(0, 200)).toContain("guard !isActive, !awaitsArrivalSpeech else { return false }");
   });
 });
 
