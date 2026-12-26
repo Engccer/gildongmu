@@ -3,6 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { JOURNEY_BRIDGE_DELAY_MS } from "@/lib/journey/journey-step";
 import type { TransitRoute } from "@/lib/types";
 
 /**
@@ -1231,7 +1232,7 @@ describe("TransitGuidePanel — 승차 대기·탑승·도착 여정", () => {
       <TransitGuidePanelHost
         route={{ ...ROUTE, legs: [...ROUTE.legs, { mode: "walk", minutes: 5 }] }}
         triggerLabel="시작"
-        dest={{ lat: 37.5216, lng: 126.924, name: "여의도" }}
+        dest={{ lat: 37.5252, lng: 126.924, name: "여의도공원" }}
         walkAccessible={walkAccessible}
       />,
     );
@@ -1282,7 +1283,7 @@ describe("TransitGuidePanel — 승차 대기·탑승·도착 여정", () => {
       <TransitGuidePanelHost
         route={routeWithTailWalk}
         triggerLabel="시작"
-        dest={{ lat: 37.5216, lng: 126.924, name: "여의도" }}
+        dest={{ lat: 37.5252, lng: 126.924, name: "여의도공원" }}
         walkAccessible={false}
       />,
     );
@@ -1307,6 +1308,36 @@ describe("TransitGuidePanel — 승차 대기·탑승·도착 여정", () => {
     expect(status.textContent).not.toContain("doneWalk");
     // 안내가 이어지는 중이라 시작 버튼은 아직 없다.
     expect(screen.queryByRole("button", { name: "시작" })).toBeNull();
+  });
+
+  it("내린 역이 곧 목적지면 경로가 1분짜리 도보를 붙여도 도착 화면에 머문다(E97 D4)", async () => {
+    Object.defineProperty(navigator, "geolocation", {
+      value: { getCurrentPosition: vi.fn(), watchPosition: vi.fn(() => 1), clearWatch: vi.fn() },
+      configurable: true,
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const item = String(input).includes("station=" + encodeURIComponent("천호"))
+          ? trackItem({})
+          : trackItem({ message: "여의도 도착", remainingStops: 0, arrivalCode: "1" });
+        return { ok: true, json: async () => ({ mode: "subway", status: "ok", rawCount: 1, items: [item] }) } as Response;
+      }),
+    );
+    render(
+      <TransitGuidePanelHost
+        route={{ ...ROUTE, legs: [...ROUTE.legs, { mode: "walk", minutes: 1 }] }}
+        triggerLabel="시작"
+        dest={{ ...LAST_STOP, name: "여의도역" }}
+        walkAccessible={false}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "시작" }));
+    await boardTrainAndTrack();
+    await arrived();
+    expect(screen.queryByRole("button", { name: "transitGuide.viewNextLeg" })).toBeNull();
+    await new Promise((r) => setTimeout(r, JOURNEY_BRIDGE_DELAY_MS + 300));
+    expect(screen.getByText(/transitGuide\.stateArrived/)).toBeTruthy();
   });
 
   it("여정 옵트인(E70-f): autoStart로 바로 시작, 다음 구간이 복합 경로의 단계면 onRideCompleted 1회", async () => {
