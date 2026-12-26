@@ -1438,7 +1438,7 @@ struct DirectionsTabView: View {
                 // 도착지가 "현재 위치"면 무의미하므로 숨긴다(기존 계약).
                 if beacon.isTracking
                     || (model.hasQueriedOnce && trackedDestination != nil
-                        && !beacon.statusText.isEmpty),
+                        && !beacon.idleStatusText.isEmpty),
                    let tracked = trackedDestination {
                     Section {
                         if beacon.isTracking {
@@ -1448,8 +1448,8 @@ struct DirectionsTabView: View {
                         // (라벨만 바뀌고 화면이 그대로면 심사에서 무반응으로 보인다).
                         // 추적 중 상태는 시트가 보여주므로 여기선 비추적 상태만이다. 권한
                         // 거부·위치 서비스 꺼짐은 시트가 아예 뜨지 않는 경로다.
-                        if !beacon.isTracking, !beacon.statusText.isEmpty {
-                            distanceText(beacon.statusText).foregroundStyle(.secondary)
+                        if !beacon.isTracking, !beacon.idleStatusText.isEmpty {
+                            distanceText(beacon.idleStatusText).foregroundStyle(.secondary)
                             // 해결 수단이 있는 실패에만 노출. reduced는 그 자리 시스템
                             // 팝업이고, 허용되면 같은 목적지로 즉시 재시작한다.
                             switch beacon.failResolution {
