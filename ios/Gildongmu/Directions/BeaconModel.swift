@@ -501,8 +501,8 @@ final class BeaconModel {
     /// 저장하는 이유는 워치독(noFix 모양)이 fix 없이 읽기 때문이다. `nearby` 래치를 직접 읽지 않는다 —
     /// 래치는 정확도로 스케일돼 100m fix에서 200m까지 켜져 있다(설계 리뷰 BLOCKER).
     private var briefWindowActive = false
-    /// 도착 창 안인가 — 도착 추정(`maybePresumeArrival`)의 국면 게이트. 두 창은 배타다(`inFinalApproach`는
-    /// 상세 경로 처리에서만 참이 되고 간략 인계는 그것을 세우지 않는다).
+    /// 도착 창 안인가 — 도착 추정(`maybePresumeArrival`)의 국면 게이트. 두 창은 배타다(최종 접근에 들어설 때
+    /// `resetArrivalWindow()`가 간략 창을 닫는다).
     private var inArrivalWindow: Bool { inFinalApproach || briefWindowActive }
     // 국면 무관 세션 안전망(Kit `sessionIdleStep`, 2026-08-26). 도착 추정과 달리 세션 전체가
     // 에피소드다 — start()가 기준을 세우고 매 usable fix가 앵커를 전진시킨다.
@@ -2360,6 +2360,16 @@ final class BeaconModel {
             )
             progressAnchor = anchorStep.anchor
             if anchorStep.progressed { lastProgressAt = now }
+        }
+        // 뒤에 구간이 있는 도보는 경로를 받지 못해도 15m 안에서 도착한다(E97 §14 — 역 바로 앞에서 시작하면 경로가 없다). 한 번의 위치로는
+        // 열지 않는다: 이탈 중 도착 창(A70)과 같은 조건이 같은 시간 이어져야 하고, 도착은 다음 fix부터 최종 접근이 낸다.
+        if window.active, let enteredAt = arrivalWindowEnteredAt, now - enteredAt >= offRouteArrivalHoldSeconds,
+            tuning.offRouteArrivalEntry, offRouteArrivalQualifies(distance: straightDistance, accuracy: fix.accuracy),
+            GuideSession.shared.segmentStep(viewed: nil).next != nil {
+            beginFinalApproach(entry: .offRoute)
+            guideDiagLog(
+                "finalEnter entry=brief dist=\(String(format: "%.0f", straightDistance)) acc=\(String(format: "%.0f", fix.accuracy))")
+            return
         }
 
         let gated = beaconGateStep(state: gateState, announce: stepped.announce)

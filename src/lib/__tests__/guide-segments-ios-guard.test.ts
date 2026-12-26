@@ -431,4 +431,18 @@ describe("E97 걸어서 닿은 도착", () => {
       "inFinalApproach = true",
     ]);
   });
+
+  it("경로를 받지 못해 간략 안내로 선 도보도 뒤에 구간이 있으면 근처 창이 이어진 뒤 최종 접근에 든다", () => {
+    const model = read("Directions/BeaconModel.swift");
+    const brief = model.slice(model.indexOf("let window = briefArrivalWindowStep("), model.indexOf("private func handleDetail("));
+    inOrder(brief, [
+      "now - enteredAt >= offRouteArrivalHoldSeconds",
+      "tuning.offRouteArrivalEntry",
+      "offRouteArrivalQualifies(distance: straightDistance, accuracy: fix.accuracy)",
+      "GuideSession.shared.segmentStep(viewed: nil).next != nil",
+      "beginFinalApproach(entry: .offRoute)",
+      "return",
+      "beaconGateStep(",
+    ]);
+  });
 });
