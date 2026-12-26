@@ -55,6 +55,7 @@ export function DistanceBeacon({
   via,
   arrivalText,
   exitLead,
+  leadsToNextSegment,
   onUserStop,
   onFailure,
   viewedContent = null,
@@ -130,6 +131,8 @@ export function DistanceBeacon({
   onUserStop?: () => void;
   /** 위치 권한 거부·미지원 1회(E70-f §7.3) — `useRouteGuide` 동명 옵션 그대로(`"start"` = 첫 fix 전). */
   onFailure?: (when: "start" | "running") => void;
+  /** 이 도보 뒤에 이어 안내할 구간이 있는가(E97) — `useRouteGuide` 동명 옵션 그대로. */
+  leadsToNextSegment?: boolean;
   /** 넘겨 본 다른 구간의 내용(E97 D3). 있으면 이 안내의 정보 줄·버튼 자리에 대신 선다. 안내는 그대로 돈다. */
   viewedContent?: ReactNode;
   /** 정보 줄 다음에 서는 버튼(앞뒤 구간 보기). */
@@ -152,7 +155,7 @@ export function DistanceBeacon({
     dest,
     kind,
     { accessible, variant },
-    { onSessionEnd, via, arrivalText, onFailure, exitLead },
+    { onSessionEnd, via, arrivalText, onFailure, exitLead, leadsToNextSegment },
   );
 
   /** 남은 거리 행의 거리 조각 — 목표(N4 2026-09-24 §5.2)에 따라 라벨이 값과 함께 바뀐다. */

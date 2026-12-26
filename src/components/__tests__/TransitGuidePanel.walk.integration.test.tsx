@@ -40,6 +40,30 @@ const live = () => screen.getAllByRole("status")[0].textContent ?? "";
 const button = (name: string) => screen.getByRole("button", { name });
 const watch = () => vi.mocked(navigator.geolocation.watchPosition);
 let denyOnWatch = false;
+let walkRoute: unknown = null;
+
+/** 도보 경로가 목적지(경도 127.1 위) 바로 앞에서 끝나 말할 배치가 없는 응답. */
+const tooClose = (from: number, to: number) => ({
+  distanceMeters: 60,
+  durationSeconds: 50,
+  steps: [{ description: "직진 60m 이동", pathCoords: [{ lat: from, lng: 127.1 }, { lat: to, lng: 127.1 }] }],
+  finalApproach: { offsetMeters: 4, bearingUnavailable: "tooClose" },
+});
+/** `from`에서 `to`까지 1초에 4m씩 걷는다. */
+async function walk(from: number, to: number) {
+  const step = (Math.sign(to - from) * 4) / 111_000;
+  for (let i = 0; i <= Math.ceil((to - from) / step); i++) {
+    const onFix = watch().mock.calls.at(-1)![0];
+    const latitude = Math.abs(i * step) > Math.abs(to - from) ? to : from + i * step;
+    act(() =>
+      onFix({
+        timestamp: Date.now(),
+        coords: { latitude, longitude: 127.1, accuracy: 5, speed: 4, heading: 0, altitude: null, altitudeAccuracy: null },
+      } as GeolocationPosition),
+    );
+    await tick(1000);
+  }
+}
 
 function start(route: TransitRoute) {
   render(
@@ -59,6 +83,7 @@ beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
   __resetGuideSessionStoreForTest();
   denyOnWatch = false;
+  walkRoute = null;
   locate.mockReset().mockResolvedValue({ status: "ready", coords: { lat: 37.5, lng: 127.1 } });
   Object.defineProperty(navigator, "geolocation", {
     configurable: true,
@@ -78,7 +103,7 @@ beforeEach(() => {
       json: async () =>
         String(input).includes("/api/transit/track")
           ? { mode: "subway", status: "empty", rawCount: 0, items: [] }
-          : { result: null },
+          : { result: String(input).includes("/api/route/walk") ? walkRoute : null },
     })),
   );
 });
@@ -158,6 +183,30 @@ describe("실물 도보 안내와 이어진 구간(E97)", () => {
     await waitFor(() => expect(live()).toContain("수도권 5호선"));
     await tick(3000);
     expect(live()).toContain("수도권 5호선");
+  });
+
+  it("도보 경로가 승차역 바로 앞에서 끝나도 15m 안에서 도착해 승차 대기로 넘어간다", async () => {
+    walkRoute = tooClose(37.5294, 37.52996);
+    locate.mockResolvedValue({ status: "ready", coords: { lat: 37.5294, lng: 127.1 } });
+    start(PREWALK);
+    await waitFor(() => expect(watch()).toHaveBeenCalledTimes(1));
+    await tick(3000);
+    await walk(37.5294, 37.52998);
+    await screen.findByRole("button", { name: g.boardAlready });
+    expect(live()).toContain("승차역 천호에 도착했습니다");
+    expect(document.activeElement).not.toBe(document.body);
+  });
+
+  it("뒤에 구간이 없는 말미 도보는 종전대로 직선 안내로 넘어간다", async () => {
+    walkRoute = tooClose(37.5604, 37.56096);
+    locate.mockResolvedValue({ status: "ready", coords: { lat: 37.5604, lng: 127.1 } });
+    start(TAIL);
+    await declareArrival();
+    await tick(5000);
+    await waitFor(() => expect(watch()).toHaveBeenCalled());
+    await walk(37.5604, 37.56098);
+    expect(document.body.textContent).toContain(ko.guide.degradedNoteHandoff);
+    expect(button(ko.beacon.stop)).toBeTruthy();
   });
 
   it("승차 전 도보에서 다음 구간을 보다가 돌아와도 도보 안내는 끊기지 않고, 고르면 승차로 갈아탄다", async () => {
