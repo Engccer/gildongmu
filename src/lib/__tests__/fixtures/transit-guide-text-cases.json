@@ -1158,20 +1158,27 @@
       }
     },
     {
-      "name": "overviewLeg en",
+      "name": "overviewLeg 지하철 en",
       "fn": "overviewLeg",
       "isEn": true,
-      "line": {
-        "ko": "노선ᛥ",
-        "en": "Line 5"
-      },
-      "board": {
-        "ko": "승차ᛥ",
-        "en": "Cheonho"
-      },
-      "alight": {
-        "ko": "하차ᛥ",
-        "en": "Gwanghwamun"
+      "leg": {
+        "mode": "subway",
+        "line": {
+          "ko": "노선ᛥ",
+          "en": "Line 5"
+        },
+        "board": {
+          "ko": "승차ᛥ",
+          "en": "Cheonho"
+        },
+        "alight": {
+          "ko": "하차ᛥ",
+          "en": "Gwanghwamun"
+        },
+        "stops": [],
+        "stationCount": 3,
+        "walkBeforeMinutes": null,
+        "boardOverridden": false
       },
       "expect": {
         "parts": [
@@ -1185,6 +1192,142 @@
           }
         ],
         "lang": "en"
+      }
+    },
+    {
+      "name": "overviewLeg 370 ko",
+      "fn": "overviewLeg",
+      "isEn": false,
+      "leg": {
+        "mode": "bus",
+        "line": {
+          "ko": "370"
+        },
+        "board": {
+          "ko": "광화문"
+        },
+        "alight": {
+          "ko": "종로3가"
+        },
+        "stops": [],
+        "stationCount": 3,
+        "walkBeforeMinutes": null,
+        "boardOverridden": false
+      },
+      "expect": {
+        "parts": [
+          {
+            "key": "overviewLegBus",
+            "args": [
+              "370",
+              "광화문",
+              "종로3가"
+            ]
+          }
+        ],
+        "lang": "ko"
+      }
+    },
+    {
+      "name": "overviewLeg bus 노선명 없음",
+      "fn": "overviewLeg",
+      "isEn": false,
+      "leg": {
+        "mode": "bus",
+        "line": {
+          "ko": "",
+          "en": ""
+        },
+        "board": {
+          "ko": "광화문"
+        },
+        "alight": {
+          "ko": "종로3가"
+        },
+        "stops": [],
+        "stationCount": 3,
+        "walkBeforeMinutes": null,
+        "boardOverridden": false
+      },
+      "expect": {
+        "parts": [
+          {
+            "key": "overviewLegUnnamedBus",
+            "args": [
+              "광화문",
+              "종로3가"
+            ]
+          }
+        ],
+        "lang": "ko"
+      }
+    },
+    {
+      "name": "overviewLeg 신분당선 ko",
+      "fn": "overviewLeg",
+      "isEn": false,
+      "leg": {
+        "mode": "subway",
+        "line": {
+          "ko": "신분당선"
+        },
+        "board": {
+          "ko": "강남"
+        },
+        "alight": {
+          "ko": "양재"
+        },
+        "stops": [],
+        "stationCount": 3,
+        "walkBeforeMinutes": null,
+        "boardOverridden": false
+      },
+      "expect": {
+        "parts": [
+          {
+            "key": "overviewLeg",
+            "args": [
+              "신분당선",
+              "강남",
+              "양재"
+            ]
+          }
+        ],
+        "lang": "ko"
+      }
+    },
+    {
+      "name": "overviewLeg subway 노선명 없음",
+      "fn": "overviewLeg",
+      "isEn": false,
+      "leg": {
+        "mode": "subway",
+        "line": {
+          "ko": "",
+          "en": ""
+        },
+        "board": {
+          "ko": "강남"
+        },
+        "alight": {
+          "ko": "양재"
+        },
+        "stops": [],
+        "stationCount": 3,
+        "walkBeforeMinutes": null,
+        "boardOverridden": false
+      },
+      "expect": {
+        "parts": [
+          {
+            "key": "overviewLegUnnamed",
+            "args": [
+              "강남",
+              "양재"
+            ]
+          }
+        ],
+        "lang": "ko"
       }
     },
     {

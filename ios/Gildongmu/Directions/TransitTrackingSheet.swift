@@ -869,8 +869,7 @@ struct TransitTrackingSheet: View {
             guard let leg = shownLeg, let state = model.state else { return "" }
             let display = model.displayLeg(leg, useOverride: false)
             let summary = joinText(
-                TransitGuideTextRenderer.render(transitOverviewLegLine(
-                    isEn: transitGuideIsEn, line: display.line, board: display.board, alight: display.alight)),
+                TransitGuideTextRenderer.render(transitOverviewLegLine(isEn: transitGuideIsEn, leg: display)),
                 index < state.legIndex
                     ? appLocalized("transitGuide.overviewLegDone") : appLocalized("transitGuide.overviewLegUpcoming"))
             return [

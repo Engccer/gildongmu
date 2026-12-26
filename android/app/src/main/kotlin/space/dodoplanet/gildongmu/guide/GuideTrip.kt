@@ -128,7 +128,7 @@ data class GuideTrip(
         return when (segment) {
             is GuideSegment.Ride -> {
                 val display = transitDisplayLeg(route.legs[segment.leg], boardOverrideIndex = null)
-                renderer.render(transitOverviewLegLine(isEn = isEn, line = display.line, board = display.board, alight = display.alight))
+                renderer.render(transitOverviewLegLine(isEn = isEn, leg = display))
             }
             is GuideSegment.WalkBefore -> walkTarget(segment.leg)?.let { target ->
                 val label = transitPrewalkLabel(target)

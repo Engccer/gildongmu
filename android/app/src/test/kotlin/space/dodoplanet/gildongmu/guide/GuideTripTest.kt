@@ -53,12 +53,20 @@ class GuideTripTest {
         )
         assertEquals("5구간 중 1번째 구간. 가상출발까지 도보 3분, 완료.", t.line(0, guided = 1))
         assertEquals("5구간 중 3번째 구간. 가상환승까지 도보 4분, 예정.", t.line(2, guided = 1))
-        val ride = t.line(3, guided = 1)
-        assertEquals("5구간 중 4번째 구간.", ride.substringBefore(" 수도권"))
-        assertEquals("예정. 약 3개 정거장.", ride.substringAfterLast(", "))
+        assertEquals("5구간 중 4번째 구간. 지하철 수도권 9호선, 가상환승에서 가상종점까지, 예정. 약 3개 정거장.", t.line(3, guided = 1))
         assertEquals("5구간 중 5번째 구간. 목적지까지 도보 5분", t.line(4, guided = 1).substringBefore(", "))
         assertEquals(true, t.line(4, guided = 1).contains("3번 출구"))
         assertEquals("", t.line(9, guided = 1))
+    }
+
+    @Test fun `버스를 갈아타면 두 구간 모두 버스 번호와 수단을 말한다`() {
+        val t = trip(e97Route(
+            e97Walk(3), e97Ride("가상출발", "가상환승", "370").copy(mode = "bus"),
+            e97Ride("가상환승", "가상종점", "421").copy(mode = "bus"), e97Walk(5),
+        ))
+        assertEquals("4구간 중 2번째 구간. 370번 버스, 가상출발에서 가상환승까지, 예정. 약 3개 정거장.", t.line(1, guided = 0))
+        assertEquals("4구간 중 3번째 구간. 421번 버스, 가상환승에서 가상종점까지, 예정. 약 3개 정거장.", t.line(2, guided = 0))
+        assertEquals("4구간 중 2번째 구간. 370번 버스, 가상출발에서 가상환승까지, 완료. 약 3개 정거장.", t.line(1, guided = 2))
     }
 
     @Test fun `구간 줄 - 복합 경로의 자동차와 분 모르는 도보`() {

@@ -59136,37 +59136,77 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@, %2$@에서 %3$@까지"
+            "value": "지하철 %1$@, %2$@에서 %3$@까지"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@, %2$@ to %3$@"
+            "value": "Subway %1$@, %2$@ to %3$@"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@, de %2$@ a %3$@"
+            "value": "Metro %1$@, de %2$@ a %3$@"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@, de %2$@ à %3$@"
+            "value": "Métro %1$@, de %2$@ à %3$@"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@, da %2$@ a %3$@"
+            "value": "Metropolitana %1$@, da %2$@ a %3$@"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@、%2$@から%3$@まで"
+            "value": "地下鉄%1$@、%2$@から%3$@まで"
+          }
+        }
+      }
+    },
+    "transitGuide.overviewLegBus": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@번 버스, %2$@에서 %3$@까지"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bus %1$@, %2$@ to %3$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autobús %1$@, de %2$@ a %3$@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bus %1$@, de %2$@ à %3$@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autobus %1$@, da %2$@ a %3$@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@番バス、%2$@から%3$@まで"
           }
         }
       }
@@ -59207,6 +59247,86 @@
           "stringUnit": {
             "state": "translated",
             "value": "完了"
+          }
+        }
+      }
+    },
+    "transitGuide.overviewLegUnnamed": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "지하철, %1$@에서 %2$@까지"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subway, %1$@ to %2$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metro, de %1$@ a %2$@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Métro, de %1$@ à %2$@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metropolitana, da %1$@ a %2$@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "地下鉄、%1$@から%2$@まで"
+          }
+        }
+      }
+    },
+    "transitGuide.overviewLegUnnamedBus": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "버스, %1$@에서 %2$@까지"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bus, %1$@ to %2$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autobús, de %1$@ a %2$@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bus, de %1$@ à %2$@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autobus, da %1$@ a %2$@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "バス、%1$@から%2$@まで"
           }
         }
       }

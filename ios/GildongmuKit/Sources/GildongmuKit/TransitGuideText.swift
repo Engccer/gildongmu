@@ -423,11 +423,12 @@ public func transitViaStopLine(
     return TransitTextLine(parts: parts, lang: picked.lang)
 }
 
-/// 넘겨 본 구간의 요약(A93) — "{line}, {board}에서 {alight}까지". 순번은 `overviewOrdinal`이 말한다.
-public func transitOverviewLegLine(
-    isEn: Bool, line: TransitLabel, board: TransitLabel, alight: TransitLabel
-) -> TransitTextLine {
-    makeLine(isEn, "overviewLeg", [line, board, alight]) { $0 }
+/// 넘겨 본 승차 구간은 수단과 노선, 승하차 지점을 한 줄로 말한다(A93·E97).
+public func transitOverviewLegLine(isEn: Bool, leg: TransitDisplayLeg) -> TransitTextLine {
+    let (values, lang) = transitPickLabels(isEn: isEn, [leg.line, leg.board, leg.alight])
+    let named = !values[0].trimmingCharacters(in: .whitespaces).isEmpty
+    let key = modeKey(leg, named ? "overviewLeg" : "overviewLegUnnamed")
+    return TransitTextLine(parts: [.key(key, named ? values : Array(values.dropFirst()))], lang: lang)
 }
 
 /// 도착 창의 첫 문장(A93 D5) — 확정은 "{역}에 도착했습니다.", 추정은 "{역}에 도착한 것 같습니다.". 하차역 이름이 비면 깨진
@@ -500,7 +501,7 @@ public let transitTextKeys: [String] = [
     "arrivingAtAlightStop", "arrivingAtAlightStopUnnamed", "alightStopReached", "alightStopReachedUnnamed",
     "currentStation",
     "bound", "expressCheck", "expressStopsAt", "expressSkipsAlight", "exitBound", "exitBoundSentence", "departed", "terminatesEarly",
-    "viaBoard", "viaAlight", "viaCurrent", "overviewLeg",
+    "viaBoard", "viaAlight", "viaCurrent", "overviewLeg", "overviewLegBus", "overviewLegUnnamed", "overviewLegUnnamedBus",
     "arrivalTitle", "arrivalTitleGuess", "stateArrived",
     "prewalkStart", "prewalkArrived", "prewalkArrivedButton",
     "openStation",

@@ -1476,8 +1476,11 @@
     <string name="transitGuide_noCandidatesFiltered">この路線以外の車両のみ表示されています</string>
     <string name="transitGuide_noCandidatesUnavailable">リアルタイム一覧を取得できませんでした</string>
     <string name="transitGuide_openStation">%1$sの詳細を見る</string>
-    <string name="transitGuide_overviewLeg">%1$s、%2$sから%3$sまで</string>
+    <string name="transitGuide_overviewLeg">地下鉄%1$s、%2$sから%3$sまで</string>
+    <string name="transitGuide_overviewLegBus">%1$s番バス、%2$sから%3$sまで</string>
     <string name="transitGuide_overviewLegDone">完了</string>
+    <string name="transitGuide_overviewLegUnnamed">地下鉄、%1$sから%2$sまで</string>
+    <string name="transitGuide_overviewLegUnnamedBus">バス、%1$sから%2$sまで</string>
     <string name="transitGuide_overviewLegUpcoming">予定</string>
     <string name="transitGuide_overviewOrdinal">%1$s区間中%2$s番目の区間。</string>
     <string name="transitGuide_pickAnotherStation">別の駅を選択</string>

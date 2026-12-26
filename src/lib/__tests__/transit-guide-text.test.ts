@@ -236,7 +236,7 @@ const CASES: {
   },
   {
     fn: overviewLegLine, name: "overviewLegLine",
-    run: (e) => overviewLegLine(e, LEG.line, LEG.board, LEG.alight),
+    run: (e) => overviewLegLine(e, LEG),
     en: { parts: [{ key: "overviewLeg", args: ["Line 5", "Cheonho", "Gwanghwamun"] }], lang: "en" },
   },
   {
@@ -424,9 +424,6 @@ interface FixtureCase {
   departedMinutes?: number | null;
   minutes?: number;
   certain?: boolean;
-  line?: TransitLabel;
-  board?: TransitLabel;
-  alight?: TransitLabel;
   remaining?: number | null;
   phase?: TransitStatusPhase;
 }
@@ -467,7 +464,7 @@ function runFixtureCase(c: FixtureCase): TransitTextLine {
     case "expressStatus": return expressStatusLine(e, c.leg!, c.express ?? null);
     case "exitBound": return exitBoundLine(e, c.exit!, c.sentence ?? false);
     case "viaStop": return viaStopLine(e, c.stop!, c.role!, c.here!, c.exit ?? null);
-    case "overviewLeg": return overviewLegLine(e, c.line!, c.board!, c.alight!);
+    case "overviewLeg": return overviewLegLine(e, c.leg!);
     case "arrivalTitle": return arrivalTitleLine(e, c.station!, c.certain!);
     case "prewalkStart": return prewalkStartLine(e, c.station!, c.minutes!);
     case "prewalkArrived": return prewalkArrivedLine(e, c.station!);

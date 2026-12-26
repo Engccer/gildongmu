@@ -1476,8 +1476,11 @@
     <string name="transitGuide_noCandidatesFiltered">Solo se muestran vehículos de otras líneas</string>
     <string name="transitGuide_noCandidatesUnavailable">No se pudo cargar la lista en tiempo real</string>
     <string name="transitGuide_openStation">Ver detalles de %1$s</string>
-    <string name="transitGuide_overviewLeg">%1$s, de %2$s a %3$s</string>
+    <string name="transitGuide_overviewLeg">Metro %1$s, de %2$s a %3$s</string>
+    <string name="transitGuide_overviewLegBus">Autobús %1$s, de %2$s a %3$s</string>
     <string name="transitGuide_overviewLegDone">completado</string>
+    <string name="transitGuide_overviewLegUnnamed">Metro, de %1$s a %2$s</string>
+    <string name="transitGuide_overviewLegUnnamedBus">Autobús, de %1$s a %2$s</string>
     <string name="transitGuide_overviewLegUpcoming">pendiente</string>
     <string name="transitGuide_overviewOrdinal">Tramo %2$s de %1$s.</string>
     <string name="transitGuide_pickAnotherStation">Elegir otra estación</string>

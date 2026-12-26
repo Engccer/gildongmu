@@ -70,7 +70,7 @@ fun transitViewedLineText(
         if (leg == null || state == null) "" else {
             val display = model.displayLeg(leg, useOverride = false)
             val summary = joinText(
-                renderer.render(transitOverviewLegLine(isEn = isEn, line = display.line, board = display.board, alight = display.alight)),
+                renderer.render(transitOverviewLegLine(isEn = isEn, leg = display)),
                 strings.get(if (viewed.index < state.legIndex) "transitGuide.overviewLegDone" else "transitGuide.overviewLegUpcoming"),
             )
             listOfNotNull(

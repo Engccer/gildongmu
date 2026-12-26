@@ -51,7 +51,7 @@ export function pickLabels(
 
 /**
  * 수단별 키(A33 "수단별 키" 패턴, E39) — 버스는 `{line}`이 노선 번호라 "421번 버스"처럼
- * 수단 낱말이 붙어야 한다. 지하철 노선명("수도권 5호선")은 그 자체로 수단을 말한다.
+ * 수단 낱말이 붙어야 한다. 구간 보기에서는 지하철도 수단을 밝힌다.
  *
  * ⚠ **라벨(`TransitDisplayLeg.line`)에 합성하지 않는다.** 투영도 이 계층도 i18n 카탈로그를
  * 모르고, 라벨에 합성하면 그 값을 조인 키로 쓰는 자리(`transitStopPlace`·띠바)까지 오염된다.
@@ -471,14 +471,12 @@ export function viaStopLine(
   return { parts, lang };
 }
 
-/** 넘겨 본 구간의 요약(A93) — "{line}, {board}에서 {alight}까지". 순번은 `overviewOrdinal`이 말한다. */
-export function overviewLegLine(
-  isEn: boolean,
-  line_: TransitLabel,
-  board: TransitLabel,
-  alight: TransitLabel,
-): TransitTextLine {
-  return line(isEn, "overviewLeg", [line_, board, alight], (v) => v);
+/** 넘겨 본 승차 구간은 수단과 노선, 승하차 지점을 한 줄로 말한다(A93·E97). */
+export function overviewLegLine(isEn: boolean, leg: TransitDisplayLeg): TransitTextLine {
+  const { values, lang } = pickLabels(isEn, [leg.line, leg.board, leg.alight]);
+  const named = values[0].trim() !== "";
+  const key = modeKey(leg, named ? "overviewLeg" : "overviewLegUnnamed");
+  return { parts: [{ key, args: named ? values : values.slice(1) }], lang };
 }
 
 /**
@@ -599,6 +597,9 @@ export const TRANSIT_TEXT_KEYS = [
   "viaAlight",
   "viaCurrent",
   "overviewLeg",
+  "overviewLegBus",
+  "overviewLegUnnamed",
+  "overviewLegUnnamedBus",
   "arrivalTitle",
   "arrivalTitleGuess",
   "stateArrived",
