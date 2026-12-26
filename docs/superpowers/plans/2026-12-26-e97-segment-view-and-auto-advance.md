@@ -164,5 +164,5 @@ var speechQueued: Bool; var deviceSpeaking: Bool
 ### 과제 9: 검증과 마감
 
 - [x] 코드 리뷰(fable·high)와 접근성 감사(`a11y-auditor`, fable·high)를 iOS·안드로이드·웹에 한 번씩. 받아들인 지적만 그 자리에서 고친다.
-- [ ] 실험판을 실기기에 설치하고(`CONFIGURATION=Experimental ./ios/deploy-device.sh`), 미러링이 붙어 있으면 화면 항목을 확인한다. 한소네가 연결돼 있고 터미널 모드가 아니면 실험 변형을 시험한다. (2026-12-26 아이폰 미러링 확인 끝, 결함 셋은 설계 §15. 한소네 시험 중)
+- [x] 실험판을 실기기에 설치하고(`CONFIGURATION=Experimental ./ios/deploy-device.sh`), 미러링이 붙어 있으면 화면 항목을 확인한다. 한소네가 연결돼 있고 터미널 모드가 아니면 실험 변형을 시험한다. (2026-12-26 아이폰 미러링 확인 끝, 결함 셋은 설계 §15. 한소네 7 확인 끝, 결함과 확인하지 못한 것은 §16)
 - [x] 문서 분배(설계 §8). 졸업은 위원장 실사용 판정을 기다린다.
