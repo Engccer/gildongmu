@@ -35,7 +35,8 @@ enum class SheetRow(val tag: String) {
  * - 경로 조회 중이면 조회가 끝날 때까지(상한 20초 — 넘기면 착지하지 않는다), 그다음 **안내가 낸 문장이 모두 끝날 때까지** 기다린다(상한 12초). 안드로이드는
  *   안내 문장이 앱 TTS 한 채널이라 끝을 발화 완료 콜백으로 직접 안다(`WalkGuideModel.announcementsSettled`) — iOS의 게시 장부가 필요 없다.
  * - 기다리는 동안 사용자가 커서를 옮겼으면 착지하지 않는다. 신호는 시트 윈도의 접근성 초점·입력 초점 이동이고([onA11yFocus]), 시스템이 커서를 두는
- *   요청(시트 표시·페이지 닫힘·전경 복귀 — 요청자가 `expectsSystemPlacement`로 밝힌다)만 창(2.5초) 안의 **첫 이동 한 번**을 세지 않는다.
+ *   요청(시트 표시·페이지 닫힘·전경 복귀·누른 버튼이 사라지는 전이 — 요청자가 `expectsSystemPlacement`로 밝힌다)만 직후 1초의 묶음과 창(2.5초) 안의
+ *   **첫 이동 한 번**을 세지 않는다.
  * - 배경에선 대입하지 않고 전경 복귀에 한 번 다시 요청한다([onForegroundReturn], 복귀 요청은 모델이 복귀 상환을 낸 뒤에 온다). 배경 판정은 대입 시점의
  *   실제 앱 상태다(대기 끝·400ms 뒤·재시도 전) — 컴포지션 효과는 배경에서 프레임 시계가 멈춰 배경 전환을 보지 못한다.
  * - 커서가 앉아 있던 정보 행이 사라지면(이탈 확정·최종 접근 진입·간략 강등) 그 시점의 첫 정보 행으로 옮긴다([onRowsChanged]).
@@ -52,14 +53,18 @@ class GuideSheetLanding(
     /** 추적 중이고 종료 화면이 아닌가. */
     private val isTracking: () -> Boolean,
     private val rowExists: (SheetRow) -> Boolean,
-    /** 입력 포커스를 비운다 — 구간 줄은 이미 포커스를 쥔 채 문장만 바뀔 수 있고(「다음 구간 보기」를 이어 누름), 쥔 줄에 다시 요청하면 화면 읽기 커서가 오지 않는다. */
-    private val clearFocus: () -> Unit,
+    /** 행이 입력 포커스를 이미 쥐고 있는가 — 쥔 줄에 다시 요청하면 화면 읽기 커서가 오지 않는다. */
+    private val holdsFocus: (SheetRow) -> Boolean,
+    /** 입력 포커스를 비운다([clearSheetFocus]). */
+    private val clearFocus: suspend () -> Unit,
+    /** 행을 화면 안으로 들인다 — 화면 밖 행의 포커스 이동은 한소네 커서가 따르지 않는다. */
+    private val reveal: suspend (SheetRow) -> Unit,
     /** 대입 — 초점을 받지 못했으면 false(`requestFocus(FocusDirection.Enter)`의 Boolean). 지연은 여기서 두지 않는다(이 클래스가 400ms를 센다). */
     private val focus: (SheetRow) -> Boolean,
     private val log: (String) -> Unit = { GuideDiag.log(it) },
     private val sleep: suspend (Long) -> Unit = { delay(it) },
 ) {
-    private class Pending(val since: Double, val note: String, expectsSystemPlacement: Boolean) {
+    private class Pending(val since: Double, val note: String, val expectsSystemPlacement: Boolean) {
         var systemPlacementSeen = !expectsSystemPlacement
         var movedAfter: Double? = null
     }
@@ -74,7 +79,7 @@ class GuideSheetLanding(
 
     /**
      * 첫 정보 행 착지 요청 — 시트 열림·띠바 복귀·사용자 전이·소실 복구·전경 복귀의 공통 입구. 새 요청이 앞 요청을 대신한다(latest-wins).
-     * `expectsSystemPlacement`(기본값 없음): 시스템이 곧 커서를 둘 요청인가(시트 표시·페이지 닫힘·전경 복귀) — 참이면 창 안 첫 이동 한 번을 시스템
+     * `expectsSystemPlacement`(기본값 없음): 시스템이 곧 커서를 둘 요청인가(시트 표시·페이지 닫힘·전경 복귀·누른 버튼이 사라짐) — 참이면 창 안 첫 이동 한 번을 시스템
      * 배치로 보고 세지 않는다. 시트 안 버튼 전이·소실 복구는 거짓(사용자의 첫 스와이프를 삼키지 않는다).
      */
     fun request(note: String, expectsSystemPlacement: Boolean) {
@@ -121,15 +126,15 @@ class GuideSheetLanding(
             log("sheetFocus sheet=beacon target=none reason=noInfoRow note=$note")
             return
         }
-        if (row == SheetRow.segmentLine) { clearFocus(); sleep(TransitSheetLanding.REREAD_GAP_MS) }
-        var attempts = 1
-        var ok = focus(row)
-        if (!ok) {
-            sleep(RETRY_DELAY_MS)
-            if (!isForeground()) { defer(note, "inFlight"); return }
-            attempts = 2
-            ok = rowExists(row) && focus(row)
-        }
+        // 구간 줄은 늘 비운다: 이어 넘기면 같은 줄의 문장만 바뀐다.
+        val result = assignSheetLanding(
+            clears = row == SheetRow.segmentLine || (holdsFocus(row) && cursorRow != row),
+            blocker = { if (isForeground()) null else "background" }, exists = { rowExists(row) },
+            clearFocus = clearFocus, reveal = { reveal(row) }, focus = { focus(row) }, sleep = sleep,
+        )
+        if (result is SheetAssign.Blocked) { defer(note, "inFlight"); return }
+        val ok = (result as? SheetAssign.Done)?.ok == true
+        val attempts = result.attempts
         if (ok) cursorRow = row
         log("sheetFocus sheet=beacon target=$row landed=$ok attempts=$attempts waitedMs=$waitedMs speechWait=$speechWait actual=${cursorRow?.name ?: "none"} note=$note")
     }
@@ -148,6 +153,8 @@ class GuideSheetLanding(
         val p = pending ?: return
         val elapsed = clock() - p.since
         // 착지 자신의 대입이 낸 초점 이벤트는 대기 밖이라(대기는 대입 전에 끝난다) 여기 오지 않는다.
+        // 요청 직후의 묶음은 몇 번이든 시스템 배치다(한소네 실측: 누른 버튼이 사라진 뒤 408·466ms). 사람이 쓸 수 없는 간격이다.
+        if (p.expectsSystemPlacement && elapsed <= SYSTEM_PLACEMENT_BURST_SECONDS) { p.systemPlacementSeen = true; return }
         if (!p.systemPlacementSeen && elapsed <= SYSTEM_PLACEMENT_SECONDS) p.systemPlacementSeen = true
         else if (p.movedAfter == null) p.movedAfter = elapsed
     }
@@ -183,6 +190,8 @@ class GuideSheetLanding(
         const val SPEECH_WAIT_MS = 12_000L
         /** 대기를 세운 뒤 첫 초점 이동을 시스템 배치로 인정하는 창(초). */
         const val SYSTEM_PLACEMENT_SECONDS = 2.5
+        /** 시스템 배치 묶음(초) — 이 안의 이동은 몇 번이든 세지 않는다. */
+        const val SYSTEM_PLACEMENT_BURST_SECONDS = 1.0
         const val POLL_MS = 100L
         /** 시트 표시 애니메이션 뒤 대입(`land` 관용구 동형). */
         const val LAND_DELAY_MS = 400L

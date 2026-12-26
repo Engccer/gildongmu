@@ -39,7 +39,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,9 +58,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeoutOrNull
 import space.dodoplanet.gildongmu.AppConfig
 import space.dodoplanet.gildongmu.a11y.LocalModalOpen
 import space.dodoplanet.gildongmu.a11y.headingText
@@ -98,6 +95,7 @@ import space.dodoplanet.gildongmu.kit.guideDestinationPlace
 import space.dodoplanet.gildongmu.kit.StationLayoutKind
 import space.dodoplanet.gildongmu.kit.TransitPhase
 import space.dodoplanet.gildongmu.kit.TransitViewed
+import space.dodoplanet.gildongmu.kit.transitLegViewStep
 import space.dodoplanet.gildongmu.kit.joinText
 import space.dodoplanet.gildongmu.kit.stationLayoutKind
 import space.dodoplanet.gildongmu.kit.transitSurroundingsAnchor
@@ -151,17 +149,19 @@ fun TransitGuideSheet(ui: TransitGuideUiState, strings: Strings, nav: GuideNav) 
 class TransitLandingTargets {
     private val focus = TransitSheetControl.entries.associateWith { FocusRequester() }
     private val bring = TransitSheetControl.entries.associateWith { BringIntoViewRequester() }
+    /** 지금 입력 포커스를 쥔 대상. */
+    val held = mutableSetOf<TransitSheetControl>()
     fun focus(control: TransitSheetControl): FocusRequester = focus.getValue(control)
     fun bring(control: TransitSheetControl): BringIntoViewRequester = bring.getValue(control)
 }
 
 /** 버튼(Material3 `Button`·`clickable`) 착지 부착 — 화면 안으로 들이기 + `landingTarget`(터치 모드에서도 초점) + 고정 표식. */
 fun Modifier.transitLandingTarget(targets: TransitLandingTargets, control: TransitSheetControl): Modifier =
-    bringIntoViewRequester(targets.bring(control)).landingTarget(targets.focus(control)).testTag(control.tag)
+    bringIntoViewRequester(targets.bring(control)).trackFocusHold(targets.held, control).landingTarget(targets.focus(control)).testTag(control.tag)
 
 /** 텍스트 줄(한 줄 = 한 객체) 착지 부착 — 화면 안으로 들이기 + `mergedRow(control.tag, focus)`. 헤딩 자리면 뒤에 `.headingText()`. */
 fun Modifier.transitLandingRow(targets: TransitLandingTargets, control: TransitSheetControl): Modifier =
-    bringIntoViewRequester(targets.bring(control)).mergedRow(control.tag, focus = targets.focus(control))
+    bringIntoViewRequester(targets.bring(control)).trackFocusHold(targets.held, control).mergedRow(control.tag, focus = targets.focus(control))
 
 /** 시트 안 페이지(M4b). 뒤로는 Tracking으로. */
 private enum class TransitPage { tracking, altRoutes, destSearch, recoverySearch }
@@ -240,6 +240,7 @@ private fun TransitTrackingContent(ui: TransitGuideUiState, strings: Strings, na
     val scope = rememberCoroutineScope()
     val windowInfo by rememberUpdatedState(LocalWindowInfo.current)
     val focusManager by rememberUpdatedState(LocalFocusManager.current)
+    val titleBring = remember { BringIntoViewRequester() }
     val landing = remember {
         TransitSheetLanding(
             scope = scope,
@@ -252,13 +253,12 @@ private fun TransitTrackingContent(ui: TransitGuideUiState, strings: Strings, na
             viewing = { viewed != null || viewedSegment != null },
             rereadsLegLine = { viewedSegment != null },
             exists = exists,
-            reveal = { c ->
-                try { targets.bring(c).bringIntoView() } catch (e: CancellationException) { throw e } catch (e: Exception) { GuideDiag.log("controlFocus target=$c reveal failed ${e::class.simpleName}") }
-            },
+            reveal = { c -> revealRow(targets.bring(c), c.name) },
             // 성패는 `requestFocus(FocusDirection.Enter)`의 Boolean(`ChatLanding` 관용구).
             focus = { c -> runCatching { targets.focus(c).requestFocus(FocusDirection.Enter) }.getOrDefault(false) },
-            awaitWindowReturn = { withTimeoutOrNull(TransitSheetLanding.DIALOG_RETURN_TIMEOUT_MS) { snapshotFlow { windowInfo.isWindowFocused }.first { it } } },
-            clearFocus = { focusManager.clearFocus() },
+            holdsFocus = { it in targets.held },
+            awaitWindowReturn = { awaitWindowFocused { windowInfo.isWindowFocused } },
+            clearFocus = { clearSheetFocus(titleBring, focusManager) },
             fallbackText = { c ->
                 val u = model.ui.value
                 transitLandingFallbackText(c, u, strings, legLineText = { viewedSegment?.let { GuideSession.segmentLine(it, strings) } ?: transitViewedLineText(viewed, u, model, renderer, strings, isEn) }, statusText = {
@@ -311,19 +311,34 @@ private fun TransitTrackingContent(ui: TransitGuideUiState, strings: Strings, na
     val view: (TransitViewed) -> Unit = { target ->
         model.touchUserAction()
         viaExpanded = false
-        val current = model.ui.value.state?.legIndex
+        val state = model.ui.value.state
+        val current = state?.legIndex
+        val step = { transitLegViewStep(viewed, current ?: 0, model.ui.value.route?.legs?.size ?: 0, hasAfterRide = model.afterRide != null) }
+        val pressedNext = step().next == target
+        val wasViewing = viewed != null
         viewed = transitViewedAt(target, current)
+        val after = step()
         GuideDiag.log("transit legView target=$target current=$current")
-        landing.land(if (viewed == null) TransitSheetControl.status else TransitSheetControl.legLine, "legView", expectsSystemPlacement = false)
+        landing.land(
+            if (viewed == null) TransitSheetControl.status else TransitSheetControl.legLine, "legView",
+            expectsSystemPlacement = wasViewing != (viewed != null) || viewPressRemovesButton(pressedNext, after.next, after.previous),
+        )
     }
     // 안내 전체를 넘겨 보기(E97 D6) — 위와 같은 규칙이고 오가는 자리만 도보·자동차 구간까지 넓다.
     val viewSegment: (Int) -> Unit = { index ->
         model.touchUserAction()
         viaExpanded = false
         val guided = GuideSession.guidedIndex
+        val wasViewing = viewedSegment != null
+        val before = viewedSegment ?: guided ?: index
         viewedSegment = index.takeIf { it != guided }
+        val after = GuideSession.segmentStep(viewedSegment)
         GuideDiag.log("transit segmentView index=$index guided=$guided")
-        landing.land(if (viewedSegment == null) TransitSheetControl.status else TransitSheetControl.legLine, "segmentView", expectsSystemPlacement = false)
+        // 안내 중인 구간과 넘겨 본 화면은 다른 줄 묶음이라, 그 사이를 오가면 누른 버튼도 새로 그려진다.
+        landing.land(
+            if (viewedSegment == null) TransitSheetControl.status else TransitSheetControl.legLine, "segmentView",
+            expectsSystemPlacement = wasViewing != (viewedSegment != null) || viewPressRemovesButton(pressedNext = index > before, nextAfter = after.next, previousAfter = after.previous),
+        )
     }
     val startSegment: (Int) -> Unit = { index ->
         viewedSegment = null
@@ -396,9 +411,12 @@ private fun TransitTrackingContent(ui: TransitGuideUiState, strings: Strings, na
                 transitPhaseTransitionLanding(keyAtPush.phase, now.phase, byUser = keyAtPush.userSeq != now.userSeq, lostFocus = false, waitingLabelExists = exists(TransitSheetControl.waitingLabel))
             } else null
             val control = target ?: TransitSheetControl.forTag(back)
-            if (control != null) landing.land(control, "placeReturn", expectsSystemPlacement = true)
+            if (control != null) {
+                landing.onSheetReopening()
+                landing.land(control, "placeReturn", expectsSystemPlacement = true)
+            }
             else if (back == GUIDE_TITLE_RETURN) land(titleFocus, "장소 상세 복귀")
-            else returnFocus[back]?.let { landRevealed(returnBring.bringFor(back), it, "장소 상세 복귀") } ?: land(titleFocus, "장소 상세 복귀")
+            else returnFocus[back]?.let { landSheetReturn({ windowInfo.isWindowFocused }, { clearSheetFocus(titleBring, focusManager) }, returnBring.bringFor(back), it, "장소 상세 복귀") } ?: land(titleFocus, "장소 상세 복귀")
         } else {
             val aboard = model.consumeAboardStartLanding() && exists(TransitSheetControl.waitingLabel)
             landing.land(if (aboard) TransitSheetControl.waitingLabel else TransitSheetControl.status, "open", expectsSystemPlacement = true)
@@ -434,14 +452,14 @@ private fun TransitTrackingContent(ui: TransitGuideUiState, strings: Strings, na
     // 경유역 목록을 펼치는 순간 그 구간 역의 전화번호를 일괄 조회한다(E44 spec §6).
     OnChange(viaExpanded) { _, expanded -> if (expanded) prefetchViaPhones() }
     // 역 선택 화면 착지 — 트리거는 화면이 열리는 상태 변화다(두 흐름 공용: 승차 중 탑승 변경·이미 탑승 pickStation).
-    OnChange(ui.reboardPickerActive) { _, active -> if (active) landing.land(TransitSheetControl.reboardPrompt, "reboardPicker", expectsSystemPlacement = false) }
-    OnChange(ui.aboardStep) { _, step -> if (step == TransitAboardStep.pickStation) landing.land(TransitSheetControl.reboardPrompt, "aboardPickStation", expectsSystemPlacement = false) }
+    OnChange(ui.reboardPickerActive) { _, active -> if (active) landing.land(TransitSheetControl.reboardPrompt, "reboardPicker", expectsSystemPlacement = true) }
+    OnChange(ui.aboardStep) { _, step -> if (step == TransitAboardStep.pickStation) landing.land(TransitSheetControl.reboardPrompt, "aboardPickStation", expectsSystemPlacement = true) }
     // 잘못 내림 복구(E78): 역 질문이 버튼 자리를 대신하면 질문 헤딩으로, 역을 골라 목록이 사라지면 조회 중 행으로. 버스의 첫 누름은 버튼이 그대로라 착지하지
     // 않는다(모델 통지가 응답이다). 검색 페이지 위의 선택은 닫힘 이월이 맡는다.
     OnChange(ui.pendingRecovery?.phase) { old, new ->
-        if (new == PendingRecovery.Phase.pickGoal) landing.land(TransitSheetControl.recoveryGoal, "recoveryGoal", expectsSystemPlacement = false)
-        else if (new == PendingRecovery.Phase.pickStation) landing.land(TransitSheetControl.reboardPrompt, "recoveryPick", expectsSystemPlacement = false)
-        else if (new == PendingRecovery.Phase.loading && (old == PendingRecovery.Phase.pickStation || old == PendingRecovery.Phase.pickGoal)) landing.land(TransitSheetControl.recoveryStatus, "recoveryLoading", expectsSystemPlacement = false)
+        if (new == PendingRecovery.Phase.pickGoal) landing.land(TransitSheetControl.recoveryGoal, "recoveryGoal", expectsSystemPlacement = true)
+        else if (new == PendingRecovery.Phase.pickStation) landing.land(TransitSheetControl.reboardPrompt, "recoveryPick", expectsSystemPlacement = true)
+        else if (new == PendingRecovery.Phase.loading && (old == PendingRecovery.Phase.pickStation || old == PendingRecovery.Phase.pickGoal)) landing.land(TransitSheetControl.recoveryStatus, "recoveryLoading", expectsSystemPlacement = true)
     }
     // 시한이 역 질문을 거뒀다 — 열린 역 검색 페이지를 닫고(거기서 고른 역은 버려진다) 상태 문장으로. 페이지가 떠 있으면 착지는 이월돼 닫힘이 소비한다.
     OnChange(ui.recoveryWithdrawnSeq) { _, _ ->
@@ -449,7 +467,7 @@ private fun TransitTrackingContent(ui: TransitGuideUiState, strings: Strings, na
             landing.defer(TransitSheetControl.status, "recoveryWithdrawn")
             closeRecoverySearch()
         } else {
-            landing.land(TransitSheetControl.status, "recoveryWithdrawn", expectsSystemPlacement = false)
+            landing.land(TransitSheetControl.status, "recoveryWithdrawn", expectsSystemPlacement = true)
         }
     }
     // 결과 행(실패·경로 없음) — 조회 중 행이 바뀐 같은 자리에 착지. 채택은 국면 전이 착지가 맡는다(결과 null).
@@ -513,7 +531,7 @@ private fun TransitTrackingContent(ui: TransitGuideUiState, strings: Strings, na
                 // 제목 행(E74·E75): 제목 + 접기, 제목 메뉴는 전화 걸기(E90) → 장소 상세 → 목적지 바꾸기(도보 시트와 같은 번호부·같은 순서). 경유지·경로
                 // 새로고침은 대중교통에 없다(ODsay가 경유역을 받지 않는다, N4·E75 판정 7). 여정 단계(E70)면 목적지 바꾸기를 숨긴다(iOS 동형) — 여정 중인가는 모델의
                 // 여정 훅이 걸려 있는가로 본다(`recoveryOffered` 선례).
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().bringIntoViewRequester(titleBring), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.weight(1f)) {
                         GuideTitleMenu(
                             title = joinText(strings.get("beacon.transitHeading"), ui.destinationLabel),
@@ -840,10 +858,10 @@ private fun DestChangeSection(c: TransitRowsCtx, routeStrings: Strings, firstRou
                 onClick = {
                     if (c.model.commitDestinationChange(entry.route)) {
                         GuideFormSync.post(DirectionsEndpoint.Place(pending.label, pending.dest.lat, pending.dest.lng, pending.labelRoman))
-                        c.landing.land(TransitSheetControl.status, "destChangeCommitted", expectsSystemPlacement = false)
+                        c.landing.land(TransitSheetControl.status, "destChangeCommitted", expectsSystemPlacement = true)
                     } else {
                         // stale 재조회(§4.2) — 선택 행들이 사라지고 조회 중 상태 행으로 돌아간다(헌장 §5 선점).
-                        c.landing.land(TransitSheetControl.destChangeStatus, "destChangeStale", expectsSystemPlacement = false)
+                        c.landing.land(TransitSheetControl.destChangeStatus, "destChangeStale", expectsSystemPlacement = true)
                     }
                 },
                 modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).tapTarget()
@@ -855,7 +873,7 @@ private fun DestChangeSection(c: TransitRowsCtx, routeStrings: Strings, firstRou
     Button(
         onClick = {
             c.model.cancelDestinationChange()
-            c.landing.land(TransitSheetControl.status, "destChangeCancel", expectsSystemPlacement = false)
+            c.landing.land(TransitSheetControl.status, "destChangeCancel", expectsSystemPlacement = true)
         },
         modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).tapTarget().testTag("transit-dest-change-cancel"),
     ) { Text(c.strings.get("android.transitGuide.destChangeCancel")) }

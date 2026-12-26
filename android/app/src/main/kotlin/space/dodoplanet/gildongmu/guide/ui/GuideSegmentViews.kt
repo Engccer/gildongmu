@@ -99,6 +99,9 @@ internal fun GuideSegmentButtons(step: GuideSegmentStep, strings: Strings, modif
     step.previous?.let { previous -> SheetButton(strings.get("transitGuide.viewPrevLeg"), modifier.testTag(SEGMENT_PREVIOUS_TAG)) { onView(previous) } }
 }
 
+/** 누른 보기 버튼이 그 누름으로 사라지는가 — 끝 구간에 닿으면 그 방향 버튼이 없어지고, 화면 읽기가 커서를 곧 다른 곳에 놓는다(그 이동은 사용자 이동이 아니다). */
+internal fun viewPressRemovesButton(pressedNext: Boolean, nextAfter: Any?, previousAfter: Any?): Boolean = if (pressedNext) nextAfter == null else previousAfter == null
+
 /** 넘겨 본 구간의 구간 줄 아래. `leg`는 승차 구간이면 그 구간, 도보·자동차 구간이면 null. */
 @Composable
 internal fun GuideViewedSegment(leg: TransitGuideLeg?, expanded: Boolean, setExpanded: (Boolean) -> Unit, rows: GuideRideRows, onStart: () -> Unit) {

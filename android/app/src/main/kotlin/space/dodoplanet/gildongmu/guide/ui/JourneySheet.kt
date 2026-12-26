@@ -25,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.remember
@@ -33,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
@@ -119,6 +121,7 @@ private fun JourneySheetContent(ui: JourneyUiState?, strings: Strings, nav: Guid
     val scope = rememberCoroutineScope()
     val statusFocus = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
+    val windowInfo by rememberUpdatedState(LocalWindowInfo.current)
     var acting by remember { mutableStateOf(false) }
     val phase = ui?.phase
     val lands = phase != null && journeySheetLandsOnStatus(phase)
@@ -136,7 +139,7 @@ private fun JourneySheetContent(ui: JourneyUiState?, strings: Strings, nav: Guid
         val bring = back?.let { rowBring[it] }
         if (back != null && bring != null) {
             GuideSession.pendingSheetReturn = null
-            landRevealed(bring, rowFocus.requesterFor(back), "장소 상세 복귀")
+            landSheetReturn({ windowInfo.isWindowFocused }, { focusManager.clearFocus() }, bring, rowFocus.requesterFor(back), "장소 상세 복귀")
         } else if (lands) relandStatus(focusManager, statusFocus, waitForSpeech = true)
     }
     OnChange(guided) { _, _ -> segments.reset() }

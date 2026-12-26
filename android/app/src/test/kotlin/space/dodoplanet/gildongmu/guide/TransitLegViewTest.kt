@@ -134,9 +134,9 @@ class TransitLegViewTest {
         assertTrue(order.all { it >= 0 } && order == order.sorted(), order.toString())
         val current = rows.substringAfter("private fun CurrentLegViewControls(").substringBefore("\n}\n")
         assertTrue(Regex("""if \(state\.phase == TransitPhase\.arrived\) \{\s*transitStartNextKey\([\s\S]*?\} else \{\s*ViewNextButton\(c\)\s*\}\s*ViewPreviousButton\(c\)""").containsMatchIn(current), current)
-        // 보기는 안내를 건드리지 않는다 — 시트의 `view`가 부르는 모델 함수는 유휴 시계 하나다.
+        // 보기는 안내를 건드리지 않는다 — 시트의 `view`가 부르는 모델 함수는 유휴 시계 하나다(나머지는 읽기).
         val view = sheet.substringAfter("val view: (TransitViewed) -> Unit").substringBefore("\n    }\n")
-        assertEquals(listOf("model.touchUserAction(", "model.ui"), Regex("""model\.\w+\(?""").findAll(view).map { it.value }.toList())
+        assertEquals(setOf("model.touchUserAction(", "model.ui", "model.afterRide"), Regex("""model\.\w+\(?""").findAll(view).map { it.value }.toSet())
     }
 
     @Test fun `도착 창 — 전체 문장이 창 이름이고 저절로 닫히면 답이 아니다`() {
@@ -145,7 +145,7 @@ class TransitLegViewTest {
         assertTrue(dialog.contains("onDismissRequest = onLater"))
         // 첫 버튼 착지 효과는 창 내용 안이다(바깥이면 요청기 등록 전에 끝난다).
         assertTrue(dialog.substringBefore("text = {").let { !it.contains("LaunchedEffect") } && dialog.contains("LaunchedEffect(Unit)"))
-        // 창이 닫히는 세 갈래(나중에·시작 버튼·저절로 닫힘)가 모두 창 복귀를 기다린다.
+        // 창이 닫히는 세 갈래(나중에·시작 버튼·저절로 닫힘)가 모두 창 복귀를 기다린다(장소 상세 복귀는 `onSheetReopening`).
         assertEquals(3, Regex("""landing\.onDialogClosing\(\)""").findAll(sheet).count())
         // 답하는 자리는 「나중에」 하나, 그리는 조건은 전경 ∧ 준비됨.
         assertEquals(1, Regex("""answerArrivalPrompt\(""").findAll(sheet).count())
