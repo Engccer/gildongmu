@@ -687,6 +687,11 @@ export function useRouteGuide(
      * 되므로 표시 상태로는 가를 수 없다(리뷰 M2) — 첫 fix 수신이 축이다.
      */
     onFailure?: (when: "start" | "running") => void;
+    /**
+     * 이 도보 뒤에 이어 안내할 구간이 있는가(E97, 위원장 판정 2026-12-26). 참이면 경로가 목적지 바로 앞에서 끝나도 간략 안내로
+     * 넘기지 않고 15m 안에서 도착한다. 미지정 = 종전 동작.
+     */
+    leadsToNextSegment?: boolean;
   } = {},
 ): RouteGuideApi {
   const locale = useLocale();
@@ -696,6 +701,7 @@ export function useRouteGuide(
   /** 출구 문장은 한 번만 싣는다 — 같은 마운트의 재시작은 이미 역 밖이다. */
   const exitLeadUsedRef = useRef(false);
   const onFailureRef = useRef(options.onFailure);
+  const leadsToNextRef = useRef(options.leadsToNextSegment ?? false);
   /** 확정 도착 분기가 stop() 직전에 세운다 — stop()이 사유를 읽고 되돌린다. */
   const arrivedRef = useRef(false);
   const t = useTranslations("guide");
@@ -1869,12 +1875,9 @@ export function useRouteGuide(
         return;
       }
 
+      // 진입 서술이 없는 진입(기하 없음)은 null이라 그 자리에서 첫 통지가 난다(Kit 동형).
       const last = lastFinalTickAtRef.current;
-      if (last === null) {
-        lastFinalTickAtRef.current = now;
-        return;
-      }
-      if (now - last < FINAL_INTERVAL_S) return;
+      if (last !== null && now - last < FINAL_INTERVAL_S) return;
       lastFinalTickAtRef.current = now;
       const text = approachTick(distance, fix.accuracy, null);
       rememberGuidance(text);
@@ -2030,10 +2033,9 @@ export function useRouteGuide(
         // ⚠ 오프셋이 하한 미만이면(`tooClose`) 종점 도달이 곧 목적지 도착이라
         //   최종 접근을 건너뛴다(§3.2). 말할 배치가 없는데 진입 서술을 내면
         //   "약 8미터" 다음에 곧바로 도착이 붙어 잉여다.
-        if (
-          finalApproachGeoRef.current === null ||
-          finalApproachGeoRef.current.bearingUnavailable === "tooClose"
-        ) {
+        const usableGeometry =
+          finalApproachGeoRef.current?.bearingUnavailable === "tooClose" ? null : finalApproachGeoRef.current;
+        if (usableGeometry === null && !leadsToNextRef.current) {
           // 기하가 없으면(구버전 응답) 말할 배치 정보가 없다. 종전 인계 그대로
           // 간략(비콘)으로 넘겨 거리 추적만 남긴다 — 침묵보다 낫다.
           modeRef.current = "brief";
@@ -2045,6 +2047,8 @@ export function useRouteGuide(
           setDegrade("handoff");
           return;
         }
+        // 너무 가까운 기하는 「없음」으로 둔다 — 남기면 말할 배치가 없는 진입 서술이 나간다(Kit 동형).
+        finalApproachGeoRef.current = usableGeometry;
         inFinalApproachRef.current = true;
         finalIntroSpokenRef.current = false;
         lastFinalTickAtRef.current = null;
@@ -2744,6 +2748,7 @@ export function useRouteGuide(
     arrivalTextRef.current = options.arrivalText;
     exitLeadRef.current = options.exitLead ?? null;
     onFailureRef.current = options.onFailure;
+    leadsToNextRef.current = options.leadsToNextSegment ?? false;
     handleFixRef.current = handleFix;
     handleErrorRef.current = handleError;
     stopRef.current = stop;

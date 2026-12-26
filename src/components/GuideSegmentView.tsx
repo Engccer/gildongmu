@@ -262,7 +262,7 @@ export function SegmentedBeacon({
   trip: GuideTrip | null;
   current: number | null;
   onStartSegment: (index: number) => void;
-} & Omit<ComponentProps<typeof DistanceBeacon>, "viewedContent" | "footer">) {
+} & Omit<ComponentProps<typeof DistanceBeacon>, "viewedContent" | "footer" | "leadsToNextSegment">) {
   const rootRef = useRef<HTMLDivElement>(null);
   const { viewed, view, lineRef } = useSegmentView(current, `${current}`, () => {
     // 첫 정보 줄, 아직 없으면(첫 위치를 기다리는 중) 「안내 종료」.
@@ -285,7 +285,12 @@ export function SegmentedBeacon({
   }
   return (
     <div ref={rootRef}>
-      <DistanceBeacon {...beacon} viewedContent={viewedContent} footer={footer} />
+      <DistanceBeacon
+        {...beacon}
+        leadsToNextSegment={trip !== null && current !== null && current + 1 < tripSegments(trip).length}
+        viewedContent={viewedContent}
+        footer={footer}
+      />
     </div>
   );
 }
