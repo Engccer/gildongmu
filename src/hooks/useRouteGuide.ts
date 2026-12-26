@@ -70,6 +70,8 @@ import {
   approachCrossingQueryPoint,
   approachCrossingVerdict,
   relativeDirection,
+  OFF_ROUTE_ARRIVAL_HOLD_S,
+  offRouteArrivalQualifies,
   walkFinalApproachArrived,
   type ApproachCrossingInfra,
   type ApproachCrossingVerdict,
@@ -768,6 +770,8 @@ export function useRouteGuide(
   const guideRef = useRef<GuideState | null>(null);
   // 최종 접근(spec 2026-08-08 §3.0) — 활성 동안 거리·방향·도착 발화의 소유자는 이 층뿐이다.
   const inFinalApproachRef = useRef(false);
+  /** 간략 안내에서 목적지 곁에 있기 시작한 시각(E97 §14). 멀어지거나 정확도가 나빠지면 비운다. */
+  const briefNearSinceRef = useRef<number | null>(null);
   const finalApproachGeoRef = useRef<FinalApproachGeometry | null>(null);
   const finalIntroSpokenRef = useRef(false);
   /**
@@ -1691,6 +1695,7 @@ export function useRouteGuide(
    */
   const resetFinalApproach = useCallback((geometry: FinalApproachGeometry | null, route: GuideRoute | null) => {
     inFinalApproachRef.current = false;
+    briefNearSinceRef.current = null;
     finalApproachGeoRef.current = geometry;
     finalIntroSpokenRef.current = false;
     lastFinalTickAtRef.current = null;
@@ -1908,6 +1913,19 @@ export function useRouteGuide(
     (fix: GuideFix, motion: MotionState, now: number) => {
       const result = beaconStep(beaconRef.current, fix, destRef.current);
       beaconRef.current = result.state;
+      // 뒤에 구간이 있는 도보는 경로를 받지 못해도 15m 안에서 도착한다(E97 §14, 역 바로 앞에서 시작하면 경로가 없다). 한 번의
+      // 위치로는 열지 않는다: 이탈 중 도착 창(A70)과 같은 조건이 같은 시간 이어져야 하고, 도착은 다음 fix부터 최종 접근이 낸다.
+      const near =
+        leadsToNextRef.current &&
+        tuning.offRouteArrivalEntry &&
+        offRouteArrivalQualifies(haversineMeters(fix.lat, fix.lng, destRef.current.lat, destRef.current.lng), fix.accuracy);
+      briefNearSinceRef.current = near ? (briefNearSinceRef.current ?? now) : null;
+      if (briefNearSinceRef.current !== null && now - briefNearSinceRef.current >= OFF_ROUTE_ARRIVAL_HOLD_S) {
+        inFinalApproachRef.current = true;
+        finalIntroSpokenRef.current = true;
+        lastFinalTickAtRef.current = now;
+        return;
+      }
       const weak = result.announce.kind === "weak";
       // 도착 톤 소유는 존 진입 1회뿐이다(리듀서 래치는 음성만 막는다).
       const nearbyEntry = result.announce.kind === "nearby" && result.announce.speak;
@@ -1940,7 +1958,7 @@ export function useRouteGuide(
       announce(text);
       if (text && result.announce.speak) rememberGuidance(text);
     },
-    [announce, closerIntervalSeconds, emitTone, rememberGuidance, tBeacon],
+    [announce, closerIntervalSeconds, emitTone, rememberGuidance, tBeacon, tuning],
   );
 
   /**
