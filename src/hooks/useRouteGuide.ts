@@ -46,6 +46,7 @@ import {
   type OffRouteGuidance,
   type OffRouteSide,
 } from "@/lib/route-guide";
+import { carArrivalStep } from "@/lib/car-arrival";
 import { clockHour } from "@/lib/clock-direction";
 import type { CarLandmark } from "@/lib/route-geometry";
 import { buildCarGuide, carSpokenLandmark, roadNameAt, type CarRoadSpan } from "@/lib/car-route-guide";
@@ -688,8 +689,8 @@ export function useRouteGuide(
      */
     onFailure?: (when: "start" | "running") => void;
     /**
-     * 이 도보 뒤에 이어 안내할 구간이 있는가(E97, 위원장 판정 2026-12-26). 참이면 경로가 목적지 바로 앞에서 끝나도 간략 안내로
-     * 넘기지 않고 15m 안에서 도착한다. 미지정 = 종전 동작.
+     * 이 구간 뒤에 이어 안내할 구간이 있는가(E97, 위원장 판정 2026-12-26). 참이면 경로가 목적지 바로 앞에서 끝나거나 기하가 없어도
+     * 간략 안내로 넘기지 않고 도착을 판정한다(도보 15m 안, 자동차 `carArrivalStep`). 미지정 = 종전 동작.
      */
     leadsToNextSegment?: boolean;
   } = {},
@@ -1803,7 +1804,11 @@ export function useRouteGuide(
         destRef.current.lat,
         destRef.current.lng,
       );
-      const arrived = walkFinalApproachArrived(distance, fix.accuracy);
+      // 자동차는 부근에 서는 것이 도착이다(Kit 동형) — 도보 기준이면 역 앞 차로를 지나치기만 해도 도착이 된다.
+      const arrived =
+        kindFixed === "car"
+          ? carArrivalStep(distance, fix.accuracy, motion)
+          : walkFinalApproachArrived(distance, fix.accuracy);
       emitTone(
         {
           unreliable: false,
@@ -1892,6 +1897,7 @@ export function useRouteGuide(
       approachTick,
       closerIntervalSeconds,
       emitTone,
+      kindFixed,
       rememberGuidance,
       setLiveRowsIfChanged,
       t,

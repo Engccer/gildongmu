@@ -131,7 +131,7 @@ export function DistanceBeacon({
   onUserStop?: () => void;
   /** 위치 권한 거부·미지원 1회(E70-f §7.3) — `useRouteGuide` 동명 옵션 그대로(`"start"` = 첫 fix 전). */
   onFailure?: (when: "start" | "running") => void;
-  /** 이 도보 뒤에 이어 안내할 구간이 있는가(E97) — `useRouteGuide` 동명 옵션 그대로. */
+  /** 이 구간 뒤에 이어 안내할 구간이 있는가(E97) — `useRouteGuide` 동명 옵션 그대로. */
   leadsToNextSegment?: boolean;
   /** 넘겨 본 다른 구간의 내용(E97 D3). 있으면 이 안내의 정보 줄·버튼 자리에 대신 선다. 안내는 그대로 돈다. */
   viewedContent?: ReactNode;
