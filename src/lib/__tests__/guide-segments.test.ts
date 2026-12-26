@@ -56,7 +56,7 @@ describe("구간 목록과 이웃(E97)", () => {
               route: routeOf(c),
               journey: c.journey ?? null,
               startsAboard: c.startsAboard!,
-              hasDest: c.hasDest!,
+              dest: c.dest ? { lat: c.dest[0], lng: c.dest[1] } : null,
             }).map(toKey),
           ).toEqual(c.expected);
           break;

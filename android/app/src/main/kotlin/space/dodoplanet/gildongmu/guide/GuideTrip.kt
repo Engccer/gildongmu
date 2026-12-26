@@ -6,6 +6,7 @@ import space.dodoplanet.gildongmu.kit.BeaconDest
 import space.dodoplanet.gildongmu.kit.GuideSegment
 import space.dodoplanet.gildongmu.kit.JourneyShape
 import space.dodoplanet.gildongmu.kit.JourneyStage
+import space.dodoplanet.gildongmu.kit.RoutePoint
 import space.dodoplanet.gildongmu.kit.TransitGuideLeg
 import space.dodoplanet.gildongmu.kit.TransitGuideRoute
 import space.dodoplanet.gildongmu.kit.alightsAtBusStop
@@ -72,7 +73,8 @@ data class GuideTrip(
     /** 하차 역을 지정한 복합 경로인가 — 대중교통의 끝이 최종 목적지가 아니다. */
     val alightDesignated: Boolean get() = shape?.alightDesignated == true
 
-    val segments: List<GuideSegment> get() = guideSegments(route, shape, startsAboard, hasDest = true)
+    val segments: List<GuideSegment> get() =
+        guideSegments(route, shape, startsAboard, dest = RoutePoint(finalDest.dest.lat, finalDest.dest.lng))
 
     /** 노선·정류장을 다시 골랐다(E76). 앞 도보 분은 문맥의 값을 지킨다. */
     fun withLeg(leg: TransitGuideLeg, index: Int): GuideTrip = copy(route = guideRouteWithLeg(route, index, leg))

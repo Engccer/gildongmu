@@ -100,7 +100,7 @@ class GuideSegmentsGuardTest {
             "state.phase == TransitPhase.arrived && result.state.phase != TransitPhase.arrived) tripHost?.transitLeftArrival()",
         )
         inOrder(body(walk, "stop"), "if (pendingEndReason == BeaconEndReason.arrived) onArrivedStop?.invoke()", "controller.stop(it)")
-        inOrder(body(session, "transitArrived"), "!transit.hasNextAfterArrival) return false", "beginHold()", "advanceJob = uiScope.launch")
+        inOrder(body(session, "transitArrived"), "segmentStep(viewed = null).next == null) return false", "beginHold()", "advanceJob = uiScope.launch")
         assertTrue("walk.onArrivedStop" !in session, "배선은 `wireWalkHooks` 한 곳")
         inOrder(body(session, "wireWalkHooks"), "onArrivedStop = ::beaconArrived", "onDestinationChanged = { trip = null }")
         assertEquals(3, count(session, """\bwireWalkHooks\("""), "정의, 앱 조립, 테스트 조립")
