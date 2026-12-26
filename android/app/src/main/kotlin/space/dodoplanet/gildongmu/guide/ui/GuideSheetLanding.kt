@@ -34,6 +34,7 @@ enum class SheetRow(val tag: String) {
  *
  * - 경로 조회 중이면 조회가 끝날 때까지(상한 20초 — 넘기면 착지하지 않는다), 그다음 **안내가 낸 문장이 모두 끝날 때까지** 기다린다(상한 12초). 안드로이드는
  *   안내 문장이 앱 TTS 한 채널이라 끝을 발화 완료 콜백으로 직접 안다(`WalkGuideModel.announcementsSettled`) — iOS의 게시 장부가 필요 없다.
+ * - E97 수동 구간 보기와 복귀는 음성을 기다리지 않는다. 재대입까지 사용자 이동을 지켜본다.
  * - 기다리는 동안 사용자가 커서를 옮겼으면 착지하지 않는다. 신호는 시트 윈도의 접근성 초점·입력 초점 이동이고([onA11yFocus]), 시스템이 커서를 두는
  *   요청(시트 표시·페이지 닫힘·전경 복귀·누른 버튼이 사라지는 전이 — 요청자가 `expectsSystemPlacement`로 밝힌다)만 직후 1초의 묶음과 창(2.5초) 안의
  *   **첫 이동 한 번**을 세지 않는다.
@@ -64,7 +65,7 @@ class GuideSheetLanding(
     private val log: (String) -> Unit = { GuideDiag.log(it) },
     private val sleep: suspend (Long) -> Unit = { delay(it) },
 ) {
-    private class Pending(val since: Double, val note: String, val expectsSystemPlacement: Boolean) {
+    private class Pending(val since: Double, val note: String, val expectsSystemPlacement: Boolean, val manualSegment: Boolean) {
         var systemPlacementSeen = !expectsSystemPlacement
         var movedAfter: Double? = null
     }
@@ -82,11 +83,14 @@ class GuideSheetLanding(
      * `expectsSystemPlacement`(기본값 없음): 시스템이 곧 커서를 둘 요청인가(시트 표시·페이지 닫힘·전경 복귀·누른 버튼이 사라짐) — 참이면 창 안 첫 이동 한 번을 시스템
      * 배치로 보고 세지 않는다. 시트 안 버튼 전이·소실 복구는 거짓(사용자의 첫 스와이프를 삼키지 않는다).
      */
-    fun request(note: String, expectsSystemPlacement: Boolean) {
+    fun request(note: String, expectsSystemPlacement: Boolean, manualSegment: Boolean = false) {
         job?.cancel()
-        val p = Pending(clock(), note, expectsSystemPlacement)
+        val p = Pending(clock(), note, expectsSystemPlacement, manualSegment)
         pending = p
-        job = scope.launch { run(p) }
+        job = scope.launch {
+            run(p)
+            if (pending === p) pending = null
+        }
     }
 
     private suspend fun run(p: Pending) {
@@ -100,25 +104,31 @@ class GuideSheetLanding(
             sleep(POLL_MS)
         }
         var speechWait = "settled"
-        val speechStart = clock()
-        while (!announcementsSettled()) {
-            if ((clock() - speechStart) * 1000 >= SPEECH_WAIT_MS) { speechWait = "cap"; break }
-            sleep(POLL_MS)
+        if (p.manualSegment) {
+            sleep(SEGMENT_SETTLE_MS)
+            speechWait = "skipped"
+        } else {
+            val speechStart = clock()
+            while (!announcementsSettled()) {
+                if ((clock() - speechStart) * 1000 >= SPEECH_WAIT_MS) { speechWait = "cap"; break }
+                sleep(POLL_MS)
+            }
         }
         if (pending !== p) return
-        pending = null
+        if (!p.manualSegment) pending = null
         if (!isTracking()) return
         val waitedMs = ((clock() - p.since) * 1000).toInt()
         p.movedAfter?.let { moved ->
             log("sheetFocus sheet=beacon target=pending reason=userMoved movedMs=${(moved * 1000).toInt()} waitedMs=$waitedMs note=${p.note}")
             return
         }
-        land(p.note, waitedMs, speechWait)
+        land(p, waitedMs, speechWait)
     }
 
-    private suspend fun land(note: String, waitedMs: Int, speechWait: String) {
+    private suspend fun land(p: Pending, waitedMs: Int, speechWait: String) {
+        val note = p.note
         if (!isForeground()) { defer(note, "wait"); return }
-        sleep(LAND_DELAY_MS)
+        if (!p.manualSegment) sleep(LAND_DELAY_MS)
         // 대입 직전 전경 재확인 — 400ms 사이 잠겼으면 이월한다.
         if (!isForeground()) { defer(note, "inFlight"); return }
         val row = SheetRow.infoRows.firstOrNull(rowExists)
@@ -128,7 +138,7 @@ class GuideSheetLanding(
         }
         // 구간 줄은 늘 비운다: 이어 넘기면 같은 줄의 문장만 바뀐다.
         val result = assignSheetLanding(
-            clears = row == SheetRow.segmentLine || (holdsFocus(row) && cursorRow != row),
+            clears = p.manualSegment || row == SheetRow.segmentLine || (holdsFocus(row) && cursorRow != row),
             blocker = { if (isForeground()) null else "background" }, exists = { rowExists(row) },
             clearFocus = clearFocus, reveal = { reveal(row) }, focus = { focus(row) }, sleep = sleep,
         )
@@ -148,10 +158,19 @@ class GuideSheetLanding(
      * 시트 윈도의 접근성 초점·입력 초점 이동 — `row`는 그 노드가 정보 행·재조회 버튼이면 그 행, 아니면 null. 대기 중이면 사용자 이동으로 센다(시스템
      * 배치를 기대한 요청이면 창 안 첫 이동은 제외).
      */
-    fun onA11yFocus(row: SheetRow?) {
+    fun onA11yFocus(row: SheetRow?, tag: String? = row?.tag) {
         cursorRow = row
         val p = pending ?: return
         val elapsed = clock() - p.since
+        if (p.manualSegment) {
+            val placement = segmentSystemPlacement(tag, p.expectsSystemPlacement, elapsed)
+            log("segmentFocus tag=$tag system=$placement elapsedMs=${(elapsed * 1000).toInt()}")
+            if (placement) return
+            // 사용자가 다른 줄로 이동하면 재시도와 대체 낭독도 취소한다.
+            pending = null
+            job?.cancel()
+            return
+        }
         // 착지 자신의 대입이 낸 초점 이벤트는 대기 밖이라(대기는 대입 전에 끝난다) 여기 오지 않는다.
         // 요청 직후의 묶음은 몇 번이든 시스템 배치다(한소네 실측: 누른 버튼이 사라진 뒤 408·466ms). 사람이 쓸 수 없는 간격이다.
         if (p.expectsSystemPlacement && elapsed <= SYSTEM_PLACEMENT_BURST_SECONDS) { p.systemPlacementSeen = true; return }
@@ -166,6 +185,8 @@ class GuideSheetLanding(
     fun onRowsChanged(old: Set<SheetRow>, new: Set<SheetRow>) {
         val row = cursorRow ?: return
         if (row !in SheetRow.lossRecoveryRows || row !in old || row in new || !isTracking()) return
+        // 수동 전환이 직접 옮기는 구간 줄과 원래 정보 행의 교체를 소실 복구로 덮지 않는다.
+        if (pending?.manualSegment == true && (SheetRow.segmentLine in old) != (SheetRow.segmentLine in new)) return
         request("lost=$row", expectsSystemPlacement = false)
     }
 

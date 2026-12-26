@@ -332,7 +332,7 @@ private fun TransitTrackingContent(ui: TransitGuideUiState, strings: Strings, na
             viewedSegment = viewed
             landing.land(
                 if (viewed == null) TransitSheetControl.status else TransitSheetControl.legLine, "segmentView",
-                expectsSystemPlacement = buttonRemoved,
+                expectsSystemPlacement = buttonRemoved, manualSegment = true,
             )
         }
     }

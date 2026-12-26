@@ -206,6 +206,10 @@ class GuideSegmentsGuardTest {
             journeySheet.substringAfter("GuideSegmentButtons(").substringBefore("\n                }\n"),
             body(views, "view"),
         )
+        for ((sheet, viewer) in listOf(transitSheet, guideSheet).zip(viewers)) {
+            assertTrue("manualSegment = true" in viewer)
+            assertEquals(1, count(sheet, "manualSegment = true"))
+        }
         for (viewer in viewers) assertFalse(Regex("startSegment|startLeg|dispatch|announce").containsMatchIn(viewer), viewer)
         for (sheet in listOf(transitSheet, guideSheet, journeySheet)) assertEquals(1, count(sheet, """\bGuideSession\.viewAdjacentSegment\("""))
         inOrder(body(session, "viewAdjacentSegment"), "!= target) return false", "onView(newViewed", "segmentViewFeedback?.invoke(pressedNext)", "return true")
