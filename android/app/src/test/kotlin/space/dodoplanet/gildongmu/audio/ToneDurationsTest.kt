@@ -15,6 +15,7 @@ class ToneDurationsTest {
     /** 톤 × scheme → raw 파일 이름(확장자 제외). left·right만 scheme으로 갈린다. */
     private val expectedNames: Set<String> =
         BeaconTone.entries.flatMap { t -> LeftRightToneScheme.entries.map { s -> t.resourceName(s).replace('-', '_') } }.toSet()
+    private val segmentViewNames = setOf("guide_segment_previous", "guide_segment_next")
 
     @Test fun `파서 자가 시험 — 합성 바이트열(ID3v2 + 417바이트 프레임 84개 + ID3v1 꼬리)`() {
         val id3 = byteArrayOf('I'.code.toByte(), 'D'.code.toByte(), '3'.code.toByte(), 4, 0, 0, 0, 0, 0, 10) + ByteArray(10)
@@ -46,10 +47,18 @@ class ToneDurationsTest {
     @Test fun `raw 이름 집합·바이트가 웹 파일과 같다`() {
         // `guide_` 접두만 이 가드의 대상(채팅 효과음 `chat_*`은 M6 소유).
         val files = raw.listFiles { f -> f.extension == "mp3" && f.name.startsWith("guide_") }!!.map { it.nameWithoutExtension }.toSet()
-        assertEquals(expectedNames, files)
+        assertEquals(expectedNames + segmentViewNames, files)
         for (name in files) {
             val webName = name.removePrefix("guide_").replace('_', '-') + ".mp3"
             assertTrue(raw.resolve("$name.mp3").readBytes().contentEquals(web.resolve(webName).readBytes()), "$name != $webName")
+        }
+    }
+
+    @Test fun `구간 보기 소리는 짧고 안내 톤 표와 독립이다`() {
+        for (name in segmentViewNames) {
+            val actual = mp3DurationSeconds(raw.resolve("$name.mp3").readBytes())
+            assertTrue(actual > 0, name)
+            assertEquals(SEGMENT_VIEW_TONE_SECONDS, actual, 0.05, name)
         }
     }
 

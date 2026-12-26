@@ -325,20 +325,16 @@ private fun TransitTrackingContent(ui: TransitGuideUiState, strings: Strings, na
         )
     }
     // 안내 전체를 넘겨 보기(E97 D6) — 위와 같은 규칙이고 오가는 자리만 도보·자동차 구간까지 넓다.
-    val viewSegment: (Int) -> Unit = { index ->
-        model.touchUserAction()
-        viaExpanded = false
-        val guided = GuideSession.guidedIndex
-        val wasViewing = viewedSegment != null
-        val before = viewedSegment ?: guided ?: index
-        viewedSegment = index.takeIf { it != guided }
-        val after = GuideSession.segmentStep(viewedSegment)
-        GuideDiag.log("transit segmentView index=$index guided=$guided")
-        // 안내 중인 구간과 넘겨 본 화면은 다른 줄 묶음이라, 그 사이를 오가면 누른 버튼도 새로 그려진다.
-        landing.land(
-            if (viewedSegment == null) TransitSheetControl.status else TransitSheetControl.legLine, "segmentView",
-            expectsSystemPlacement = wasViewing != (viewedSegment != null) || viewPressRemovesButton(pressedNext = index > before, nextAfter = after.next, previousAfter = after.previous),
-        )
+    val viewSegment: (Int, Boolean) -> Boolean = { index, pressedNext ->
+        GuideSession.viewAdjacentSegment(viewedSegment, index, pressedNext) { viewed, buttonRemoved ->
+            model.touchUserAction()
+            viaExpanded = false
+            viewedSegment = viewed
+            landing.land(
+                if (viewed == null) TransitSheetControl.status else TransitSheetControl.legLine, "segmentView",
+                expectsSystemPlacement = buttonRemoved,
+            )
+        }
     }
     val startSegment: (Int) -> Unit = { index ->
         viewedSegment = null
@@ -442,7 +438,7 @@ private fun TransitTrackingContent(ui: TransitGuideUiState, strings: Strings, na
     OnChange(transitViewResetKey(ui)) { old, new ->
         val lost = ui.segmentsEnabled && guideSegmentRowLost(
             landing.cursorTag, legChanged = old.legIndex != new.legIndex, viewing = viewedSegment != null,
-            nextStays = GuideSession.segmentStep(viewed = null).next != null,
+            stepAfter = GuideSession.segmentStep(viewed = null),
         )
         segmentRowLost[0] = if (lost) TransitPhaseKey(ui.state?.phase, ui.userTransitionSeq) else null
         if (viewed != null || viewedSegment != null || old.legIndex != new.legIndex) viaExpanded = false
@@ -568,7 +564,7 @@ private fun TransitTrackingContent(ui: TransitGuideUiState, strings: Strings, na
                     ),
                     openRecoverySearch = { page = TransitPage.recoverySearch },
                     viewed = viewed, view = view, startLeg = startLeg,
-                    viewedSegment = viewedSegment, viewSegment = viewSegment, startSegment = startSegment,
+                    viewedSegment = viewedSegment, startSegment = startSegment,
                 )
                 if (viewedSegment != null) {
                     ViewedSegmentRows(rows)
@@ -597,6 +593,7 @@ private fun TransitTrackingContent(ui: TransitGuideUiState, strings: Strings, na
         }
         // 안내 종료는 목록 밖 최하단 고정(iOS `GuideStopButton(tall: false)` — 도보 시트의 두 배 높이는 E81 정보 띠 판정이라 여기 없다).
         if (state != null) {
+            GuideSegmentButtons(GuideSession.segmentStep(viewedSegment), strings, onView = viewSegment)
             Button(
                 onClick = { model.stop(playStopTone = true) },
                 modifier = Modifier.fillMaxWidth().padding(16.dp).tapTarget().testTag("guide-stop"),

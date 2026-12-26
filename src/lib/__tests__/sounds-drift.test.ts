@@ -46,7 +46,8 @@ const ROOT = path.resolve(__dirname, "../../..");
 const sha = (p: string) => createHash("sha256").update(readFileSync(p)).digest("hex");
 
 describe("실시간 길 안내 사운드 파일 동조", () => {
-  for (const name of SOUNDS) {
+  // 수동 구간 보기 두 음은 경로 안내음 목록과 별개로 재생한다.
+  for (const name of [...SOUNDS, "segment-previous", "segment-next"]) {
     it(`${name}: 웹과 iOS 리소스가 바이트 동일`, () => {
       const web = path.join(ROOT, "public/sounds/guide", `${name}.mp3`);
       const ios = path.join(ROOT, "ios/Gildongmu/Resources/Sounds", `guide-${name}.mp3`);

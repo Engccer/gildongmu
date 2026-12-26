@@ -19,6 +19,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
@@ -161,3 +162,6 @@ private class SpokenUnit(val rev: Int, val text: Notice, val app: Notice?)
 fun View.holdGestureHaptic(lock: Boolean) {
     performHapticFeedback(if (lock) HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.REJECT)
 }
+
+/** 직접 선택이 바뀔 때의 짧은 진동. 시스템 터치 진동 설정을 따른다. */
+internal fun HapticFeedback.selectionTick() = performHapticFeedback(HapticFeedbackType.SegmentTick)

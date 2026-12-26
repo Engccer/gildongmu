@@ -1,6 +1,7 @@
 package space.dodoplanet.gildongmu.audio
 
 import android.media.AudioManager
+import space.dodoplanet.gildongmu.R
 import space.dodoplanet.gildongmu.kit.BeaconTone
 import space.dodoplanet.gildongmu.kit.InMemoryKeyValueStore
 import space.dodoplanet.gildongmu.kit.LeftRightToneScheme
@@ -58,6 +59,39 @@ class GuideTonePlayerTest {
     private val player = GuideTonePlayer(sound, focus, OrderVibrator(log), VolumePort { volumeZero }, store, { now }, resource)
 
     private fun ready() { player.preload(); sound.completeAll() }
+
+    @Test fun `구간 보기 소리는 방향을 구분하며 기존 안내 톤과 발화 시각을 유지한다`() {
+        ready()
+        player.preloadSegmentView()
+        sound.completeAll()
+        player.play(BeaconTone.nearby)
+        val guideEnd = player.toneEndsAt
+        log.clear()
+
+        player.playSegmentView(pressedNext = false)
+        player.playSegmentView(pressedNext = true)
+        assertEquals(listOf("play", "play"), log)
+        assertEquals(listOf(R.raw.guide_segment_previous, R.raw.guide_segment_next), sound.plays.drop(1).map { it.first })
+        assertEquals(listOf(2), sound.stops, "두 번째 구간 보기 소리는 직전 보기 소리만 멈춘다")
+        assertEquals(guideEnd, player.toneEndsAt)
+        sched.runDue(1.0)
+        assertTrue(focus.held, "안내 톤이 잡은 포커스를 일찍 반납하지 않는다")
+    }
+
+    @Test fun `구간 보기 소리는 미디어 음량을 따르고 안내 톤 완료 시각을 바꾸지 않는다`() {
+        player.preloadSegmentView()
+        sound.completeAll()
+        volumeZero = true
+        player.playSegmentView(pressedNext = true)
+        assertTrue(log.isEmpty())
+
+        volumeZero = false
+        player.playSegmentView(pressedNext = false)
+        assertEquals(listOf("focus", "play"), log)
+        assertNull(player.toneEndsAt)
+        sched.runDue(0.3)
+        assertFalse(focus.held)
+    }
 
     @Test fun `play 순서 — 진동 → 포커스 → 재생, toneEndsAt = now + 길이, 반납 예약 = 길이 + 0_15`() {
         ready()

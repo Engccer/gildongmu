@@ -2,6 +2,9 @@ package space.dodoplanet.gildongmu.guide.ui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.relocation.BringIntoViewRequester
@@ -19,21 +22,23 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import space.dodoplanet.gildongmu.a11y.landingTarget
 import space.dodoplanet.gildongmu.a11y.mergedRow
+import space.dodoplanet.gildongmu.a11y.selectionTick
 import space.dodoplanet.gildongmu.a11y.tapTarget
 import space.dodoplanet.gildongmu.directions.DisclosureRow
 import space.dodoplanet.gildongmu.directions.Strings
-import space.dodoplanet.gildongmu.guide.GuideDiag
 import space.dodoplanet.gildongmu.guide.GuideSession
 import space.dodoplanet.gildongmu.guide.TransitGuideTextRenderer
 import space.dodoplanet.gildongmu.i18n.AppLocale
@@ -51,7 +56,7 @@ import space.dodoplanet.gildongmu.place.dial
 /*
  * 구간 보기의 공용 뷰(E97 D6, spec `2026-12-26-e97-segment-view-and-auto-advance-design.md`, iOS `GuideSegmentViews.swift` 미러) — 도보·자동차 시트, 대중교통 시트, 복합 경로 시트가
  * 함께 쓴다. 넘겨 본 화면의 순서는 셋이 같다: 구간 줄(착지, 각 시트가 자기 착지 기구로 붙인다) → 「이 구간 안내 시작」 → 승차 구간이면 정차역 목록과 하차 준비 줄 →
- * 「다음 구간 보기」 → 「이전 구간 보기」. 보기는 화면만 바꾸고 안내·소리·통지는 모른다.
+ * 하단 고정 「이전 구간 보기」 → 「다음 구간 보기」 → 「안내 종료」.
  */
 
 /** 정적 한 줄(한 줄 = 한 접근성 객체, 시각 분절 span 없음). `secondary`는 iOS `.secondary` 색. */
@@ -80,23 +85,44 @@ private const val VIA_ROW_PREFIX = "transit-via-"
 /**
  * 안내 중인 구간으로 되돌아오며 커서가 있던 줄이 사라지는가(E97 D6) — 넘겨 보던 화면의 줄이나 펼쳐 둔 정차역이 그렇다. 제목·상태 문장·「안내 종료」에 있던 커서는 옮기지 않는다.
  * `legChanged`: 안내 구간이 바뀌었는가 — 그대로면(넘겨 보던 중 도착) 넘겨 보던 화면의 줄만 사라진다.
- * `viewing`: 바뀌기 직전에 다른 구간을 넘겨 보고 있었는가. 안내 중인 화면의 보기 버튼과 목록 머리는 넘어가도 남는다.
- * `nextStays`: 바뀐 뒤에도 안내 화면에 「다음 구간 보기」가 서는가 — 마지막 구간이 되면 그 버튼만 사라진다.
+ * `viewing`: 바뀌기 직전에 다른 구간을 넘겨 보고 있었는가.
+ * `stepAfter`: 돌아올 안내 중인 구간에서 하단에 남는 버튼들.
  */
-fun guideSegmentRowLost(cursorTag: String?, legChanged: Boolean, viewing: Boolean, nextStays: Boolean): Boolean = when {
+fun guideSegmentRowLost(cursorTag: String?, legChanged: Boolean, viewing: Boolean, stepAfter: GuideSegmentStep): Boolean = when {
     cursorTag == null || !(legChanged || viewing) -> false
     cursorTag.startsWith(VIA_ROW_PREFIX) && cursorTag != VIA_TOGGLE_TAG -> true
-    !viewing && cursorTag == SEGMENT_NEXT_TAG -> !nextStays
+    cursorTag == SEGMENT_PREVIOUS_TAG -> stepAfter.previous == null
+    cursorTag == SEGMENT_NEXT_TAG -> stepAfter.next == null
     else -> viewing && cursorTag in setOf(
-        TransitSheetControl.legLine.tag, SEGMENT_START_TAG, VIA_TOGGLE_TAG, ALIGHT_PREP_TAG, SEGMENT_NEXT_TAG, SEGMENT_PREVIOUS_TAG,
+        TransitSheetControl.legLine.tag, SEGMENT_START_TAG, VIA_TOGGLE_TAG, ALIGHT_PREP_TAG,
     )
 }
 
-/** 앞뒤 구간 버튼. `modifier`는 도보·자동차 시트의 하단 고정 자리(「안내 종료」 바로 위)가 여백을 준다. */
+/** 안내 종료 바로 위 두 칸. 경계의 빈 칸에는 접근성 객체가 없다. */
 @Composable
-internal fun GuideSegmentButtons(step: GuideSegmentStep, strings: Strings, modifier: Modifier, onView: (Int) -> Unit) {
-    step.next?.let { next -> SheetButton(strings.get("transitGuide.viewNextLeg"), modifier.testTag(SEGMENT_NEXT_TAG)) { onView(next) } }
-    step.previous?.let { previous -> SheetButton(strings.get("transitGuide.viewPrevLeg"), modifier.testTag(SEGMENT_PREVIOUS_TAG)) { onView(previous) } }
+internal fun GuideSegmentButtons(step: GuideSegmentStep, strings: Strings, onView: (index: Int, pressedNext: Boolean) -> Boolean) {
+    if (step.previous == null && step.next == null) return
+    val haptics = LocalHapticFeedback.current
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        val previous = step.previous
+        if (previous == null) Spacer(Modifier.weight(1f))
+        else SegmentButton(strings.get("transitGuide.viewPrevLeg"), Modifier.weight(1f).testTag(SEGMENT_PREVIOUS_TAG)) {
+            if (onView(previous, false)) haptics.selectionTick()
+        }
+
+        val next = step.next
+        if (next == null) Spacer(Modifier.weight(1f))
+        else SegmentButton(strings.get("transitGuide.viewNextLeg"), Modifier.weight(1f).testTag(SEGMENT_NEXT_TAG)) {
+            if (onView(next, true)) haptics.selectionTick()
+        }
+    }
+}
+
+@Composable
+private fun SegmentButton(label: String, modifier: Modifier, onClick: () -> Unit) {
+    Button(onClick = onClick, modifier = modifier.padding(vertical = 4.dp).tapTarget()) {
+        Text(label, textAlign = TextAlign.Center)
+    }
 }
 
 /** 누른 보기 버튼이 그 누름으로 사라지는가 — 끝 구간에 닿으면 그 방향 버튼이 없어지고, 화면 읽기가 커서를 곧 다른 곳에 놓는다(그 이동은 사용자 이동이 아니다). */
@@ -135,10 +161,9 @@ class GuideSegmentViewState private constructor(viewed: Int?, expanded: Boolean)
         private set
     var expanded by mutableStateOf(expanded)
 
-    fun view(index: Int, guided: Int?) {
-        viewed = index.takeIf { it != guided }
+    fun view(index: Int?) {
+        viewed = index
         expanded = false
-        GuideDiag.log("segmentView index=$index viewed=${viewed ?: -1}")
     }
 
     fun reset() {

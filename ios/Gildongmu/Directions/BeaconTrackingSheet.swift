@@ -258,7 +258,7 @@ struct BeaconTrackingSheet: View {
                     // 앞뒤 구간 보기(E97 D6)가 아래 선언 버튼들을 대신한다: 도착을 앱이 모르면 다음 구간을 보고 거기서 시작한다.
                     if GuideSession.shared.trip != nil {
                         GuideSegmentButtons(
-                            step: GuideSession.shared.segmentStep(viewed: segmentView.viewed), pinned: true, focus: nil,
+                            step: { GuideSession.shared.segmentStep(viewed: segmentView.viewed) }, focus: nil,
                             onView: view)
                     } else {
                     // 승차 전 도보(A25 §4.3): 도착 판정이 닿지 않을 때의 사용자 선언. 라벨에 역명을
