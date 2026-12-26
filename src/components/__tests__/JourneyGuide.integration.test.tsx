@@ -19,6 +19,7 @@ vi.mock("../TransitGuidePanel", () => ({
 }));
 vi.mock("../SurroundingsScene", () => ({ SurroundingsScene: () => null }));
 
+import { awaitGeolocation } from "@/lib/geolocation";
 import { JourneyGuide } from "../JourneyGuide";
 
 const exit: EgressOption = {
@@ -41,10 +42,10 @@ const plan = { variant, egress: exit, alightDesignated: true, dest: { lat: 37.5,
 let watchError: ((e: unknown) => void) | null = null;
 const onFinished = vi.fn();
 
-function renderGuide() {
+function renderGuide(announce: (text: string) => void = () => {}) {
   return render(
     <NextIntlClientProvider locale="ko" messages={ko}>
-      <JourneyGuide plan={plan} announce={() => {}} onFinished={onFinished} />
+      <JourneyGuide plan={plan} announce={announce} onFinished={onFinished} />
     </NextIntlClientProvider>,
   );
 }
@@ -68,6 +69,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
@@ -114,6 +116,50 @@ describe("JourneyGuide × 실물 DistanceBeacon", () => {
     expect(screen.getByRole("button", { name: ko.guide.progressButton })).toBeTruthy();
     // 안내의 첫 정보 줄에 앉는다(여기서는 경로를 못 받아 강등 사유 줄이다).
     expect(document.activeElement?.hasAttribute("data-guide-line")).toBe(true);
+  });
+
+  it("자동차는 역 앞을 지나치는 동안에는 도착이 아니고, 부근에 서면 도착해 다음 구간으로 넘어간다", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const [from, station, lng] = [37.555, 37.5577, 126.9562];
+    const path = [{ lat: from, lng }, { lat: station, lng }];
+    vi.mocked(awaitGeolocation).mockResolvedValue({ status: "ready", coords: path[0] } as never);
+    vi.mocked(fetch).mockImplementation(
+      async (input) =>
+        ({
+          ok: true,
+          json: async () =>
+            String(input).includes("/api/route/car")
+              ? {
+                  distanceMeters: 300,
+                  durationSeconds: 60,
+                  provider: "tmap",
+                  guides: [{ name: "", guidance: "300m 이동", distanceMeters: 300, durationSeconds: 60, pathCoords: path }],
+                  terminalCoord: path[1],
+                }
+              : { result: null },
+        }) as Response,
+    );
+    const said: string[] = [];
+    renderGuide((text) => said.push(text));
+    await taxiTracking();
+    const tick = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
+    const drive = async (latitude: number, speed: number) => {
+      const onFix = vi.mocked(navigator.geolocation.watchPosition).mock.calls[0][0];
+      act(() =>
+        onFix({ timestamp: Date.now(), coords: { latitude, longitude: lng, accuracy: 5, speed, heading: 0 } } as GeolocationPosition),
+      );
+      await tick(1000);
+    };
+    await tick(1000);
+    // 초속 10m로 역 앞(0m)을 지나 30m 더 간다.
+    const beyond = station + 30 / 111_000;
+    for (let lat = from; lat < beyond; lat += 10 / 111_000) await drive(lat, 10);
+    const arrived = "아현역에 도착했습니다.";
+    expect(said.some((text) => text.includes(arrived))).toBe(false);
+    for (let i = 0; i < 4 && !said.includes(arrived); i++) await drive(beyond, 0);
+    expect(said).toContain(arrived);
+    await tick(4000);
+    expect(navigator.geolocation.watchPosition).toHaveBeenCalledTimes(2);
   });
 
   it("단계 세션이 도는 중 다른 안내가 시작되면 여정이 끝난다(리뷰 M3)", async () => {
