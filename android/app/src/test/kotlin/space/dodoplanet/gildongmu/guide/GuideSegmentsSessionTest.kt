@@ -107,6 +107,16 @@ class GuideSegmentsSessionTest {
         assertFalse(GuideSession.isHandingOff)
     }
 
+    @Test fun `정식 변형 - 걸어서 승차역에 닿으면 도착 문장을 기다리지 않고 종전 600ms에 연다`() = joint(segments = false) { j ->
+        j.start()
+        settle()
+        j.w.speaker.isSpeaking = true
+        j.w.model.declarePrewalkArrival()
+        settle()
+        after(610)
+        assertEquals(0, j.leg)
+    }
+
     // ── 자동 넘김(D4) ──
 
     @Test fun `도착하면 환승 도보, 다음 승차, 말미 도보까지 저절로 이어지고 안내 중인 구간이 함께 간다`() = joint { j ->
@@ -375,9 +385,16 @@ class GuideSegmentsSessionTest {
         rig.runPosts()
         assertEquals(0, rig.shutdowns, "도보가 끝난 순간 보유자가 이어받는다")
         assertNotNull(GuideSession.serviceOwner())
-        after(610)
+        after(3_000)
+        rig.runPosts()
+        assertFalse(j.t.model.isTracking, "도착 문장이 끝나기 전에 승차 문장을 내면 뒤늦은 도착 문장이 그것을 끊는다")
+        assertTrue(GuideSession.isHandingOff)
+        assertEquals(0, rig.shutdowns, "도착 문장을 기다리는 동안에도 든다")
+        j.w.speaker.isSpeaking = false
+        after(110)
         rig.runPosts()
         assertEquals(0, j.leg)
+        j.w.speaker.isSpeaking = true
         after(2_000)
         rig.runPosts()
         assertEquals(0, rig.shutdowns, "승차 대기 문장이 나가는 동안 든다")
@@ -522,6 +539,23 @@ class GuideSegmentsSessionTest {
         settle()
         assertFalse(GuideSession.isOccupied)
         assertFalse(GuideSession.isHandingOff)
+    }
+
+    @Test fun `복합 경로 - 접근 도보의 도착 문장이 끝난 뒤 승차 단계를 연다`() = joint { j ->
+        GuideSession.startJourney(plan(taxiIn = true, egress = EgressKind.exit))
+        settle()
+        GuideSession.startSegment(1)
+        settle()
+        after(610)
+        assertEquals(JourneyPhase.Running(JourneyStage.access), j.phase)
+        j.w.speaker.isSpeaking = true
+        j.w.model.declarePrewalkArrival()
+        settle()
+        after(3_000)
+        assertEquals(JourneyPhase.Transitioning(JourneyStage.transit), j.phase, "말하는 동안 열지 않는다")
+        j.w.speaker.isSpeaking = false
+        after(110)
+        assertEquals(JourneyPhase.Running(JourneyStage.transit), j.phase)
     }
 
     @Test fun `복합 경로 - 첫 자동차에서 둘째 승차를 고르면 그 승차로 바로 연다`() = joint { j ->

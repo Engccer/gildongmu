@@ -87,6 +87,8 @@ import space.dodoplanet.gildongmu.kit.beaconGateStep
 import space.dodoplanet.gildongmu.kit.beaconStep
 import space.dodoplanet.gildongmu.kit.bearingDegrees
 import space.dodoplanet.gildongmu.kit.briefArrivalWindowStep
+import space.dodoplanet.gildongmu.kit.offRouteArrivalHoldSeconds
+import space.dodoplanet.gildongmu.kit.offRouteArrivalQualifies
 import space.dodoplanet.gildongmu.kit.buildDisplayUnits
 import space.dodoplanet.gildongmu.kit.buildGuideRoute
 import space.dodoplanet.gildongmu.kit.clockHour
@@ -1707,6 +1709,15 @@ class WalkGuideModel(
             val anchorStep = advanceProgressAnchor(progressAnchor, RoutePoint(fix.lat, fix.lng))
             progressAnchor = anchorStep.anchor
             if (anchorStep.progressed) lastProgressAt = now
+        }
+        // 뒤에 구간이 있는 도보는 경로를 받지 못해도 15m 안에서 도착한다(E97 §14 — 역 바로 앞에서 시작하면 경로가 없다). 한 번의 위치로는 열지 않는다: 이탈 중
+        // 도착 창(A70)과 같은 조건이 같은 시간 이어져야 하고, 도착은 다음 fix부터 최종 접근이 낸다(iOS 동형).
+        val enteredAt = arrivalWindowEnteredAt
+        if (window.active && enteredAt != null && now - enteredAt >= offRouteArrivalHoldSeconds && tuning.offRouteArrivalEntry &&
+            offRouteArrivalQualifies(straightDistance, fix.accuracy) && leadsToNextSegment()
+        ) {
+            beginFinalApproach(FinalApproachEntry.offRoute, fix)
+            return
         }
         val gated = beaconGateStep(gateState, stepped.announce)
         gateState = gated.state
