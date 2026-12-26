@@ -624,31 +624,22 @@ object GuideSession : GuideTripHost {
         prewalk = null
         walk.onSessionEnd = null
         when (reason) {
-            BeaconEndReason.arrived -> {
-                prewalkJob?.cancel()
-                prewalkJob = uiScope.launch {
-                    delay(HANDOFF_GAP_MS)
-                    expandForNewSession()  // 승차 전 도보 화면이 사라진 틈(iOS 호스트가 `hasScreen` 소실에 최소화를 푼다) — 대중교통 시트를 펼친 채 세운다
-                    transit.startAfterPrewalk(
-                        guideRoute = context.guideRoute, startLeg = context.startLeg, destinationLabel = context.destinationLabel, destinationRoman = context.destinationRoman, dest = context.dest,
-                        accessible = context.accessible, prewalkCompleted = true,
-                    )
-                    // 여정의 대중교통 단계인데 세션이 서지 않았으면 세션 없는 running에 남지 않게 실패 시트로.
-                    failJourneyTransitStageIfIdle(requireIdle = true)
-                }
-            }
+            // 도착 문장은 도착음 뒤로 미뤄져 있어서, 곧장 열면 승차 문장을 뒤늦게 끊는다. 넘기는 중이 아니면 기다리지 않는다(정식 구성은 종전 600ms).
+            BeaconEndReason.arrived -> resumeTransitAfterWalkSpeech(
+                context, prewalkCompleted = true, sheetGapMs = HANDOFF_GAP_MS, waitsForSpeech = isHandingOff, logLabel = "arrivedSpeechWait",
+            )
             BeaconEndReason.startFailed -> {
                 // 도보 안내가 불가해도 대중교통 안내는 가능하다 — 도보 문맥은 유지(아직 걷지 않았다). 다리 문장은 도보 모델이 원인 문장 뒤에 붙여 한 통지로
                 // 냈다(A67, `WalkGuideModel.fail`) — 대중교통 창구로 따로 내면 같은 턴에 게시돼 원인 문장을 끊는다.
                 walk.clearPrewalk()  // 동기 거부 분기는 시작 잡을 지나지 않아 표식이 남는다
-                resumeTransitAfterWalkSpeech(context, prewalkCompleted = false, sheetGapMs = 0, logLabel = "startFailSpeechWait")
+                resumeTransitAfterWalkSpeech(context, prewalkCompleted = false, sheetGapMs = 0, waitsForSpeech = true, logLabel = "startFailSpeechWait")
             }
             BeaconEndReason.locationLost -> if (context.isTransfer) {
                 // 환승 도보 중 위치 상실(위원장 판정 2026-10-19): 걷기만 끝내고 그 구간 승차 대기로. 재진입은 도착과 같은 `prewalkCompleted = true`다(이미 걷던
                 // 중이라 「도보 N분 이동 후」를 다시 말하면 지난 일을 미래형으로 말한다). 사유와 다리 문장은 도보 모델이 한 통지로 냈다(`stopAndFail`). 여정 안이면
                 // 훅이 보존된 재개 세션이 여정을 잇는다(iOS E73 D9).
                 GuideDiag.log("transferWalk locationLost resume leg=${context.startLeg}")
-                resumeTransitAfterWalkSpeech(context, prewalkCompleted = true, sheetGapMs = HANDOFF_GAP_MS, logLabel = "locationLostSpeechWait")
+                resumeTransitAfterWalkSpeech(context, prewalkCompleted = true, sheetGapMs = HANDOFF_GAP_MS, waitsForSpeech = true, logLabel = "locationLostSpeechWait")
             } else {
                 journeyTransitStopped()
             }
@@ -659,26 +650,36 @@ object GuideSession : GuideTripHost {
     }
 
     /**
-     * 도보 모델이 낸 원인·다리 통지가 끝난 뒤 같은 경로로 그 구간의 대중교통 안내를 연다(iOS `resumeTransitAfterWalkSpeech`). 대중교통 시작 통지가 그 두 문장을
-     * 끊지 않게 도보 모델의 발화 끝(`announcementsSettled`)을 100ms마다 본다(상한 8초). `sheetGapMs`는 걷던 시트가 있었을 때 내려갈 틈이다.
+     * 도보 모델이 낸 통지(도착, 원인·다리)가 끝난 뒤 같은 경로로 그 구간의 대중교통 안내를 연다(iOS `resumeTransitAfterWalkSpeech`·`awaitArrivalSpeech`). 두 문장이
+     * 서로 끊지 않게 도보 모델의 발화 끝을 [awaitWalkSpeech]로 기다린다. `sheetGapMs`는 걷던 시트가 있었을 때 내려갈 틈이다.
      */
-    private fun resumeTransitAfterWalkSpeech(context: PrewalkContext, prewalkCompleted: Boolean, sheetGapMs: Long, logLabel: String) {
+    private fun resumeTransitAfterWalkSpeech(context: PrewalkContext, prewalkCompleted: Boolean, sheetGapMs: Long, waitsForSpeech: Boolean, logLabel: String) {
         prewalkJob?.cancel()
         prewalkJob = uiScope.launch {
             if (sheetGapMs > 0) delay(sheetGapMs)
-            var waited = 0L
-            while (!walk.announcementsSettled() && waited < WALK_SPEECH_WAIT_LIMIT_MS) {
-                delay(WALK_SPEECH_POLL_MS)
-                waited += WALK_SPEECH_POLL_MS
-            }
-            GuideDiag.log("prewalk $logLabel ms=$waited")
-            expandForNewSession()  // 위 도착 갈래와 같은 이유
+            if (waitsForSpeech) GuideDiag.log("prewalk $logLabel ms=${awaitWalkSpeech()}")
+            expandForNewSession()  // 승차 전 도보 화면이 사라진 틈(iOS 호스트가 `hasScreen` 소실에 최소화를 푼다) — 대중교통 시트를 펼친 채 세운다
             transit.startAfterPrewalk(
                 guideRoute = context.guideRoute, startLeg = context.startLeg, destinationLabel = context.destinationLabel, destinationRoman = context.destinationRoman, dest = context.dest,
                 accessible = context.accessible, prewalkCompleted = prewalkCompleted,
             )
             // 여정의 대중교통 단계인데 세션이 서지 않았으면(경로 변환 실패) 세션 없는 running에 남지 않게 끝낸다.
             failJourneyTransitStageIfIdle(requireIdle = true)
+        }
+    }
+
+    /** 도보·자동차 모델이 낸 문장이 끝날 때까지 100ms마다 본다(상한 8초). 그동안은 세션이 없어도 다음 구간이 예약돼 있다([handoffIdle]). 반환 = 기다린 시간(ms). */
+    private suspend fun awaitWalkSpeech(): Long {
+        awaitsWalkSpeech = true
+        try {
+            var waited = 0L
+            while (!walk.announcementsSettled() && waited < WALK_SPEECH_WAIT_LIMIT_MS) {
+                delay(WALK_SPEECH_POLL_MS)
+                waited += WALK_SPEECH_POLL_MS
+            }
+            return waited
+        } finally {
+            awaitsWalkSpeech = false
         }
     }
 
@@ -893,14 +894,8 @@ object GuideSession : GuideTripHost {
         journeyTransitionAt = journeyClockMs()
         journeyJob = uiScope.launch {
             if (delayed) delay(JourneyTuning.handoffDelayMs.toLong())
-            if (waitsForWalkSpeech) {
-                var waited = 0L
-                while (!walk.announcementsSettled() && waited < WALK_SPEECH_WAIT_LIMIT_MS) {
-                    delay(WALK_SPEECH_POLL_MS)
-                    waited += WALK_SPEECH_POLL_MS
-                }
-                GuideDiag.log("journey accessFailSpeechWait ms=$waited")
-            }
+            if (waitsForWalkSpeech) GuideDiag.log("journey accessFailSpeechWait ms=${awaitWalkSpeech()}")
+            else if (isHandingOff) GuideDiag.log("journey arrivedSpeechWait ms=${awaitWalkSpeech()}")
             var ready = stage
             val board = journeyPlan?.variant?.boardStation
             if (stage == JourneyStage.access && board != null) {
@@ -1119,6 +1114,9 @@ object GuideSession : GuideTripHost {
     /** 구간 사이를 넘기는 중인가. 이 사이의 화면 공백은 안내가 끝난 것이 아니라서 접힘을 풀지 않는다. Compose가 관찰한다. */
     var isHandingOff by mutableStateOf(false)
         private set
+
+    /** 앞 구간의 문장이 끝나기를 기다리는 중인가 — 그동안은 [handoffIdle]이 아니다(보유가 1.5초 만에 풀리면 배경에서 서비스가 내려간다). */
+    private var awaitsWalkSpeech = false
 
     /** 전경 서비스를 이어 쥐는 중인가(D5) — [JourneyServiceHolder]가 복합 경로 밖에서도 서비스를 받는 근거. */
     private var holding = false
@@ -1430,7 +1428,7 @@ object GuideSession : GuideTripHost {
         get() = transit.ui.value.state?.phase == TransitPhase.waiting && transit.announcementsSettled()
 
     /** 세션도 예약된 단계도 없는가. 세션 사이의 600ms는 Kit이 유예로 가린다. */
-    private val handoffIdle: Boolean get() = !isActive && !journeyHolds
+    private val handoffIdle: Boolean get() = !isActive && !journeyHolds && !awaitsWalkSpeech
 
     // ── 여정 동안 전경 서비스 이어받기(§7-4, 안드로이드 고유) ──
 

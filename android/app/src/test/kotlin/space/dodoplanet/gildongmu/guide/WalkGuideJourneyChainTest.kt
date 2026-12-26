@@ -120,6 +120,48 @@ class WalkGuideJourneyChainTest {
         assertTrue(h.speaker.texts.contains(h.catalog.get("guide.handoff")))
     }
 
+    /** 경로를 받지 못해 간략 안내로 선 도보. 목적지(북 315m)까지 `along`에 `seconds`초 서 있는다. */
+    private fun TestScope.startWithoutRoute(h: GuideTestHarness, leads: Boolean) {
+        h.model.leadsToNextSegment = { leads }
+        h.model.markChained(arrivalText = null, bridgesStartFailure = false)
+        h.model.requestStart(h.request)
+        settle()
+        h.model.handleFix(h.fix(315.0, accuracy = 8.0)); settle()
+        assertEquals(GuideMode.brief, h.model.ui.value.mode)
+    }
+
+    private fun TestScope.stand(h: GuideTestHarness, along: Double, seconds: Int, accuracy: Double = 8.0) = repeat(seconds) {
+        h.clock.now += 1.0
+        h.model.handleFix(h.fix(along, accuracy = accuracy)); advanceTimeBy(1_000); runCurrent()
+    }
+
+    @Test fun `경로를 받지 못한 도보도 뒤에 구간이 있으면 목적지 곁에 5초 머문 뒤 도착한다(E97)`() = guideTest(dispatcher, { HttpResponse(502, "{}") }) { h ->
+        val reasons = h.reasons()
+        startWithoutRoute(h, leads = true)
+        stand(h, 315.0, 5)
+        assertEquals(emptyList<BeaconEndReason>(), reasons, "한 번의 위치로 도착하지 않는다")
+        stand(h, 315.0, 2)
+        assertEquals(listOf(BeaconEndReason.arrived), reasons)
+    }
+
+    @Test fun `경로를 받지 못한 도보는 뒤에 구간이 없으면 종전대로 머문다(대조)`() = guideTest(dispatcher, { HttpResponse(502, "{}") }) { h ->
+        val reasons = h.reasons()
+        startWithoutRoute(h, leads = false)
+        stand(h, 315.0, 20)
+        assertEquals(emptyList<BeaconEndReason>(), reasons)
+    }
+
+    @Test fun `경로를 받지 못한 도보는 곁을 벗어나거나 위치가 흐리면 다시 센다(E97)`() = guideTest(dispatcher, { HttpResponse(502, "{}") }) { h ->
+        val reasons = h.reasons()
+        startWithoutRoute(h, leads = true)
+        stand(h, 315.0, 4)
+        stand(h, 265.0, 1)
+        stand(h, 315.0, 4)
+        stand(h, 315.0, 1, accuracy = 45.0)
+        stand(h, 315.0, 4)
+        assertEquals(emptyList<BeaconEndReason>(), reasons)
+    }
+
     @Test fun `접근 도보 시작 실패 — accessFailedWith 한 통지(high), 상태 줄은 원인만, lastFailure에 키와 해결 수단`() = guideTest(dispatcher) { h ->
         h.perms.location = LocationPermission.None
         h.perms.requestResult = LocationPermission.None
