@@ -54,7 +54,7 @@ export function tripSegments(trip: GuideTrip): GuideSegment[] {
     route: trip.route,
     journey: trip.shape,
     startsAboard: false,
-    hasDest: trip.finalDest?.coord != null,
+    dest: trip.finalDest?.coord ?? null,
   });
 }
 
