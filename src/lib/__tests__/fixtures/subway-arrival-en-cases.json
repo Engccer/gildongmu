@@ -200,6 +200,41 @@
       "name": "창동역",
       "nameEn": "Chang-dong",
       "lineName": "경원선"
+    },
+    {
+      "name": "자양(뚝섬한강공원)",
+      "nameEn": "Jayang (Ttukseom Hangang Park)",
+      "lineName": "7호선"
+    },
+    {
+      "name": "장암",
+      "nameEn": "Jangam",
+      "lineName": "7호선"
+    },
+    {
+      "name": "평택지제역",
+      "nameEn": "PyeongtaekJije",
+      "lineName": "경부선"
+    },
+    {
+      "name": "세종대왕릉역",
+      "nameEn": "Sejongdaewangneung",
+      "lineName": "경강선"
+    },
+    {
+      "name": "4.19민주묘지",
+      "nameEn": "April 19th National Cemetery",
+      "lineName": "우이신설선"
+    },
+    {
+      "name": "남위례",
+      "nameEn": "Namwirye",
+      "lineName": "8호선"
+    },
+    {
+      "name": "별내",
+      "nameEn": "Byeollae",
+      "lineName": "8호선"
     }
   ],
   "cases": [
@@ -867,6 +902,222 @@
         "trainLineNmEn": "To Yongsan via Changdong",
         "messageEn": "In 5 min",
         "currentLocationEn": "Changdong"
+      }
+    },
+    {
+      "name": "8호선: 문장은 N번째 전역인데 코드가 1 → 문장으로 읽는다(E94 2026-12-28, 열차 위치 자료와 대조)",
+      "arrival": {
+        "line": "8호선",
+        "direction": "상행",
+        "trainLineNm": "별내행 - 남위례방면",
+        "destination": "별내",
+        "message": "[5]번째 전역 (남위례)",
+        "arrivalCode": "1",
+        "currentLocation": "남위례"
+      },
+      "expect": {
+        "messageEn": "5 stations away",
+        "currentLocationEn": "Namwirye",
+        "trainLineNmEn": "To Byeollae via Namwirye"
+      }
+    },
+    {
+      "name": "8호선: 전역 출발 + 코드 1 → 문장으로",
+      "arrival": {
+        "line": "8호선",
+        "direction": "상행",
+        "trainLineNm": "별내행 - 남위례방면",
+        "destination": "별내",
+        "message": "전역 출발",
+        "arrivalCode": "1",
+        "currentLocation": "남위례"
+      },
+      "expect": {
+        "messageEn": "Departed previous station"
+      }
+    },
+    {
+      "name": "8호선: 전역 진입 + 코드 1 → 문장으로",
+      "arrival": {
+        "line": "8호선",
+        "direction": "상행",
+        "trainLineNm": "별내행 - 남위례방면",
+        "destination": "별내",
+        "message": "전역 진입",
+        "arrivalCode": "1",
+        "currentLocation": "남위례"
+      },
+      "expect": {
+        "messageEn": "Approaching previous station"
+      }
+    },
+    {
+      "name": "8호선: 전역 도착 + 코드 1 → 문장으로",
+      "arrival": {
+        "line": "8호선",
+        "direction": "상행",
+        "trainLineNm": "별내행 - 남위례방면",
+        "destination": "별내",
+        "message": "전역 도착",
+        "arrivalCode": "1",
+        "currentLocation": "남위례"
+      },
+      "expect": {
+        "messageEn": "Arrived at previous station"
+      }
+    },
+    {
+      "name": "8호선: 당역 진입 + 코드 1은 어느 쪽이 맞는지 모른다 → 부재",
+      "arrival": {
+        "line": "8호선",
+        "direction": "상행",
+        "trainLineNm": "별내행 - 남위례방면",
+        "destination": "별내",
+        "message": "남위례 진입",
+        "arrivalCode": "1",
+        "currentLocation": "남위례"
+      },
+      "expect": {
+        "messageEn": "absent"
+      }
+    },
+    {
+      "name": "8호선: 코드 1 밖의 어긋남은 관측이 없다 → 부재",
+      "arrival": {
+        "line": "8호선",
+        "direction": "상행",
+        "trainLineNm": "별내행 - 남위례방면",
+        "destination": "별내",
+        "message": "[5]번째 전역 (남위례)",
+        "arrivalCode": "2",
+        "currentLocation": "남위례"
+      },
+      "expect": {
+        "messageEn": "absent"
+      }
+    },
+    {
+      "name": "8호선: [0]번째 전역은 코드 1이어도 부재",
+      "arrival": {
+        "line": "8호선",
+        "direction": "상행",
+        "trainLineNm": "별내행 - 남위례방면",
+        "destination": "별내",
+        "message": "[0]번째 전역",
+        "arrivalCode": "1"
+      },
+      "expect": {
+        "messageEn": "absent"
+      }
+    },
+    {
+      "name": "다른 노선의 같은 어긋남은 관측이 없다 → 부재",
+      "arrival": {
+        "line": "2호선",
+        "direction": "상행",
+        "trainLineNm": "별내행 - 남위례방면",
+        "destination": "별내",
+        "message": "전역 도착",
+        "arrivalCode": "1",
+        "currentLocation": "강남"
+      },
+      "expect": {
+        "messageEn": "absent"
+      }
+    },
+    {
+      "name": "99 전전역 출발 → 두 정거장 전 출발(앱 줄 departedStopsBack과 같은 문구)",
+      "arrival": {
+        "line": "5호선",
+        "direction": "상행",
+        "trainLineNm": "별내행 - 남위례방면",
+        "destination": "별내",
+        "message": "전전역 출발",
+        "arrivalCode": "99",
+        "currentLocation": "강일"
+      },
+      "expect": {
+        "messageEn": "Departed the station 2 stops back"
+      }
+    },
+    {
+      "name": "전전역 출발은 관측한 코드 99에서만 → 코드 3은 부재",
+      "arrival": {
+        "line": "5호선",
+        "direction": "상행",
+        "trainLineNm": "별내행 - 남위례방면",
+        "destination": "별내",
+        "message": "전전역 출발",
+        "arrivalCode": "3",
+        "currentLocation": "강일"
+      },
+      "expect": {
+        "messageEn": "absent"
+      }
+    },
+    {
+      "name": "옛 이름 뚝섬유원지 → 자양의 영문",
+      "arrival": {
+        "line": "7호선",
+        "direction": "상행",
+        "trainLineNm": "장암행 - 뚝섬유원지방면",
+        "destination": "장암",
+        "message": "뚝섬유원지 도착",
+        "arrivalCode": "1",
+        "currentLocation": "뚝섬유원지"
+      },
+      "expect": {
+        "messageEn": "Arrived at Jayang (Ttukseom Hangang Park)",
+        "currentLocationEn": "Jayang (Ttukseom Hangang Park)",
+        "trainLineNmEn": "To Jangam via Jayang (Ttukseom Hangang Park)"
+      }
+    },
+    {
+      "name": "옛 이름 지제 → 평택지제의 영문",
+      "arrival": {
+        "line": "1호선",
+        "direction": "상행",
+        "trainLineNm": "동두천행 - 지제방면 (급행)",
+        "destination": "동두천",
+        "message": "5분 후",
+        "arrivalCode": "99",
+        "currentLocation": "지제"
+      },
+      "expect": {
+        "currentLocationEn": "PyeongtaekJije",
+        "trainLineNmEn": "To Dongducheon via PyeongtaekJije"
+      }
+    },
+    {
+      "name": "줄인 이름 세종왕릉 → 세종대왕릉의 영문",
+      "arrival": {
+        "line": "경강선",
+        "direction": "상행",
+        "trainLineNm": "여주행 - 여주방면",
+        "destination": "여주",
+        "message": "세종왕릉 도착",
+        "arrivalCode": "1",
+        "currentLocation": "세종왕릉"
+      },
+      "expect": {
+        "messageEn": "Arrived at Sejongdaewangneung",
+        "currentLocationEn": "Sejongdaewangneung"
+      }
+    },
+    {
+      "name": "띄어 쓴 4.19 민주묘지",
+      "arrival": {
+        "line": "우이신설선",
+        "direction": "상행",
+        "trainLineNm": "신설동행 - 가오리방면",
+        "destination": "신설동",
+        "message": "4.19 민주묘지 진입",
+        "arrivalCode": "0",
+        "currentLocation": "4.19 민주묘지"
+      },
+      "expect": {
+        "messageEn": "Approaching April 19th National Cemetery",
+        "currentLocationEn": "April 19th National Cemetery"
       }
     }
   ]

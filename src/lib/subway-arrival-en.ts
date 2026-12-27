@@ -8,6 +8,7 @@
  * 관측 근거(2026-08-31 강남·천호·홍대입구·서울역 실호출)는 spec §2.2 표.
  */
 import { lineHintMatches, parseStationQuery } from "./station-match";
+import { seedStationName } from "./station-name-alias";
 import { subwayLineNameEn } from "./subway-line-names";
 import type { SubwayArrival, SubwayStation } from "./types";
 
@@ -36,7 +37,7 @@ export function stationNameEn(
   lineKo: string | undefined,
 ): string | null {
   const raw = name.trim();
-  const trimmed = raw === EUNGAM_LOOP && lineKo === "6호선" ? "응암" : raw;
+  const trimmed = raw === EUNGAM_LOOP && lineKo === "6호선" ? "응암" : seedStationName(raw);
   if (!trimmed) return null;
   // 괄호 노선 힌트(`신촌(경의중앙선)`)는 후행 토큰이 아니라 `parseStationQuery`가 못 본다 — 직접 뽑는다.
   const paren = /\(([^)]+)\)/.exec(trimmed)?.[1];
@@ -121,6 +122,20 @@ function shapeOf(message: string): string {
     .replace(/[가-힣]+|[A-Za-z][A-Za-z'’.-]*/g, (w) => (SHAPE_KEYWORDS.has(w) ? w : "S"));
 }
 
+/**
+ * 8호선은 열차가 아직 오지 않은 역의 행에 언제나 코드 1을 싣는다(「[5]번째 전역」·「전역 출발」에도 1). 문장이 맞고 코드가 틀리다:
+ * 같은 열차의 당역 행과 문장이 43쌍 모두 같았고, 열차 위치 자료의 역이 같은 행은 상태도 모두 같았다(E94 실측 2026-12-28).
+ * 그래서 문장이 뜻하는 코드로 읽는다(`reconcileArvlCd`와 같은 축, A73). 관측한 모양(8호선·코드 1)만 받는다 — 당역 문장의
+ * 어긋남(「수진 진입」에 1)은 어느 쪽이 맞는지 몰라 종전대로 부재다.
+ */
+function effectiveCode(code: string, msg: string, lineKo: string | undefined): string {
+  if (lineKo !== "8호선" || code !== "1") return code;
+  if (STOPS_AWAY_RE.test(msg)) return "99";
+  return PREV_EVENT_CODE[msg] ?? code;
+}
+
+const PREV_EVENT_CODE: Record<string, string> = { "전역 출발": "3", "전역 진입": "4", "전역 도착": "5" };
+
 interface MessageEn {
   messageEn?: string;
   /** 99 문장의 괄호 현재역(한국어) — `currentLocationEn` 후보 */
@@ -139,7 +154,7 @@ export function arrivalMessageEn(
 ): MessageEn {
   const msg = message.trim();
   if (!code || !msg) return {};
-  switch (code) {
+  switch (effectiveCode(code, msg, lineKo)) {
     case "0":
     case "1":
     case "2": {
@@ -168,6 +183,8 @@ export function arrivalMessageEn(
       if (msg !== "전역 도착") return warnAndEmpty(code, msg);
       return { messageEn: "Arrived at previous station" };
     case "99": {
+      // 앱 줄(`departedStopsBack` 두 정거장)과 같은 문구. 관측 23행 모두 코드 99다(E94).
+      if (msg === "전전역 출발") return { messageEn: "Departed the station 2 stops back" };
       const t = MINUTES_RE.exec(msg);
       if (t) {
         const minutes = Number(t[1]);

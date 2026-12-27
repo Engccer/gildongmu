@@ -214,3 +214,50 @@ describe("subway-stations seed 역 이름 (E94)", () => {
     expect(bad).toEqual([]);
   });
 });
+
+// E94 — 원본의 영문 역명 오타는 교정 표(`NAME_EN_FIXES`)가 고친다. seed도 같은 값이라야 다음 생성에서 되살아나지 않는다.
+describe.skipIf(!hasPython)("NAME_EN_FIXES (E94)", () => {
+  it("교정 표의 값이 seed에 그대로 있다", () => {
+    const r = py('print(json.dumps([[n, l, v] for (n, l), v in m.NAME_EN_FIXES.items()], ensure_ascii=False))');
+    expect(r.stderr).toBe("");
+    const fixes = JSON.parse(r.stdout);
+    expect(fixes.length).toBeGreaterThan(0);
+    const seed = JSON.parse(readFileSync(resolve("src/lib/data/subway-stations.json"), "utf8"));
+    for (const [name, line, en] of fixes) {
+      expect(seed.filter((s) => s.name === name && s.lineName === line).map((s) => s.nameEn), `${name} ${line}`).toEqual([en]);
+    }
+  });
+});
+
+describe.skipIf(!hasOpenpyxl)("main — 영문 역명 교정", () => {
+  it("교정 표에 든 (역명, 노선)의 영문만 바꾼다", () => {
+    const dir = mkdtempSync(join(tmpdir(), "subway-stations-test-"));
+    dirs.push(dir);
+    const xlsx = join(dir, "stations.xlsx");
+    const header = ["역번호", "역사명", "노선번호", "노선명", "영문역사명", "한자역사명",
+      "환승역구분", "환승노선번호", "환승노선명", "역위도", "역경도",
+      "운영기관명", "역사도로명주소", "역사전화번호", "데이터기준일자"];
+    const row = (name, en) => ["1", name, "L1", "가상선", en, "", "일반역", "", "", 37.5, 127.0, "가상공사", "", "", "2026-06-30"];
+    const made = spawnSync("python3", ["-c", [
+      "import json, sys, openpyxl",
+      "wb = openpyxl.Workbook(); ws = wb.active",
+      "for r in json.loads(sys.argv[2]): ws.append(r)",
+      "wb.save(sys.argv[1])",
+    ].join("\n"), xlsx, JSON.stringify([header, row("가상역", "Gasnag"), row("나상역", "Nasang")])], { encoding: "utf8" });
+    expect(made.status, made.stderr).toBe(0);
+    const out = join(dir, "out.json");
+    const r = py(
+      [
+        "from pathlib import Path",
+        "m.OUT = Path(sys.argv[2])",
+        "m.ROOT = m.OUT.parent",
+        'm.NAME_EN_FIXES = {("가상역", "가상선"): "Gasang"}',
+        'sys.argv = ["build-subway-stations.py", sys.argv[1]]',
+        "m.main()",
+      ].join("\n"),
+      [xlsx, out],
+    );
+    expect(r.status, r.stderr).toBe(0);
+    expect(JSON.parse(readFileSync(out, "utf8")).map((s) => s.nameEn)).toEqual(["Gasang", "Nasang"]);
+  });
+});

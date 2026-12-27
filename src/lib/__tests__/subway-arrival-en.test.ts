@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import fixture from "./fixtures/subway-arrival-en-cases.json";
-import { destinationNameEn, enrichArrivalEn, type ArrivalEnContext } from "../subway-arrival-en";
-import { matchStationsByName } from "../subway-stations";
+import { arrivalMessageEn, destinationNameEn, enrichArrivalEn, stationNameEn, type ArrivalEnContext } from "../subway-arrival-en";
+import { findStationsByName, matchStationsByName } from "../subway-stations";
 import type { SubwayArrival, SubwayStation } from "../types";
 import en from "../../../messages/en.json";
 
@@ -82,6 +82,29 @@ describe("도착 줄의 상행·하행 낱말은 시간표 줄과 같다(E94 문
     ["하행", en.timetable.direction.down],
   ])("%s → %s", (direction, word) => {
     expect(enrichArrivalEn({ ...base, direction }, { findStations: () => [] }).directionEn).toBe(word);
+  });
+});
+
+describe("두 정거장 전 출발의 문구는 앱 줄(`departedStopsBack`)과 같다(E94)", () => {
+  it("messages/en.json의 count 2 문장에서 마침표만 뺀 것", () => {
+    const other = /other \{([^}]*)\}/.exec(en.subwayArrival.departedStopsBack)?.[1];
+    const { messageEn } = arrivalMessageEn(ctx, "99", "전전역 출발", "5호선");
+    expect(`${messageEn}.`).toBe(other?.replace("#", "2"));
+  });
+});
+
+describe("역 seed로 도착 줄의 역 이름을 옮긴다(E94)", () => {
+  const real: ArrivalEnContext = { findStations: findStationsByName };
+  it.each([
+    ["뚝섬유원지", "7호선", "Jayang (Ttukseom Hangang Park)"],
+    ["지제", "1호선", "PyeongtaekJije"],
+    ["세종왕릉", "경강선", "Sejongdaewangneung"],
+    ["4.19 민주묘지", "우이신설선", "April 19th National Cemetery"],
+    ["한대앞", "4호선", "Hanyang Univ. at Ansan"],
+    ["한대앞", "수인분당선", "Hanyang Univ. at Ansan"],
+    ["효창공원앞", "경의중앙선", "Hyochang Park"],
+  ])("%s(%s) → %s", (name, line, want) => {
+    expect(stationNameEn(real, name, line)).toBe(want);
   });
 });
 
