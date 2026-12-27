@@ -178,6 +178,16 @@ export function checkCongestionRateLimit(ip: string, now: number): boolean {
   return evaluateRateLimit(congestionStore, ip, now, CONGESTION_LIMIT, WINDOW_MS).allowed;
 }
 
+// 영문 주소(무장애 관광지·아이 놀 곳의 비-ko 화면): 한 요청이 주소 변환을 최대 10번 부른다. 두 목록을 끝까지 펼치면
+// 10회라 채팅식 10회로는 새로고침 한 번에 막힌다. 막히면 그 줄들이 조용히 한국어로 남으므로 60초 20회로 둔다.
+const ENGLISH_ADDRESS_LIMIT = 20;
+const englishAddressStore = new Map<string, RateLimitEntry>();
+
+/** /api/address/english 전용 레이트 리밋(60초 20회). 허용이면 true. */
+export function checkEnglishAddressRateLimit(ip: string, now: number): boolean {
+  return evaluateRateLimit(englishAddressStore, ip, now, ENGLISH_ADDRESS_LIMIT, WINDOW_MS).allowed;
+}
+
 /** Vercel은 클라이언트 IP를 x-forwarded-for(첫 항목)·x-real-ip로 전달한다. */
 export function clientIpFromHeaders(headers: Headers): string {
   const forwarded = headers.get("x-forwarded-for");

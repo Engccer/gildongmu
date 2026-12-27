@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import type { KidsPlace } from "@/lib/types";
 import { formatDistance, joinText } from "@/lib/format";
 import { useNearbyFetch } from "@/hooks/useNearbyFetch";
+import { useEnglishAddresses } from "@/hooks/useEnglishAddresses";
 import { useRevealMore } from "@/hooks/useRevealMore";
 import { NearbyPanelShell } from "@/components/NearbyPanelShell";
 import { nearbyLiveMessage } from "@/lib/nearby-live";
@@ -14,6 +15,9 @@ import { NEARBY_LIMIT_MAX } from "@/lib/nearby-limits";
 interface KidsData {
   kids: KidsPlace[];
 }
+
+/** 영문 주소를 물을 한국어 주소. 장소 검색(`enrichEnglishAddresses`)과 같이 도로명이 먼저다. */
+const addressToAsk = (k: KidsPlace) => k.roadAddress || k.address;
 
 /**
  * 근처 아이 놀 곳(키즈카페·놀이터·어린이공원, B3) — 홈 진입점.
@@ -46,6 +50,10 @@ export function KidsPlacesNearby() {
       },
     });
   const { visibleCount, reveal, itemHeadingRefs } = useRevealMore(doneSeq);
+  const englishAddress = useEnglishAddresses(
+    status.kind === "done" ? status.data.kids.slice(0, visibleCount).map(addressToAsk) : [],
+    doneSeq,
+  );
   const live = nearbyLiveMessage(status, t, tCommon);
 
   return (
@@ -67,6 +75,7 @@ export function KidsPlacesNearby() {
           <ul className="mt-2 space-y-4">
             {status.data.kids.slice(0, visibleCount).map((k, i) => {
               const name = bilingual(k.name, { roman: k.nameRoman });
+              const english = englishAddress(addressToAsk(k));
               const line = joinText(
                 name.primary,
                 t(`kind.${k.kind}`),
@@ -89,8 +98,8 @@ export function KidsPlacesNearby() {
                   <KoTail secondary={name.secondary} />
                 </h4>
 
-                <p className="mt-1 text-sm" lang="ko">
-                  {k.address}
+                <p className="mt-1 text-sm" lang={english ? undefined : "ko"}>
+                  {english ?? k.address}
                 </p>
 
                 {/* 전화번호가 있으면 1탭 통화(키즈카페 예약·운영 확인 — 시각장애인 정합,

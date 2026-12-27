@@ -7,6 +7,7 @@ import type { BarrierFreeDetail, BarrierFreePlace } from "@/lib/types";
 import { formatDistance, joinText } from "@/lib/format";
 import { NEARBY_LIMIT_MAX } from "@/lib/nearby-limits";
 import { useNearbyFetch } from "@/hooks/useNearbyFetch";
+import { useEnglishAddresses } from "@/hooks/useEnglishAddresses";
 import { useRevealMore } from "@/hooks/useRevealMore";
 import { NearbyPanelShell } from "@/components/NearbyPanelShell";
 import { nearbyLiveMessage } from "@/lib/nearby-live";
@@ -72,6 +73,10 @@ export function BarrierFreeNearby({ autoLoad = false }: { autoLoad?: boolean }) 
       },
     });
   const { visibleCount, reveal, itemHeadingRefs } = useRevealMore(doneSeq);
+  const englishAddress = useEnglishAddresses(
+    status.kind === "done" ? status.data.places.slice(0, visibleCount).map((p) => p.address) : [],
+    doneSeq,
+  );
   const live = nearbyLiveMessage(status, t, tCommon);
 
   /** 항목의 편의시설 펼침/접기 토글 — 펼칠 때 캐시 없으면 lazy fetch */
@@ -136,6 +141,7 @@ export function BarrierFreeNearby({ autoLoad = false }: { autoLoad?: boolean }) 
               const isOpen = openIds.has(p.contentId);
               const cached = detailCache[p.contentId];
               const name = bilingual(p.name, { roman: p.nameRoman });
+              const english = englishAddress(p.address);
               const line = joinText(
                 name.primary,
                 p.category,
@@ -158,8 +164,8 @@ export function BarrierFreeNearby({ autoLoad = false }: { autoLoad?: boolean }) 
                     <KoTail secondary={name.secondary} />
                   </h4>
 
-                  <p className="mt-1 text-sm" lang="ko">
-                    {p.address}
+                  <p className="mt-1 text-sm" lang={english ? undefined : "ko"}>
+                    {english ?? p.address}
                   </p>
 
                   {/* 편의시설 펼침 — 버튼이 발견 경로라 <div>(자동 등장 region 아님).

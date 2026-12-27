@@ -342,12 +342,22 @@ export function promoteEnglishTitleMatches(merged: Place[], query: string): Plac
 }
 
 /**
- * 카카오 출신 카드(한글 주소)에만 영문 주소를 폴백 체인으로 보강한다.
- * TourAPI 카드는 이미 영문 주소(addr1)를 가지므로 변환하지 않는다.
+ * 한국어 주소 하나 → 영문 주소. 장소 검색과 `/api/address/english`가 함께 쓰는 한 벌이다.
  *
  * 폴백 우선순위: juso(행안부 공식) → NCP. 둘 다 best-effort(throw 안 함)라
  * ?? 로 합성된다. 각 provider는 키가 있을 때만 호출해 빈 키 fetch 낭비를 막는다.
- * 둘 다 null/키없음이면 영문 주소 없이 한글만 남는다(graceful degrade).
+ * 둘 다 null/키없음이면 null이고 화면에는 한글 주소가 남는다(graceful degrade).
+ */
+export async function englishAddressOf(koreanAddress: string): Promise<string | null> {
+  return (
+    (hasJusoKey() ? await geocodeEnglishAddressJuso(koreanAddress) : null) ??
+    (hasNcpMapsKeys() ? await geocodeEnglishAddress(koreanAddress) : null)
+  );
+}
+
+/**
+ * 카카오 출신 카드(한글 주소)에만 영문 주소를 보강한다(`englishAddressOf`).
+ * TourAPI 카드는 이미 영문 주소(addr1)를 가지므로 변환하지 않는다.
  */
 export async function enrichEnglishAddresses(
   places: Place[],
@@ -357,9 +367,7 @@ export async function enrichEnglishAddresses(
       if (!p.id.startsWith("kakao-")) return p;
       const addr = p.roadAddress || p.address;
       if (!addr) return p;
-      const english =
-        (hasJusoKey() ? await geocodeEnglishAddressJuso(addr) : null) ??
-        (hasNcpMapsKeys() ? await geocodeEnglishAddress(addr) : null);
+      const english = await englishAddressOf(addr);
       return english ? { ...p, englishAddress: english } : p;
     }),
   );
