@@ -4,7 +4,7 @@
  * 출처(source)를 함께 반환한다. 도구 내부 실패는 호출자(agent-loop)가 흡수한다.
  */
 import type { ExecutionContext, RouteStartRenderPayload, ToolResult } from "./types";
-import { haversineMeters } from "@/lib/geo";
+import { annotateDistances, haversineMeters } from "@/lib/geo";
 import type { Place, PlaceSort } from "@/lib/types";
 import {
   barrierFreePlaceToPlace,
@@ -344,7 +344,8 @@ export async function executeFunction(
   const src = sourceFor(name, ctx);
   switch (name) {
     case "search_places": {
-      const query = String(args.query ?? "");
+      const keyword = String(args.query ?? "");
+      const place = typeof args.place === "string" ? args.place.trim() : "";
       // 장소 앵커 있으면 그 장소 기준, 없으면 현재 위치 — 다른 좌표 도구와 동일.
       // 좌표가 있어도 기본은 정확도순이다(카카오가 근접성을 섞을 뿐이다). 「가까운 ○○」는 sort=distance라야 가장 가까운 곳이 온다.
       const anchor = anchorOf(ctx);
@@ -358,6 +359,20 @@ export async function executeFunction(
           : args.sort === "review" && ctx.dataLocale === "ko"
             ? "review"
             : undefined;
+      if (place && sort === "distance") {
+        // 말한 지명에서 가까운 순(A92). 기기 위치로 대신하면 다른 동네의 가까운 곳을 그 지명 근처라고 답한다.
+        const named = await resolveCoord(place, ctx);
+        if (!named) return { data: placeNotFound(place) };
+        const gated = namedPlaceCoverageGate({ lat: named.lat, lng: named.lng, label: named.resolvedPlace ?? place });
+        if (gated) return gated;
+        const near = await searchPlaces({ query: keyword, lang: ctx.dataLocale, lat: named.lat, lng: named.lng, sort });
+        // 카드의 거리는 다른 검색 카드와 같은 기준(앵커 또는 지금 위치)으로 다시 단다 — 지명에서 잰 값이 내 거리로 읽히지 않게.
+        const bare = near.places.map((p) => ({ ...p, distanceMeters: undefined }));
+        const cards = anchor ? annotateDistances(bare, anchor) : bare;
+        return { data: placesToData(near.places, named), render: placesToRender(cards, sort), source: src };
+      }
+      // 거리순이 아닌 검색은 지명을 query로 받는다. place로 왔으면 옮겨 넣는다(버리면 기기 근처를 답한다).
+      const query = place && !keyword.includes(place) ? `${place} ${keyword}` : keyword;
       const result = await searchPlaces({
         query,
         lang: ctx.dataLocale,

@@ -37,7 +37,7 @@ function buildSearchPlacesDeclaration(): FunctionDeclaration {
     query: { type: "string", description: "검색 키워드" },
   };
   const distance =
-    "\"distance\" — 가까운 순. 사용자가 '가까운'·'근처'·'제일 가까운' 곳을 물으면 쓰고 query에는 지명 없이 업종이나 상호만 넣는다.";
+    "\"distance\" — 가까운 순. 사용자가 '가까운'·'근처'·'제일 가까운' 곳을 물으면 쓰고 이때 query에는 업종이나 상호만, 지명은 place에 넣는다.";
   properties.sort = { type: "string", enum: ["distance"], description: distance };
   if (hasNaverLocalKeys()) {
     properties.sort = {
@@ -50,6 +50,10 @@ function buildSearchPlacesDeclaration(): FunctionDeclaration {
         "⚠ 좌표를 쓰지 않으므로 query에 지역명을 반드시 포함할 것(예: '길동 맛집').",
     };
   }
+  properties.place = {
+    type: "string",
+    description: "사용자가 '역삼역 근처'처럼 지명 근처를 물을 때 sort \"distance\"와 함께 넣는 기준 지명(없으면 현재 위치 또는 보고 있는 장소 기준)",
+  };
   return {
     name: "search_places",
     description:
