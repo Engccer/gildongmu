@@ -81,6 +81,8 @@ export function StationMeta({
           { signal: controller.signal, ...(force ? { cache: "no-store" as const } : {}) },
         );
         if (controller.signal.aborted) return;
+        // 서버가 이름을 받지 않았다(빈 이름, 50자 초과) — 다시 물어도 같으니 조회 실패가 아니라 없음이다.
+        if (res.status === 400) return setStatus({ kind: "empty", gen });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const body = await res.json();
         if (controller.signal.aborted) return;

@@ -80,6 +80,14 @@ describe("StationMeta 3-state(E94)", () => {
     expect(container.innerHTML).toBe("");
   });
 
+  it("서버가 받지 않는 이름(400)은 다시 물어도 같으므로 조회 실패로 말하지 않는다", async () => {
+    const fetchMock = stubMeta({ ok: false, status: 400, body: { error: "잘못된 요청" } });
+    const { container } = show("en", false);
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    await new Promise((r) => setTimeout(r, 0));
+    expect(container.innerHTML).toBe("");
+  });
+
   it("실패 문장은 여섯 언어 모두 iOS와 같다", () => {
     const root = join(__dirname, "../../..");
     const read = (p: string) => JSON.parse(readFileSync(join(root, p), "utf8"));
