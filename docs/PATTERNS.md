@@ -707,6 +707,8 @@ E37 도착 줄 파서에서 실측했다(2026-09-13). 소·대괄호를 함께 �
 
 재발 방지(A56, 2026-10-04 정리 뒤): 실보행·실주행 로그에서 예문·fixture를 뽑는 세션의 착수 프롬프트 머리에 익명화 규칙을 넣고(9차 웨이브 1.5부터 적용), 익명화 수정은 push 전에 원래 커밋에 합친다. 그때 정리한 대상 목록은 공개 문서에 싣지 않는다: `~/gildongmu-private/sanitize-2026-10-03.md`.
 
+커밋 전 검사(`scan_traces.py . --added`)는 저장소 밖 비공개 목록 `~/gildongmu-private/sanitize.local.md`도 함께 본다. 위치는 클론마다 한 번 `git config sanitize.patternFile '~/gildongmu-private/sanitize.local.md'`로 적으며, 그 클론의 worktree에는 따로 하지 않아도 된다. 출력에 「패턴 파일: 없음」이 나오면(클라우드 등) 위치·상호 표현은 검사되지 않은 것이므로 더한 줄을 직접 읽어 확인한다. 저장소 전체 검사 건수(대부분 역·업소 전화번호)는 커밋 조건이 아니다.
+
 
 ---
 
