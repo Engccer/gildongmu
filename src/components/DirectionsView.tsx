@@ -236,7 +236,8 @@ function resultsFromJourneyCard(p: JourneyRenderPayload, dataLang: "ko" | "en"):
 /**
  * 채팅 경로 안내 시작 카드에서 넘어온 진입(E83 spec `2026-11-14-e83-chat-route-start-design.md` §6). 도착지는 `initialTo`가 나르고,
  * 이 값은 **마운트에서 할 일 하나**를 나른다. 모든 칸에 기본값이 없다(없는 값은 `null`·`false`를 적는다).
- * - `open`([길찾기에서 열기]): 도착지·경유지를 채우고 평소 조회(전 수단)를 돌린다. 착지는 평소 규칙이다.
+ * - `open`([길찾기에서 열기]): 도착지·경유지를 채우고 평소 조회(전 수단)를 돌린다. 착지는 평소 규칙이다. 말한 출발지의 카드(E93)면
+ *   출발지도 채워 온다(`initialFrom`).
  * - `start` 도보·자동차: **그 수단만** 기기 위치에서 조회하고, 결과가 서면 그 수단의 시작 버튼이 안내를 바로 시작한다.
  *   수단 제한은 이 첫 조회에만 걸린다 — [경로 조회]를 누르면 평소대로 전 수단이다.
  * - `start` 대중교통(카드가 신선하다): 조회 없이 카드의 결과로 대중교통 섹션만 세우고 추천 첫 경로의 안내를 바로 시작한다.
@@ -1043,8 +1044,9 @@ export function DirectionsView({
     if (!initialTo) return;
     const via = viaField?.resolved ?? null;
     if (guideEntry.action === "open") {
-      // [길찾기에서 열기](R8): 도착지·경유지를 채운 평소 조회(전 수단, 유효 위치) — 프리필 조회와 같은 길이다.
-      void runQuery({ from: { kind: "current" }, to: initialTo, via });
+      // [길찾기에서 열기](R8): 도착지·경유지를 채운 평소 조회(전 수단) — 프리필 조회와 같은 길이다. 말한 출발지가 있으면 거기서(E93),
+      // 없으면 유효 위치에서 출발한다.
+      void runQuery({ from: initialFrom ?? { kind: "current" }, to: initialTo, via });
       return;
     }
     if (guideEntry.action === "start" && (guideEntry.mode === "walk" || guideEntry.mode === "car")) {

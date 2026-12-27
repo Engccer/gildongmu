@@ -1,7 +1,8 @@
 // E83 R1·§6 — 한 답의 `route-start` 렌더를 도착지별로 묶는 규칙(iOS Kit과 같은 규칙).
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import type { RenderPayload, RouteStartMode, RouteStartRenderPayload } from "../types";
-import { groupRouteStartRenders, routeStartOpenVia } from "../route-start-groups";
+import type { RenderPayload, RouteOpenRenderPayload, RouteStartMode, RouteStartRenderPayload } from "../types";
+import { groupRouteStartRenders, routeCardsShowDestination, routeStartOpenVia } from "../route-start-groups";
 import { carGuideStartable, transitGuideStartable } from "@/lib/guide-startable";
 import type { TransitRoute } from "@/lib/types";
 
@@ -105,5 +106,43 @@ describe("guide-startable — 길찾기 화면과 카드가 나눠 쓰는 시작
     const walkOnly = { routeKey: "r1", legs: [{ mode: "walk", minutes: 10 }] };
     expect(transitGuideStartable(ride as unknown as TransitRoute)).toBe(true);
     expect(transitGuideStartable(walkOnly as unknown as TransitRoute)).toBe(false);
+  });
+});
+
+// Kit `RouteOpenChatTests.swift`가 같은 fixture를 돌린다 — 두 플랫폼의 묶기가 갈리면 한쪽이 깨진다.
+const OPEN_FIXTURE = JSON.parse(
+  readFileSync("ios/GildongmuKit/Tests/GildongmuKitTests/Fixtures/chat-route-open-render.json", "utf8"),
+) as {
+  renders: RouteOpenRenderPayload[];
+  groupCases: {
+    name: string;
+    renders: RenderPayload[];
+    groups: { origin: string | null; dest: string; modes: RouteStartMode[]; via: string | null }[];
+    showsDestinationName: boolean;
+  }[];
+};
+
+describe("말한 출발지의 카드가 섞인 답의 묶기(E93, Kit과 공유 fixture)", () => {
+  it.each(OPEN_FIXTURE.groupCases.map((c) => [c.name, c] as const))("%s", (_name, c) => {
+    const groups = groupRouteStartRenders(c.renders);
+    expect(
+      groups.map((g) => ({
+        origin: g.origin?.label ?? null,
+        dest: g.destLabel,
+        modes: (["walk", "car", "transit"] as const).filter((m) => g[m] !== null),
+        via: routeStartOpenVia(g)?.label ?? null,
+      })),
+    ).toEqual(c.groups);
+    expect(routeCardsShowDestination(groups)).toBe(c.showsDestinationName);
+  });
+
+  it("묶음은 출발지의 좌표와 로마자, 첫 렌더의 자리를 든다", () => {
+    const [first] = OPEN_FIXTURE.renders;
+    const [group] = groupRouteStartRenders([{ type: "subway-nearby" }, first]);
+    expect(group).toMatchObject({
+      origin: { ...first.origin, label: "서울역", labelRoman: "Seoul Station" },
+      destRoman: "Gyeongbokgung",
+      firstIndex: 1,
+    });
   });
 });

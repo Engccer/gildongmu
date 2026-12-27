@@ -51,38 +51,81 @@ public struct RouteStartChatPayload: Decodable, Sendable, Hashable {
     }
 }
 
-/// 한 도착지의 카드 재료: 수단별 렌더(없으면 nil). 버튼 순서는 `modes`가 정한다.
-public struct RouteStartCardGroup: Sendable, Hashable {
+/// 말한 출발지의 경로 답에 다는 [길찾기에서 열기] 카드의 재료(E93, 웹 `RouteOpenRenderPayload` 미러). 안내는 지금 위치에서만 시작하므로
+/// 시작 재료(수단, 대중교통 결과)가 없다.
+public struct RouteOpenChatPayload: Decodable, Sendable, Hashable {
+    public let origin: RoutePoint
+    public let originLabel: String
+    public let originRoman: String?
     public let dest: RoutePoint
     public let destLabel: String
     public let destRoman: String?
     public let destPhone: String?
-    public let walk: RouteStartChatPayload?
-    public let car: RouteStartChatPayload?
-    public let transit: RouteStartChatPayload?
+    public let via: RouteStartChatPayload.Via?
+}
+
+/// 카드 하나의 재료: 출발지와 도착지, 수단별 렌더(없으면 nil). 버튼 순서는 `modes`가 정한다.
+public struct RouteStartCardGroup: Sendable, Hashable {
+    public struct Origin: Sendable, Hashable {
+        public let point: RoutePoint
+        public let label: String
+        public let labelRoman: String?
+    }
+
+    /// 말한 출발지(E93). nil이면 지금 위치다. 값이 있는 묶음에는 수단이 없어 카드가 [길찾기에서 열기] 하나로 선다.
+    public let origin: Origin?
+    public let dest: RoutePoint
+    public let destLabel: String
+    public let destRoman: String?
+    public let destPhone: String?
+    public fileprivate(set) var walk: RouteStartChatPayload?
+    public fileprivate(set) var car: RouteStartChatPayload?
+    public fileprivate(set) var transit: RouteStartChatPayload?
+    /// 말한 출발지의 묶음이 든 경유지. 지금 위치의 묶음은 늘 nil이다(수단 렌더가 든다).
+    fileprivate var openVia: RouteStartChatPayload.Via?
 
     /// 버튼 순서대로의 렌더(도보 → 자동차 → 대중교통, 없는 수단은 빠진다).
     public var modes: [RouteStartChatPayload] { [walk, car, transit].compactMap { $0 } }
 
-    /// [길찾기에서 열기]가 싣는 경유지: 버튼 순서로 처음 만나는 경유지(대중교통 렌더에는 없다).
-    public var via: RouteStartChatPayload.Via? { modes.lazy.compactMap(\.via).first }
+    /// [길찾기에서 열기]가 싣는 경유지: 버튼 순서로 처음 만나는 경유지(대중교통 렌더에는 없다). 말한 출발지의 묶음은 온 순서로 처음 만나는 것이다.
+    public var via: RouteStartChatPayload.Via? { openVia ?? modes.lazy.compactMap(\.via).first }
 }
 
-/// 한 답의 `route-start` 렌더를 도착지 좌표로 묶는다(R1·R12, 웹 `MessageBubble`과 같은 규칙) — 순수 함수.
-/// 묶음 순서는 그 도착지가 처음 나온 순서이고, 같은 수단이 둘이면 첫 것만 쓴다. 이름·로마자·전화번호는 묶음의 첫 렌더 것이다.
+/// 한 답의 `route-start`·`route-open` 렌더를 출발지와 도착지 좌표로 묶는다(R1·R12, E93, 웹 `route-start-groups.ts`와 같은 규칙) — 순수 함수.
+/// `route-start`의 출발지는 지금 위치라, 말한 출발지의 답과는 도착지가 같아도 늘 다른 묶음이다.
+/// 묶음 순서는 처음 나온 순서이고, 같은 수단이 둘이면 첫 것만 쓴다. 이름·로마자·전화번호는 묶음의 첫 렌더 것이다.
 public func routeStartCardGroups(_ renders: [ChatRenderPayload]) -> [RouteStartCardGroup] {
-    var order: [RoutePoint] = []
-    var byDest: [RoutePoint: [RouteStartChatPayload]] = [:]
+    var groups: [RouteStartCardGroup] = []
+    /// 그 출발지와 도착지의 묶음 자리(없으면 새로 만든다).
+    func index(_ fresh: RouteStartCardGroup) -> Int {
+        if let at = groups.firstIndex(where: { $0.origin?.point == fresh.origin?.point && $0.dest == fresh.dest }) { return at }
+        groups.append(fresh)
+        return groups.count - 1
+    }
     for render in renders {
-        guard case .routeStart(let payload) = render else { continue }
-        if byDest[payload.dest] == nil { order.append(payload.dest) }
-        byDest[payload.dest, default: []].append(payload)
+        switch render {
+        case .routeStart(let payload):
+            let at = index(RouteStartCardGroup(
+                origin: nil, dest: payload.dest, destLabel: payload.destLabel, destRoman: payload.destRoman,
+                destPhone: payload.destPhone))
+            switch payload.mode {
+            case .walk: groups[at].walk = groups[at].walk ?? payload
+            case .car: groups[at].car = groups[at].car ?? payload
+            case .transit: groups[at].transit = groups[at].transit ?? payload
+            }
+        case .routeOpen(let payload):
+            let at = index(RouteStartCardGroup(
+                origin: .init(point: payload.origin, label: payload.originLabel, labelRoman: payload.originRoman),
+                dest: payload.dest, destLabel: payload.destLabel, destRoman: payload.destRoman, destPhone: payload.destPhone))
+            groups[at].openVia = groups[at].openVia ?? payload.via
+        default:
+            continue
+        }
     }
-    return order.compactMap { dest in
-        guard let items = byDest[dest], let first = items.first else { return nil }
-        func pick(_ mode: RouteStartMode) -> RouteStartChatPayload? { items.first { $0.mode == mode } }
-        return RouteStartCardGroup(
-            dest: dest, destLabel: first.destLabel, destRoman: first.destRoman, destPhone: first.destPhone,
-            walk: pick(.walk), car: pick(.car), transit: pick(.transit))
-    }
+    return groups
+}
+
+/// 카드마다 도착지 이름 줄을 두는가(R12) — 한 답의 카드들이 서로 다른 도착지로 갈 때만. 출발지만 다르면 두지 않는다.
+public func routeCardsShowDestinationName(_ groups: [RouteStartCardGroup]) -> Bool {
+    Set(groups.map(\.dest)).count > 1
 }

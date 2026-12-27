@@ -477,6 +477,11 @@ struct GildongmuApp: App {
                 RecentEndpoint(label: label, lat: lat, lng: lng, labelRoman: roman),
                 scope: prefill.role == .from ? .from : .to)
         }
+        // 말한 출발지의 채팅 경로 카드가 함께 넘긴 출발지(E93)도 그 칸의 확정이다.
+        if case .place(let label, let lat, let lng, let roman)? = prefill.origin {
+            RecentSearchStore().recordEndpoint(
+                RecentEndpoint(label: label, lat: lat, lng: lng, labelRoman: roman), scope: .from)
+        }
         // 채팅 경로 카드가 함께 넘긴 경유지(E83 R8)도 그 칸의 확정이라 경유지 최근 목록에 남긴다.
         if case .place(let label, let lat, let lng, let roman)? = prefill.via {
             RecentSearchStore().recordEndpoint(

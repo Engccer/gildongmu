@@ -46,6 +46,11 @@ export interface ExecutionContext {
     /** `userLocation`이 수동 지정 위치인가 — 대중교통 카드의 `transit.manualOrigin`으로 돌려준다(R6). */
     manualOrigin: boolean;
   };
+  /**
+   * 말한 출발지의 [길찾기에서 열기] 카드(`route-open`, E93) — `"route-start"`와 `"route-open"`을 함께 신고한 범용 채팅에만 라우트가 싣는다.
+   * **없으면 말한 출발지의 답은 종전과 바이트까지 같다**(카드 없음, 종전 `guideStart`) — `route-start`만 신고하는 이미 나간 앱이 그쪽이다.
+   */
+  routeOpen?: true;
   /** UI 로케일 (ko|en|es|fr|it) */
   locale: string;
   /** 외부 데이터 언어 — dataLocale()로 파생 (ko|en) */
@@ -84,10 +89,11 @@ export type RenderPayload =
   | { type: "car-route"; dest: { lat: number; lng: number; name: string } }      // <CarRouteBriefing dest/>
   | { type: "transit-route"; dest: { lat: number; lng: number; name: string } } // <TransitRouteBriefing dest/>
   | JourneyRenderPayload                                        // <JourneyChatCard/> (E70-b)
-  | RouteStartRenderPayload;                                    // <RouteStartCard/> (E83, 도착지별로 묶어 그린다)
+  | RouteStartRenderPayload                                     // <RouteStartCard/> (E83, 도착지별로 묶어 그린다)
+  | RouteOpenRenderPayload;                                     // <RouteStartCard/> (E93, 버튼 하나)
 
-/** 채팅 요청이 신고할 수 있는 클라이언트 능력(E70-b D7 `journey`, E83 R2 `route-start`). 모르는 값은 서버가 버린다. */
-export type ChatCapability = "journey" | "route-start";
+/** 채팅 요청이 신고할 수 있는 클라이언트 능력(E70-b D7 `journey`, E83 R2 `route-start`, E93 `route-open`). 모르는 값은 서버가 버린다. */
+export type ChatCapability = "journey" | "route-start" | "route-open";
 
 export type RouteStartMode = "walk" | "car" | "transit";
 
@@ -122,6 +128,25 @@ export interface RouteStartRenderPayload {
     queriedAt: number;
     manualOrigin: boolean;
   } | null;
+}
+
+/**
+ * 말한 출발지의 경로 답에 다는 [길찾기에서 열기] 카드(E93) — 서버 ↔ 웹 ↔ iOS 공유 계약. 안내는 지금 위치에서만 시작하므로 시작 재료
+ * (수단, 대중교통 결과)를 싣지 않는다. `route-start`에 칸을 더하지 않고 타입을 가른 것은 옛 앱이 모르는 타입을 통째로 버리기 때문이다:
+ * 신고가 새어도 말한 출발지의 답에 [안내 시작]이 서지 않는다. **모든 키는 늘 있다**(없는 값은 `null`).
+ */
+export interface RouteOpenRenderPayload {
+  type: "route-open";
+  origin: { lat: number; lng: number };
+  originLabel: string;
+  /** 영문 원천이 없을 때의 서버 로마자(`destRoman`과 같은 규칙). */
+  originRoman: string | null;
+  dest: { lat: number; lng: number };
+  destLabel: string;
+  destRoman: string | null;
+  destPhone: string | null;
+  /** 도보·자동차만(대중교통은 경유지를 지원하지 않아 null). */
+  via: RouteStartRenderPayload["via"];
 }
 
 /** 여정에서 갈아탈 곳 하나 — 웹 `JourneyStationPick`과 같은 모양(React 비의존이라 여기서 다시 적는다). */

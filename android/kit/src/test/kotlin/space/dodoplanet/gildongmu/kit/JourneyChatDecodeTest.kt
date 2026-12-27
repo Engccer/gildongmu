@@ -96,6 +96,11 @@ class JourneyChatDecodeTest {
         assertIs<ChatRenderPayload.Unsupported>(assertIs<ChatStreamEvent.Done>(decode(line)).renders.single())
     }
 
+    @Test fun routeOpenStaysUnsupported() {
+        val line = """{"type":"done","text":"답","renders":[{"type":"route-open"}],"sources":[]}"""
+        assertIs<ChatRenderPayload.Unsupported>(assertIs<ChatStreamEvent.Done>(decode(line)).renders.single())
+    }
+
     @Test fun requestBodyOmitsCapabilitiesWhenNull() {
         val body = ChatRequestBody(listOf(ChatRequestBody.Turn("user", "안녕")), userLocation = null, locale = "ko", placeContext = null)
         assertEquals("""{"messages":[{"role":"user","text":"안녕"}],"locale":"ko"}""", ChatService.encodeBody(body))

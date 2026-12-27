@@ -553,7 +553,7 @@ describe("7. 여정(E70) — 졸업 확인과 내부 인계", () => {
     expect(model.match(/capabilities:/g)).toHaveLength(1);
     expect(model).toContain("let reportsJourney = place == nil");
     // E83: 경로 카드 신고도 같은 조건으로 함께 싣는다(3.0 졸업, 아래 10).
-    expect(model).toContain('capabilities: reportsJourney ? ["journey", "route-start"] : nil');
+    expect(model).toContain('capabilities: reportsJourney ? ["journey", "route-start", "route-open"] : nil');
     expect(model).toContain("userLocationManual: reportsJourney ?");
     // 길찾기 모델이 프리필의 여정 재료를 읽는 자리는 한 곳이다.
     const prefillSites = enclosingHeaders(directions(), "let journey = prefill?.journey");
@@ -643,7 +643,8 @@ describe("10. 채팅 경로 카드의 [안내 시작](E83) — 3.0 졸업", () =
     expect(model).toContain("let reportsJourney = place == nil");
     // `"route-start"` 문자열이 요청에 실리는 자리는 한 곳이고 여정과 같은 조건이다.
     expect(model.match(/"route-start"/g)).toHaveLength(1);
-    expect(model).toContain('capabilities: reportsJourney ? ["journey", "route-start"] : nil,');
+    expect(model.match(/"route-open"/g)).toHaveLength(1);
+    expect(model).toContain('capabilities: reportsJourney ? ["journey", "route-start", "route-open"] : nil,');
     expect(compileConditions(model, "capabilities: reportsJourney ?")).toEqual([[]]);
   });
 
@@ -657,6 +658,19 @@ describe("10. 채팅 경로 카드의 [안내 시작](E83) — 3.0 졸업", () =
     expect(conversation.match(/showsRouteStartCard:/g)).toHaveLength(2); // 인자 전달 하나 + 선언 하나
     expect(conversation).toContain("showsRouteStartCard: model.place == nil\n");
     expect(compileConditions(conversation, "RouteStartChatCardView(group")).toEqual([[]]);
+  });
+
+  it("말한 출발지의 카드(E93)는 그 출발지를 프리필에 싣고, 길찾기 모델은 그 값을 출발지 칸에 세운다", () => {
+    const card = readFileSync(ROUTE_START_CARD, "utf8");
+    const open = card.slice(card.indexOf("private func openInDirections("), card.indexOf("private func requeryInDirections("));
+    expect(open).toContain("role: .to, endpoint: destinationEndpoint,");
+    expect(open).toContain("origin: group.origin.map {");
+    expect(open).toContain("labelRoman: $0.labelRoman)");
+    // 재조회(낡은 대중교통 카드)는 기기 위치에서 출발하므로 출발지를 싣지 않는다.
+    expect(card.slice(card.indexOf("private func requeryInDirections("))).not.toContain("origin:");
+    expect(directions()).toContain("prefill?.role == .from ? prefill?.endpoint : (prefill?.origin ?? .current)");
+    // 출발지 이름은 카드에 보이지 않는다(위원장 판정 2026-12-28).
+    expect(declarationBody(card, "body")).not.toContain("origin");
   });
 
   it("「도착지와 수단으로 안내 시작」의 호출자는 채팅 경로 카드뿐이고, 카드는 그 함수로만 안내를 시작한다", () => {

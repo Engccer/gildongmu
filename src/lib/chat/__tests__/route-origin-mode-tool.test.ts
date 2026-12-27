@@ -38,6 +38,8 @@ const mockTransit = vi.mocked(getTransitRoute);
 
 const legacyCtx: ExecutionContext = { locale: "ko", dataLocale: "ko", userLocation: GILDONG };
 const startCtx: ExecutionContext = { ...legacyCtx, routeStart: { manualOrigin: false } };
+/** 말한 출발지의 카드(`route-open`, E93)까지 그리는 클라이언트. */
+const openCtx: ExecutionContext = { ...startCtx, routeOpen: true };
 const noLocationCtx: ExecutionContext = { locale: "ko", dataLocale: "ko" };
 const anchorCtx: ExecutionContext = { ...legacyCtx, placeAnchor: { ...CHEONHO } };
 
@@ -50,6 +52,8 @@ const ROUTE_TOOLS = ["get_walk_route", "get_car_route", "get_transit_route"] as 
 const ORIGIN_LABEL = "서울역 (서울 용산구 한강대로 405)";
 const NO_START_BUTTON =
   "말한 출발지에서 출발하는 경로라 답 아래에 안내 시작 버튼이 없습니다. 실시간 안내는 지금 위치에서만 시작할 수 있습니다.";
+const OPEN_BUTTON_ONLY =
+  "말한 출발지에서 출발하는 경로라 답 아래에 안내 시작 버튼이 없고, 이 경로를 길찾기 화면에서 여는 버튼만 있습니다. 실시간 안내는 지금 위치에서만 시작할 수 있습니다.";
 
 beforeEach(() => {
   mockSearch.mockReset();
@@ -307,5 +311,89 @@ describe("대중교통 수단 한정(A2)", () => {
     });
     expect(r.data).toEqual({ destination: "경복궁", origin: ORIGIN_LABEL, guideStart: NO_START_BUTTON, mode: "subway", route: SUBWAY_ONLY });
     expect(r.render).toBeUndefined();
+  });
+});
+
+describe("말한 출발지의 [길찾기에서 열기] 카드(E93, `route-open` 신고)", () => {
+  const OPEN = {
+    type: "route-open",
+    origin: { lat: SEOUL_STATION.lat, lng: SEOUL_STATION.lng },
+    originLabel: "서울역",
+    originRoman: null,
+    dest: { lat: GYEONGBOK.lat, lng: GYEONGBOK.lng },
+    destLabel: "경복궁",
+    destRoman: "Gyeongbokgung",
+    destPhone: null,
+    via: null,
+  };
+
+  it.each(ROUTE_TOOLS)("%s: 출발지와 도착지를 실은 카드를 내고, 모델에게 버튼이 하나뿐임을 알린다", async (tool) => {
+    const r = await executeFunction(tool, { destination: "경복궁", origin: "서울역" }, openCtx);
+    expect(r.render).toEqual(OPEN);
+    expect(r.data.guideStart).toBe(OPEN_BUTTON_ONLY);
+  });
+
+  it.each(["get_walk_route", "get_car_route"] as const)("%s: 경유지를 싣는다", async (tool) => {
+    const r = await executeFunction(tool, { destination: "경복궁", origin: "서울역", via: "천호역" }, openCtx);
+    expect(r.render).toEqual({ ...OPEN, via: { lat: CHEONHO.lat, lng: CHEONHO.lng, label: "천호역", labelRoman: null } });
+  });
+
+  it("출발지의 서버 로마자를 싣는다(영어 화면의 출발지 이름)", async () => {
+    const r = await executeFunction("get_walk_route", { destination: "천호역", origin: "경복궁" }, openCtx);
+    expect(r.render).toMatchObject({ originLabel: "경복궁", originRoman: "Gyeongbokgung", destRoman: null });
+  });
+
+  it.each(ROUTE_TOOLS)("%s: 위치 권한이 없어도 카드를 낸다", async (tool) => {
+    const r = await executeFunction(tool, { destination: "경복궁", origin: "서울역" }, { ...openCtx, userLocation: undefined });
+    expect(r.render).toEqual(OPEN);
+  });
+
+  it.each(ROUTE_TOOLS)("%s: 지금 위치에서 100m 안이면 종전처럼 안내 시작 카드다", async (tool) => {
+    const r = await executeFunction(tool, { destination: "경복궁", origin: "길동 가나아파트" }, openCtx);
+    expect(r.render).toMatchObject({ type: "route-start" });
+    expect(r.data.guideStart).toBeUndefined();
+  });
+
+  it.each(ROUTE_TOOLS)("%s: 출발지를 말하지 않은 답은 이 신고와 무관하게 같다", async (tool) => {
+    vi.spyOn(Date, "now").mockReturnValue(1_800_000_000_000);
+    const before = await executeFunction(tool, { destination: "경복궁" }, startCtx);
+    const after = await executeFunction(tool, { destination: "경복궁" }, openCtx);
+    vi.restoreAllMocks();
+    expect(JSON.stringify(after)).toBe(JSON.stringify(before));
+  });
+
+  it("대중교통: 카드용 조회(유료)를 하지 않는다", async () => {
+    await executeFunction("get_transit_route", { destination: "경복궁", origin: "서울역" }, openCtx);
+    expect(mockTransit).toHaveBeenCalledTimes(1);
+  });
+
+  it("경로를 못 찾으면 카드가 없고, 버튼이 있다고 말하지 않는다", async () => {
+    mockWalk.mockResolvedValue(null);
+    const walk = await executeFunction("get_walk_route", { destination: "경복궁", origin: "서울역" }, openCtx);
+    expect(walk.render).toBeUndefined();
+    expect(walk.data.guideStart).toBeUndefined();
+    const bus = await executeFunction("get_transit_route", { destination: "경복궁", origin: "서울역", mode: "bus" }, openCtx);
+    expect(bus.render).toBeUndefined();
+    expect(bus.data.guideStart).toBe(NO_START_BUTTON);
+    const failed = await executeFunction("get_walk_route", { destination: "경복궁", origin: "없는곳" }, openCtx);
+    expect(failed.render).toBeUndefined();
+  });
+});
+
+describe("이미 나간 앱의 응답은 바이트까지 그대로다(E93)", () => {
+  // 3697df62(E93 전)의 결과를 글자 그대로 적은 것이다. `route-start`만 신고하는 앱(2.x~3.3)은 말한 출발지의 카드를 모른다.
+  const STARTED: Record<(typeof ROUTE_TOOLS)[number], string> = {
+    get_walk_route: `{"destination":"경복궁","origin":"${ORIGIN_LABEL}","distanceMeters":3000,"durationSeconds":2400,"steps":[{"description":"직진"},{"description":"도착"}],"guideStart":"${NO_START_BUTTON}"}`,
+    get_car_route: `{"destination":"경복궁","origin":"${ORIGIN_LABEL}","briefing":{"distanceMeters":9000,"durationSeconds":900,"guides":[],"provider":"tmap"},"guideStart":"${NO_START_BUTTON}"}`,
+    get_transit_route: `{"destination":"경복궁","origin":"${ORIGIN_LABEL}","guideStart":"${NO_START_BUTTON}","route":{"recommended":{"routeKey":"r0","legs":[]},"alternatives":[],"totalCandidates":1}}`,
+  };
+
+  it.each(ROUTE_TOOLS)("%s: route-start만 신고한 요청과 신고하지 않은 요청", async (tool) => {
+    const started = await executeFunction(tool, { destination: "경복궁", origin: "서울역" }, startCtx);
+    expect(JSON.stringify(started.data)).toBe(STARTED[tool]);
+    expect(started.render).toBeUndefined();
+    const legacy = await executeFunction(tool, { destination: "경복궁", origin: "서울역" }, legacyCtx);
+    expect(JSON.stringify(legacy.data)).toBe(STARTED[tool].replace(`,"guideStart":"${NO_START_BUTTON}"`, ""));
+    expect(legacy.render).toBeUndefined();
   });
 });

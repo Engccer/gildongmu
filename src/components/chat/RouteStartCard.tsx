@@ -48,6 +48,8 @@ export function routeStartModes(group: RouteStartGroup, english: boolean): Route
  * 「길찾기에서 열기」. 제목·합계 줄은 없다 — 경로의 내용은 답의 글이 말한다.
  * - heading을 두지 않는다(턴 점프는 질문 heading이 맡는다). 답에 도착지가 둘 이상일 때만(`showDestLine`) 첫 줄에 도착지 이름을
  *   평문 한 줄로 둔다 — 같은 이름의 버튼이 두 벌이면 어느 도착지인지 가를 줄이 필요하다(R12).
+ * - 말한 출발지의 묶음(`group.origin`, E93)에는 수단이 없어 [길찾기에서 열기] 하나만 선다. 출발지 이름은 보이지 않는다(위원장 판정
+ *   2026-12-28) — 다른 곳이 잡혔는지는 답의 글과 길찾기 화면의 출발지 칸이 말한다.
  * - 통로(`onAction`)가 없으면 그리지 않는다(버튼뿐인 카드라 남는 것이 없다).
  * - 버튼은 `disabled`를 쓰지 않는다 — 측위를 기다리는 동안 포커스가 버튼에 남아야 한다(`aria-disabled` + in-flight ref 가드).
  * - 통지는 내지 않는다(이 카드에 live region 없음) — 기다리는 대상은 채팅 화면의 창구가 말한다.

@@ -29,7 +29,7 @@ interface ChatRequest {
   locale?: string;
   /** 장소 상세에서 연 채팅일 때 — 좌표 도구의 장소 앵커(I-1) + LLM 지시(I-3). */
   placeContext?: { name: string; lat: number; lng: number; category?: string; isStation?: boolean };
-  /** 클라이언트가 그릴 수 있는 것의 신고(E70-b D7·E83 R2). 알려진 값 `"journey"`·`"route-start"`, 모르는 값은 버린다. 없으면 종전과 동일. */
+  /** 클라이언트가 그릴 수 있는 것의 신고(E70-b D7·E83 R2). 알려진 값 `"journey"`·`"route-start"`·`"route-open"`, 모르는 값은 버린다. 없으면 종전과 동일. */
   capabilities?: string[];
   /** `userLocation`이 수동 지정 위치인가(E70-b D2·E83 R6) — 카드의 `manualOrigin`으로 돌려준다(그 카드는 실제 위치로 다시 조회한다). */
   userLocationManual?: boolean;
@@ -44,12 +44,16 @@ interface ChatRequest {
  * 요청의 능력 신고를 서버가 아는 값으로 거른다(E70-b D7). 여정은 ko 전용이라(택시 안내 기하가 Tmap ko 경로에만 있다)
  * 다른 로케일의 신고는 버린다. 키 게이트는 선언 쪽(`availableDeclarations`)이 건다.
  * 경로 안내 시작 카드(`route-start`, E83 R2)는 전 로케일이다 — 수단별로 시작할 수 있는지는 카드를 그리는 클라이언트가 가른다(R10).
+ * 말한 출발지의 카드(`route-open`, E93)는 그 카드의 확장이라 `route-start`와 함께 온 신고만 받는다.
  */
 function chatCapabilities(raw: unknown, locale: string): Set<ChatCapability> {
   const out = new Set<ChatCapability>();
   if (!Array.isArray(raw)) return out;
   if (raw.includes("journey") && locale === "ko") out.add("journey");
-  if (raw.includes("route-start")) out.add("route-start");
+  if (raw.includes("route-start")) {
+    out.add("route-start");
+    if (raw.includes("route-open")) out.add("route-open");
+  }
   return out;
 }
 
@@ -116,6 +120,7 @@ export async function POST(request: Request) {
       : {}),
     // 신고가 없으면 키 자체가 없다(실행 컨텍스트가 종전과 같다).
     ...(capabilities.has("route-start") ? { routeStart: { manualOrigin: body.userLocationManual === true } } : {}),
+    ...(capabilities.has("route-open") ? { routeOpen: true as const } : {}),
     locale,
     dataLocale: dataLocale(locale),
   };

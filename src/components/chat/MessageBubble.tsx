@@ -30,7 +30,7 @@ import { CarRouteBriefing } from "@/components/CarRouteBriefing";
 import { TransitRouteBriefing } from "@/components/TransitRouteBriefing";
 import { JourneyChatCard, type JourneyActionHandler } from "./JourneyChatCard";
 import { RouteStartCard, type RouteStartActionHandler } from "./RouteStartCard";
-import { groupRouteStartRenders } from "@/lib/chat/route-start-groups";
+import { groupRouteStartRenders, routeCardsShowDestination } from "@/lib/chat/route-start-groups";
 
 /**
  * 채팅 메시지 1건 렌더.
@@ -46,7 +46,8 @@ import { groupRouteStartRenders } from "@/lib/chat/route-start-groups";
  * @param onJourneyAction - 여정 카드 버튼의 통로(E70-b). 옴니박스 범용 채팅만 준다 — 없으면 카드가 버튼 없이 선다.
  * @param onRouteStartAction - 경로 안내 시작 카드 버튼의 통로(E83). 옴니박스 범용 채팅만 준다 — 없으면 카드를 그리지 않는다.
  *
- * 한 답의 `route-start` 렌더는 도착지별로 묶어 묶음마다 카드 하나로 그린다(E83 R1) — 카드는 그 묶음의 첫 렌더 자리에 선다.
+ * 한 답의 `route-start`·`route-open` 렌더는 출발지와 도착지별로 묶어 묶음마다 카드 하나로 그린다(E83 R1, E93) — 카드는 그 묶음의
+ * 첫 렌더 자리에 선다.
  */
 export function MessageBubble({
   message,
@@ -112,14 +113,14 @@ export function MessageBubble({
           </div>
         ))}
       {message.renders?.map((render, i) => {
-        if (render.type === "route-start") {
-          // 묶음의 첫 렌더 자리에만 카드가 선다 — 같은 도착지의 나머지 렌더는 그 카드의 버튼으로 흡수됐다.
+        if (render.type === "route-start" || render.type === "route-open") {
+          // 묶음의 첫 렌더 자리에만 카드가 선다 — 같은 묶음의 나머지 렌더는 그 카드의 버튼으로 흡수됐다.
           const group = routeStartGroups.find((g) => g.firstIndex === i);
           return group ? (
             <RouteStartCard
               key={i}
               group={group}
-              showDestLine={routeStartGroups.length > 1}
+              showDestLine={routeCardsShowDestination(routeStartGroups)}
               onAction={onRouteStartAction}
             />
           ) : null;

@@ -143,7 +143,7 @@
     {
       "swift": "RouteStartChat.swift",
       "status": "pending",
-      "note": "E83 채팅 경로 카드의 [안내 시작] 렌더와 도착지별 묶기(웹 RouteStartRenderPayload 미러). 안드로이드는 비목표라(spec 2026-11-14-e83-chat-route-start-design.md §1) 카드를 이식할 때 함께 이식한다"
+      "note": "E83 채팅 경로 카드의 [안내 시작] 렌더와 말한 출발지의 [길찾기에서 열기] 렌더(E93, `route-open`), 출발지와 도착지별 묶기(웹 route-start-groups.ts 미러). 안드로이드는 비목표라(spec 2026-11-14-e83-chat-route-start-design.md §1) 카드를 이식할 때 함께 이식한다"
     },
     {
       "swift": "GuideStart.swift",

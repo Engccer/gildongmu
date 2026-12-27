@@ -47,6 +47,8 @@ struct DirectionsPrefill: Equatable {
     let endpoint: DirectionsEndpoint
     /// 채팅 여정 카드(E70-b)가 넘기는 갈아탈 역·결과. nil이면 종전 프리필이다.
     var journey: JourneyPrefill? = nil
+    /// 도착지 프리필이 함께 채울 출발지(E93 — 말한 출발지의 채팅 경로 카드). 장소만 받는다. nil이면 현재 위치. `role`이 `.from`이면 쓰지 않는다.
+    var origin: DirectionsEndpoint? = nil
     /// 함께 채울 경유지(E83 R8 — 채팅 경로 카드의 [길찾기에서 열기]). 장소만 받는다. nil이면 경유지 없음.
     var via: DirectionsEndpoint? = nil
     /// 낡은 채팅 경로 카드의 [대중교통 안내 시작]이 넘긴 재조회(E83 R6)의 사유 문장. 값이 있으면 출발지를 수동 지정 위치가 아니라
@@ -271,7 +273,7 @@ final class DirectionsModel {
         // ⚠ 지역 상수로 받아 판정한다 — `@Observable`이 저장 프로퍼티를 접근자로
         // 감싸므로 init에서 `from`·`to`를 **읽으면** 모든 저장 프로퍼티가 초기화되기
         // 전의 접근이라 컴파일되지 않는다(쓰기는 되고 읽기만 막힌다).
-        let initialFrom: DirectionsEndpoint? = prefill?.role == .from ? prefill?.endpoint : .current
+        let initialFrom: DirectionsEndpoint? = prefill?.role == .from ? prefill?.endpoint : (prefill?.origin ?? .current)
         let initialTo: DirectionsEndpoint? = prefill?.role == .to ? prefill?.endpoint : nil
         from = initialFrom
         to = initialTo

@@ -5,7 +5,7 @@
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import type { RouteStartMode, RouteStartRenderPayload } from "@/lib/chat/types";
+import type { RouteOpenRenderPayload, RouteStartMode, RouteStartRenderPayload } from "@/lib/chat/types";
 import type { TransitRouteResult } from "@/lib/types";
 
 const intl = vi.hoisted(() => ({ locale: "ko" }));
@@ -181,5 +181,51 @@ describe("MessageBubble — route-start 렌더의 묶음 카드", () => {
     const { container } = bubble([start("walk"), start("car")], undefined);
     expect(screen.queryByRole("button")).toBeNull();
     expect(container.textContent).toBe("");
+  });
+});
+
+describe("말한 출발지의 [길찾기에서 열기] 카드(E93)", () => {
+  const open = (over: Partial<RouteOpenRenderPayload> = {}): RouteOpenRenderPayload => ({
+    type: "route-open",
+    origin: SEOUL_STATION,
+    originLabel: "서울역",
+    originRoman: null,
+    dest: GANGNAM,
+    destLabel: "강남역",
+    destRoman: null,
+    destPhone: null,
+    via: null,
+    ...over,
+  });
+  const bubble = (renders: (RouteStartRenderPayload | RouteOpenRenderPayload)[], onAction?: () => void) =>
+    render(<MessageBubble message={{ id: "m1", role: "assistant", text: "", renders }} onRouteStartAction={onAction} />);
+
+  it("버튼 하나뿐이고 출발지도 도착지도 보이지 않는다(위원장 판정 2026-12-28)", () => {
+    const { container } = bubble([open(), open()], () => {});
+    expect(labels().filter((l) => l !== "chat.copy")).toEqual(["openInDirections"]);
+    expect(container.textContent).toBe("openInDirections");
+    expect(screen.queryByRole("heading")).toBeNull();
+  });
+
+  it("누르면 출발지를 든 묶음을 통로로 넘긴다", async () => {
+    const onAction = vi.fn();
+    bubble([open()], onAction);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "openInDirections" }));
+    });
+    expect(onAction).toHaveBeenCalledTimes(1);
+    expect(onAction.mock.calls[0][0]).toMatchObject({ origin: { ...SEOUL_STATION, label: "서울역" }, destLabel: "강남역" });
+    expect(onAction.mock.calls[0][1]).toEqual({ kind: "open" });
+  });
+
+  it("지금 위치의 카드와 섞이면 따로 서고, 도착지가 같으면 이름 줄이 없다", () => {
+    bubble([start("walk"), open()], () => {});
+    expect(labels()).toEqual(["guideStartWalk", "openInDirections", "openInDirections"]);
+    expect(screen.queryByText("강남역")).toBeNull();
+  });
+
+  it("통로가 없으면 그리지 않는다", () => {
+    const { container } = bubble([open()]);
+    expect(container.querySelector("button")).toBeNull();
   });
 });

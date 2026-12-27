@@ -6,6 +6,8 @@ import GildongmuKit
 ///
 /// 읽기 순서: (답에 도착지가 둘 이상일 때만) 도착지 이름 → 도보 안내 시작 → 자동차 안내 시작 → 대중교통 안내 시작 → 길찾기에서 열기.
 /// 줄마다 한 접근성 객체이고 제목·합계·heading은 없다(R12 — 턴 점프는 질문 heading이 맡는다).
+/// - 말한 출발지의 묶음(`group.origin`, E93)에는 수단이 없어 [길찾기에서 열기] 하나만 선다. 출발지 이름은 보이지 않는다(위원장 판정
+///   2026-12-28) — 다른 곳이 잡혔는지는 답의 글과 길찾기 화면의 출발지 칸이 말한다.
 /// - 수단 버튼은 그 수단의 안내를 시작할 수 있을 때만 선다(R10, 길찾기 화면의 시작 버튼과 같은 판정). 조건이 안 되면 그 버튼만 빠진다.
 /// - 도보·자동차는 측위·신선도 없이 바로 시작한다 — 안내가 시작하며 지금 위치에서 경로를 새로 받는다(R4·R7).
 /// - 대중교통은 여정 카드와 같은 순서다: 점유 확인 → 실측위 → 신선도 → 신선하고 수동 위치가 아니면 추천 첫 경로로 시작,
@@ -150,13 +152,14 @@ struct RouteStartChatCardView: View {
         }
     }
 
-    /// [길찾기에서 열기](R8): 길찾기 탭에 도착지와 경유지를 채우고 평소 조회(전 수단)를 돌린다. 착지는 그 화면의 평소 규칙이다.
+    /// [길찾기에서 열기](R8): 길찾기 탭에 도착지와 경유지(말한 출발지가 있으면 출발지도, E93)를 채우고 평소 조회(전 수단)를 돌린다. 착지는 그 화면의 평소 규칙이다.
     private func openInDirections() {
         destination.notePhone()
         preemptLocating()
         DirectionsPrefillStore.shared.pending = DirectionsPrefill(
             role: .to, endpoint: destinationEndpoint,
-            via: group.via.map { .place(label: $0.label, lat: $0.lat, lng: $0.lng) })
+            origin: group.origin.map { .place(label: $0.label, lat: $0.point.lat, lng: $0.point.lng, labelRoman: $0.labelRoman) },
+            via: group.via.map { .place(label: $0.label, lat: $0.lat, lng: $0.lng, labelRoman: $0.labelRoman) })
     }
 
     /// 낡은 카드·수동 위치 카드의 [대중교통 안내 시작](R6): 길찾기 탭에서 **기기 위치**로 다시 조회하고 사유를 조회 시작 때 한 번 말한다.

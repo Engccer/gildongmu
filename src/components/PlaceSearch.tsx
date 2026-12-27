@@ -569,6 +569,7 @@ export function PlaceSearch({
   /**
    * 채팅 경로 안내 시작 카드의 버튼(E83 spec `2026-11-14-e83-chat-route-start-design.md` §6). 여정 카드와 같은 통로다 — 채팅을
    * 닫고(대화는 남긴다, E70-b2 ①) 길찾기 화면을 새 히스토리 항목으로 연다.
+   * - 말한 출발지의 카드(E93)는 [길찾기에서 열기]뿐이고, 그 출발지를 도착지·경유지와 함께 싣는다.
    * - [길찾기에서 열기]·도보·자동차 [안내 시작]은 여기서 기다리지 않는다(위치는 길찾기 화면이 조회하며 받는다).
    * - 대중교통 [안내 시작]만 위치를 새로 받아 카드가 아직 쓸 만한지 본다(R6, 여정 카드와 같은 10분·100m). 신선하면 카드의
    *   결과로 시작하고, 낡았거나 수동 지정 위치에서 조회한 카드면 길찾기 화면이 기기 위치에서 다시 조회한다.
@@ -606,7 +607,12 @@ export function PlaceSearch({
     preservedChatRef.current = chatTranscriptRef.current;
     setGeneralChat(null);
     window.history.pushState({ ...(window.history.state ?? {}), directions: true }, "");
-    setDirections({ to: placeEndpoint(group.destLabel, group.dest, group.destRoman), guide });
+    const { origin } = group;
+    setDirections({
+      ...(origin ? { from: placeEndpoint(origin.label, { lat: origin.lat, lng: origin.lng }, origin.labelRoman) } : {}),
+      to: placeEndpoint(group.destLabel, group.dest, group.destRoman),
+      guide,
+    });
   };
   function backFromDirections() {
     if (window.history.state?.directions) {
