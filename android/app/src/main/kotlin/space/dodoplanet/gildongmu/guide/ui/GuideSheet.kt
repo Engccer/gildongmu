@@ -134,7 +134,9 @@ fun GuideSheet(ui: WalkGuideUiState, strings: Strings, nav: GuideNav) {
     // 바깥 탭 접기를 끈다(2026-11-21 위원장 판정: 시트 줄이 「안내 종료」에서 끝난다). 머티리얼 스크림은 바깥 탭 처리와 「시트 닫기」 시맨틱을 한
     // 수식어로 달아(1.5.0) 이 설정이 둘을 함께 없앤다. 남는 접기는 「안내 시트 접기」 버튼, 뒤로 가기, 아래로 끌기(`ReleaseNoticeSheet` 선례).
     ModalBottomSheet(onDismissRequest = { GuideSession.isMinimized = true }, sheetState = sheetState, dragHandle = null, properties = ModalBottomSheetProperties(shouldDismissOnClickOutside = false)) {
-        if (ui.arrivalDest != null) EndScreen(ui, strings, nav) else TrackingContent(ui, strings, nav)
+        Box(Modifier.keepSheetOnReaderScroll()) {
+            if (ui.arrivalDest != null) EndScreen(ui, strings, nav) else TrackingContent(ui, strings, nav)
+        }
     }
 }
 
@@ -210,9 +212,8 @@ private fun TrackingContent(ui: WalkGuideUiState, strings: Strings, nav: GuideNa
     val rowFocus = remember { SheetRow.infoRows.associateWith { FocusRequester() } }
     val sceneFocus = remember { mutableMapOf<String, FocusRequester>() }
     val requesterFor: (String) -> FocusRequester = { key -> if (key == GUIDE_TITLE_RETURN) titleFocus else sceneFocus.getOrPut(key) { FocusRequester() } }
-    // 「지금 여기는 어디?」 창에서 연 장소 상세에서 돌아오면 그 창으로 돌아온다(착지는 창이 한다).
-    var page by remember { mutableStateOf(if (GuideSession.pendingSheetReturn?.startsWith(HERE_RETURN_PREFIX) == true) GuidePage.Overview else GuidePage.Tracking) }
-    LaunchedEffect(page) { if (page == GuidePage.Tracking) GuideSession.closeHereScene() }
+    var page by remember { mutableStateOf<GuidePage>(GuidePage.Tracking) }
+    LaunchedEffect(page) { if (page == GuidePage.Tracking && GuideSession.pendingSheetReturn?.startsWith(HERE_RETURN_PREFIX) != true) GuideSession.closeHereScene() }
     // 접근성 커서가 앉은 노드의 표식 — 창의 조회 중 줄이 사라질 때 읽는다(관찰자는 윈도에 하나뿐이라 여기서 받아 넘긴다).
     val cursorTag = remember { arrayOfNulls<String>(1) }
     // 넘겨 보기(E97 D6)는 화면 상태다. 안내 중인 구간은 위에서 수집한 상태가 바뀔 때마다 다시 센다.
@@ -273,9 +274,14 @@ private fun TrackingContent(ui: WalkGuideUiState, strings: Strings, nav: GuideNa
     // 진입 착지: 장소 상세(M4b 중첩)에서 돌아왔으면 그 자리(제목·주변 확인 행), 아니면 첫 정보 행(새로 열림·띠바 복귀 — E57 위원장 판정 Q1). 새로 열림은
     // 경로 조회 중이라 조회와 시작 요약을 기다리고, 띠바 복귀는 경로가 있어 곧장 앉는다(말하는 안내 문장이 있으면 그 끝까지).
     LaunchedEffect(Unit) {
-        if (page == GuidePage.Overview) return@LaunchedEffect
         val back = GuideSession.pendingSheetReturn
-        if (back != null) {
+        if (back?.startsWith(HERE_RETURN_PREFIX) == true) {
+            // 「지금 여기는 어디?」 창에서 연 장소 상세 — 그 창으로 돌아간다(착지는 창이 한다). 시트가 이 창으로 곧장 뜨면 한소네에서 창 이름이 착지한 줄을
+            // 덮는다. 안내 화면으로 세우고 창 이름이 나온 뒤 넘어간다.
+            awaitWindowFocused { windowInfo.isWindowFocused }
+            delay(TransitSheetLanding.SHEET_REOPEN_SETTLE_MS)
+            if (GuideSession.pendingSheetReturn == back) page = GuidePage.Overview
+        } else if (back != null) {
             GuideSession.pendingSheetReturn = null
             // 돌아온 자리의 행이 없으면(앵커가 바뀌어 장면이 새로 시작됐다) 제목으로 물러난다 — 없는 키에 착지하면 커서가 어디에도 가지 않는다.
             val bring = rowBring[back]
@@ -603,11 +609,8 @@ private fun OverviewPage(ui: WalkGuideUiState, strings: Strings, returnsFromPrev
     val headerFocus = remember { FocusRequester() }
     val viewAltFocus = remember { FocusRequester() }
     val header = remember(ui) { GuideSession.walk.progressText() }
-    val headerBring = remember { BringIntoViewRequester() }
     val hereFocus = remember { mutableMapOf<String, FocusRequester>() }
     val hereBring = remember { mutableMapOf<String, BringIntoViewRequester>() }
-    val windowInfo by rememberUpdatedState(LocalWindowInfo.current)
-    val focusManager by rememberUpdatedState(LocalFocusManager.current)
     // 진입 착지는 여기 한 곳. 프리뷰에서 돌아왔는데 버튼이 없으면(최종 접근 등으로 노출이 꺼졌다) 헤더로 물러난다 — 없는 버튼에 착지하면 커서가 어디에도 가지 않는다.
     // 주변 장소의 상세에서 돌아왔으면 그 행이다.
     LaunchedEffect(Unit) {
@@ -615,13 +618,13 @@ private fun OverviewPage(ui: WalkGuideUiState, strings: Strings, returnsFromPrev
         if (back != null) {
             GuideSession.pendingSheetReturn = null
             val bring = hereBring[back]
-            if (bring != null) landSheetReturn({ windowInfo.isWindowFocused }, { clearSheetFocus(headerBring, focusManager) }, bring, hereFocus.requesterFor(back), "장소 상세 복귀")
+            if (bring != null) landRevealed(bring, hereFocus.requesterFor(back), "장소 상세 복귀")
             else land(headerFocus, "조망 헤더")
         } else if (returnsFromPreview && ui.alternativePreviewAvailable) land(viewAltFocus, "대안 경로 보기 버튼") else land(headerFocus, "조망 헤더")
     }
     // 행 표식을 리소스 id로 낸다 — 커서가 조회 중 줄에 있었는지를 이것으로 가린다.
     Column(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }.verticalScroll(rememberScrollState()).padding(16.dp)) {
-        Button(onClick = onClose, modifier = Modifier.fillMaxWidth().bringIntoViewRequester(headerBring).tapTarget().testTag("guide-overview-close-top")) { Text(strings.get("actions.close")) }
+        Button(onClick = onClose, modifier = Modifier.fillMaxWidth().tapTarget().testTag("guide-overview-close-top")) { Text(strings.get("actions.close")) }
         HeadingLine(header, "guide-overview-header", focus = headerFocus)
         val steps = ui.routeStepDescriptions.orEmpty()
         val waypointRow = ui.routeWaypointRow
