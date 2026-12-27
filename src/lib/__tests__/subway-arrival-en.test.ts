@@ -128,6 +128,31 @@ describe("신길온천은 도착 자료의 이름만 영어로 옮긴다(E94 위
   });
 });
 
+describe("2호선 지선 행선지(E94 위원장 판정 2026-12-28)", () => {
+  const real: ArrivalEnContext = { findStations: findStationsByName };
+  const line = "2호선";
+  const base: SubwayArrival = { direction: "내선", trainLineNm: "", destination: "", message: "", arrivalSeconds: 0, express: false, line };
+  const lineNm = (trainLineNm: string) => enrichArrivalEn({ ...base, trainLineNm }, real).trainLineNmEn;
+
+  it("방면이 있으면 via, 없으면 행선지만", () => {
+    // 방면의 영문은 종전 역 이름 규칙 그대로라 부역명이 괄호로 붙는다.
+    expect(lineNm("성수지선행 - 용두방면")).toBe("To Seongsu Branch via Yongdu (Dongdaemun-gu Office)");
+    expect(lineNm("신도림지선행 - 도림천방면")).toBe("To Sindorim Branch via Dorimcheon");
+    expect(lineNm("성수지선행")).toBe("To Seongsu Branch");
+    expect(lineNm("신도림지선행")).toBe("To Sindorim Branch");
+  });
+
+  it("행선지만 싣는 칸도 같은 이름이고, 2호선 밖에는 쓰지 않는다", () => {
+    expect(destinationNameEn(real, "성수지선", line)).toBe("Seongsu Branch");
+    expect(destinationNameEn(real, "신도림지선", line)).toBe("Sindorim Branch");
+    expect(destinationNameEn(real, "성수지선", "4호선")).toBeNull();
+  });
+
+  it("지선이 아닌 행선지는 방면 없이는 종전대로 부재", () => {
+    expect(lineNm("성수행")).toBeUndefined();
+  });
+});
+
 describe("종착 자리 영문(`destinationNameEn`) — 행선 줄과 대중교통 안내가 같은 규칙(E94 응암 순환 판정 2026-12-03)", () => {
   it("6호선 응암순환(상선) 종착은 Eungam Loop, 다른 노선·다른 역은 역명 규칙 그대로", () => {
     expect(destinationNameEn(ctx, "응암순환(상선)", "6호선")).toBe("Eungam Loop");
