@@ -91,14 +91,21 @@ extension GuideTrip {
     /// 넘겨 본 구간의 줄. 어디까지 몇 분인지만 말한다(자동차를 부르는 일이나 요금은 그 구간의 안내가 말한다).
     func lineText(_ index: Int, guided: Int?) -> String {
         guard segments.indices.contains(index) else { return "" }
-        let done = guided.map { index < $0 } ?? false
-        let summary = joinText(
-            summary(segments[index]),
-            done ? appLocalized("transitGuide.overviewLegDone") : appLocalized("transitGuide.overviewLegUpcoming"))
+        let count = String(segments.count)
+        let number = String(index + 1)
+        let ordinal: String
+        if let guided, index != guided {
+            ordinal = index < guided
+                ? appLocalized("transitGuide.segmentReview", count, number)
+                : appLocalized("transitGuide.segmentPreview", count, number)
+        } else {
+            ordinal = appLocalized("transitGuide.overviewOrdinal", count, number)
+        }
+        let detail = summary(segments[index])
         return [
-            appLocalized("transitGuide.overviewOrdinal", String(segments.count), String(index + 1)),
-            "\(summary).",
-            leg(at: index)?.stationCount.map { appLocalized("transitGuide.stationCountAbout", $0) },
+            ordinal,
+            detail.isEmpty ? nil : "\(detail).",
+            leg(at: index)?.stationCount.map { appLocalized("transitGuide.segmentStationCount", $0) },
         ].compactMap { $0 }.joined(separator: " ")
     }
 
@@ -106,8 +113,7 @@ extension GuideTrip {
         switch segment {
         case .ride(let leg):
             let display = transitDisplayLeg(route.legs[leg], boardOverrideIndex: nil)
-            return TransitGuideTextRenderer.render(transitOverviewLegLine(
-                isEn: transitGuideIsEn, line: display.line, board: display.board, alight: display.alight))
+            return TransitGuideTextRenderer.render(transitOverviewLegLine(isEn: transitGuideIsEn, leg: display))
         case .walkBefore(let leg):
             guard let target = leg == 0 ? transitPrewalkTarget(route) : transitTransferWalkTarget(route, legIndex: leg)
             else { return "" }

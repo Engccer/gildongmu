@@ -1561,8 +1561,11 @@
     <string name="transitGuide_noCandidatesFiltered">이 노선이 아닌 차량만 조회되고 있습니다</string>
     <string name="transitGuide_noCandidatesUnavailable">실시간 목록을 조회하지 못했습니다</string>
     <string name="transitGuide_openStation">%1$s 상세 보기</string>
-    <string name="transitGuide_overviewLeg">%1$s, %2$s에서 %3$s까지</string>
+    <string name="transitGuide_overviewLeg">지하철 %1$s, %2$s에서 %3$s까지</string>
+    <string name="transitGuide_overviewLegBus">%1$s번 버스, %2$s에서 %3$s까지</string>
     <string name="transitGuide_overviewLegDone">완료</string>
+    <string name="transitGuide_overviewLegUnnamed">지하철, %1$s에서 %2$s까지</string>
+    <string name="transitGuide_overviewLegUnnamedBus">버스, %1$s에서 %2$s까지</string>
     <string name="transitGuide_overviewLegUpcoming">예정</string>
     <string name="transitGuide_overviewOrdinal">%1$s구간 중 %2$s번째 구간.</string>
     <string name="transitGuide_pickAnotherStation">다른 역 선택</string>
@@ -1602,6 +1605,9 @@
     <string name="transitGuide_resumed">안내를 재개합니다.</string>
     <string name="transitGuide_routeSwitched">경로를 바꿨습니다.</string>
     <string name="transitGuide_segmentCar">%1$s까지 자동차로 %2$s분</string>
+    <string name="transitGuide_segmentPreview">%1$s구간 중 %2$s번째 구간 미리보기.</string>
+    <string name="transitGuide_segmentReview">%1$s구간 중 %2$s번째 구간 다시 보기.</string>
+    <string name="transitGuide_segmentStationCount">%1$s개 정거장.</string>
     <string name="transitGuide_segmentWalk">%1$s까지 도보</string>
     <string name="transitGuide_selectBus">%1$s, 이 버스 선택</string>
     <string name="transitGuide_selectTrain">%1$s, 이 열차 선택</string>

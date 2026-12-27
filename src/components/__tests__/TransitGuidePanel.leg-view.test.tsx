@@ -149,7 +149,7 @@ describe("구간 보기(A93 D1~D3)", () => {
     const line = panelLine();
     expect(document.activeElement).toBe(line);
     expect(line?.textContent).toBe(
-      "transitGuide.overviewOrdinal:2,2 transitGuide.overviewLeg:수도권 2호선,왕십리,강남, transitGuide.overviewLegUpcoming. transitGuide.stationCountAbout:9",
+      "transitGuide.segmentPreview:2,2 transitGuide.overviewLeg:수도권 2호선,왕십리,강남. transitGuide.segmentStationCount:9",
     );
     expect(live()).toBe(before);
     // 현재 구간의 실시간 줄과 국면 버튼은 감춘다. 안내 종료는 남는다.
@@ -183,7 +183,7 @@ describe("구간 보기(A93 D1~D3)", () => {
 
     // 둘째 구간에서 첫 구간으로 갔다가 다시 둘째로: 되돌아간 구간엔 도보 문장이 없고, 앞으로 간 구간엔 있다.
     press("viewPrevLeg");
-    expect(panelLine()?.textContent).toContain("transitGuide.overviewLegDone");
+    expect(panelLine()?.textContent).toContain("transitGuide.segmentReview");
     press("startThisLeg");
     await waitFor(() => expect(live()).toContain("transitGuide.waitContext:천호,수도권 5호선"));
     expect(live()).not.toContain("waitContextWalk");
@@ -247,7 +247,7 @@ describe("구간 보기(A93 D1~D3)", () => {
     press("viewNextLeg");
     press("viewNextLeg");
     expect(panelLine()?.textContent).toBe(
-      "transitGuide.overviewOrdinal:3,3 route.transit.legWalkToDestNoDistance:7, transitGuide.overviewLegUpcoming.",
+      "transitGuide.segmentPreview:3,3 route.transit.legWalkToDestNoDistance:7.",
     );
     expect(document.activeElement).toBe(panelLine());
     expect(has("viewNextLeg")).toBe(false);
@@ -266,7 +266,7 @@ describe("구간 보기(A93 D1~D3)", () => {
     await waitFor(() => expect(live()).toContain("transitGuide.startedAt:왕십리역,1"));
     press("viewNextLeg");
     expect(panelLine()?.textContent).toBe(
-      "transitGuide.overviewOrdinal:3,2 transitGuide.segmentWalk:왕십리역 3번출구, transitGuide.overviewLegUpcoming.",
+      "transitGuide.segmentPreview:3,2 transitGuide.segmentWalk:왕십리역 3번출구.",
     );
     press("startThisLeg");
     expect(startOutside).toHaveBeenCalledExactlyOnceWith(1);

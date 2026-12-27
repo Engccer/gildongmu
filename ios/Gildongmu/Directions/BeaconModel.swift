@@ -64,8 +64,17 @@ final class BeaconModel {
     /// 그대로 발화하므로 표시용 라벨을 여기 넣으면 음성으로 샌다(리뷰 MEDIUM).
     /// "다음 안내," 라벨은 아래 `statusIsNextPreview` 플래그로 뷰가 붙인다.
     private(set) var statusText = "" {
-        didSet { statusIsNextPreview = false }
+        didSet {
+            statusIsNextPreview = false
+            statusIsHandoffArrival = false
+        }
     }
+    /// 상태 문장이 다음 안내로 넘기는 도착(승차 전 도보·복합 경로 단계)의 문장인가(A98). 종료 화면이 없어 `clearArrival()`을
+    /// 지나지 않으므로 값은 남는다 — 전경 복귀 상환의 재료라 지우지 않고 길찾기 탭 표시만 가른다. statusText가 바뀌면
+    /// 자동 해제되므로 반드시 그 대입 **뒤에** 세운다.
+    private(set) var statusIsHandoffArrival = false
+    /// 추적 중이 아닐 때 길찾기 탭 선두에 보일 상태 문장 — 시작 실패와 종료 화면이 있는 종료의 문장만이다.
+    var idleStatusText: String { statusIsHandoffArrival ? "" : statusText }
     /// 상태 행이 주기 예고(다음 구간 미리보기)인가 — 뷰가 "다음 안내," 라벨을 붙이는
     /// 근거(실보행 판정 2026-08-10 ②, 표시 전용). statusText가 바뀌면 자동 해제된다.
     private(set) var statusIsNextPreview = false
@@ -501,8 +510,8 @@ final class BeaconModel {
     /// 저장하는 이유는 워치독(noFix 모양)이 fix 없이 읽기 때문이다. `nearby` 래치를 직접 읽지 않는다 —
     /// 래치는 정확도로 스케일돼 100m fix에서 200m까지 켜져 있다(설계 리뷰 BLOCKER).
     private var briefWindowActive = false
-    /// 도착 창 안인가 — 도착 추정(`maybePresumeArrival`)의 국면 게이트. 두 창은 배타다(`inFinalApproach`는
-    /// 상세 경로 처리에서만 참이 되고 간략 인계는 그것을 세우지 않는다).
+    /// 도착 창 안인가 — 도착 추정(`maybePresumeArrival`)의 국면 게이트. 두 창은 배타다(최종 접근에 들어설 때
+    /// `resetArrivalWindow()`가 간략 창을 닫는다).
     private var inArrivalWindow: Bool { inFinalApproach || briefWindowActive }
     // 국면 무관 세션 안전망(Kit `sessionIdleStep`, 2026-08-26). 도착 추정과 달리 세션 전체가
     // 에피소드다 — start()가 기준을 세우고 매 usable fix가 앵커를 전진시킨다.
@@ -719,6 +728,7 @@ final class BeaconModel {
         pendingEndReason = .arrived
         stop()
         statusText = text
+        statusIsHandoffArrival = true
         lastGuidance = text
         liveTopText = text
         announce(text, highPriority: true, speechClass: .actionable)
@@ -2361,6 +2371,16 @@ final class BeaconModel {
             progressAnchor = anchorStep.anchor
             if anchorStep.progressed { lastProgressAt = now }
         }
+        // 뒤에 구간이 있는 도보는 경로를 받지 못해도 15m 안에서 도착한다(E97 §14 — 역 바로 앞에서 시작하면 경로가 없다). 한 번의 위치로는
+        // 열지 않는다: 이탈 중 도착 창(A70)과 같은 조건이 같은 시간 이어져야 하고, 도착은 다음 fix부터 최종 접근이 낸다.
+        if window.active, let enteredAt = arrivalWindowEnteredAt, now - enteredAt >= offRouteArrivalHoldSeconds,
+            tuning.offRouteArrivalEntry, offRouteArrivalQualifies(distance: straightDistance, accuracy: fix.accuracy),
+            GuideSession.shared.segmentStep(viewed: nil).next != nil {
+            beginFinalApproach(entry: .offRoute)
+            guideDiagLog(
+                "finalEnter entry=brief dist=\(String(format: "%.0f", straightDistance)) acc=\(String(format: "%.0f", fix.accuracy))")
+            return
+        }
 
         let gated = beaconGateStep(state: gateState, announce: stepped.announce)
         gateState = gated.state
@@ -2917,6 +2937,7 @@ final class BeaconModel {
                 arrivalSessionKind = nil
             }
             statusText = text
+            statusIsHandoffArrival = prewalk != nil || chained != nil
             lastGuidance = text
             liveTopText = text  // 시트 dismiss 동안의 가시 상태(statusText 동형)
             announce(text, highPriority: true, speechClass: .actionable)
@@ -3050,6 +3071,7 @@ final class BeaconModel {
             arrivalSessionKind = nil  // 종료 화면이 없으니 그 수단 표식도 없다(확정 도착 동형)
         }
         statusText = text
+        statusIsHandoffArrival = prewalk != nil || chained != nil
         lastGuidance = text
         liveTopText = text
         // 사후 정리라 미룸(도착 3~5분 뒤, 종도 전경만). 단 승차 전 도보의 승차역 도착·여정 단계의 도착은 이어질 안내의

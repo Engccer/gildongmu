@@ -1,5 +1,6 @@
 package space.dodoplanet.gildongmu.guide
 
+import space.dodoplanet.gildongmu.guide.ui.viewPressRemovesButton
 import space.dodoplanet.gildongmu.kit.Fixtures
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -21,6 +22,7 @@ class GuideSegmentsGuardTest {
     private val transitSheet = read("guide/ui/TransitGuideSheet.kt")
     private val transitRows = read("guide/ui/TransitSheetRows.kt")
     private val guideSheet = read("guide/ui/GuideSheet.kt")
+    private val assign = read("guide/ui/SheetLandingAssign.kt")
     private val journeySheet = read("guide/ui/JourneySheet.kt")
     private val bottomBar = read("guide/ui/GuideBottomBar.kt")
 
@@ -181,28 +183,37 @@ class GuideSegmentsGuardTest {
 
     // ── 화면(D6) ──
 
-    @Test fun `넘겨 본 화면의 순서는 세 시트가 같다 - 구간 줄, 시작, 정차역, 하차 줄, 다음, 이전`() {
+    @Test fun `세 시트는 구간 줄과 시작 버튼 뒤 고정 하단에 이전, 다음, 안내 종료를 둔다`() {
         inOrder(body(views, "GuideViewedSegment"), "\"transitGuide.startThisLeg\"", "onStart", "LegViaStopsRows(", "LegAlightPrepRow(")
-        inOrder(body(views, "GuideSegmentButtons"), "\"transitGuide.viewNextLeg\"", "\"transitGuide.viewPrevLeg\"")
-        inOrder(body(transitRows, "ViewedSegmentRows"), "GuideSession.segmentLine(index", "GuideViewedSegment(", "GuideSegmentButtons(")
+        inOrder(body(views, "GuideSegmentButtons"), "\"transitGuide.viewPrevLeg\"", "\"transitGuide.viewNextLeg\"")
+        inOrder(body(transitRows, "ViewedSegmentRows"), "GuideSession.segmentLine(index", "GuideViewedSegment(")
+        assertFalse("GuideSegmentButtons(" in transitRows)
+        inOrder(body(transitSheet, "TransitTrackingContent"), "ViewedSegmentRows(rows)", "GuideSegmentButtons(", "\"guide-stop\"")
         inOrder(body(guideSheet, "TrackingContent"), "GuideSession.segmentLine(viewed", "GuideViewedSegment(", "GuideSegmentButtons(", "\"guide-stop\"")
         inOrder(body(journeySheet, "JourneySheetContent"), "GuideSession.segmentLine(it", "GuideViewedSegment(", "GuideSegmentButtons(", "\"journey-stop\"")
     }
 
     @Test fun `없앤 버튼은 문맥이 없을 때(정식 변형)만 선다`() {
         inOrder(body(guideSheet, "TrackingContent"), "if (trip != null) {", "GuideSegmentButtons(", "} else {", "declarePrewalkArrival()", "journeyStageButton(", "\"guide-stop\"")
-        inOrder(body(transitRows, "CurrentLegViewControls"), "if (GuideSession.trip != null) {", "GuideSegmentButtons(", "return", "if (state.phase == TransitPhase.arrived)")
+        inOrder(body(transitRows, "CurrentLegViewControls"), "if (GuideSession.trip != null) return", "if (state.phase == TransitPhase.arrived)")
         assertTrue("journeySheetButtons(phase, ui.failure, hasTrip = trip != null)" in journeySheet)
     }
 
     @Test fun `보기는 화면만 바꾸고, 시작은 세션의 한 입구를 화면마다 한 번 부른다`() {
         val viewers = listOf(
-            transitSheet.substringAfter("val viewSegment: (Int) -> Unit = {").substringBefore("\n    }\n"),
+            transitSheet.substringAfter("val viewSegment: (Int, Boolean) -> Boolean = {").substringBefore("\n    }\n"),
             guideSheet.substringAfter("GuideSegmentButtons(").substringBefore("\n            }\n"),
             journeySheet.substringAfter("GuideSegmentButtons(").substringBefore("\n                }\n"),
             body(views, "view"),
         )
+        for ((sheet, viewer) in listOf(transitSheet, guideSheet).zip(viewers)) {
+            assertTrue("manualSegment = true" in viewer)
+            assertEquals(1, count(sheet, "manualSegment = true"))
+        }
         for (viewer in viewers) assertFalse(Regex("startSegment|startLeg|dispatch|announce").containsMatchIn(viewer), viewer)
+        for (sheet in listOf(transitSheet, guideSheet, journeySheet)) assertEquals(1, count(sheet, """\bGuideSession\.viewAdjacentSegment\("""))
+        inOrder(body(session, "viewAdjacentSegment"), "!= target) return false", "onView(newViewed", "segmentViewFeedback?.invoke(pressedNext)", "return true")
+        assertEquals(1, count(session, """segmentViewFeedback\?\.invoke\("""))
         for (sheet in listOf(transitSheet, guideSheet, journeySheet)) assertEquals(1, count(sheet, """\bGuideSession\.startSegment\("""))
         assertEquals(0, count(transitRows, """\bGuideSession\.startSegment\("""))
     }
@@ -212,15 +223,45 @@ class GuideSegmentsGuardTest {
         inOrder(
             transitSheet.substringAfter("OnChange(transitViewResetKey(ui))"),
             "val lost = ui.segmentsEnabled && guideSegmentRowLost(", "legChanged = old.legIndex != new.legIndex, viewing = viewedSegment != null,",
-            "nextStays = GuideSession.segmentStep(viewed = null).next != null",
+            "stepAfter = GuideSession.segmentStep(viewed = null)",
             "segmentRowLost[0] = if (lost) TransitPhaseKey(ui.state?.phase, ui.userTransitionSeq) else null", "viewedSegment = null",
         )
         inOrder(transitSheet.substringAfter("OnChange(TransitPhaseKey("), "val lostRow = segmentRowLost[0] == new", "segmentRowLost[0] = null", "landing.landTransition(old, new, ui.segmentsEnabled, lostRow,")
         assertTrue("rereadsLegLine = { viewedSegment != null }" in transitSheet, "이어 넘길 때만 비우고 다시 앉는다")
     }
 
+    /** 한소네 실측(2026-12-26): 스크롤로 제목이 밀려난 채 비우면 비운 포커스가 구간 줄로 곧장 돌아가 착지가 무동작이 된다. */
+    @Test fun `도보 시트는 제목을 화면에 들인 뒤에 포커스를 비운다`() {
+        for (sheet in listOf(guideSheet, transitSheet)) {
+            inOrder(sheet, "clearFocus = { clearSheetFocus(titleBring, focusManager) }", ".bringIntoViewRequester(titleBring)")
+            assertEquals(0, count(sheet, """focusManager\.clearFocus\(\)"""))
+        }
+        inOrder(assign.substringAfter("suspend fun clearSheetFocus("), "revealRow(titleBring", "focusManager.clearFocus()")
+    }
+
+    /** 한소네 실측(2026-12-26): 시트가 다시 뜨는 동안 준 포커스는 커서를 데려오지 못한다. */
+    @Test fun `역 상세에서 돌아온 세 시트는 창이 돌아온 뒤 비우고 앉는다`() {
+        inOrder(assign.substringAfter("suspend fun landSheetReturn("), "awaitWindowFocused(", "delay(TransitSheetLanding.SHEET_REOPEN_SETTLE_MS)", "assignSheetLanding(", "clears = true")
+        for (sheet in listOf(guideSheet, transitSheet, journeySheet)) assertEquals(1, count(sheet, """landSheetReturn\("""))
+        inOrder(transitSheet, "if (control != null) {", "landing.onSheetReopening()", "\"placeReturn\"")
+    }
+
+    @Test fun `누른 버튼이 사라지는 자리는 시스템 배치를 기대한다`() {
+        for (note in listOf("reboardPicker", "aboardPickStation", "recoveryGoal", "recoveryPick", "recoveryLoading", "recoveryWithdrawn", "destChangeCommitted", "destChangeStale", "destChangeCancel")) {
+            assertTrue("\"$note\", expectsSystemPlacement = true)" in transitSheet, note)
+        }
+        for (note in listOf("reboardCancel", "recoveryCancel", "recoveryRetry", "aboardPicked", "aboardCancel", "expressBlocked")) {
+            assertTrue("\"$note\", expectsSystemPlacement = true)" in transitRows, note)
+        }
+        assertTrue(viewPressRemovesButton(pressedNext = true, nextAfter = null, previousAfter = 1), "마지막 구간")
+        assertTrue(viewPressRemovesButton(pressedNext = false, nextAfter = 1, previousAfter = null), "첫 구간")
+        assertFalse(viewPressRemovesButton(pressedNext = true, nextAfter = 2, previousAfter = 0), "가운데 구간은 버튼이 남는다")
+    }
+
     @Test fun `구간 줄 문장은 문맥 한 곳이 만든다`() {
-        inOrder(body(trip, "lineText"), "\"transitGuide.overviewOrdinal\"", "\"transitGuide.stationCountAbout\"")
+        val line = body(trip, "lineText")
+        inOrder(line, "\"transitGuide.segmentReview\"", "\"transitGuide.segmentPreview\"", "strings.get(ordinal", "\"transitGuide.segmentStationCount\"")
+        assertFalse("stationCountAbout" in line || "overviewLegUpcoming" in line || "overviewLegDone" in line)
         assertTrue("trip?.lineText(index, guided = guidedIndex" in session)
         assertTrue("legLineText = { viewedSegment?.let { GuideSession.segmentLine(it, strings) }" in transitSheet, "착지 폴백도 같은 식")
     }

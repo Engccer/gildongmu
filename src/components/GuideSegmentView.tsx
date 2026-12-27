@@ -64,7 +64,7 @@ export function useSegmentText() {
       }
       case "ride": {
         const display = transitDisplayLeg(trip.route.legs[segment.leg], null);
-        return render(overviewLegLine(isEn, display.line, display.board, display.alight));
+        return render(overviewLegLine(isEn, display));
       }
       case "finalWalk": {
         const last = trip.route.legs.at(-1);
@@ -84,16 +84,18 @@ export function useSegmentText() {
 
   const segmentSummary = (trip: GuideTrip, segment: GuideSegment): SegmentLine => tagged(summary(trip, segment));
 
-  /** 넘겨 본 구간의 첫 줄: 「3구간 중 2번째 구간. {내용}, {완료|예정}.」 */
+  /** 실제 이동 여부를 단정하지 않고 안내 중인 구간을 기준으로 보기 방향을 말한다. */
   const segmentLine = (trip: GuideTrip, index: number, current: number): SegmentLine => {
     const segments = tripSegments(trip);
     const segment = segments[index];
     const stations = segment.kind === "ride" ? trip.route.legs[segment.leg].stationCount : null;
+    const ordinal = index === current ? "overviewOrdinal" : index < current ? "segmentReview" : "segmentPreview";
+    const detail = summary(trip, segment);
     return tagged(
       [
-        t("overviewOrdinal", { count: segments.length, n: index + 1 }),
-        `${joinText(summary(trip, segment), t(index < current ? "overviewLegDone" : "overviewLegUpcoming"))}.`,
-        stations != null ? t("stationCountAbout", { count: stations }) : "",
+        t(ordinal, { count: segments.length, n: index + 1 }),
+        detail ? `${detail}.` : "",
+        stations != null ? t("segmentStationCount", { count: stations }) : "",
       ]
         .filter(Boolean)
         .join(" "),

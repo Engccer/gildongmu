@@ -730,7 +730,7 @@ class TransitGuideModel(
         plannedIntervalMs = null
         deferredAnnouncer.advanceGeneration()
         deviceSpeech.reset()  // 기기 음성 대기 칸도 같은 경계(E53 §4.2 ⑤)
-        wasBackgrounded = false
+        wasBackgrounded = !isForeground  // 배경에서 저절로 시작했으면(E97) 돌아올 때 즉폴과 복귀 낭독이 돌아야 한다
         missedAnnouncement = false
         soundDegradedAnnounced = false
         soundDegradedHapticFired = false

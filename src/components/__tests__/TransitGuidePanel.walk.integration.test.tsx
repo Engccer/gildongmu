@@ -219,7 +219,7 @@ describe("실물 도보 안내와 이어진 구간(E97)", () => {
     expect(vi.mocked(navigator.geolocation.clearWatch)).not.toHaveBeenCalled();
     fireEvent.click(button(g.viewNextLeg));
     fireEvent.click(button(g.startThisLeg));
-    expect(document.activeElement?.textContent).toBe("수도권 5호선, 천호에서 왕십리까지");
+    expect(document.activeElement?.textContent).toBe("지하철 수도권 5호선, 천호에서 왕십리까지");
     await tick(700);
     await screen.findByRole("button", { name: g.boardAlready });
     expect(vi.mocked(navigator.geolocation.clearWatch)).toHaveBeenCalled();

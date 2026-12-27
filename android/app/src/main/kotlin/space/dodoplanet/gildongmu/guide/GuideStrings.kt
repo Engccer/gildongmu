@@ -356,6 +356,9 @@ internal fun guideStringId(key: String): Int? = when (key) {
     "transitGuide.remainingWalk" -> R.string.transitGuide_remainingWalk
     "guide.finalApproachSignalCrossing" -> R.string.guide_finalApproachSignalCrossing
     "transitGuide.overviewLeg" -> R.string.transitGuide_overviewLeg
+    "transitGuide.overviewLegBus" -> R.string.transitGuide_overviewLegBus
+    "transitGuide.overviewLegUnnamed" -> R.string.transitGuide_overviewLegUnnamed
+    "transitGuide.overviewLegUnnamedBus" -> R.string.transitGuide_overviewLegUnnamedBus
     "route.transit.legWalkToDestNoDistance" -> R.string.route_transit_legWalkToDestNoDistance
     "transitGuide.arrivalAskNext" -> R.string.transitGuide_arrivalAskNext
     "transitGuide.arrivalAskStop" -> R.string.transitGuide_arrivalAskStop
@@ -373,6 +376,8 @@ internal fun guideStringId(key: String): Int? = when (key) {
     "transitGuide.viewPrevLeg" -> R.string.transitGuide_viewPrevLeg
     "transitGuide.arrivalTitle" -> R.string.transitGuide_arrivalTitle
     "transitGuide.arrivalTitleGuess" -> R.string.transitGuide_arrivalTitleGuess
+    "transitGuide.segmentPreview" -> R.string.transitGuide_segmentPreview
+    "transitGuide.segmentReview" -> R.string.transitGuide_segmentReview
     "transitGuide.overviewOrdinal" -> R.string.transitGuide_overviewOrdinal
     "transitGuide.overviewLegDone" -> R.string.transitGuide_overviewLegDone
     "transitGuide.overviewLegUpcoming" -> R.string.transitGuide_overviewLegUpcoming
@@ -411,6 +416,7 @@ internal fun guideStringId(key: String): Int? = when (key) {
     "transitGuide.stateTracking" -> R.string.transitGuide_stateTracking
     "transitGuide.stateUntrackable" -> R.string.transitGuide_stateUntrackable
     "transitGuide.stateUpstreamFailed" -> R.string.transitGuide_stateUpstreamFailed
+    "transitGuide.segmentStationCount" -> R.string.transitGuide_segmentStationCount
     "transitGuide.stationCountAbout" -> R.string.transitGuide_stationCountAbout
     "transitGuide.stopsAway" -> R.string.transitGuide_stopsAway
     "transitGuide.stopsAwayOnly" -> R.string.transitGuide_stopsAwayOnly

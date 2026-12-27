@@ -29,7 +29,7 @@ test("구간 보기는 본문을 스크롤해도 두 열과 종료 순서를 지
           summary: { totalMinutes: 40, fare: 1550, transfers: 0, walkMinutes: 6 },
           legs: [
             { mode: "walk", minutes: 3 },
-            { mode: "subway", lineName: "수도권 5호선", fromName: "천호", toName: "여의도", minutes: 34, stops },
+            { mode: "subway", lineName: "수도권 5호선", fromName: "천호", toName: "여의도", minutes: 34, stationCount: 29, stops },
             { mode: "walk", minutes: 3 },
           ],
         },
@@ -52,7 +52,7 @@ test("구간 보기는 본문을 스크롤해도 두 열과 종료 순서를 지
   const nextTone = page.waitForResponse((response) => response.url().endsWith("/segment-next.mp3"));
   await next.click();
   expect((await nextTone).ok()).toBe(true);
-  await expect(page.getByText(/^3구간 중 2번째 구간/)).toBeFocused();
+  await expect(page.getByText("3구간 중 2번째 구간 미리보기. 지하철 수도권 5호선, 천호에서 여의도까지. 29개 정거장.", { exact: true })).toBeFocused();
   const midNext = (await next.boundingBox())!;
   const midPrevious = (await previous.boundingBox())!;
   expect(midNext.x).toBe(firstNext.x);

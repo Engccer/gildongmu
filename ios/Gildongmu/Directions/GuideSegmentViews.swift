@@ -4,7 +4,7 @@ import UIKit
 
 // 구간 보기의 공용 뷰(E97 D6, spec `2026-12-26-e97-segment-view-and-auto-advance-design.md`) — 도보·자동차 시트, 대중교통 시트,
 // 복합 경로 화면이 함께 쓴다. 넘겨 본 화면의 순서는 셋이 같다: 구간 줄(착지, 각 시트의 착지 헬퍼가 붙인다) → 「이 구간 안내 시작」 →
-// 승차 구간이면 정차역 목록과 하차 준비 줄 → 「다음 구간 보기」 → 「이전 구간 보기」. 보기는 화면만 바꾸고 안내·소리·통지는 모른다.
+// 승차 구간이면 정차역 목록과 하차 준비 줄 → 하단 고정 「이전 구간 보기」, 「다음 구간 보기」, 「안내 종료」.
 
 /// 커서가 올라탄 줄. **읽기 전용이다** — 구간이 저절로 넘어가 그 줄이 사라질 때 커서가 거기 있었는지만 본다.
 enum GuideSegmentRow: Hashable {
@@ -23,34 +23,41 @@ private struct GuideSegmentRowFocus: ViewModifier {
     }
 }
 
-/// 앞뒤 구간 버튼. `pinned`는 도보·자동차 시트의 하단 고정 자리다(「안내 종료」 바로 위).
+/// 안내 종료 바로 위 한 줄. 한쪽 끝에서도 반대편 버튼의 위치와 너비를 지킨다.
 struct GuideSegmentButtons: View {
-    let step: (previous: Int?, next: Int?)
-    let pinned: Bool
+    let step: () -> (previous: Int?, next: Int?)
     let focus: GuideSegmentFocus?
     let onView: (Int) -> Void
 
     var body: some View {
-        if let next = step.next {
-            button(appLocalized("transitGuide.viewNextLeg"), row: .next) { onView(next) }
-        }
-        if let previous = step.previous {
-            button(appLocalized("transitGuide.viewPrevLeg"), row: .previous) { onView(previous) }
+        let targets = step()
+        if targets.previous != nil || targets.next != nil {
+            HStack(spacing: 8) {
+                button(appLocalized("transitGuide.viewPrevLeg"), row: .previous, target: targets.previous)
+                button(appLocalized("transitGuide.viewNextLeg"), row: .next, target: targets.next)
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.large)
+            .padding(.horizontal)
+            .padding(.top, 8)
+            .background(.bar, ignoresSafeAreaEdges: [])
         }
     }
 
-    @ViewBuilder private func button(
-        _ label: String, row: GuideSegmentRow, action: @escaping () -> Void
-    ) -> some View {
-        if pinned {
-            Button(action: action) { Text(label).frame(maxWidth: .infinity) }
-                .buttonStyle(.bordered)
-                .controlSize(.large)
-                .padding(.horizontal)
-                .padding(.top, 8)
-                .background(.bar, ignoresSafeAreaEdges: [])
+    @ViewBuilder private func button(_ label: String, row: GuideSegmentRow, target: Int?) -> some View {
+        let control = Button {
+            // 연타나 자동 전환으로 이미 지난 자리라면 화면과 피드백 모두 건너뛴다.
+            let current = step()
+            guard let target, target == (row == .next ? current.next : current.previous) else { return }
+            onView(target)
+            BeaconTonePlayer.segmentFeedback(forward: row == .next)
+        } label: {
+            Text(label).fixedSize(horizontal: false, vertical: true).frame(minWidth: 0, maxWidth: .infinity)
+        }
+        if target == nil {
+            control.hidden().accessibilityHidden(true)
         } else {
-            Button(label, action: action).modifier(GuideSegmentRowFocus(focus: focus, row: row))
+            control.modifier(GuideSegmentRowFocus(focus: focus, row: row))
         }
     }
 }

@@ -4,6 +4,7 @@ import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioManager
 import android.media.SoundPool
+import space.dodoplanet.gildongmu.R
 import space.dodoplanet.gildongmu.guide.GuideDiag
 import space.dodoplanet.gildongmu.guide.GuideTones
 import space.dodoplanet.gildongmu.kit.BeaconTone
@@ -43,6 +44,7 @@ class GuideTonePlayer(
     private var preloaded = false
     private var pendingStart = false
     private var playingStream = 0
+    private var segmentViewStream = 0
     private var playingEndsAt: Double? = null
     private var deniedStreak = 0
 
@@ -72,6 +74,22 @@ class GuideTonePlayer(
                 }
             }
         }
+    }
+
+    internal fun preloadSegmentView() {
+        sound.load(R.raw.guide_segment_previous) {}
+        sound.load(R.raw.guide_segment_next) {}
+    }
+
+    /** 수동 구간 보기 소리는 안내 톤과 발화 대기 시각을 건드리지 않는다. */
+    internal fun playSegmentView(pressedNext: Boolean) {
+        val resId = if (pressedNext) R.raw.guide_segment_next else R.raw.guide_segment_previous
+        if (isSuppressed || isMediaVolumeZero || !sound.isLoaded(resId)) return
+        val needsFocus = !focus.held
+        if (needsFocus && !focus.acquire()) return
+        if (segmentViewStream != 0) sound.stop(segmentViewStream)
+        segmentViewStream = sound.play(resId, 0.6f)
+        if (needsFocus) focus.endSession(SEGMENT_VIEW_TONE_SECONDS)
     }
 
     /** 세션 시작 — 끝난 세션의 미뤄진 반납을 취소한다. 포커스는 첫 `play`가 잡는다. */
@@ -125,6 +143,8 @@ class GuideTonePlayer(
         focus.releaseAfter(duration + 0.15)
     }
 }
+
+internal const val SEGMENT_VIEW_TONE_SECONDS = 0.09
 
 /** `SoundPool` 포트 — `USAGE_MEDIA` + `CONTENT_TYPE_SONIFICATION`(TalkBack 끊김 판정 축은 usage, MEDIA는 무관; STREAM_MUSIC 매핑). */
 class AndroidSoundPort(private val context: Context) : SoundPort {

@@ -1476,8 +1476,11 @@
     <string name="transitGuide_noCandidatesFiltered">Seuls des véhicules d\'autres lignes apparaissent</string>
     <string name="transitGuide_noCandidatesUnavailable">Impossible de charger la liste en temps réel</string>
     <string name="transitGuide_openStation">Voir les détails de %1$s</string>
-    <string name="transitGuide_overviewLeg">%1$s, de %2$s à %3$s</string>
+    <string name="transitGuide_overviewLeg">Métro %1$s, de %2$s à %3$s</string>
+    <string name="transitGuide_overviewLegBus">Bus %1$s, de %2$s à %3$s</string>
     <string name="transitGuide_overviewLegDone">terminé</string>
+    <string name="transitGuide_overviewLegUnnamed">Métro, de %1$s à %2$s</string>
+    <string name="transitGuide_overviewLegUnnamedBus">Bus, de %1$s à %2$s</string>
     <string name="transitGuide_overviewLegUpcoming">à venir</string>
     <string name="transitGuide_overviewOrdinal">Segment %2$s sur %1$s.</string>
     <string name="transitGuide_pickAnotherStation">Choisir une autre station</string>
@@ -1517,6 +1520,9 @@
     <string name="transitGuide_resumed">Reprise du guidage.</string>
     <string name="transitGuide_routeSwitched">Itinéraire modifié.</string>
     <string name="transitGuide_segmentCar">%2$s min en voiture jusqu\'à %1$s</string>
+    <string name="transitGuide_segmentPreview">Aperçu du segment %2$s sur %1$s.</string>
+    <string name="transitGuide_segmentReview">Retour sur le segment %2$s sur %1$s.</string>
+    <string name="transitGuide_segmentStationCount">{1, plural, one {%1$s arrêt} other {%1$s arrêts}}.</string>
     <string name="transitGuide_segmentWalk">Marchez jusqu\'à %1$s</string>
     <string name="transitGuide_selectBus">%1$s, sélectionner ce bus</string>
     <string name="transitGuide_selectTrain">%1$s, sélectionner ce train</string>

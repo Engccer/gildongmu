@@ -1090,6 +1090,19 @@
     "board",
     "alight"
   ],
+  "transitGuide.overviewLegBus": [
+    "line",
+    "board",
+    "alight"
+  ],
+  "transitGuide.overviewLegUnnamed": [
+    "board",
+    "alight"
+  ],
+  "transitGuide.overviewLegUnnamedBus": [
+    "board",
+    "alight"
+  ],
   "transitGuide.overviewOrdinal": [
     "count",
     "n"
@@ -1132,6 +1145,17 @@
   "transitGuide.segmentCar": [
     "name",
     "minutes"
+  ],
+  "transitGuide.segmentPreview": [
+    "count",
+    "n"
+  ],
+  "transitGuide.segmentReview": [
+    "count",
+    "n"
+  ],
+  "transitGuide.segmentStationCount": [
+    "count"
   ],
   "transitGuide.segmentWalk": [
     "name"

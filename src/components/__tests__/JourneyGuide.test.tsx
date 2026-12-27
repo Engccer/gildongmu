@@ -169,7 +169,7 @@ describe("JourneyGuide 이어 안내(E70-f §7, E97)", () => {
     // 자동차 → 접근 도보 → 승차 → 출구 도보 → 자동차, 다섯 구간이다.
     const line = document.activeElement;
     expect(line?.textContent).toBe(
-      "transitGuide.overviewOrdinal:5,2 transitGuide.segmentWalk:아현역, transitGuide.overviewLegUpcoming.",
+      "transitGuide.segmentPreview:5,2 transitGuide.segmentWalk:아현역.",
     );
     click("transitGuide.viewNextLeg");
     click("transitGuide.startThisLeg");
@@ -267,7 +267,7 @@ describe("JourneyGuide 이어 안내(E70-f §7, E97)", () => {
     expect(screen.getByRole("button", { name: "guide.rerouteButton" })).toBeTruthy();
     click("transitGuide.viewNextLeg");
     expect(document.activeElement?.textContent).toBe(
-      "transitGuide.overviewOrdinal:5,5 transitGuide.segmentCar:부천시청,10, transitGuide.overviewLegUpcoming.",
+      "transitGuide.segmentPreview:5,5 transitGuide.segmentCar:부천시청,10.",
     );
     click("transitGuide.startThisLeg");
     tick(600);

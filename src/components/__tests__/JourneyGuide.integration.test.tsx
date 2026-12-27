@@ -109,7 +109,7 @@ describe("JourneyGuide × 실물 DistanceBeacon", () => {
     renderGuide();
     await taxiTracking();
     fireEvent.click(screen.getByRole("button", { name: ko.transitGuide.viewNextLeg }));
-    expect(document.activeElement?.textContent).toContain("아현역까지 도보, 예정.");
+    expect(document.activeElement?.textContent).toBe("5구간 중 2번째 구간 미리보기. 아현역까지 도보.");
     expect(screen.queryByRole("button", { name: ko.guide.progressButton })).toBeNull();
     const names = screen.getAllByRole("button").map((button) => button.textContent);
     expect(names.slice(-3)).toEqual([ko.transitGuide.viewPrevLeg, ko.transitGuide.viewNextLeg, ko.beacon.stop]);

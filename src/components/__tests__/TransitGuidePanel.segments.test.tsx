@@ -363,7 +363,7 @@ describe("구간 보기와 「이 구간 안내 시작」(E97 D3)", () => {
     await screen.findByRole("button", { name: /selectTrain/ });
     press("viewNextLeg");
     expect(panelLine()?.textContent).toBe(
-      "transitGuide.overviewOrdinal:3,2 route.transit.legWalkToNoDistance:상왕십리,4, transitGuide.overviewLegUpcoming.",
+      "transitGuide.segmentPreview:3,2 route.transit.legWalkToNoDistance:상왕십리,4.",
     );
     expect(document.activeElement).toBe(panelLine());
     press("startThisLeg");
@@ -375,7 +375,7 @@ describe("구간 보기와 「이 구간 안내 시작」(E97 D3)", () => {
     start(PREWALK);
     expect(walk()).toBe("walk:천호:null:");
     press("viewNextLeg");
-    expect(screen.getByTestId("walk").textContent).toContain("transitGuide.overviewOrdinal:2,2");
+    expect(screen.getByTestId("walk").textContent).toContain("transitGuide.segmentPreview:2,2");
     press("startThisLeg");
     expect(walk()).toBeNull();
     // 여는 사이에는 고른 구간을 보인다. 승차 구간은 경로를 조회하지 않으므로 「경로를 찾는 중」이 아니다.

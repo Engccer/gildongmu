@@ -114,7 +114,7 @@ fun transitControlExists(ui: TransitGuideUiState, control: TransitSheetControl, 
         TransitSheetControl.legLine -> viewing && state != null
         // 대기 목록은 추적 불가·지방버스 분기와 역 선택 단계에선 그려지지 않는다.
         TransitSheetControl.waitingLabel -> phase == TransitPhase.waiting && ui.aboardStep != TransitAboardStep.pickStation &&
-            state?.signal != TransitSignal.untrackable && leg?.trackMode != TransitTrackMode.tagoBus
+            state.signal != TransitSignal.untrackable && leg?.trackMode != TransitTrackMode.tagoBus
         TransitSheetControl.reboardPrompt -> (phase == TransitPhase.riding && ui.reboardPickerActive) ||
             (phase == TransitPhase.waiting && ui.aboardStep == TransitAboardStep.pickStation) ||
             (recoveryOffered && ui.pendingRecovery?.phase == PendingRecovery.Phase.pickStation)
@@ -181,6 +181,8 @@ fun transitLandingFallbackText(control: TransitSheetControl, ui: TransitGuideUiS
  * 첫 이동 한 번은 제외), 400ms 뒤 대입하고 실패하면 600ms 뒤 한 번 더. 성패는 `requestFocus(FocusDirection.Enter)`의 Boolean이고 대입 전에 그 행을 화면
  * 안으로 들인다(`bringIntoView` — 화면 밖 행의 포커스 이동은 한소네 커서가 따르지 않는다). 배경 판정은 대입 시점의 실제 앱 상태다.
  *
+ * E97 수동 구간 보기와 복귀는 음성 대기 없이 재대입까지 사용자 이동을 지켜본다. 두 번 모두 실패해 직접 통지할 때만 음성을 기다린다.
+ *
  * iOS 계약에서 옮긴 것: 배경·시트 안 페이지(다른 경로·검색)와 도착 창 위에선 대입하지 않고 이월한다(`deferredLanding`, latest-wins) — 전경 복귀·페이지 닫힘이 한 번 소비한다.
  * 대상이 그 사이 사라졌으면(`vanished`) 폴백 없이 끝난다(새 국면의 착지가 대신한다). 두 번 다 초점을 받지 못하면 그 자리에서 낭독됐을 라벨을 모델 통지로 낸다
  * (`announceLandingFallback` — 착지 못 하면 통지가 유일한 증거, 헌장 §5). 도보 착지(`GuideSheetLanding`)는 대상이 「첫 정보 행」 하나로 정해져 있고 폴백이
@@ -207,16 +209,18 @@ class TransitSheetLanding(
     private val reveal: suspend (TransitSheetControl) -> Unit,
     /** 대입 — 초점을 받지 못했으면 false. 지연은 여기서 두지 않는다. */
     private val focus: (TransitSheetControl) -> Boolean,
+    /** 대상이 입력 포커스를 이미 쥐고 있는가. */
+    private val holdsFocus: (TransitSheetControl) -> Boolean,
     /** 닫힌 대화상자에서 이 창으로 포커스가 돌아올 때까지 기다린다(상한은 구현이 둔다). */
     private val awaitWindowReturn: suspend () -> Unit,
     /** 입력 포커스를 비운다 — 이미 쥔 줄에 다시 요청하면 화면 읽기 커서가 오지 않는다. */
-    private val clearFocus: () -> Unit,
+    private val clearFocus: suspend () -> Unit,
     private val fallbackText: (TransitSheetControl) -> String,
     private val announceFallback: (String) -> Unit,
     private val log: (String) -> Unit = { GuideDiag.log(it) },
     private val sleep: suspend (Long) -> Unit = { delay(it) },
 ) {
-    private class Pending(val target: TransitSheetControl, var since: Double, val note: String, val expectsSystemPlacement: Boolean, val afterDialog: Boolean) {
+    private class Pending(val target: TransitSheetControl, var since: Double, val note: String, val expectsSystemPlacement: Boolean, val windowSettleMs: Long?, val manualSegment: Boolean) {
         var systemPlacementSeen = !expectsSystemPlacement
         var movedAfter: Double? = null
     }
@@ -225,11 +229,17 @@ class TransitSheetLanding(
     /** 아직 앉지도 포기하지도 않은 요청 — `pending`은 문장이 끝나면 비지만 이것은 대입이 끝날 때까지 남는다. */
     private var unfinished: Pending? = null
     private var job: Job? = null
-    private var dialogClosing = false
+    /** 다음 착지가 창 복귀를 기다린 뒤 더 기다릴 시간. null = 창이 바뀌지 않았다. */
+    private var windowSettleMs: Long? = null
 
     /** 도착 창이 닫힌다 — 다음 착지는 창이 돌아오고 시스템이 커서를 놓은 뒤에 한다(그 전에 준 포커스는 창 제목으로 덮인다, 한소네 실측). */
     fun onDialogClosing() {
-        dialogClosing = true
+        windowSettleMs = DIALOG_SETTLE_MS
+    }
+
+    /** 스택 화면(장소 상세)에서 돌아와 시트가 새 창으로 섰다 — 다음 착지는 화면 읽기가 창 이름을 낸 뒤에 한다. */
+    fun onSheetReopening() {
+        windowSettleMs = SHEET_REOPEN_SETTLE_MS
     }
 
     /** 배경·페이지 위에서 이월된 착지 대상(latest-wins). 전경 복귀·페이지 닫힘이 [landDeferred]로 한 번 소비한다. */
@@ -245,9 +255,9 @@ class TransitSheetLanding(
 
     /**
      * 착지 요청 — 새 요청이 앞 요청을 대신한다(latest-wins). `expectsSystemPlacement`(기본값 없음): 시스템이 곧 커서를 둘 요청인가(시트 표시·페이지 닫힘·전경
-     * 복귀) — 참이면 창 안 첫 이동 한 번을 시스템 배치로 보고 세지 않는다. 시트 안 버튼 전이·관측 전이는 거짓.
+     * 복귀·누른 버튼이 사라짐) — 참이면 직후 1초의 묶음과 창 안 첫 이동 한 번을 시스템 배치로 보고 세지 않는다. 버튼이 남는 전이·관측 전이는 거짓.
      */
-    fun land(requested: TransitSheetControl, note: String, expectsSystemPlacement: Boolean) {
+    fun land(requested: TransitSheetControl, note: String, expectsSystemPlacement: Boolean, manualSegment: Boolean = false) {
         val target = when {
             requested == TransitSheetControl.status && viewing() -> TransitSheetControl.legLine
             // 이월된 사이 안내 중인 구간으로 되돌아왔다.
@@ -255,8 +265,8 @@ class TransitSheetLanding(
             else -> requested
         }
         // 대기를 채우기 전에 대신하는 요청이 오면 그 대기를 물려받는다.
-        val afterDialog = dialogClosing || pending?.afterDialog == true
-        dialogClosing = false
+        val settleMs = windowSettleMs ?: pending?.windowSettleMs
+        windowSettleMs = null
         job?.cancel()
         pending = null
         unfinished = null
@@ -271,11 +281,12 @@ class TransitSheetLanding(
             return
         }
         deferred = null
-        val p = Pending(target, clock(), note, expectsSystemPlacement || afterDialog, afterDialog)
+        val p = Pending(target, clock(), note, expectsSystemPlacement || settleMs != null, settleMs, manualSegment)
         pending = p
         unfinished = p
         job = scope.launch {
             run(p)
+            if (pending === p) pending = null
             if (unfinished === p) unfinished = null
         }
     }
@@ -299,52 +310,61 @@ class TransitSheetLanding(
         land(target, note, expectsSystemPlacement = transitTransitionExpectsPlacement(byUser, lostFocus || lostRow, inherited))
     }
 
-    private suspend fun run(p: Pending) {
-        if (p.afterDialog) {
-            awaitWindowReturn()
-            p.since = clock()   // 시스템 배치는 창이 돌아온 때부터 센다
-            sleep(DIALOG_SETTLE_MS)
-        }
-        var speechWait = "settled"
-        val speechStart = clock()
+    private suspend fun waitForSpeech(): Boolean {
+        val start = clock()
         while (!announcementsSettled()) {
-            if ((clock() - speechStart) * 1000 >= SPEECH_WAIT_MS) { speechWait = "cap"; break }
+            if ((clock() - start) * 1000 >= SPEECH_WAIT_MS) return false
             sleep(POLL_MS)
         }
+        return true
+    }
+
+    private suspend fun run(p: Pending) {
+        if (p.windowSettleMs != null) {
+            awaitWindowReturn()
+            p.since = clock()   // 시스템 배치는 창이 돌아온 때부터 센다
+            sleep(p.windowSettleMs)
+        }
+        val speechWait = if (p.manualSegment) {
+            sleep(SEGMENT_SETTLE_MS)
+            "skipped"
+        } else if (waitForSpeech()) "settled" else "cap"
         if (pending !== p) return
-        pending = null
+        if (!p.manualSegment) pending = null
         if (!isTracking()) return
         p.movedAfter?.let { moved ->
             log("controlFocus target=${p.target} reason=userMoved movedMs=${(moved * 1000).toInt()} note=${p.note}")
             return
         }
-        assign(p.target, p.note, speechWait, p.afterDialog)
+        assign(p, speechWait)
     }
 
-    private suspend fun assign(target: TransitSheetControl, note: String, speechWait: String, afterDialog: Boolean) {
+    private suspend fun assign(p: Pending, speechWait: String) {
+        val target = p.target
+        val note = p.note
+        val windowChanged = p.windowSettleMs != null
         if (!isForeground()) { defer(target, "background", "wait", note); return }
-        sleep(LAND_DELAY_MS)
+        if (!p.manualSegment) sleep(LAND_DELAY_MS)
         // 대입 직전 재확인 — 400ms 사이 잠겼거나 페이지가 열렸으면 이월한다.
-        if (!isForeground()) { defer(target, "background", "inFlight", note); return }
-        if (pageOpen()) { defer(target, "modal", "inFlight", note); return }
-        if (!exists(target)) { log("controlFocus target=$target landed=false attempts=1 reason=vanished note=$note"); return }
-        if (afterDialog || (target == TransitSheetControl.legLine && rereadsLegLine())) { clearFocus(); sleep(REREAD_GAP_MS) }
-        reveal(target)
-        var attempts = 1
-        var ok = focus(target)
-        if (!ok) {
-            sleep(RETRY_DELAY_MS)
-            if (!isForeground()) { defer(target, "background", "inFlight", note); return }
-            if (pageOpen()) { defer(target, "modal", "inFlight", note); return }
-            attempts = 2
-            if (!exists(target)) { log("controlFocus target=$target landed=false attempts=$attempts reason=vanished note=$note"); return }
-            reveal(target)
-            ok = focus(target)
+        val result = assignSheetLanding(
+            clears = p.manualSegment || windowChanged || (target == TransitSheetControl.legLine && rereadsLegLine()) || (holdsFocus(target) && cursorTag != target.tag),
+            blocker = { if (!isForeground()) "background" else if (pageOpen()) "modal" else null }, exists = { exists(target) },
+            clearFocus = clearFocus, reveal = { reveal(target) }, focus = { focus(target) }, sleep = sleep,
+        )
+        val attempts = result.attempts
+        val ok = when (result) {
+            is SheetAssign.Blocked -> { defer(target, result.reason, "inFlight", note); return }
+            is SheetAssign.Vanished -> { log("controlFocus target=$target landed=false attempts=$attempts reason=vanished note=$note"); return }
+            is SheetAssign.Done -> result.ok
         }
         if (ok) cursorTag = target.tag
         log("controlFocus target=$target landed=$ok attempts=$attempts speechWait=$speechWait reason=${if (ok) "ok" else "unfocusable"} note=$note")
         if (ok) return
         // 착지 못 했으면 그 자리에서 낭독됐을 라벨을 통지한다(헌장 §5 — 통지가 유일한 증거).
+        if (p.manualSegment) {
+            // 직접 통지는 진행 중인 안내 음성을 끊으므로, 그동안 대상이 바뀌거나 아직 말하고 있으면 생략한다.
+            if (!waitForSpeech() || !isTracking() || pageOpen() || !exists(target)) return
+        }
         val text = fallbackText(target)
         if (text.isEmpty()) { log("landingFallback target=$target skipped=emptyText"); return }
         if (!isForeground()) { defer(target, "background", "fallback", note); return }
@@ -388,6 +408,16 @@ class TransitSheetLanding(
         cursorTag = tag
         val p = pending ?: return
         val elapsed = clock() - p.since
+        if (p.manualSegment) {
+            val placement = segmentSystemPlacement(tag, p.expectsSystemPlacement, elapsed)
+            log("segmentFocus tag=$tag system=$placement elapsedMs=${(elapsed * 1000).toInt()}")
+            if (placement) return
+            // 사용자가 다른 줄로 이동하면 재시도와 대체 낭독도 취소한다.
+            pending = null
+            job?.cancel()
+            unfinished = null
+            return
+        }
         // 시스템 배치는 이벤트 여러 개로 올 수 있다(한소네 실측: 누른 버튼이 사라진 뒤 47ms·82ms 두 번, 화면이 통째로 바뀌면 둘째가 540ms) — 요청 직후 묶음은 사람이 쓸 수 없는 간격이라 모두 배치로 본다.
         if (p.expectsSystemPlacement && elapsed <= SYSTEM_PLACEMENT_BURST_SECONDS) { p.systemPlacementSeen = true; return }
         if (!p.systemPlacementSeen && elapsed <= SYSTEM_PLACEMENT_SECONDS) p.systemPlacementSeen = true
@@ -404,9 +434,11 @@ class TransitSheetLanding(
     companion object {
         const val SPEECH_WAIT_MS = GuideSheetLanding.SPEECH_WAIT_MS
         const val SYSTEM_PLACEMENT_SECONDS = GuideSheetLanding.SYSTEM_PLACEMENT_SECONDS
-        const val SYSTEM_PLACEMENT_BURST_SECONDS = 1.0
+        const val SYSTEM_PLACEMENT_BURST_SECONDS = GuideSheetLanding.SYSTEM_PLACEMENT_BURST_SECONDS
         /** 대화상자가 닫혀 창이 돌아온 뒤 시스템이 커서를 놓기까지(길찾기 확인 질문과 같은 값 — 400ms로는 제목에 남았다). */
         const val DIALOG_SETTLE_MS = 1_000L
+        /** 시트가 새 창으로 다시 선 뒤 화면 읽기가 창 이름(「하단 시트」)을 낼 때까지 — 한소네 13회에서 1.61~1.98초. 그 전에 앉으면 창 이름이 줄 출력을 덮는다. */
+        const val SHEET_REOPEN_SETTLE_MS = 2_500L
         const val DIALOG_RETURN_TIMEOUT_MS = 1_500L
         /** 비운 포커스가 접근성 이벤트로 한 번 나갈 만큼. */
         const val REREAD_GAP_MS = 250L
