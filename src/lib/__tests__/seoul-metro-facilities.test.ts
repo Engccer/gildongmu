@@ -439,7 +439,7 @@ describe("위치의 역 이름 영문 — 원천이 seed와 다르게 부르는 
 
   it.each([
     ["환승통로(뚝섬유원지 방면1-1)", "7호선", "Transfer passage at door 1-1 toward Jayang"],
-    ["당고개 방면2-4", "4호선", "at door 2-4 toward Danggogae"],
+    ["당고개 방면2-4", "4호선", "at door 2-4 toward Buramsan"],
     ["효창공원 방면4-4", "6호선", "at door 4-4 toward Hyochang Park"],
     ["구로디지털 방면3-1", "2호선", "at door 3-1 toward Guro Digital Complex"],
     ["환승통로(동역사 방면1-4 종로3가 방면8-1)", "5호선", "Transfer passage at door 1-4 toward Dongdaemun History & Culture Park and door 8-1 toward Jongno 3ga"],
