@@ -368,7 +368,7 @@ spec `2026-09-02-express-stops-data-design.md`. 둘 다 `includeStops=1` 응답�
 - `trainLineNm` `{종착}행 - {방면}방면( (급행)| (ITX))` → `To {Dest} via {Via}`(급행 꼬리는 `express` 필드가 따로라 버리고, `(ITX)`는 그런 표지가 없어 `… (ITX)`로 싣는다 — 경춘선 `btrainSttus` = `ITX`). 6호선 `응암순환(상선)`은 행선 자리에서 `Eungam Loop`, 방면·현재역·문장 자리에서 역 `Eungam`이다. 종착 자리 규칙은 `destinationNameEn` 하나라 대중교통 안내(`transit-track` `destinationNameEn`)도 `Bound for Eungam Loop`다(E94 판정 2026-12-03, 서울교통공사 공식 영문은 확인하지 못함). 방면의 괄호 노선 힌트(`신촌(경의중앙선)`)는 seed 매칭 힌트로 쓴다.
 - `directionEn`은 상행 `Upbound`·하행 `Downbound`·내선 `Inner Circle`·외선 `Outer Circle`이다. 상행·하행은 역 시간표 줄(`messages/*.json` `timetable.direction`)과 같은 낱말이라야 한다(E94 문구 확정 18번, 2026-12-02: 한 화면에서 `Line 6 Down`과 `Line 6 Downbound`로 갈렸다, 가드 `subway-arrival-en.test.ts`).
 - ⚠ **8호선은 열차가 아직 오지 않은 역의 줄에도 코드 1(도착)을 싣는다**(「[5]번째 전역」·「전역 출발」에 1): `arrivalMessageEn`은 8호선이고 코드가 1일 때만 문장이 뜻하는 코드로 읽는다(`reconcileArvlCd`와 같은 축, E94). 자기 역 문장의 어긋남(「수진 진입」에 1)은 어느 쪽이 맞는지 몰라 부재다.
-- **원천의 역 이름이 seed와 다르면 `station-name-alias.ts` `seedStationName`이 잇는다**(E94, 도착과 시설 위치 공용): 옛 이름(뚝섬유원지·지제·당고개)과 줄인 이름(동역사·구로디지털)이다. 근거는 역 코드, 공식 개명, 이웃 역 셋 중 하나다. 신길온천은 seed 「능길」과 이름이 갈려 판정 전까지 뺐다. seed의 영문 자체가 틀리면 `build-subway-stations.py` `NAME_EN_FIXES`와 자료 값을 함께 고친다(테스트가 대조한다).
+- **원천의 역 이름이 seed와 다르면 `station-name-alias.ts` `seedStationName`이 잇는다**(E94, 도착과 시설 위치 공용): 옛 이름(뚝섬유원지·지제·당고개)과 줄인 이름(동역사·구로디지털)이다. 근거는 역 코드, 공식 개명, 이웃 역 셋 중 하나다. 신길온천은 seed 「능길」로 잇지 않고 도착 자료의 이름만 `ARRIVAL_NAME_EN`이 「Singiloncheon」으로 옮긴다(위원장 판정 2026-12-28). 2호선 지선 열차의 종착 `성수지선`·`신도림지선`은 `destinationNameEn`이 「Seongsu Branch」·「Sindorim Branch」로 옮기고, 지선 판정 코드는 한국어 원문을 본다. seed의 영문 자체가 틀리면 `build-subway-stations.py` `NAME_EN_FIXES`와 자료 값을 함께 고친다(테스트가 대조한다).
 
 ### 순환선(2호선)은 방향·종착 두 필드가 모두 다르게 동작한다
 
@@ -462,6 +462,7 @@ ko 기본 Tmap(2026-07-30 위원장 판정). 도보와 반대 구도로, Tmap `d
   - ⚠ **호출부 규칙 넷**(웹 `announceNewJam` ↔ iOS `announceNewCarJam`, 가드 `e80-traffic-wiring-guard.test.ts`): 정보는 Tmap만 센다(카카오 폴백 재조회는 코드표·경로가 달라 오보) · 기준선이 없으면(아는 정체 null) 첫 정보는 말없이 기준선 · 응답 뒤 이탈이면 침묵 · 보류 중이거나 말하는 중인 통지가 있으면 밀어내지 않고 건너뛴다(latest-wins 한 칸이 임박 명령을 밀어낸다, iOS는 `speechBusy`로 운전자 채널·기기 음성 대기 칸까지). 말하지 못하면(`onDropped`, 웹도 같은 모양) 알린 하나를 되돌린다. 판정은 웹 `newJamsAhead` ↔ Kit `newCarJamsAhead` 공유 fixture `car-jams-ahead-cases.json`. 재조회는 6분·여정 10회(웹 `CAR_ETA_*` ↔ iOS `carEta*`).
 - guide별 `distanceMeters`/`durationSeconds`는 0이 **미제공 의미론**이다. 소비자(웹·iOS·CLI)는 >0일 때만 수치를 병기한다(0m 중복 낭독 차단).
 - 폴백은 Tmap throw 시에만 카카오모빌리티(관측된 "경로 없음"류 graceful 코드가 없어 현재는 전량 throw).
+  - 동작으로 끝나는 guide type(`THEN_MOVE_TYPES`)은 거리를 넣은 문장 「좌회전 후 1.248km 이동」을 `guidanceWithDistance`에 더 싣고 `carStepLine` 네 벌(웹·Kit·`:kit`·CLI)이 있으면 그 문장을 읽는다(E94). ⚠ `guidance`에 거리를 넣지 않는다: 이미 나간 앱이 뒤에 거리를 붙여 두 번 읽는다.
 - 게이트 `hasCarRouteKey`(=tmap∥kakao, 라우트·채팅 declaration 공용). 캐시 `no-store`(실시간 교통, 両 provider 동일) + IP 레이트리밋 60초 10회(Tmap 일 1,000건 쿼터를 도보 폴백과 공유하므로 walk 동형 비용 방어).
 - NCP `duration`은 **밀리초**다(`CLAUDE.md` 단위 함정 참조).
 
