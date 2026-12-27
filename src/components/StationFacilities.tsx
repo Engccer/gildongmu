@@ -4,6 +4,7 @@ import { useCallback, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { StationFacilities as Facilities } from "@/lib/types";
 import { korailFacilityLines } from "@/lib/place-lines/station-facilities";
+import { useLiveNotice } from "@/hooks/useLiveNotice";
 import { useAxisSource } from "@/hooks/useAxisBridge";
 import type { AxisSnapshot } from "@/lib/webmcp/tools/context";
 
@@ -108,6 +109,8 @@ export function StationFacilities({ stationName }: { stationName: string }) {
           : status.kind === "done"
             ? t("ready")
             : "";
+  // 준비 통지는 아래 패널이 같은 말을 하므로 비우고, 조회 중·없음·실패는 이 줄에만 있어 남긴다(A94).
+  const line = useLiveNotice({ text: live, stays: status.kind !== "done" });
 
   return (
     <div className="mt-3">
@@ -124,7 +127,7 @@ export function StationFacilities({ stationName }: { stationName: string }) {
       </button>
 
       <p aria-live="polite" role="status" className="mt-2 min-h-5 text-sm">
-        {live}
+        {line.live}
       </p>
 
       {status.kind === "done" && (

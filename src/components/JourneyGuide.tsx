@@ -61,7 +61,7 @@ export function JourneyGuide({
   onFinished,
 }: {
   plan: JourneyGuidePlan;
-  announce: (text: string, lang?: "ko") => void;
+  announce: (text: string, lang?: "ko", stays?: boolean) => void;
   /** 여정이 끝났다(어느 갈래든). `keepTransit`이면 대중교통 패널이 남아 있다(말미 도보 인계·완료 화면). */
   onFinished: (keepTransit: boolean) => void;
 }) {

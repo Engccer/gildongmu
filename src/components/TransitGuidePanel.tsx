@@ -73,7 +73,7 @@ export function TransitGuidePanel({
    * 이 화면의 **단일 polite 창구**(A40). 기본값 없음 — 생략이 컴파일을 통과하면
    * 통지가 조용히 사라진다(안전 인자에 기본값 금지). 아래 도보 비콘에도 그대로 내린다.
    */
-  announce: (text: string, lang?: "ko") => void;
+  announce: (text: string, lang?: "ko", stays?: boolean) => void;
   /** 세션 활성 전이 통지. 대안 disclosure 안에 마운트된 패널이 접힘으로
       unmount되면 세션이 조용히 죽으므로, 부모가 이 신호로 강제 펼침을 유지한다. */
   onActiveChange?: (active: boolean) => void;

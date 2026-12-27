@@ -8,6 +8,7 @@ import { StepList } from "./WalkRouteBriefing";
 import { carStepItems } from "@/lib/route-step-items";
 import { dataLocale, prefersEnglish } from "@/lib/data-locale";
 import { carCongestionLine } from "@/lib/car-traffic-text";
+import { useLiveNotice } from "@/hooks/useLiveNotice";
 import { awaitGeolocation } from "@/lib/geolocation";
 import { isInKorea } from "@/lib/coverage";
 import { isOutOfCoverageBody } from "@/lib/out-of-coverage";
@@ -134,6 +135,8 @@ export function CarRouteBriefing({
             : status.kind === "done"
               ? t("ready")
               : "";
+  // 준비 통지는 아래 패널이 같은 말을 하므로 비우고, 조회 중·없음·실패는 이 줄에만 있어 남긴다(A94).
+  const line = useLiveNotice({ text: liveMessage, stays: status.kind !== "done" });
 
   return (
     <div className="mt-3">
@@ -150,7 +153,7 @@ export function CarRouteBriefing({
       </button>
 
       <p aria-live="polite" role="status" className="mt-2 min-h-5 text-sm">
-        {liveMessage}
+        {line.live}
       </p>
 
       {status.kind === "done" && (

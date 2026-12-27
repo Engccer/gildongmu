@@ -33,6 +33,7 @@ import {
 import { useGeolocation } from "@/hooks/useGeolocation";
 import { useManualLocation } from "@/hooks/useManualLocation";
 import { useManualLocationJudgment } from "@/hooks/useManualLocationJudgment";
+import { useLiveNotice } from "@/hooks/useLiveNotice";
 import { useManualLocationNotice } from "@/hooks/useManualLocationNotice";
 import { useHeldValue } from "@/hooks/useHeldValue";
 import { useWebMcpTools } from "@/hooks/useWebMcpTools";
@@ -225,7 +226,12 @@ export function PlaceSearch({
   // 최근 검색(스펙 2026-07-26). 초기값 []로 SSR/CSR 일치(hydration), 마운트 후 로드.
   const [recentQueries, setRecentQueries] = useState<RecentQuery[]>([]);
   // 삭제·전체삭제 polite 통지(단일 live region 공유 — idle에서만 표시되므로 검색 통지와 경합 없음)
-  const [recentNotice, setRecentNotice] = useState("");
+  // `seq`: 두 번 이어 지우면 문장이 같아, 순번 없이는 두 번째가 새 통지로 드러나지 않는다(A94).
+  const [recentNotice, setRecentNoticeState] = useState({ text: "", seq: 0 });
+  const setRecentNotice = useCallback(
+    (text: string) => setRecentNoticeState((prev) => ({ text, seq: prev.seq + 1 })),
+    [],
+  );
   const recentDeleteRefs = useRef<(HTMLButtonElement | null)[]>([]);
   // 삭제 후 포커스 복원: 렌더 반영 뒤 이동(rAF 금지 — useEffect+focus가 repo 정본 패턴)
   const recentFocusIndexRef = useRef<number | null>(null);
@@ -837,6 +843,7 @@ export function PlaceSearch({
       canSearchAddress,
       canSearchWeb,
       resetManualNotice,
+      setRecentNotice,
     ],
   );
 
@@ -1253,19 +1260,34 @@ export function PlaceSearch({
           placeErrored: status.kind === "error",
           addrErrored: addrStatus.kind === "error",
         });
-  const liveMessage = manualNotice
-    ? manualNotice
-    : status.kind === "idle" && recentNotice
-      ? recentNotice
-      : (liveParts ?? [])
-          .map((p) =>
-            p.key === "search.searchingFor"
-              ? t(p.key, { query: spokenQuery ?? "" })
-              : t(p.key, p.values ?? {}),
-          )
-          .join(", ");
+  const resultMessage = (liveParts ?? [])
+    .map((p) =>
+      p.key === "search.searchingFor"
+        ? t(p.key, { query: spokenQuery ?? "" })
+        : t(p.key, p.values ?? {}),
+    )
+    .join(", ");
+  // 결과 영역이 서면 그 제목이 같은 문장(건수·0건·주소 조회 실패)을 말하므로 통지는 지난 일이다. 조회 중, 결과 영역이 없는
+  // 실패, 좌표 확인 실패는 이 줄에만 있어 남긴다(A94).
+  const showResults =
+    status.kind === "done" ||
+    addrStatus.kind === "done" ||
+    (canSearchWeb && webResults !== null && webResults.length > 0);
+  const resultNotice = {
+    text: resultMessage,
+    stays: loading || addrStatus.kind === "coordError" || !showResults,
+  };
+  // 게시 통지: 수동 위치 자동 해제가 먼저이고, 최근 검색 조작은 검색 전 화면에서만.
+  const postedNotice = {
+    text: manualNotice.text || (status.kind === "idle" ? recentNotice.text : ""),
+    stays: false,
+    seq: (manualNotice.seq ?? 0) + recentNotice.seq,
+  };
   // 모달이 화면을 점유하는 동안 갱신을 멈춘다(아래 live region 주석이 근거).
-  const heldLive = useHeldValue(liveMessage);
+  const heldLive = useHeldValue({ result: resultNotice, posted: postedNotice });
+  const line = useLiveNotice(heldLive.shown.result, heldLive.shown.posted);
+  // "내 주변" 허브의 줄은 이 화면이 비운 값을 받는다 — 허브가 따로 세면 늦게 열 때 지난 해제가 다시 보인다.
+  const hubNotice = useLiveNotice(manualNotice).live;
 
   // 길찾기 뷰가 열려 있으면 최우선 렌더(상세 위에도 쌓일 수 있음).
   const canShowDirections = canShowTransit || canBriefCarRoute || canShowWalk;
@@ -1300,7 +1322,7 @@ export function PlaceSearch({
         canShowKids={canShowKids}
         canShowEvents={canShowEvents}
         canShowAir={canShowAir}
-        locationNotice={manualNotice}
+        locationNotice={hubNotice}
         onBack={backFromNearbyHub}
       />
     );
@@ -1499,8 +1521,9 @@ export function PlaceSearch({
           닫는 순간 두 번째 발화를 만들고, 그 시점은 포커스가 트리거로 복귀하며
           결과 신호인 새 라벨이 낭독되는 자리라 경쟁자가 붙는다. */}
       <p aria-live="polite" role="status" className="mt-3 min-h-6 text-sm">
-        {heldLive.shown}
+        <span key={heldLive.shown.posted.seq}>{line.live}</span>
       </p>
+      {line.standing && <p className="text-sm">{line.standing}</p>}
 
       {/* 결정론 내비 칩: [길찾기] [내 주변] — 홈의 기능 진입은 이 행 하나로 수렴. */}
       <div className="mt-4 flex flex-wrap gap-2">
@@ -1603,9 +1626,7 @@ export function PlaceSearch({
           장소 에러는 웹/주소 결과가 없을 때만 live region이 통지하므로
           (combinedLiveMessage가 parts 전부 0일 때 search.error 반환),
           status.kind==="error"는 조건에 넣지 않는다(빈 컨테이너·중복 헤딩 방지). */}
-      {(status.kind === "done" ||
-        addrStatus.kind === "done" ||
-        (canSearchWeb && webResults !== null && webResults.length > 0)) && (
+      {showResults && (
         <div className="mt-4">
           <h2
             ref={resultsHeadingRef}

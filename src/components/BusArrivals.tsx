@@ -82,6 +82,8 @@ export function BusArrivals(
       triggerRef={triggerRef}
       busy={busy}
       live={live}
+      // 패널이 열린 뒤 이 줄에 오는 것은 경유정류소 조회 중·없음·실패뿐이고 다른 표시가 없다.
+      liveStays
       open={status.kind === "done"}
       heading={status.kind === "done" ? `${t("ready")} ${t("asOf", { time: status.at })}` : ""}
       headingRef={headingRef}

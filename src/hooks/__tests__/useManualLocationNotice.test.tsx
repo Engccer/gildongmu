@@ -26,7 +26,7 @@ function Harness() {
   return (
     <div>
       <p aria-live="polite" role="status">
-        {notice}
+        {notice.text}
       </p>
       <button type="button" onClick={resetNotice}>
         reset

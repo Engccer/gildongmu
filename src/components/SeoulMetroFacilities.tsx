@@ -7,6 +7,7 @@ import type { SeoulMetroFacilities as Facilities } from "@/lib/types";
 import { hasHangul } from "@/lib/format";
 import { prefersEnglish } from "@/lib/data-locale";
 import { metroFacilityGroups, metroHeadingLine } from "@/lib/place-lines/station-metro";
+import { useLiveNotice } from "@/hooks/useLiveNotice";
 import { useAxisSource } from "@/hooks/useAxisBridge";
 import type { AxisSnapshot } from "@/lib/webmcp/tools/context";
 
@@ -121,6 +122,8 @@ export function SeoulMetroFacilities({
             : "";
   const headingLine =
     status.kind === "done" ? metroHeadingLine(status.facilities, stationName, t, locale) : "";
+  // 준비 통지는 아래 패널이 같은 말을 하므로 비우고, 조회 중·없음·실패는 이 줄에만 있어 남긴다(A94).
+  const line = useLiveNotice({ text: live, stays: status.kind !== "done" });
 
   return (
     <div className="mt-3">
@@ -136,7 +139,7 @@ export function SeoulMetroFacilities({
       </button>
 
       <p aria-live="polite" role="status" className="mt-2 min-h-5 text-sm">
-        {live}
+        {line.live}
       </p>
 
       {status.kind === "done" && (

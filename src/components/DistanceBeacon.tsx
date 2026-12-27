@@ -103,7 +103,7 @@ export function DistanceBeacon({
    * 이 화면의 **단일 polite 창구**(A40). 기본값 없음 — 생략이 컴파일을 통과하면
    * 통지가 조용히 사라진다(안전 인자에 기본값 금지). 빈 문자열은 게시하지 않는다.
    */
-  announce: (text: string, lang?: "ko") => void;
+  announce: (text: string, lang?: "ko", stays?: boolean) => void;
   /** 세션 종료 1회 통지(A25 승차 전 도보 핸드오프) — `useRouteGuide` 동명 옵션 그대로. */
   onSessionEnd?: (reason: "arrived" | "ended") => void;
   /**
@@ -169,7 +169,10 @@ export function DistanceBeacon({
   // 화면 수명 내내 마운트돼 있으므로 구조적으로 사라졌다.
   useEffect(() => {
     if (!guide.liveText) return;
-    announce(guide.liveText);
+    // 위치 권한 거부는 이 문장으로만 안다(세션이 끝나 패널에 상태 줄이 없다) — 비우지 않게 남긴다(A94).
+    announce(guide.liveText, undefined, guide.status === "denied");
+    // 상태만 바뀐 렌더에서 앞 문장을 다시 게시하지 않는다(톤이 끝난 뒤에야 문장이 오는 경우가 있다).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [guide.liveText, announce]);
 
   // 재조회 버튼은 성공(offRoute 해제)·경로 자동 복귀 순간 언마운트된다(E69 래치는 회차 안에서 내리지 않는다). 포커스를 쥔
