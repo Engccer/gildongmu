@@ -285,7 +285,7 @@ const DECLARATIONS: GatedDeclaration[] = [
       parametersJsonSchema: {
         type: "object",
         properties: {
-          routeNo: { type: "string", description: "노선 번호(예: 272, N62, 강동01)" },
+          routeNo: { type: "string", description: "노선 번호(예: 272, N62, 종로13)" },
           toStop: { type: "string", description: "그 버스가 가는지 묻는 정류소·역 이름" },
           fromStop: { type: "string", description: "타는 정류소 이름(사용자가 말했을 때만)" },
           place: { type: "string", description: "노선이 다니는 지역·지명(사용자가 말했을 때만. 없으면 현재 위치 또는 보고 있는 장소 기준)" },

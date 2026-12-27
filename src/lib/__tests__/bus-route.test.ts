@@ -67,7 +67,7 @@ describe("노선 번호 정규화와 대조", () => {
   it("「번」「버스」 꼬리와 공백을 떼고 영문을 대문자로 맞춘다", () => {
     expect(normalizeRouteNo(" 272번 ")).toBe("272");
     expect(normalizeRouteNo("n62번 버스")).toBe("N62");
-    expect(normalizeRouteNo("강동01")).toBe("강동01");
+    expect(normalizeRouteNo("종로13")).toBe("종로13");
   });
 
   it("같은 번호와 한글 지역 꼬리만 붙은 이름만 같은 노선이다", () => {
@@ -75,7 +75,7 @@ describe("노선 번호 정규화와 대조", () => {
     expect(routeNoMatches("30-3하남", "30-3")).toBe(true);
     expect(routeNoMatches("2720", "272")).toBe(false);
     expect(routeNoMatches("1003(심야)", "1003")).toBe(false);
-    expect(routeNoMatches("강동01", "01")).toBe(false);
+    expect(routeNoMatches("종로13", "13")).toBe(false);
     expect(routeNoMatches("272", "")).toBe(false);
   });
 });
