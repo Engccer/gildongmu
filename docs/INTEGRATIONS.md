@@ -770,7 +770,7 @@ spec 같은 문서 §4.2. 위원장 판정(2026-09-10)의 전제 "도보와 같�
 
 - **역 POI의 `nameRoman`은 음차가 아니라 영문 역명이다**(`Yeouido Station, Line 5`, `station-name-en.ts`): 역 레이아웃 분류 ∧ 600m 안 seed 역일 때만 싣는다.
 
-A52·A53·A55에서 정한 것: CLI 포매터의 도보 줄은 한국어 고정 문구이고 마지막 도보를 늘 "목적지까지"로 써서 대상이 아니다(A52). 줄 전체 한국어 안은 기각(외국인이 못 알아듣고 탑승 줄과 방식이 갈린다). 출입구 승격본은 로마자가 없다(A53). iOS 도보 목적지 전환 통지는 호출부(`PlaceDetailView`·`BeaconTrackingSheet`·`DirectionsTabView`·`GuideSessionCoordinator`)가 라틴 표기(`labelRoman`, 기본값 없음)를 운반하고, 라틴 표기가 없으면 이름 없는 문구(`ios.guide.destChangedNoName`)다. 소스 가드 `beacon-dest-name-guard.test.ts`(A55).
+A52·A53·A55에서 정한 것: CLI 포매터의 도보 줄은 한국어 고정 문구이고 마지막 도보를 늘 "목적지까지"로 써서 대상이 아니다(A52). 줄 전체 한국어 안은 기각(외국인이 못 알아듣고 탑승 줄과 방식이 갈린다). 출입구 승격본은 로마자가 없다(A53). iOS 도보 목적지 전환 통지는 호출부(`PlaceDetailView`·`BeaconTrackingSheet`·`DirectionsTabView`·`GuideSessionCoordinator`)가 라틴 표기(`labelRoman`, 기본값 없음)를 운반하고, 라틴 표기가 없으면 이름 없는 문구(`ios.guide.destChangedNoName`)다. 소스 가드 `beacon-dest-name-guard.test.ts`(A55). 웹은 2026-12-28(E94)부터 같다: 도보와 자동차는 라틴 표기가 없으면 원명으로 물러나고(이름 없는 시작 문장이 없다), 대중교통 시작은 `transitWalkDestinationName`이라 이름 없는 문장이 된다.
 
 ### 카카오 장소의 영어 이름은 같은 곳의 TourAPI 영문 제목이고, 짝은 한글 괄호 일치와 3km다
 
