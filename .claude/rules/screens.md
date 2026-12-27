@@ -59,6 +59,7 @@ Claude Code는 위 `paths`에 맞는 파일을 읽을 때 이 파일을 자동�
 - **현위치 수동 지정: 유효 위치를 소비하는 화면과 표시줄을 함께 옮긴다**(장소 앵커 > 수동 위치 > GPS, 실시간 안내만 실좌표). 라벨은 `isManualLocationVerified`까지 본다(가드 `manual-location-copy.test.ts`). → PATTERNS
 - **"내 주변" 장소 목록 5종은 "더 보기" 단계 공개**(10건 + 회당 10, 라우트 옵트인 `limit`≤50 + `total`, 웹 `NEARBY_LIMIT_MAX` ↔ Kit `fetchLimit`). 포커스는 첫 새 항목, 별도 통지 금지. → PATTERNS
 - **역 상세 레이아웃은 `stationLayoutKind`(Kit `StationPhone.swift` ↔ 웹 `station-phone.ts`)가 켠다**(E44): `isStation`은 역 섹션 로드와 비역 분기의 역 섹션 표시에만, 경유역 전화번호는 같은 역·같은 노선·1km 후보만. 가드 `station-detail-guard.test.ts`. → INTEGRATIONS
+- **저절로 뜨는 역 구역의 조회 실패와 iOS 새로고침은 `showsStationFailures`(웹·Kit)가 켠다**(E94): 조회 자체는 넓은 `isStation` 그대로다. ⚠ 분류가 비었으면 보인다(안내 시트의 목적지, 나들이 기록, 주소 카드는 진짜 역이어도 분류 없이 만든다). fixture `station-layout-cases.json`.
 - **검색→상세 흐름**: 단일 검색창, 카테고리 칩 필터, 장소 선택 시 **History API 뷰 전환**(카카오는 ID 단건조회 없어 메모리 `Place`로 상세). `?q=` URL 동기화 + request-id ref로 stale 응답 폐기.
 - **검색창 3섹션 결정론 병렬**(장소+주소 병렬, 정확도순 플랫 리스트). ⚠ 부활 금지 3종: Gemini 자연어 라우터·명소 별도 섹션·버킷 섹션 그룹핑(버킷은 칩 필터 축으로만). → PATTERNS
 - **프리필 진입과 `?dir=` 복원은 필드 값이 같아도 다른 진입이라 표식으로 가른다**(`openDirections`의 `prefill` ↔ iOS `DirectionsPrefill`): 자동 조회를 `initialTo` 값에 걸지 말 것, 양끝이 있을 때만 조회. → PATTERNS
