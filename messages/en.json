@@ -341,7 +341,8 @@
     "lines": "Lines",
     "transfer": "Transfer station",
     "operator": "Operator",
-    "source": "Source: National urban-railway station standard data (Korea National Railway)."
+    "source": "Source: National urban-railway station standard data (Korea National Railway).",
+    "error": "Couldn't load line info."
   },
   "timetable": {
     "heading": "First & last trains",

@@ -1251,6 +1251,7 @@
     <string name="station_unknown">Unknown</string>
     <string name="station_wheelchairLifts">Wheelchair lifts</string>
     <string name="station_yes">Available</string>
+    <string name="stationMeta_error">Couldn\'t load line info.</string>
     <string name="stationMeta_heading">Station info</string>
     <string name="stationMeta_lines">Lines</string>
     <string name="stationMeta_operator">Operator</string>

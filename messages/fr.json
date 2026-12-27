@@ -341,7 +341,8 @@
     "lines": "Lignes",
     "transfer": "Station de correspondance",
     "operator": "Exploitant",
-    "source": "Source : données standard des stations de métro urbain nationales (KR National Railway)."
+    "source": "Source : données standard des stations de métro urbain nationales (KR National Railway).",
+    "error": "Impossible de charger les infos sur les lignes."
   },
   "timetable": {
     "heading": "Premier et dernier train",

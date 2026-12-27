@@ -341,7 +341,8 @@
     "lines": "Líneas",
     "transfer": "Estación de transbordo",
     "operator": "Operador",
-    "source": "Fuente: datos estándar de estaciones de ferrocarril urbano nacional (KR National Railway)."
+    "source": "Fuente: datos estándar de estaciones de ferrocarril urbano nacional (KR National Railway).",
+    "error": "No se pudo cargar la información de las líneas."
   },
   "timetable": {
     "heading": "Primer y último tren",

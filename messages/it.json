@@ -341,7 +341,8 @@
     "lines": "Linee",
     "transfer": "Stazione di interscambio",
     "operator": "Gestore",
-    "source": "Fonte: dati standard delle stazioni ferroviarie urbane nazionali (KR National Railway)."
+    "source": "Fonte: dati standard delle stazioni ferroviarie urbane nazionali (KR National Railway).",
+    "error": "Impossibile caricare le informazioni sulle linee."
   },
   "timetable": {
     "heading": "Primo e ultimo treno",

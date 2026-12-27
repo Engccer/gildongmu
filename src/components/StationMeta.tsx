@@ -11,13 +11,13 @@ import { useAxisSource } from "@/hooks/useAxisBridge";
 import type { AxisSnapshot } from "@/lib/webmcp/tools/context";
 
 /**
- * 화면은 `done`만 그리고 나머지는 조용히 숨기지만(보조 정보), 도구층엔 3-state를 구조로 준다.
+ * 화면은 loading·empty를 숨기고 error는 문장으로 낸다(3-state). 도구층엔 네 상태를 구조로 준다.
  * `gen`은 요청 세대(WebMCP 축 결박, spec §5.4).
  */
 type Status =
   | { kind: "loading"; gen: number; previous?: Meta }
-  | { kind: "empty"; gen: number }
-  | { kind: "error"; gen: number }
+  | { kind: "empty"; gen: number } // 미커버(null) — 미노출
+  | { kind: "error"; gen: number } // 조회 실패 — 제목과 실패 문장으로 남긴다
   | { kind: "done"; gen: number; meta: Meta; refreshError?: true };
 
 /**
@@ -25,7 +25,7 @@ type Status =
  *
  * 시설 컴포넌트(외부 API 온디맨드 버튼)와 달리 정적 seed라 빠르고, 영문역명은
  * 외국인에게 즉시 보여야 A3 성과(외국인 역명 정합)가 실현되므로 진입 시 자동 fetch.
- * 보조 정보라 매칭 실패/에러는 조용히 숨긴다(null 렌더). en 로케일은 영문역명을
+ * 매칭 실패(그 역에 원래 없음)는 보이지 않고, 조회 실패는 제목과 실패 문장으로 남긴다(iOS 역 상세와 같다). en 로케일은 영문역명을
  * 메인으로(한글명 보조 lang="ko"), ko 로케일은 영문역명을 보조로 한 줄 보강.
  * seed는 서버 전용이라 /api/station/meta 경유. 자동 등장 보조 정보라 live region 불필요.
  */
@@ -87,7 +87,7 @@ export function StationMeta({
         const meta = (body.meta as Meta) ?? null;
         setStatus(meta ? { kind: "done", gen, meta } : { kind: "empty", gen });
       } catch {
-        // 보조 정보 — 실패는 조용히 숨긴다(취소는 무시).
+        // 취소는 무시. 도달하면 진짜 조회 실패다.
         if (controller.signal.aborted) return;
         setStatus((prev) =>
           prev.kind === "loading" && prev.gen === gen && prev.previous
@@ -121,7 +121,19 @@ export function StationMeta({
     onShownChange?.(shown);
   }, [onShownChange, shown]);
 
-  if (status.kind !== "done") return null;
+  if (status.kind === "loading" || status.kind === "empty") return null;
+  if (status.kind === "error") {
+    const message = <p className="mt-1 text-sm">{t("error")}</p>;
+    if (embedded) return message; // 제목은 역 상세의 섹션이 이미 세웠다.
+    return (
+      <section aria-labelledby={headingId} className="mt-3 rounded-md border border-border p-3">
+        <h3 id={headingId} className="text-base font-semibold">
+          {t("heading")}
+        </h3>
+        {message}
+      </section>
+    );
+  }
   const meta = status.meta;
 
   const isEn = prefersEnglish(locale);

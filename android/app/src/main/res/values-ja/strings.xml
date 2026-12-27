@@ -1251,6 +1251,7 @@
     <string name="station_unknown">情報なし</string>
     <string name="station_wheelchairLifts">車いすリフト</string>
     <string name="station_yes">あり</string>
+    <string name="stationMeta_error">路線情報を取得できませんでした。</string>
     <string name="stationMeta_heading">駅情報</string>
     <string name="stationMeta_lines">路線</string>
     <string name="stationMeta_operator">運営機関</string>

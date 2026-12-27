@@ -1251,6 +1251,7 @@
     <string name="station_unknown">Desconocido</string>
     <string name="station_wheelchairLifts">Elevadores para silla de ruedas</string>
     <string name="station_yes">Disponible</string>
+    <string name="stationMeta_error">No se pudo cargar la información de las líneas.</string>
     <string name="stationMeta_heading">Información de la estación</string>
     <string name="stationMeta_lines">Líneas</string>
     <string name="stationMeta_operator">Operador</string>

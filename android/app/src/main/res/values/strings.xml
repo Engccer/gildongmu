@@ -1336,6 +1336,7 @@
     <string name="station_unknown">정보 없음</string>
     <string name="station_wheelchairLifts">휠체어 리프트</string>
     <string name="station_yes">있음</string>
+    <string name="stationMeta_error">노선 정보를 불러오지 못했습니다.</string>
     <string name="stationMeta_heading">역 정보</string>
     <string name="stationMeta_lines">노선</string>
     <string name="stationMeta_operator">운영기관</string>

@@ -1251,6 +1251,7 @@
     <string name="station_unknown">Sconosciuto</string>
     <string name="station_wheelchairLifts">Montascale per sedie a rotelle</string>
     <string name="station_yes">Disponibile</string>
+    <string name="stationMeta_error">Impossibile caricare le informazioni sulle linee.</string>
     <string name="stationMeta_heading">Informazioni sulla stazione</string>
     <string name="stationMeta_lines">Linee</string>
     <string name="stationMeta_operator">Gestore</string>
