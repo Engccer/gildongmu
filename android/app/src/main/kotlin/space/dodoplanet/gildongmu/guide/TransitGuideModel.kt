@@ -2292,7 +2292,7 @@ class TransitGuideModel(
 
     /**
      * 상시 표시 조립기(§12.3) — 완성 문장 파트를 공백으로 연결하는 단일 헬퍼. 종전엔 시트가 쉼표 조립(joinText)을 따로 해 "기준., " 이중 구두점과
-     * stationCountAbout·lastUpdated 누락 드리프트가 났었다(피드백 #9). `now`(ms)는 위치 보존 창(E35)을 판정할 시각이다 — 화면은 `positionClock`, 통지는 지금(기본값
+     * lastUpdated 누락 드리프트가 났었다(피드백 #9). `now`(ms)는 위치 보존 창(E35)을 판정할 시각이다 — 화면은 `positionClock`, 통지는 지금(기본값
      * 없음: 생략이 컴파일을 통과하면 한쪽이 조용히 다른 시계를 쓴다).
      */
     fun statusLineText(state: TransitGuideState, leg: TransitGuideLeg, now: Double): String {
@@ -2345,11 +2345,6 @@ class TransitGuideModel(
             parts += renderer.render(transitSelectedVehicleLine(isEn = transitGuideIsEn, desc = desc))
         }
         if (arrival.isNotEmpty()) parts += arrival
-        // 잔여를 못 받은 승차 중의 어림 정거장 수 — 도착 조각과 겹치지 않는 별도 문장이다.
-        val count = leg.stationCount
-        if (riding && !unobserved && state.remaining == null && count != null) {
-            parts += strings.get("transitGuide.stationCountAbout", count)
-        }
         // 근사 주석(`approxNote`)은 지방버스만(대기 중에도 근사 예고). 지하철·서울버스 근사는 2026-09-11부터 비관측이라 접근 차량 기준이 아니다 — 국면을 보지 않는
         // 잠금 술어로 갈라 선언 도착 뒤에도 상속되지 않게(리뷰 m2). 집합이 있으면(E76 후속 ⓓ) 탄 노선을 모르므로 `approxNoteLanes`(추천 노선 기준임을 말한다).
         if (leg.trackMode == TransitTrackMode.tagoBus) {

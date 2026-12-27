@@ -740,7 +740,7 @@ export function useTransitGuide(
         // 오는지 못 받았다"(3-state의 unknown).
         // ⚠ `noArrivalInfo`는 **관측된 도달 사례가 없는 방어선**이다(리뷰 검출력 실측 2026-09-12):
         // 서울버스 `arrmsg`·지하철 `arvlMsg2`는 매칭된 관측이면 언제나 있고, 완성 문장이 없는
-        // 지방버스는 근사 잠금이라 riding에서 `stationCountAbout`이 따로 선다. 그래도 두는 이유는
+        // 지방버스는 근사 잠금이다. 그래도 두는 이유는
         // 생략 분기가 있는 한 줄이 문맥 문장에서 끝나는 경로가 열려 있고, 그때 "조회가 멈췄나"로
         // 읽히기 때문이다. 실제 도달 여부는 실승차가 답한다(BACKLOG §2 E39 행 ④).
         // 승차 중 현재역(E35 spec §6 판정 1): 도착 피드가 아직 열차를 못 본 구간에 위치가 잡혀 있으면 신호
@@ -762,12 +762,6 @@ export function useTransitGuide(
           ? piece(selectedVehicleLine(isEn, selectedDescription))
           : ui(""),
         arrival,
-        // 잔여를 못 받은 승차 중의 어림 정거장 수 — 도착 조각과 겹치지 않는 별도 문장이다.
-        ui(
-          riding && !unobserved && s.remaining == null && leg.stationCount != null
-            ? t("stationCountAbout", { count: leg.stationCount })
-            : "",
-        ),
         // 근사 주석(`approxNote`)은 지방버스만(대기 중에도 근사 예고). 지하철·서울버스
         // 근사는 2026-09-11부터 비관측이라 접근 차량 기준이 아니다(리뷰 m2 — 국면이 아니라 잠금 술어).
         // 집합이 있으면(E76 후속 ⓓ) 탄 노선을 모르므로 `approxNoteLanes`(추천 노선 기준임을 말한다) — 승차 중 폴은 추천 노선 하나다.

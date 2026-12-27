@@ -1976,7 +1976,7 @@ final class TransitGuideModel {
 
     /// 상시 표시 조립기(§12.3) — 완성 문장 파트를 공백으로 연결하는
     /// 단일 헬퍼. 종전엔 시트가 쉼표 조립(joinText)을 따로 해 "기준., " 이중
-    /// 구두점과 stationCountAbout·lastUpdated 누락 드리프트가 났었다(피드백 #9).
+    /// 구두점과 lastUpdated 누락 드리프트가 났었다(피드백 #9).
     /// `now`(ms)는 위치 보존 창을 판정할 시각이다 — 화면은 `positionClock`(기본값 없음).
     func statusLineText(state: TransitGuideState, leg: TransitGuideLeg, now: Double) -> String {
         let boarding = state.phase == .boarding
@@ -2028,10 +2028,6 @@ final class TransitGuideModel {
                 transitSelectedVehicleLine(isEn: transitGuideIsEn, desc: desc)))
         }
         if !arrival.isEmpty { parts.append(arrival) }
-        // 잔여를 못 받은 승차 중의 어림 정거장 수 — 도착 조각과 겹치지 않는 별도 문장이다.
-        if riding, !unobserved, state.remaining == nil, let count = leg.stationCount {
-            parts.append(appLocalized("transitGuide.stationCountAbout", count))
-        }
         // 근사 주석(`approxNote`)은 지방버스만(대기 중에도 근사 예고). 지하철·서울버스 근사는
         // 2026-09-11부터 비관측이라 접근 차량 기준이 아니다 — 국면을 보지 않는 잠금 술어로 갈라 선언 도착
         // 뒤에도 상속되지 않게(리뷰 m2).

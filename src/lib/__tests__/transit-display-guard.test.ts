@@ -185,3 +185,15 @@ describe("대중교통 안내 시작 게이트 (조건으로 본다, 개수로 �
     expect(kit).toContain('dataLocale == "ko" && provider == "tmap"');
   });
 });
+
+describe("승차 중 상태 문장은 구간 전체의 정거장 수를 말하지 않는다(A95)", () => {
+  // iOS 모델은 앱 타깃이라 Swift 단위 테스트가 없다 — 조립 함수 본문을 소스에서 잘라 본다.
+  it("iOS statusLineText", () => {
+    const src = read("ios/Gildongmu/Directions/TransitGuideModel.swift");
+    const from = src.indexOf("func statusLineText(");
+    const to = src.indexOf('parts.filter { !$0.isEmpty }.joined(separator: " ")', from);
+    expect(from).toBeGreaterThan(0);
+    expect(to).toBeGreaterThan(from);
+    expect(src.slice(from, to)).not.toMatch(/stationCountAbout|leg\.stationCount/);
+  });
+});

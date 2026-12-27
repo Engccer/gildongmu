@@ -1176,6 +1176,8 @@ describe("TransitGuidePanel — 승차 대기·탑승·도착 여정", () => {
 
     await waitFor(() => expect(statusLine().textContent).toContain("stateRidingNotYetVisible"));
     expect(statusLine().textContent).not.toContain("transitGuide.currentStation");
+    // A95: 남은 정거장을 못 받아도 구간 전체의 정거장 수(8)를 말하지 않는다 — 가운데 역에서 타면 틀린 값이다.
+    expect(statusLine().textContent).not.toContain("stationCountAbout");
     fireEvent.click(await screen.findByRole("button", { name: "transitGuide.viaStopsTrain:2" }));
     expect(screen.queryByText(/transitGuide\.viaCurrent/)).toBeNull();
   });

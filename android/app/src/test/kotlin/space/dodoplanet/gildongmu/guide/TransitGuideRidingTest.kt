@@ -128,6 +128,17 @@ class TransitGuideRidingTest {
         assertTrue(h.model.statusLineText(s, leg, h.model.ui.value.positionClock).contains(expected))
     }
 
+    @Test fun `남은 정거장을 못 받은 승차 중 상태 문장은 구간 전체의 정거장 수를 말하지 않는다`() = transitTest(dispatcher) { h ->
+        boardAndRide(h)
+        val s = assertNotNull(h.model.ui.value.state)
+        val leg = assertNotNull(h.model.currentLeg)
+        assertEquals(TransitPhase.riding, s.phase)
+        assertNull(s.remaining)
+        val count = assertNotNull(leg.stationCount)
+        val line = h.model.statusLineText(s, leg, h.model.ui.value.positionClock)
+        assertFalse(line.contains(h.catalog.get("transitGuide.stationCountAbout", count)), line)
+    }
+
     @Test fun `조회 중 탑승 변경으로 결박이 바뀐 뒤의 늦은 응답은 버린다`() = transitTest(dispatcher) { h ->
         h.queuePath("/api/transit/position", PathReply(200, found("올림픽공원"), delayMs = 5_000))
         boardAndRide(h)
