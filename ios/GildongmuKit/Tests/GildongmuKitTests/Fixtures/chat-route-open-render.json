@@ -103,7 +103,7 @@
       "groups": [{"origin": "서울역", "dest": "경복궁", "modes": [], "via": "잠실역", "line": null}]
     },
     {
-      "name": "지금 위치에서 가는 답과 말한 출발지의 답은 도착지가 같아도 카드가 다르고, 온 순서대로 선다",
+      "name": "지금 위치에서 가는 답과 말한 출발지의 답은 도착지가 같아도 카드가 다르고, 온 순서대로 서며, 말한 출발지의 카드에 출발지와 도착지 줄이 선다",
       "renders": [
         {
           "type": "route-open",
@@ -153,7 +153,7 @@
         }
       ],
       "groups": [
-        {"origin": "서울역", "dest": "경복궁", "modes": [], "via": "잠실역", "line": null},
+        {"origin": "서울역", "dest": "경복궁", "modes": [], "via": "잠실역", "line": "route"},
         {"origin": null, "dest": "경복궁", "modes": ["walk", "car"], "via": "여의도역", "line": null}
       ]
     },
@@ -220,7 +220,7 @@
       ]
     },
     {
-      "name": "지금 위치의 답과 말한 출발지의 답이 도착지까지 다르면 이름 줄이 선다",
+      "name": "지금 위치의 답과 말한 출발지의 답이 도착지까지 다르면 지금 위치의 카드에는 도착지 이름 줄이 선다",
       "renders": [
         {
           "type": "route-start",
@@ -248,7 +248,7 @@
       ],
       "groups": [
         {"origin": null, "dest": "강남역", "modes": ["walk"], "via": null, "line": "dest"},
-        {"origin": "서울역", "dest": "경복궁", "modes": [], "via": null, "line": "dest"}
+        {"origin": "서울역", "dest": "경복궁", "modes": [], "via": null, "line": "route"}
       ]
     },
     {

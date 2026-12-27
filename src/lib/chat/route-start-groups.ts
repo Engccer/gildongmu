@@ -28,6 +28,9 @@ export interface RouteStartGroup {
 
 const samePoint = (a: { lat: number; lng: number }, b: { lat: number; lng: number }) => a.lat === b.lat && a.lng === b.lng;
 
+/** 지금 위치(null)끼리는 같고, 지금 위치와 말한 출발지는 다르다. */
+const sameOrigin = (a: RouteStartGroup["origin"], b: RouteStartGroup["origin"]) => (a && b ? samePoint(a, b) : a === b);
+
 function originOf(render: RouteStartRenderPayload | RouteOpenRenderPayload): RouteStartGroup["origin"] {
   return render.type === "route-open"
     ? { ...render.origin, label: render.originLabel, labelRoman: render.originRoman }
@@ -40,7 +43,7 @@ export function groupRouteStartRenders(renders: readonly RenderPayload[]): Route
     if (render.type !== "route-start" && render.type !== "route-open") return;
     const origin = originOf(render);
     let group = groups.find(
-      (g) => samePoint(g.dest, render.dest) && (g.origin && origin ? samePoint(g.origin, origin) : g.origin === origin),
+      (g) => samePoint(g.dest, render.dest) && sameOrigin(g.origin, origin),
     );
     if (!group) {
       group = {
@@ -71,13 +74,12 @@ export function routeStartOpenVia(group: RouteStartGroup): RouteStartVia {
 export type RouteCardLine = "route" | "dest" | null;
 
 /**
- * 한 답의 카드들 가운데 이 카드의 첫 줄(iOS Kit과 같은 판정). 출발지 수도 묶기처럼 좌표로 센다.
- * - 말한 출발지가 둘 이상이면 말한 출발지의 카드마다 「…에서 …까지」를 둔다(E93, 위원장 판정 2026-12-28). 도착지가 그 줄에 있어
+ * 한 답의 카드들 가운데 이 카드의 첫 줄(iOS Kit과 같은 판정). 출발지 수도 묶기처럼 좌표로 세고, 지금 위치도 하나로 센다.
+ * - 출발지가 둘 이상이면 말한 출발지의 카드마다 「…에서 …까지」를 둔다(E93, 위원장 판정 2026-12-28). 도착지가 그 줄에 있어
  *   도착지 이름 줄은 겹치지 않는다.
  * - 아니면 서로 다른 도착지가 둘 이상일 때만 도착지 이름을 둔다(R12).
  */
 export function routeCardLine(groups: readonly RouteStartGroup[], group: RouteStartGroup): RouteCardLine {
-  const origins = groups.flatMap((g) => g.origin ?? []);
-  if (group.origin && origins.some((o) => !samePoint(o, origins[0]))) return "route";
+  if (group.origin && groups.some((g) => !sameOrigin(g.origin, group.origin))) return "route";
   return groups.some((g) => !samePoint(g.dest, groups[0].dest)) ? "dest" : null;
 }

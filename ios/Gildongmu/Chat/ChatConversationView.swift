@@ -432,7 +432,7 @@ private struct MessageBubbleView: View {
             }
             // 경로 카드의 [안내 시작](E83 R1·R12): 한 답의 `route-start`·`route-open` 렌더를 출발지와 도착지별로 묶어 카드 하나씩
             // 그린다(E93). 구획 헤딩은 없다.
-            // 도착지나 말한 출발지가 둘 이상일 때만 카드 첫 줄을 둔다.
+            // 도착지나 출발지가 둘 이상일 때만 카드 첫 줄을 둔다.
             if showsRouteStartCard {
                 let groups = routeStartCardGroups(message.renders)
                 ForEach(groups, id: \.self) { group in
