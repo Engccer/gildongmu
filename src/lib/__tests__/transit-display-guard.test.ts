@@ -186,14 +186,19 @@ describe("대중교통 안내 시작 게이트 (조건으로 본다, 개수로 �
   });
 });
 
-describe("승차 중 상태 문장은 구간 전체의 정거장 수를 말하지 않는다(A95)", () => {
-  // iOS 모델은 앱 타깃이라 Swift 단위 테스트가 없다 — 조립 함수 본문을 소스에서 잘라 본다.
-  it("iOS statusLineText", () => {
-    const src = read("ios/Gildongmu/Directions/TransitGuideModel.swift");
+describe("승차 중 상태 문장의 정거장 수는 구간 전체가 아니라 지금 역이나 탄 역부터 센다(A95)", () => {
+  // iOS 모델은 앱 타깃이라 Swift 단위 테스트가 없다 — 조립 함수와 탄 역을 적는 자리를 소스에서 잘라 본다.
+  const src = read("ios/Gildongmu/Directions/TransitGuideModel.swift");
+  it("iOS statusLineText는 Kit 판정만 읽는다", () => {
     const from = src.indexOf("func statusLineText(");
     const to = src.indexOf('parts.filter { !$0.isEmpty }.joined(separator: " ")', from);
     expect(from).toBeGreaterThan(0);
     expect(to).toBeGreaterThan(from);
-    expect(src.slice(from, to)).not.toMatch(/stationCountAbout|leg\.stationCount/);
+    const body = src.slice(from, to);
+    expect(body).toContain("transitRidingStops(");
+    expect(body).not.toContain("leg.stationCount");
+  });
+  it("iOS는 승차할 때 기준 역을 지우기 전에 탄 역으로 옮긴다", () => {
+    expect(src).toMatch(/if !sameRide \{ boardedStopIndex = boardOverrideIndex \}\s+boardOverrideIndex = nil/);
   });
 });

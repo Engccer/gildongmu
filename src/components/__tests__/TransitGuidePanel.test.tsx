@@ -1144,6 +1144,8 @@ describe("TransitGuidePanel — 승차 대기·탑승·도착 여정", () => {
     await waitFor(() => expect(statusLine().textContent).toContain("transitGuide.currentStation"));
     expect(statusLine().textContent).toContain("왕십리(성동구청)");
     expect(statusLine().textContent).not.toContain("stateRidingNotYetVisible");
+    // A95: 구간 전체(8)가 아니라 지금 역부터 센다.
+    expect(statusLine().textContent).toContain("stationCountAbout:1");
     // 조회는 잠근 열차번호와 ODsay 노선명으로(서버가 서울 표기로 매핑한다).
     expect(positionUrls[0]).toBe(
       `/api/transit/position?line=${encodeURIComponent("수도권 5호선")}&train=5696`,
@@ -1152,7 +1154,10 @@ describe("TransitGuidePanel — 승차 대기·탑승·도착 여정", () => {
     expect(screen.getByText("transitGuide.viaCurrent, 왕십리(성동구청)")).toBeTruthy();
   });
 
-  it("승차 중 현재역(E35): 위치가 없으면(열차 없음) 표식도 문장 교체도 없다 — 현행 미관측 문장 그대로", async () => {
+  it.each([
+    ["천호", "stationCountAbout:8"],
+    ["왕십리(성동구청)", "stationCountAbout:1"],
+  ])("승차 중 현재역(E35): 위치가 없으면(열차 없음) 표식도 문장 교체도 없고, 정거장 수는 탄 역부터 센다(A95, %s)", async (station, count) => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async (input: RequestInfo | URL) => {
@@ -1160,7 +1165,7 @@ describe("TransitGuidePanel — 승차 대기·탑승·도착 여정", () => {
         if (url.startsWith("/api/transit/position")) {
           return { ok: true, json: async () => ({ status: "notFound", total: 33 }) } as Response;
         }
-        if (url.includes("station=" + encodeURIComponent("천호"))) {
+        if (url.includes("station=" + encodeURIComponent(station))) {
           return {
             ok: true,
             json: async () => ({ mode: "subway", status: "ok", rawCount: 1, items: [trackItem({})] }),
@@ -1172,12 +1177,11 @@ describe("TransitGuidePanel — 승차 대기·탑승·도착 여정", () => {
 
     render(<TransitGuidePanelHost route={ROUTE} triggerLabel="시작" walkAccessible={false} />);
     fireEvent.click(screen.getByRole("button", { name: "시작" }));
-    await boardTrainAndTrack();
+    await boardTrainAndTrack(station);
 
     await waitFor(() => expect(statusLine().textContent).toContain("stateRidingNotYetVisible"));
     expect(statusLine().textContent).not.toContain("transitGuide.currentStation");
-    // A95: 남은 정거장을 못 받아도 구간 전체의 정거장 수(8)를 말하지 않는다 — 가운데 역에서 타면 틀린 값이다.
-    expect(statusLine().textContent).not.toContain("stationCountAbout");
+    expect(statusLine().textContent).toContain(count);
     fireEvent.click(await screen.findByRole("button", { name: "transitGuide.viaStopsTrain:2" }));
     expect(screen.queryByText(/transitGuide\.viaCurrent/)).toBeNull();
   });

@@ -1,0 +1,92 @@
+{
+  "cases": [
+    {
+      "name": "탄 역도 지금 역도 모르면 구간 전체",
+      "stationCount": 8,
+      "viaStopCount": 9,
+      "hereStopIndex": null,
+      "boardedStopIndex": null,
+      "expected": 8
+    },
+    {
+      "name": "계획한 승차역에서 탔다",
+      "stationCount": 8,
+      "viaStopCount": 9,
+      "hereStopIndex": null,
+      "boardedStopIndex": 0,
+      "expected": 8
+    },
+    {
+      "name": "가운데 역에서 탔고 지금 역을 모른다 — 탄 역부터(시청에서 뚝섬, 신당 승차)",
+      "stationCount": 8,
+      "viaStopCount": 9,
+      "hereStopIndex": null,
+      "boardedStopIndex": 3,
+      "expected": 5
+    },
+    {
+      "name": "지금 역을 알면 탄 역보다 먼저",
+      "stationCount": 8,
+      "viaStopCount": 9,
+      "hereStopIndex": 5,
+      "boardedStopIndex": 3,
+      "expected": 3
+    },
+    {
+      "name": "지금 역이 승차역이면 구간 전체",
+      "stationCount": 8,
+      "viaStopCount": 9,
+      "hereStopIndex": 0,
+      "boardedStopIndex": null,
+      "expected": 8
+    },
+    {
+      "name": "지금 역이 하차역이면 말하지 않는다(0개 금지)",
+      "stationCount": 8,
+      "viaStopCount": 9,
+      "hereStopIndex": 8,
+      "boardedStopIndex": null,
+      "expected": null
+    },
+    {
+      "name": "정거장 수가 경유역보다 적으면 정거장 수까지만",
+      "stationCount": 4,
+      "viaStopCount": 9,
+      "hereStopIndex": 2,
+      "boardedStopIndex": null,
+      "expected": 4
+    },
+    {
+      "name": "범위 밖 순번은 모르는 것으로 본다",
+      "stationCount": 8,
+      "viaStopCount": 9,
+      "hereStopIndex": 9,
+      "boardedStopIndex": 8,
+      "expected": 8
+    },
+    {
+      "name": "경유역이 없으면 정거장 수",
+      "stationCount": 6,
+      "viaStopCount": 0,
+      "hereStopIndex": null,
+      "boardedStopIndex": 2,
+      "expected": 6
+    },
+    {
+      "name": "정거장 수가 없고 역도 모르면 말하지 않는다",
+      "stationCount": null,
+      "viaStopCount": 9,
+      "hereStopIndex": null,
+      "boardedStopIndex": null,
+      "expected": null
+    },
+    {
+      "name": "정거장 수가 없어도 지금 역을 알면 센다",
+      "stationCount": null,
+      "viaStopCount": 9,
+      "hereStopIndex": 6,
+      "boardedStopIndex": null,
+      "expected": 2
+    }
+  ]
+}

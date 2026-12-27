@@ -1048,6 +1048,8 @@ final class TransitGuideModel {
     /// `viaStops`에서 역조회해야 하는데, 정규화 후 동명 역이 둘이면 첫 일치를 골라 다른 역의
     /// 영문명이 오류 없이 표시된다. 인덱스는 그 모호함이 구조적으로 없다.
     private(set) var boardOverrideIndex: Int?
+    /// 탄 역의 `viaStops` 순번(A95) — `boardOverrideIndex`는 승차하면 지워지므로 상태 문장의 정거장 수가 따로 든다. nil = 계획한 승차역.
+    private var boardedStopIndex: Int?
     /// 조회 쿼리용 한국어 원문(조인 축) — 인덱스가 가리키는 정류소 이름.
     var boardOverrideName: String? {
         guard let i = boardOverrideIndex, let leg = currentLeg,
@@ -1976,7 +1978,7 @@ final class TransitGuideModel {
 
     /// 상시 표시 조립기(§12.3) — 완성 문장 파트를 공백으로 연결하는
     /// 단일 헬퍼. 종전엔 시트가 쉼표 조립(joinText)을 따로 해 "기준., " 이중
-    /// 구두점과 lastUpdated 누락 드리프트가 났었다(피드백 #9).
+    /// 구두점과 stationCountAbout·lastUpdated 누락 드리프트가 났었다(피드백 #9).
     /// `now`(ms)는 위치 보존 창을 판정할 시각이다 — 화면은 `positionClock`(기본값 없음).
     func statusLineText(state: TransitGuideState, leg: TransitGuideLeg, now: Double) -> String {
         let boarding = state.phase == .boarding
@@ -2028,6 +2030,16 @@ final class TransitGuideModel {
                 transitSelectedVehicleLine(isEn: transitGuideIsEn, desc: desc)))
         }
         if !arrival.isEmpty { parts.append(arrival) }
+        // 잔여를 못 받은 승차 중의 어림 정거장 수 — 도착 조각과 겹치지 않는 별도 문장이다. 구간 전체가 아니라 지금 역(모르면
+        // 탄 역)부터 센다(A95).
+        if riding, !unobserved, state.remaining == nil,
+           let count = transitRidingStops(
+               leg: leg,
+               hereStopIndex: transitViaStopHereIndexWithBusStop(
+                   state: state, leg: leg, position: ridingPosition, busStop: busStopMark, now: now),
+               boardedStopIndex: boardedStopIndex) {
+            parts.append(appLocalized("transitGuide.stationCountAbout", count))
+        }
         // 근사 주석(`approxNote`)은 지방버스만(대기 중에도 근사 예고). 지하철·서울버스 근사는
         // 2026-09-11부터 비관측이라 접근 차량 기준이 아니다 — 국면을 보지 않는 잠금 술어로 갈라 선언 도착
         // 뒤에도 상속되지 않게(리뷰 m2).
@@ -2457,7 +2469,13 @@ final class TransitGuideModel {
         case .board, .boardAboard, .confirmBoarded, .restoreBoarding, .changeBoarding, .declareArrived, .poll,
              .alightPresumed: break
         }
-        if enteredRiding { boardOverrideIndex = nil }
+        if enteredRiding {
+            // 탄 역은 새로 탈 때만 바뀐다 — 탑승 변경 취소와 도착에서 승차로 되돌아온 것은 타고 있던 차 그대로다(A95).
+            var sameRide = state.phase == .arrived
+            if case .restoreBoarding = input { sameRide = true }
+            if !sameRide { boardedStopIndex = boardOverrideIndex }
+            boardOverrideIndex = nil
+        }
         // 탔다(A68 판정 2): riding에 들어섰거나 riding을 거치지 않고 그 뒤로 갔다(대기에서 하차역 선언 → arrived, 추적 불가
         // [다음 구간] → 다음 leg·done). 국면과 leg 순번만 본다. 승차 전 도보가 남긴 길찾기 탭의 실패 줄과 재시작 버튼은 이제
         // 지나온 승차역을 가리킨다.

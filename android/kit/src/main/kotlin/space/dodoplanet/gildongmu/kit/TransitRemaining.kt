@@ -45,6 +45,20 @@ private fun sumOrNull(values: List<Int?>): Int? {
     return total
 }
 
+/**
+ * 승차 중 상태 문장 「약 N개 정거장.」의 수(A95, 웹 `transitRidingStops` 미러) — 이 구간의 하차역까지. 지금 역에서, 모르면 탄 역에서
+ * 센다. 둘 다 모르거나 계획한 승차역이면 구간 전체, 셀 정거장이 없으면 null. 공유 fixture `transit-riding-stops-cases.json`.
+ */
+fun transitRidingStops(leg: TransitGuideLeg, hereStopIndex: Int?, boardedStopIndex: Int?): Int? {
+    val count = leg.stationCount
+    val viaLast = leg.viaStops.size - 1
+    val here = hereStopIndex?.takeIf { viaLast > 0 && it <= viaLast }
+    val boarded = boardedStopIndex?.takeIf { it > 0 && it < viaLast }
+    val from = here ?: boarded
+    val stops = if (from == null) count else minOf(viaLast - from, count ?: Int.MAX_VALUE)
+    return stops?.takeIf { it > 0 }
+}
+
 fun transitRemaining(
     route: TransitGuideRoute,
     legIndex: Int,

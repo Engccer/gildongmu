@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { transitRemaining } from "@/lib/transit-remaining";
+import { transitRemaining, transitRidingStops } from "@/lib/transit-remaining";
 import { quickBoardText } from "@/lib/transit-exit-lines";
 import { validExitNo } from "@/lib/transit-guide";
 import {
@@ -380,6 +380,8 @@ export function useTransitGuide(
     boardOverrideRef.current = index;
     setBoardOverrideState(index);
   }, []);
+  /** 탄 역의 `viaStops` 순번(A95) — `boardOverride`는 승차하면 지워지므로 상태 문장의 정거장 수가 따로 든다. null = 계획한 승차역. */
+  const [boardedStop, setBoardedStop] = useState<number | null>(null);
 
   const liveRef = useRef("");
   const reannounceTimerRef = useRef<number | null>(null);
@@ -710,6 +712,10 @@ export function useTransitGuide(
       // 도착 조각을 낼 수 있는 국면 — 도착 뒤의 접근 정보는 낡은 값이라 `arrived`는 제외한다(E39).
       const live = (boarding || riding) && !unobserved;
       const ui = (text: string) => ({ text, ko: false });
+      const ridingStops =
+        riding && !unobserved && s.remaining == null
+          ? transitRidingStops(leg, viaStopHereIndexWithBusStop(s, leg, position, busStopMark, now), boardedStop)
+          : null;
       const lastMessage = s.lastMessage && live
         ? messageLabel(s.lastMessage, s.lastMessageEn ?? undefined)
         : null;
@@ -740,7 +746,7 @@ export function useTransitGuide(
         // 오는지 못 받았다"(3-state의 unknown).
         // ⚠ `noArrivalInfo`는 **관측된 도달 사례가 없는 방어선**이다(리뷰 검출력 실측 2026-09-12):
         // 서울버스 `arrmsg`·지하철 `arvlMsg2`는 매칭된 관측이면 언제나 있고, 완성 문장이 없는
-        // 지방버스는 근사 잠금이다. 그래도 두는 이유는
+        // 지방버스는 근사 잠금이라 riding에서 `stationCountAbout`이 따로 선다. 그래도 두는 이유는
         // 생략 분기가 있는 한 줄이 문맥 문장에서 끝나는 경로가 열려 있고, 그때 "조회가 멈췄나"로
         // 읽히기 때문이다. 실제 도달 여부는 실승차가 답한다(BACKLOG §2 E39 행 ④).
         // 승차 중 현재역(E35 spec §6 판정 1): 도착 피드가 아직 열차를 못 본 구간에 위치가 잡혀 있으면 신호
@@ -762,6 +768,9 @@ export function useTransitGuide(
           ? piece(selectedVehicleLine(isEn, selectedDescription))
           : ui(""),
         arrival,
+        // 잔여를 못 받은 승차 중의 어림 정거장 수 — 도착 조각과 겹치지 않는 별도 문장이다. 구간 전체가 아니라 지금 역(모르면
+        // 탄 역)부터 센다(A95).
+        ui(ridingStops != null ? t("stationCountAbout", { count: ridingStops }) : ""),
         // 근사 주석(`approxNote`)은 지방버스만(대기 중에도 근사 예고). 지하철·서울버스
         // 근사는 2026-09-11부터 비관측이라 접근 차량 기준이 아니다(리뷰 m2 — 국면이 아니라 잠금 술어).
         // 집합이 있으면(E76 후속 ⓓ) 탄 노선을 모르므로 `approxNoteLanes`(추천 노선 기준임을 말한다) — 승차 중 폴은 추천 노선 하나다.
@@ -805,7 +814,9 @@ export function useTransitGuide(
     },
     [
       boardOverride,
+      boardedStop,
       boardingContextPiece,
+      busStopMark,
       contextPiece,
       isEn,
       piece,
@@ -1070,7 +1081,11 @@ export function useTransitGuide(
         setBoardOverride(null);
         setSelectedDescription(null);
       }
-      if (next.phase === "riding" && s.phase !== "riding") setBoardOverride(null);
+      if (next.phase === "riding" && s.phase !== "riding") {
+        // 탄 역은 새로 탈 때만 바뀐다 — 탑승 변경 취소와 도착에서 승차로 되돌아온 것은 타고 있던 차 그대로다(A95).
+        if (s.phase !== "arrived" && input.kind !== "restoreBoarding") setBoardedStop(boardOverrideRef.current);
+        setBoardOverride(null);
+      }
       // 도착에 **새로** 들어설 때만 다시 묻는다(A93 D5) — 추정이 확정으로 바뀌는 것은 새 도착이 아니다.
       if (next.phase === "arrived" && s.phase !== "arrived") setArrivalAnswered(false);
       firstObservationRef.current = !s.trackingAnnounced && next.trackingAnnounced;
