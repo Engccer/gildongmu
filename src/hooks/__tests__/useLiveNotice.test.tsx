@@ -84,6 +84,20 @@ describe("useLiveNotice", () => {
     expect(standing()).toBe("조회 중");
   });
 
+  it("게시가 비워진 뒤에 바뀐 화면 문장은 통지 줄로 나간다", () => {
+    const posted = past("해제했습니다", 1);
+    const { rerender } = render(<Line base={past("결과 3건")} posted={posted} />);
+    wait(10_000);
+    expect(live()).toBe("");
+    rerender(<Line base={state("위치를 확인하지 못했습니다")} posted={posted} />);
+    expect(live()).toBe("위치를 확인하지 못했습니다");
+    expect(standing()).toBe("");
+    rerender(<Line base={past("결과 3건")} posted={posted} />);
+    expect(live()).toBe("결과 3건");
+    wait(10_000);
+    expect(live()).toBe("");
+  });
+
   it("화면이 사라지면 타이머를 거둔다", () => {
     const { unmount } = render(<Line base={past("결과 3건")} />);
     expect(vi.getTimerCount()).toBe(1);

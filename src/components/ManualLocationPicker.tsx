@@ -16,7 +16,6 @@ import {
   requestLocation,
 } from "@/lib/geolocation";
 import { orderResultSections, combinedLiveMessage } from "@/lib/search-sections";
-import { useLiveNotice } from "@/hooks/useLiveNotice";
 import { SearchBar } from "./SearchBar";
 import { ResultList } from "./ResultList";
 import { AddressResultList } from "./AddressResultList";
@@ -208,12 +207,6 @@ export function ManualLocationPicker({ onClose }: { onClose: () => void }) {
       ? t("directions.locating")
       : (liveParts ?? []).map((p) => t(p.key, p.values ?? {})).join(", ");
 
-  // 건수만 지난 일이다(목록이 아래 있다). 조회 중·0건·실패·좌표 확인 결과는 이 줄에만 있어 남긴다(A94).
-  const line = useLiveNotice({
-    text: liveMessage,
-    stays: addrCoordState !== null || committing || sectionOrder.length === 0,
-  });
-
   return (
     <div
       ref={containerRef}
@@ -250,7 +243,7 @@ export function ManualLocationPicker({ onClose }: { onClose: () => void }) {
       />
 
       <p aria-live="polite" role="status" className="mt-3 min-h-6 text-sm">
-        {line.live}
+        {liveMessage}
       </p>
 
       {/*

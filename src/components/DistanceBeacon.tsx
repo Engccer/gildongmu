@@ -169,8 +169,8 @@ export function DistanceBeacon({
   // 화면 수명 내내 마운트돼 있으므로 구조적으로 사라졌다.
   useEffect(() => {
     if (!guide.liveText) return;
-    // 위치 권한 거부는 이 문장으로만 안다(세션이 끝나 패널에 상태 줄이 없다) — 비우지 않게 남긴다(A94).
-    announce(guide.liveText, undefined, guide.status === "denied");
+    // 위치 권한 거부와 신호 약함은 이 문장으로만 안다(패널에 상태 줄이 없다) — 비우지 않게 남긴다(A94).
+    announce(guide.liveText, undefined, guide.status === "denied" || guide.liveText === t("weak"));
     // 상태만 바뀐 렌더에서 앞 문장을 다시 게시하지 않는다(톤이 끝난 뒤에야 문장이 오는 경우가 있다).
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [guide.liveText, announce]);

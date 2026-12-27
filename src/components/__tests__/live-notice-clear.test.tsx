@@ -210,17 +210,11 @@ describe("ManualLocationPicker", () => {
     fireEvent.submit(screen.getByRole("searchbox").closest("form")!);
     await wait(0);
   }
-  it("건수는 비우고, 0건과 실패는 남긴다", async () => {
+  it("창 안의 통지는 창과 함께 사라지므로 시간으로 비우지 않는다(헌장 §5)", async () => {
     routes = { "/api/places": { places: [place] }, "/api/address/search": { addresses: [] } };
     render(<ManualLocationPicker onClose={() => {}} />);
     await search();
-    await expectClears("undefined.search.placeCount:1");
-    routes = { "/api/places": { places: [] }, "/api/address/search": { addresses: [] } };
-    await search();
-    await expectStays("undefined.search.noResults:");
-    routes = {};
-    await search();
-    await expectStays("undefined.search.error:");
+    await expectStays("undefined.search.placeCount:1");
   });
 });
 
@@ -261,6 +255,21 @@ describe("PlaceSearch", () => {
     expect(cleared()).not.toBeNull();
     await wait(10_000);
     expect(cleared()).toBeNull();
+  });
+
+  it("비워진 자동 해제 문장은 최근 검색을 지울 때 되살아나지 않고 삭제를 통지한다", async () => {
+    for (const q of ["가", "나"]) recordRecentQuery(q);
+    let notify: ((verdict: "drop") => void) | null = null;
+    vi.spyOn(effectiveLocation, "setManualJudgmentAnnouncer").mockImplementation((fn) => {
+      notify = fn as typeof notify;
+    });
+    render(<PlaceSearch isMockMode={false} />);
+    await wait(0);
+    act(() => notify!("drop"));
+    await expectClears("undefined.manualLocation.autoCleared");
+    fireEvent.click(screen.getAllByRole("button", { name: /recent\.deleteItem/ })[0]);
+    await wait(0);
+    await expectClears("undefined.recent.deleted");
   });
 
   it("최근 검색을 연달아 지우면 같은 문장도 다시 통지하고 10초를 다시 센다", async () => {
@@ -327,12 +336,16 @@ describe("DirectionsView", () => {
     expect(screen.getByText("route.transit.error").closest("[aria-live]")).toBeNull();
   });
 
-  it("위치 권한 거부는 남긴다(안내 패널에 상태 줄이 없다)", async () => {
+  it.each([
+    ["위치 권한 거부", { code: 1, PERMISSION_DENIED: 1 }, "beacon.denied"],
+    ["신호 약함", { code: 2, PERMISSION_DENIED: 1 }, "beacon.weak"],
+  ])("%s은 남긴다(안내 패널에 상태 줄이 없다)", async (_name, error, sentence) => {
+    let fail: (e: unknown) => void = () => {};
     Object.defineProperty(navigator, "geolocation", {
       configurable: true,
       value: {
-        watchPosition: (_ok: unknown, fail: (e: unknown) => void) => {
-          queueMicrotask(() => fail({ code: 1, PERMISSION_DENIED: 1 }));
+        watchPosition: (_ok: unknown, onError: (e: unknown) => void) => {
+          fail = onError;
           return 1;
         },
         clearWatch: () => {},
@@ -345,7 +358,8 @@ describe("DirectionsView", () => {
     view();
     await click("directions.submit");
     await click("beacon.guideStartCar");
-    await expectStays("beacon.denied");
+    act(() => fail(error));
+    await expectStays(sentence);
   });
 
   it("수단 재조회 실패는 버튼만 남으므로 문장을 남긴다", async () => {
@@ -371,6 +385,17 @@ describe("DirectionsView", () => {
     await click("directions.searchFrom");
     await expectStays("directions.candidateNone");
     fireEvent.change(screen.getByLabelText("directions.from"), { target: { value: "종로" } });
+    expect(live()).toBe("");
+  });
+
+  it("측위 실패 문장은 「현재 위치 사용」이 또 실패하면 남고, 성공하면 끝난다", async () => {
+    GEO.state = DENIED;
+    view({ initialFrom: { kind: "current" } });
+    await click("directions.submit");
+    await click("directions.useCurrentLocation");
+    await expectStays("directions.geoError");
+    GEO.state = READY;
+    await click("directions.useCurrentLocation");
     expect(live()).toBe("");
   });
 

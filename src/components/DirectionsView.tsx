@@ -1116,13 +1116,16 @@ export function DirectionsView({
     // 풀지 않으면 "현재 위치"를 골랐는데 출발지가 지정한 위치로 남는다(실사용 2026-11-23).
     clearManualLocation();
     setFromField(endpointToField({ kind: "current" }, currentLabel));
-    endStandingLines();
+    // 측위 실패·지역 밖은 다시 잰 뒤에 끝낸다 — 먼저 지우면 또 실패했을 때 실패를 말하는 곳이 없다.
+    const waitsForFix = phase.kind === "geoError" || phase.kind === "outOfCoverage";
+    if (!waitsForFix) endStandingLines();
     if (refreshCurrentRef.current) return;
     refreshCurrentRef.current = true;
     setRefreshingCurrent(true);
     try {
       // force:true는 수동 위치가 있어도 판정을 동반한다(이동했으면 GPS로 복귀).
-      await awaitEffectiveLocation({ force: true });
+      const located = await awaitEffectiveLocation({ force: true });
+      if (waitsForFix && located) endStandingLines();
     } finally {
       refreshCurrentRef.current = false;
       setRefreshingCurrent(false);

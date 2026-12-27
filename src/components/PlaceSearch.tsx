@@ -228,10 +228,6 @@ export function PlaceSearch({
   // 삭제·전체삭제 polite 통지(단일 live region 공유 — idle에서만 표시되므로 검색 통지와 경합 없음)
   // `seq`: 두 번 이어 지우면 문장이 같아, 순번 없이는 두 번째가 새 통지로 드러나지 않는다(A94).
   const [recentNotice, setRecentNoticeState] = useState({ text: "", seq: 0 });
-  const setRecentNotice = useCallback(
-    (text: string) => setRecentNoticeState((prev) => ({ text, seq: prev.seq + 1 })),
-    [],
-  );
   const recentDeleteRefs = useRef<(HTMLButtonElement | null)[]>([]);
   // 삭제 후 포커스 복원: 렌더 반영 뒤 이동(rAF 금지 — useEffect+focus가 repo 정본 패턴)
   const recentFocusIndexRef = useRef<number | null>(null);
@@ -301,6 +297,14 @@ export function PlaceSearch({
   // 언마운트되지 않으므로 등록은 여기 한 곳뿐이다(훅 주석 참조) — 아래
   // liveMessage가 이 문자열을 최우선으로 흡수한다.
   const [manualNotice, resetManualNotice] = useManualLocationNotice();
+  // 최근 검색 조작은 방금 누른 버튼의 응답이라 앞선 해제 문장을 거둔다 — 남겨 두면 순번만 올라 지난 해제가 다시 읽힌다(A94).
+  const setRecentNotice = useCallback(
+    (text: string) => {
+      resetManualNotice();
+      setRecentNoticeState((prev) => ({ text, seq: prev.seq + 1 }));
+    },
+    [resetManualNotice],
+  );
   const resultsHeadingRef = useRef<HTMLHeadingElement>(null);
 
   // 검색 입력창 ref (SearchBar에 전달).
