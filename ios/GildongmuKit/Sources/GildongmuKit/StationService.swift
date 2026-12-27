@@ -1,8 +1,8 @@
 import Foundation
 
 /// 역 상세 4종 조회. 전 라우트 `GET ?station=<place.name>` 균일 계약(매칭은 서버 몫).
-/// 미커버 역은 본문 null(성공 응답), 실패는 throw(APIError). 뷰는 둘 다 "섹션 미노출"로
-/// 동일 처리하되(자동 등장 보조 정보의 graceful degrade) 도착 0건만 문장으로 노출.
+/// 미커버 역은 본문 null(성공 응답), 실패는 throw(APIError). 뷰는 둘을 가른다: 미커버 구역은
+/// 보이지 않고, 실패한 구역은 제목과 실패 문장으로 남아 새로고침으로 다시 받는다.
 public struct StationService: Sendable {
     let client: APIClient
 
