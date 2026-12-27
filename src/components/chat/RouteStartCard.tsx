@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import type { RouteStartMode } from "@/lib/chat/types";
-import type { RouteStartGroup } from "@/lib/chat/route-start-groups";
+import type { RouteCardLine, RouteStartGroup } from "@/lib/chat/route-start-groups";
 import { prefersEnglish } from "@/lib/data-locale";
 import { carGuideStartable, transitGuideStartable } from "@/lib/guide-startable";
 import { KoTail, langFor, useBilingualName } from "@/components/BilingualName";
@@ -46,26 +46,27 @@ export function routeStartModes(group: RouteStartGroup, english: boolean): Route
  *
  * 한 답이 한 도착지로 조회한 수단들의 버튼만 둔다: 「도보 안내 시작」·「자동차 안내 시작」·「대중교통 안내 시작」, 맨 끝에
  * 「길찾기에서 열기」. 제목·합계 줄은 없다 — 경로의 내용은 답의 글이 말한다.
- * - heading을 두지 않는다(턴 점프는 질문 heading이 맡는다). 답에 도착지가 둘 이상일 때만(`showDestLine`) 첫 줄에 도착지 이름을
- *   평문 한 줄로 둔다 — 같은 이름의 버튼이 두 벌이면 어느 도착지인지 가를 줄이 필요하다(R12).
- * - 말한 출발지의 묶음(`group.origin`, E93)에는 수단이 없어 [길찾기에서 열기] 하나만 선다. 출발지 이름은 보이지 않는다(위원장 판정
- *   2026-12-28) — 다른 곳이 잡혔는지는 답의 글과 길찾기 화면의 출발지 칸이 말한다.
+ * - heading을 두지 않는다(턴 점프는 질문 heading이 맡는다). 같은 이름의 버튼이 두 벌 서는 답에서만 첫 줄(`line`)을 평문 한 줄로
+ *   둔다 — 도착지가 둘 이상이면 도착지 이름(R12), 말한 출발지가 둘 이상이면 「…에서 …까지」(E93).
+ * - 말한 출발지의 묶음(`group.origin`, E93)에는 수단이 없어 [길찾기에서 열기] 하나만 선다. 말한 출발지가 하나인 답에는 출발지
+ *   이름을 보이지 않는다(위원장 판정 2026-12-28) — 다른 곳이 잡혔는지는 답의 글과 길찾기 화면의 출발지 칸이 말한다.
  * - 통로(`onAction`)가 없으면 그리지 않는다(버튼뿐인 카드라 남는 것이 없다).
  * - 버튼은 `disabled`를 쓰지 않는다 — 측위를 기다리는 동안 포커스가 버튼에 남아야 한다(`aria-disabled` + in-flight ref 가드).
  * - 통지는 내지 않는다(이 카드에 live region 없음) — 기다리는 대상은 채팅 화면의 창구가 말한다.
  */
 export function RouteStartCard({
   group,
-  showDestLine,
+  line,
   onAction,
 }: {
   group: RouteStartGroup;
-  /** 이 답에 도착지가 둘 이상인가 — 기본값 없음(생략이 「이름 줄 없음」으로 조용히 접히지 않게). */
-  showDestLine: boolean;
+  /** 카드 첫 줄(`routeCardLine`) — 기본값 없음(생략이 「줄 없음」으로 조용히 접히지 않게). */
+  line: RouteCardLine;
   onAction: RouteStartActionHandler | undefined;
 }) {
   const tBeacon = useTranslations("beacon");
   const tJourney = useTranslations("journey");
+  const tChat = useTranslations("chat");
   const locale = useLocale();
   const nameOf = useBilingualName();
   const inFlight = useRef(false);
@@ -86,9 +87,22 @@ export function RouteStartCard({
   }
 
   const dest = nameOf(group.destLabel, { roman: group.destRoman });
+  // 문장 틀에는 1순위 이름만 넣는다(괄호 한글은 줄 가운데 둘 수 없다).
+  const routeLine =
+    line === "route" && group.origin
+      ? tChat("routeFromTo", {
+          from: nameOf(group.origin.label, { roman: group.origin.labelRoman }).primary,
+          to: dest.primary,
+        })
+      : null;
   return (
     <div className="mt-2 rounded-md border border-border p-3">
-      {showDestLine && (
+      {routeLine !== null && (
+        <p className="mb-2 font-semibold" lang={langFor(routeLine)}>
+          {routeLine}
+        </p>
+      )}
+      {line === "dest" && (
         <p className="mb-2 font-semibold" lang={langFor(dest.primary)}>
           {dest.primary}
           <KoTail secondary={dest.secondary} />

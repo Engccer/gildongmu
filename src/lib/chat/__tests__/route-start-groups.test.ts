@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { RenderPayload, RouteOpenRenderPayload, RouteStartMode, RouteStartRenderPayload } from "../types";
-import { groupRouteStartRenders, routeCardsShowDestination, routeStartOpenVia } from "../route-start-groups";
+import { groupRouteStartRenders, routeCardLine, routeStartOpenVia, type RouteCardLine } from "../route-start-groups";
 import { carGuideStartable, transitGuideStartable } from "@/lib/guide-startable";
 import type { TransitRoute } from "@/lib/types";
 
@@ -117,8 +117,7 @@ const OPEN_FIXTURE = JSON.parse(
   groupCases: {
     name: string;
     renders: RenderPayload[];
-    groups: { origin: string | null; dest: string; modes: RouteStartMode[]; via: string | null }[];
-    showsDestinationName: boolean;
+    groups: { origin: string | null; dest: string; modes: RouteStartMode[]; via: string | null; line: RouteCardLine }[];
   }[];
 };
 
@@ -131,9 +130,9 @@ describe("말한 출발지의 카드가 섞인 답의 묶기(E93, Kit과 공유 
         dest: g.destLabel,
         modes: (["walk", "car", "transit"] as const).filter((m) => g[m] !== null),
         via: routeStartOpenVia(g)?.label ?? null,
+        line: routeCardLine(groups, g),
       })),
     ).toEqual(c.groups);
-    expect(routeCardsShowDestination(groups)).toBe(c.showsDestinationName);
   });
 
   it("묶음은 출발지의 좌표와 로마자, 첫 렌더의 자리를 든다", () => {

@@ -672,6 +672,7 @@
     <string name="chat_progress_tool_search_web">recherche web</string>
     <string name="chat_progress_tool_unknown">informations</string>
     <string name="chat_reviewPlacesHeading">{1, plural, one {%1$s lieu} other {%1$s lieux}} par avis Naver</string>
+    <string name="chat_routeFromTo">De %1$s à %2$s</string>
     <string name="chat_send">Envoyer</string>
     <string name="chat_source_airkorea">AirKorea</string>
     <string name="chat_source_juso">Adresse postale (MOIS)</string>

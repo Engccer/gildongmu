@@ -30,7 +30,7 @@ import { CarRouteBriefing } from "@/components/CarRouteBriefing";
 import { TransitRouteBriefing } from "@/components/TransitRouteBriefing";
 import { JourneyChatCard, type JourneyActionHandler } from "./JourneyChatCard";
 import { RouteStartCard, type RouteStartActionHandler } from "./RouteStartCard";
-import { groupRouteStartRenders, routeCardsShowDestination } from "@/lib/chat/route-start-groups";
+import { groupRouteStartRenders, routeCardLine } from "@/lib/chat/route-start-groups";
 
 /**
  * 채팅 메시지 1건 렌더.
@@ -120,7 +120,7 @@ export function MessageBubble({
             <RouteStartCard
               key={i}
               group={group}
-              showDestLine={routeCardsShowDestination(routeStartGroups)}
+              line={routeCardLine(routeStartGroups, group)}
               onAction={onRouteStartAction}
             />
           ) : null;

@@ -669,8 +669,10 @@ describe("10. 채팅 경로 카드의 [안내 시작](E83) — 3.0 졸업", () =
     // 재조회(낡은 대중교통 카드)는 기기 위치에서 출발하므로 출발지를 싣지 않는다.
     expect(card.slice(card.indexOf("private func requeryInDirections("))).not.toContain("origin:");
     expect(directions()).toContain("prefill?.role == .from ? prefill?.endpoint : (prefill?.origin ?? .current)");
-    // 출발지 이름은 카드에 보이지 않는다(위원장 판정 2026-12-28).
-    expect(declarationBody(card, "body")).not.toContain("origin");
+    // 출발지 이름은 말한 출발지가 둘 이상인 답의 첫 줄에만 보인다(위원장 판정 2026-12-28, 조건은 Kit `routeStartCardLine`).
+    const body = declarationBody(card, "body");
+    expect(body).toContain("if line == .route, let origin = group.origin {");
+    expect(body.match(/group\.origin/g)).toHaveLength(1);
   });
 
   it("「도착지와 수단으로 안내 시작」의 호출자는 채팅 경로 카드뿐이고, 카드는 그 함수로만 안내를 시작한다", () => {

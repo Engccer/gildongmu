@@ -67,7 +67,17 @@ export function routeStartOpenVia(group: RouteStartGroup): RouteStartVia {
   return group.openVia ?? group.walk?.via ?? group.car?.via ?? null;
 }
 
-/** 카드마다 도착지 이름 줄을 두는가(R12) — 한 답의 카드들이 서로 다른 도착지로 갈 때만. 출발지만 다르면 두지 않는다. */
-export function routeCardsShowDestination(groups: readonly RouteStartGroup[]): boolean {
-  return groups.some((g) => !samePoint(g.dest, groups[0].dest));
+/** 카드 첫 줄: 출발지와 도착지(`route`), 도착지 이름(`dest`), 없음(null). */
+export type RouteCardLine = "route" | "dest" | null;
+
+/**
+ * 한 답의 카드들 가운데 이 카드의 첫 줄(iOS Kit과 같은 판정). 출발지 수도 묶기처럼 좌표로 센다.
+ * - 말한 출발지가 둘 이상이면 말한 출발지의 카드마다 「…에서 …까지」를 둔다(E93, 위원장 판정 2026-12-28). 도착지가 그 줄에 있어
+ *   도착지 이름 줄은 겹치지 않는다.
+ * - 아니면 서로 다른 도착지가 둘 이상일 때만 도착지 이름을 둔다(R12).
+ */
+export function routeCardLine(groups: readonly RouteStartGroup[], group: RouteStartGroup): RouteCardLine {
+  const origins = groups.flatMap((g) => g.origin ?? []);
+  if (group.origin && origins.some((o) => !samePoint(o, origins[0]))) return "route";
+  return groups.some((g) => !samePoint(g.dest, groups[0].dest)) ? "dest" : null;
 }

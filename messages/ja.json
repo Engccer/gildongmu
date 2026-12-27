@@ -638,7 +638,8 @@
     "copied": "コピーしました",
     "listen": "聞く",
     "stopListening": "再生を停止",
-    "listenFailed": "読み上げを再生できませんでした。"
+    "listenFailed": "読み上げを再生できませんでした。",
+    "routeFromTo": "{from}から{to}まで"
   },
   "placeChat": {
     "launch": "この場所について質問する",

@@ -638,7 +638,8 @@
     "copied": "Copiado",
     "listen": "Escuchar",
     "stopListening": "Detener la reproducción",
-    "listenFailed": "No se pudo reproducir el audio."
+    "listenFailed": "No se pudo reproducir el audio.",
+    "routeFromTo": "De {from} a {to}"
   },
   "placeChat": {
     "launch": "Preguntar sobre este lugar",

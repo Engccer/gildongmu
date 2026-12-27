@@ -672,6 +672,7 @@
     <string name="chat_progress_tool_search_web">ウェブ検索</string>
     <string name="chat_progress_tool_unknown">情報</string>
     <string name="chat_reviewPlacesHeading">Naverレビュー順%1$s件</string>
+    <string name="chat_routeFromTo">%1$sから%2$sまで</string>
     <string name="chat_send">送信</string>
     <string name="chat_source_airkorea">エアコリア</string>
     <string name="chat_source_juso">行政安全部道路名住所</string>

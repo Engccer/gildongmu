@@ -757,6 +757,7 @@
     <string name="chat_progress_tool_search_web">웹 검색</string>
     <string name="chat_progress_tool_unknown">정보</string>
     <string name="chat_reviewPlacesHeading">네이버 리뷰순 %1$s곳</string>
+    <string name="chat_routeFromTo">%1$s에서 %2$s까지</string>
     <string name="chat_send">보내기</string>
     <string name="chat_source_airkorea">에어코리아</string>
     <string name="chat_source_juso">행안부 도로명주소</string>

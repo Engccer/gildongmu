@@ -11,12 +11,12 @@ private struct OpenFixture: Decodable {
         let dest: String
         let modes: [RouteStartMode]
         let via: String?
+        let line: RouteStartCardLine?
     }
     struct Case: Decodable {
         let name: String
         let renders: [ChatRenderPayload]
         let groups: [Group]
-        let showsDestinationName: Bool
     }
     let renders: [ChatRenderPayload]
     let groupCases: [Case]
@@ -65,10 +65,10 @@ private func openFixture() throws -> OpenFixture { try JSONDecoder().decode(Open
         for item in cases {
             let groups = routeStartCardGroups(item.renders)
             let got = groups.map {
-                OpenFixture.Group(origin: $0.origin?.label, dest: $0.destLabel, modes: $0.modes.map(\.mode), via: $0.via?.label)
+                OpenFixture.Group(origin: $0.origin?.label, dest: $0.destLabel, modes: $0.modes.map(\.mode), via: $0.via?.label,
+                    line: routeStartCardLine($0, in: groups))
             }
             #expect(got == item.groups, "\(item.name)")
-            #expect(routeCardsShowDestinationName(groups) == item.showsDestinationName, "\(item.name)")
         }
     }
 

@@ -672,6 +672,7 @@
     <string name="chat_progress_tool_search_web">web search</string>
     <string name="chat_progress_tool_unknown">information</string>
     <string name="chat_reviewPlacesHeading">Top %1$s by Naver reviews</string>
+    <string name="chat_routeFromTo">%1$s to %2$s</string>
     <string name="chat_send">Send</string>
     <string name="chat_source_airkorea">AirKorea</string>
     <string name="chat_source_juso">Road Name Address, Ministry of the Interior and Safety</string>
