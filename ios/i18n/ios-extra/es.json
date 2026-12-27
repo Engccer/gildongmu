@@ -147,8 +147,8 @@
       "phoneMissing": "No hay teléfono de la estación.",
       "phonePending": "Buscando el teléfono de la estación.",
       "metaError": "No se pudo cargar la información de las líneas.",
-      "refreshed": "Actualizado",
-      "refreshPartlyFailed": "No se pudo actualizar parte de la información"
+      "refreshed": "Actualizado.",
+      "refreshPartlyFailed": "No se pudo actualizar parte de la información."
     },
     "nearby": {
       "subway": "Llegadas de metro",

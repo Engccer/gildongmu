@@ -449,8 +449,8 @@
     <string name="android_station_phoneMissing">駅の電話番号がありません。</string>
     <string name="android_station_phonePending">駅の電話番号を検索しています。</string>
     <string name="android_station_railFacilities">バリアフリー設備(鉄道)</string>
-    <string name="android_station_refreshPartlyFailed">一部の情報を更新できませんでした</string>
-    <string name="android_station_refreshed">更新しました</string>
+    <string name="android_station_refreshPartlyFailed">一部の情報を更新できませんでした。</string>
+    <string name="android_station_refreshed">更新しました。</string>
     <string name="android_station_seoulFacilities">バリアフリー設備(ソウル地下鉄)</string>
     <string name="android_tab_chat">チャット</string>
     <string name="android_tab_directions">経路</string>

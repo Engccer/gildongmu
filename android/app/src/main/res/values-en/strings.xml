@@ -449,8 +449,8 @@
     <string name="android_station_phoneMissing">No station phone number available.</string>
     <string name="android_station_phonePending">Looking up the station phone number.</string>
     <string name="android_station_railFacilities">Accessibility facilities (rail)</string>
-    <string name="android_station_refreshPartlyFailed">Some information couldn\'t be refreshed</string>
-    <string name="android_station_refreshed">Refreshed</string>
+    <string name="android_station_refreshPartlyFailed">Some information couldn\'t be refreshed.</string>
+    <string name="android_station_refreshed">Refreshed.</string>
     <string name="android_station_seoulFacilities">Accessibility facilities (Seoul subway)</string>
     <string name="android_tab_chat">Chat</string>
     <string name="android_tab_directions">Directions</string>

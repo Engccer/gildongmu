@@ -534,8 +534,8 @@
     <string name="android_station_phoneMissing">역 전화번호가 없습니다.</string>
     <string name="android_station_phonePending">역 전화번호를 찾고 있습니다.</string>
     <string name="android_station_railFacilities">교통약자 시설(철도)</string>
-    <string name="android_station_refreshPartlyFailed">일부 정보를 새로고침하지 못했습니다</string>
-    <string name="android_station_refreshed">새로고침했습니다</string>
+    <string name="android_station_refreshPartlyFailed">일부 정보를 새로고침하지 못했습니다.</string>
+    <string name="android_station_refreshed">새로고침했습니다.</string>
     <string name="android_station_seoulFacilities">교통약자 시설(서울 지하철)</string>
     <string name="android_tab_chat">채팅</string>
     <string name="android_tab_directions">길찾기</string>

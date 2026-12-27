@@ -428,6 +428,15 @@ describe("역 조회 구역의 3-state와 새로고침 (UX 감사 2026-12-03 3.3
     expect(itemBody).not.toContain(".disabled(");
   });
 
+  it("새로고침 결과 문장은 여섯 언어 모두 마침표로 끝난다", () => {
+    for (const locale of ["ko", "en", "es", "fr", "it", "ja"]) {
+      const { station } = JSON.parse(read(`ios/i18n/ios-extra/${locale}.json`)).ios;
+      for (const key of ["refreshed", "refreshPartlyFailed"]) {
+        expect(station[key].at(-1), `${locale} ${key}`).toBe(locale === "ja" ? "。" : ".");
+      }
+    }
+  });
+
   it("새로고침 결과는 통지 한 번이고 포커스를 옮기지 않는다", () => {
     const fn = DETAIL_SRC.slice(DETAIL_SRC.indexOf("private func refreshStationSections() async {"));
     const body = fn.slice(0, fn.indexOf("\n    }\n"));

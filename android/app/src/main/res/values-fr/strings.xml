@@ -449,8 +449,8 @@
     <string name="android_station_phoneMissing">Aucun numéro de la gare.</string>
     <string name="android_station_phonePending">Recherche du numéro de la gare.</string>
     <string name="android_station_railFacilities">Équipements d\'accessibilité (rail)</string>
-    <string name="android_station_refreshPartlyFailed">Certaines informations n\'ont pas pu être actualisées</string>
-    <string name="android_station_refreshed">Actualisé</string>
+    <string name="android_station_refreshPartlyFailed">Certaines informations n\'ont pas pu être actualisées.</string>
+    <string name="android_station_refreshed">Actualisé.</string>
     <string name="android_station_seoulFacilities">Équipements d\'accessibilité (métro de Séoul)</string>
     <string name="android_tab_chat">Chat</string>
     <string name="android_tab_directions">Itinéraire</string>
