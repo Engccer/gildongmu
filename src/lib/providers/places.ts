@@ -341,14 +341,23 @@ export function promoteEnglishTitleMatches(merged: Place[], query: string): Plac
   return [...hits, ...merged.filter((p) => !hit(p))];
 }
 
+/** 건물 번호나 지번이 있는 주소인가. 괄호 안(법정동)과 도로·동 이름 속 숫자(「350번길」, 「종로1가」), 층·호는 번지가 아니다. */
+function hasLotNumber(koreanAddress: string): boolean {
+  return /\s(?:산|지하)?\d+(?:-\d+)?(?:번지)?(?=[\s,]|$)/.test(koreanAddress.replace(/\([^)]*\)/g, " "));
+}
+
 /**
  * 한국어 주소 하나 → 영문 주소. 장소 검색과 `/api/address/english`가 함께 쓰는 한 벌이다.
  *
  * 폴백 우선순위: juso(행안부 공식) → NCP. 둘 다 best-effort(throw 안 함)라
  * ?? 로 합성된다. 각 provider는 키가 있을 때만 호출해 빈 키 fetch 낭비를 막는다.
  * 둘 다 null/키없음이면 null이고 화면에는 한글 주소가 남는다(graceful degrade).
+ *
+ * ⚠ 번지 없는 주소는 묻지 않는다 — juso는 그 마을이나 도로의 첫 건물 주소를 돌려준다(꽃지해수욕장 「…안면읍 승언리」 →
+ * 「18-1 Bangpohang-gil…」). 외국인을 엉뚱한 건물로 보내느니 한글 주소로 남긴다.
  */
 export async function englishAddressOf(koreanAddress: string): Promise<string | null> {
+  if (!hasLotNumber(koreanAddress)) return null;
   return (
     (hasJusoKey() ? await geocodeEnglishAddressJuso(koreanAddress) : null) ??
     (hasNcpMapsKeys() ? await geocodeEnglishAddress(koreanAddress) : null)
