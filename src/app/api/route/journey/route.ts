@@ -87,7 +87,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ outOfCoverage: true });
   }
   if (!(hasOdsayKey() && hasTmapKey() && hasKakaoKey())) {
-    return NextResponse.json({ error: "여정 조회는 API 키 등록 후 사용할 수 있습니다." }, { status: 503 });
+    return NextResponse.json({ error: "복합 경로 조회는 API 키 등록 후 사용할 수 있습니다." }, { status: 503 });
   }
 
   const ip = clientIpFromHeaders(request.headers);
@@ -112,6 +112,6 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(outcome.result, { headers: NO_STORE });
   } catch (e) {
     console.error("[api/route/journey] 여정 조회 실패:", e);
-    return NextResponse.json({ error: "여정 조회에 실패했습니다." }, { status: 502 });
+    return NextResponse.json({ error: "복합 경로 조회에 실패했습니다." }, { status: 502 });
   }
 }

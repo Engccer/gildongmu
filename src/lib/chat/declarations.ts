@@ -108,7 +108,7 @@ function buildPlanJourneyDeclaration(): FunctionDeclaration {
   return {
     name: "plan_journey",
     description:
-      "자동차(택시·가족 차)와 대중교통을 섞어 가는 여정을 조회한다(출발지는 현재 위치). " +
+      "자동차(택시·가족 차)와 대중교통을 섞어 가는 복합 경로를 조회한다(출발지는 현재 위치). " +
       "자동차에서 내려 대중교통을 탈 역은 board_station에, 대중교통에서 내려 자동차를 탈 역은 alight_station에 사용자가 말한 이름 그대로 넣는다. " +
       "둘 다 모르면 비워서 호출하면 실제 대중교통 경로가 지나는 후보 역(candidates)이 온다. " +
       "needStation·ambiguousStation·askUserFirst가 오면 조회하지 않은 것이니 사용자에게 되묻고, journey가 null이면 경로가 없는 것이다. " +

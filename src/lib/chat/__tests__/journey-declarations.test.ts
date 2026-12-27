@@ -59,6 +59,15 @@ describe("plan_journey 선언 게이트", () => {
 });
 
 describe("시스템 지침 — 여정 단락은 도구가 선언될 때만", () => {
+  it("모델이 읽는 선언과 지침은 「복합 경로」라고 부른다(용어, CLAUDE.md)", async () => {
+    for (const k of KEYS) vi.stubEnv(k, "x");
+    const { availableDeclarations } = await load();
+    const { buildChatSystemInstruction } = await import("../system-instruction");
+    const read = JSON.stringify(availableDeclarations(JOURNEY)) + buildChatSystemInstruction("ko", undefined, { journey: true });
+    expect(read).toContain("복합 경로");
+    expect(read).not.toContain("여정");
+  });
+
   it("journey: false면 종전 지침과 같고 plan_journey를 말하지 않는다", async () => {
     const { buildChatSystemInstruction } = await import("../system-instruction");
     const off = buildChatSystemInstruction("ko", undefined, { journey: false });
