@@ -1,6 +1,7 @@
 ---
 paths:
   - "packages/**"
+  - "src/app/api/mcp/**"
   - ".github/workflows/**"
 ---
 
@@ -16,3 +17,8 @@ Claude Code는 위 `paths`에 맞는 파일을 읽을 때 이 파일을 자동�
 - **`--provenance`는 켜 둔다**(비공개로 돌리면 먼저 뺀다). 카탈로그(`endpoint-catalog-shared.ts`)는 cli·mcp 両미러 동일. → PATTERNS
 - **카탈로그에 항목을 더하면 `FORMATTERS`(cli `lib/formatters.ts`)에도 등록한다** — 빠뜨리면 text 모드에서만 통짜 JSON이 나온다(`formatter-coverage.test.ts`). → PATTERNS
 - **`lang` 같은 선택 파라미터는 카탈로그가 정본이고 인자 선언·전달 판정이 같은 술어(`catalogSupportsLang`)를 쓴다**(E26). `runEndpoint`의 `lang`은 필수 인자, `langArgs`는 받는 명령에만, `allSettled` 묶음은 400을 즉시 종료로. 포매터 라벨은 한국어 고정. → PATTERNS
+
+## 원격 MCP (`src/app/api/mcp`, 클로드 커스텀 커넥터)
+
+- 도구 이름·입력·결과 문장은 npm MCP와 `packages/mcp/src/tool-contract.ts` 한 벌을 함께 쓴다. 웹 쪽에 따로 적지 않는다. 카탈로그에 `mcp: true` 항목을 더하면 `rest-handlers.ts`에도 더한다(`route.test.ts`가 강제).
+- ⚠ **REST를 HTTP로 다시 부르지 않고 라우트의 `GET`을 직접 부르며, 본문을 다 받은 뒤 응답한다.** 앞은 IP 제한, 뒤는 ODsay 캐시(과금)를 지킨다. → PATTERNS
