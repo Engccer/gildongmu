@@ -8,7 +8,7 @@ import messages from "../../../messages/ko.json";
 /**
  * 섹션 동적 순서 계약(E11 spec 2026-08-12 §2·§3.2 + E64):
  * 성공 앞·비성공 뒤, 도보·대중교통 둘 다 성공이면 빠른 쪽 최상단(대중교통이 없으면 도보 30분 이하 최상단),
- * settled 후 순서 불변. 포커스는 맨 위 섹션 heading.
+ * 걸어서 15분 이하면 대중교통이 더 빨라도 도보 최상단(위원장 판정 2026-12-28), settled 후 순서 불변. 포커스는 맨 위 섹션 heading.
  */
 
 vi.mock("@/lib/geolocation", () => ({
@@ -177,6 +177,24 @@ describe("길찾기 섹션 동적 순서(E11 spec §2 + E64)", () => {
     stubFetch({ walks: [WALK_SHORT], transit: transitOk(15) });
     await queryRoutes();
     expect(modeHeadings()).toEqual(["대중교통", "도보"]);
+  });
+
+  it("걸어서 15분 이하면 대중교통이 더 빨라도 도보가 최상단이고 포커스도 도보 heading이다", async () => {
+    stubFetch({ walks: [walkLines(900, 15)], transit: transitOk(8) });
+    await queryRoutes();
+    expect(modeHeadings()).toEqual(["도보", "대중교통"]);
+    await waitFor(() => {
+      expect(document.activeElement?.textContent).toBe("도보");
+    });
+  });
+
+  it("걸어서 16분이면 더 빠른 대중교통이 최상단이고 포커스도 대중교통 heading이다", async () => {
+    stubFetch({ walks: [walkLines(1000, 16)], transit: transitOk(8) });
+    await queryRoutes();
+    expect(modeHeadings()).toEqual(["대중교통", "도보"]);
+    await waitFor(() => {
+      expect(document.activeElement?.textContent).toBe("대중교통");
+    });
   });
 
   it("30분 넘는 도보라도 대중교통보다 빠르면 도보가 최상단이다", async () => {

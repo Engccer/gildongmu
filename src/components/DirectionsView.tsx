@@ -43,7 +43,7 @@ import { durationToMinutes, formatDistance, joinText, normalizeVoiceQuery } from
 import { objectParticle } from "@/lib/korean-particle";
 import { alternativeName } from "@/lib/transit-alternative-name";
 import { shouldCollapseWalk } from "@/lib/walk-collapse";
-import { orderDirectionsModes, type DirectionsModeKey } from "@/lib/directions-order";
+import { leadingShortWalk, orderDirectionsModes, type DirectionsModeKey } from "@/lib/directions-order";
 import { walkRouteUrl } from "@/lib/walk-route-url";
 import { walkLineAxis, walkLineNameKey, walkLinesFailedKey, walkLineStartKey } from "@/lib/walk-line";
 import {
@@ -1375,18 +1375,24 @@ export function DirectionsView({
       }
       const walkOutcome = outcomes.walk;
       const transitOutcome = outcomes.transit;
-      const orderedModes = orderDirectionsModes(
-        queryModes,
-        Object.fromEntries(
-          queryModes.map((m) => [m, outcomes[m]?.kind === "done"]),
-        ),
+      const walkDurationSeconds =
         walkOutcome?.kind === "done" && walkOutcome.mode === "walk"
           ? walkOutcome.lines[0].route.durationSeconds
-          : null,
-        // 섹션 첫 줄(대표 경로)의 소요 분 — 화면에 표시되는 값 그대로(E64).
-        transitOutcome?.kind === "done" && transitOutcome.mode === "transit"
-          ? transitOutcome.result.recommended.summary.totalMinutes
-          : null,
+          : null;
+      const orderedModes = leadingShortWalk(
+        orderDirectionsModes(
+          queryModes,
+          Object.fromEntries(
+            queryModes.map((m) => [m, outcomes[m]?.kind === "done"]),
+          ),
+          walkDurationSeconds,
+          // 섹션 첫 줄(대표 경로)의 소요 분 — 화면에 표시되는 값 그대로(E64).
+          transitOutcome?.kind === "done" && transitOutcome.mode === "transit"
+            ? transitOutcome.result.recommended.summary.totalMinutes
+            : null,
+        ),
+        walkOutcome?.kind === "done",
+        walkDurationSeconds,
       );
       // 자동 시작 자리(E83): 그 수단의 시작 버튼이 이 결과에서 실제로 서는 때에만 정한다 — 화면의 버튼 조건과 같은 함수다.
       // 도보는 길찾기 화면의 첫 시작 버튼(첫 줄)이고, 계단 회피로 물은 답이면 계단 회피 줄이다. 그 줄이 없으면(같은 길이라
