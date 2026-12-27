@@ -13,7 +13,7 @@ import mcpPackage from "../../../../packages/mcp/package.json";
 import { REST_HANDLERS } from "./rest-handlers";
 
 /**
- * 원격 MCP 서버(Streamable HTTP, 세션 없음, 로그인 없음). 클로드 커스텀 커넥터가 이 주소를 쓴다.
+ * 원격 MCP 서버(Streamable HTTP, 세션 없음, 로그인 없음). 클로드 커스텀 커넥터와 ChatGPT가 이 주소를 쓴다.
  * 도구는 npm `gildongmu-mcp`와 같은 카탈로그·같은 계약(`packages/mcp/src`)에서 만든다.
  *
  * ⚠ REST를 HTTP로 다시 부르지 않고 라우트의 `GET`을 직접 부른다. 다시 부르면 모든 호출이 서버 자신의 IP로 잡혀
