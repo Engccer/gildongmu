@@ -1,8 +1,8 @@
 # 백로그 처리: 코디네이터 계획 (2026-12-05)
 
-> **종료(2026-12-05)**: 세션 여덟 개가 모두 통합됐다(main `6ddd9b6b`까지). 계획과 달라진 것: `dictation-ios`(A78·A79 iOS), `and-e95`(B31 안드로이드 E95 배선)를 더했고 `and-hold-dictation`은 `and-dictation`으로 띄웠다. `and-hansone`은 05:42 터미널 비정상 종료 뒤 새 세션이 이어받았다. 남은 것은 `docs/BACKLOG.md`의 각 항목(E95·B31·B22·A76·A78·A79·A80·A81·B29·E68)에 있다.
+> **종료(2026-12-05)**: 세션 여덟 개가 모두 통합됐다(main `6b4e575d`까지). 계획과 달라진 것: `dictation-ios`(A78·A79 iOS), `and-e95`(B31 안드로이드 E95 배선)를 더했고 `and-hold-dictation`은 `and-dictation`으로 띄웠다. `and-hansone`은 05:42 터미널 비정상 종료 뒤 새 세션이 이어받았다. 남은 것은 `docs/BACKLOG.md`의 각 항목(E95·B31·B22·A76·A78·A79·A80·A81·B29·E68)에 있다.
 
-위원장 지시(2026-12-05): 백로그를 서브에이전트 또는 병렬 세션 중 효율적인 방식으로 처리한다. 독립 마일스톤이 넷 이상이라 병렬 터미널 세션으로 정했다(스킬 `parallel-sessions`). 코디네이터는 `gildongmu-7b`, 관측 기준 SHA는 `8bc5d30e`다.
+위원장 지시(2026-12-05): 백로그를 서브에이전트 또는 병렬 세션 중 효율적인 방식으로 처리한다. 독립 마일스톤이 넷 이상이라 병렬 터미널 세션으로 정했다(스킬 `parallel-sessions`). 코디네이터는 `gildongmu-7b`, 관측 기준 SHA는 `b5c61c05`다.
 
 ## 1. 마일스톤, 판정, 모델 배정
 
@@ -38,7 +38,7 @@
 
 ## 3. git 절차
 
-main 직접 push다. 절차는 `2026-11-20-android-parity-m5-parallel-plan.md` §3(고정 `base` rebase, `comm -23` 대조, 게이트 락, 한소네 점검)과 같고, 세션별 착수 프롬프트의 「공통 규칙」에 다시 적었다. 웹 게이트 기준선 기록은 `~/.claude/parallel-sessions/gildongmu/baseline-8bc5d30eb268.log`(종료 코드 0)다. Gradle 기준선은 따로 재지 않았다.
+main 직접 push다. 절차는 `2026-11-20-android-parity-m5-parallel-plan.md` §3(고정 `base` rebase, `comm -23` 대조, 게이트 락, 한소네 점검)과 같고, 세션별 착수 프롬프트의 「공통 규칙」에 다시 적었다. 웹 게이트 기준선 기록은 `~/.claude/parallel-sessions/gildongmu/baseline-b5c61c05714d.log`(종료 코드 0)다. Gradle 기준선은 따로 재지 않았다.
 
 ## 4. 웨이브
 

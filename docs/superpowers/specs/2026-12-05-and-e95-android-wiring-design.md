@@ -1,6 +1,6 @@
 # B31 안드로이드 대중교통 안내의 E95 다섯 건 배선
 
-- 근거: `docs/BACKLOG.md` B31, E95 판정 두 묶음(2026-12-04, 2026-12-05). 정본 설계는 `2026-12-05-e95-transit-progress-design.md`(①~④)와 `2026-12-05-e95-approach-crossing-design.md`(⑤), 정본 구현은 iOS(main `60c7a8c1`까지).
+- 근거: `docs/BACKLOG.md` B31, E95 판정 두 묶음(2026-12-04, 2026-12-05). 정본 설계는 `2026-12-05-e95-transit-progress-design.md`(①~④)와 `2026-12-05-e95-approach-crossing-design.md`(⑤), 정본 구현은 iOS(main `6a7fb3a8`까지).
 - 설계 리뷰 판별: 별도 설계 리뷰는 하지 않는다. 새 판정 계층이 없다(판정 함수는 `:kit`에 이미 있고 공유 fixture로 잠겨 있다). ⑤의 안전 문장은 문안·술어·전경 전용 규칙이 iOS·웹 설계 리뷰를 이미 거쳤고, 여기서는 그 규칙을 안드로이드 통지 창구에 옮긴다. push 전 통합 리뷰와 접근성 감사 한 번으로 갈음한다.
 - 게이트: 위원장 판정(2026-12-05) 「정식판·웹에 바로」. 실험판 게이트 없이 정식판 구성에 들어간다. 앱 배포 구성은 바꾸지 않는다.
 - 문구: 새 문자열은 없다. 변환기로 이미 들어온 iOS와 같은 키만 쓴다(`transitGuide.remaining*`·`briefingPast`·`briefingCurrent`·`callStation*`, `route.transit.quickBoard*`, `guide.finalApproachSignalCrossing`).
