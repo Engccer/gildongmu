@@ -83,6 +83,26 @@ describe("iOS 길찾기 주소 요청 소유권", () => {
   });
 });
 
+// A100: 길찾기 탭을 연 적 없이 안내 중 목적지를 바꾸면 그 값이 칸에 남아, 나중에 채워 연 길찾기의 도착지를 덮었다.
+describe("채워 연 길찾기는 안내가 남긴 폼 동기화 값을 버린다(A100)", () => {
+  it("새 길찾기 화면이 서기 전에 도착지와 경유지 칸을 모두 비운다", () => {
+    const consume = body(app, "func consumeDirectionsPrefill(");
+    const discard = consume.indexOf("GuideFormSyncStore.shared.discard()");
+    expect(discard).toBeGreaterThan(consume.indexOf("guard let prefill else { return }"));
+    expect(discard).toBeLessThan(consume.indexOf("directionsEpoch += 1"));
+    const store = read("ios/Gildongmu/Directions/GuideSessionCoordinator.swift");
+    const drop = body(store.slice(store.indexOf("final class GuideFormSyncStore {")), "func discard() {");
+    expect(drop).toContain("pending = nil");
+    expect(drop).toContain("pendingWaypoint = nil");
+  });
+
+  it("버리는 자리는 채워 여는 진입 하나뿐이고, 그냥 연 탭은 남은 값을 받는다", () => {
+    expect(app.match(/GuideFormSyncStore\.shared\.discard\(\)/g)).toHaveLength(1);
+    expect(tab).not.toContain(".discard()");
+    expect(tab).toMatch(/\.task \{\n\s+consumeGuideFormSync\(\)\n/);
+  });
+});
+
 describe("최근 위치의 저장 표기 왕복", () => {
   it("필드·경로·프리필 기록은 이미 가진 표기만 복사한다", () => {
     for (const code of [body(tab, "func recordRecent("), body(tab, "func recentSide("), body(app, "func consumeDirectionsPrefill(")]) {

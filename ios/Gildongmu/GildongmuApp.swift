@@ -452,6 +452,8 @@ struct GildongmuApp: App {
     private func consumeDirectionsPrefill(_ prefill: DirectionsPrefill?) {
         guard let prefill else { return }
         directionsPrefillStore.pending = nil
+        // 안내가 바꾼 목적지·경유지가 아직 폼에 닿지 못하고 남아 있으면 버린다(A100). 새 화면이 그 값을 받으면 방금 채운 값을 덮는다.
+        GuideFormSyncStore.shared.discard()
         directionsPrefill = prefill
         directionsEpoch += 1
         // 안내 시트 위(장소 상세 → 장소 채팅)에서 넘어온 길찾기면 안내 시트는 접고 안내는 이어 간다. 커서는 길찾기 화면 몫이다.
