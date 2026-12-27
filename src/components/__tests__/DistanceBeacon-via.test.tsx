@@ -44,8 +44,8 @@ describe("DistanceBeacon 남은 거리 행의 다음 목표", () => {
     hookArgs.length = 0;
   });
 
-  const dest = { lat: 37.538, lng: 127.143, name: "강동구청" };
-  const via = { lat: 37.537, lng: 127.142, label: "길동시장" };
+  const dest = { lat: 37.538, lng: 127.143, name: "강동구청", roman: null };
+  const via = { lat: 37.537, lng: 127.142, label: "길동시장", labelRoman: null };
 
   function open(progress: GuideProgress, withVia = true) {
     guideApi.progress = progress;

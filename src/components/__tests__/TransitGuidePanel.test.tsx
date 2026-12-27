@@ -245,7 +245,7 @@ describe("TransitGuidePanel — 승차 대기·탑승·도착 여정", () => {
         route={ROUTE}
         triggerLabel="시작"
         walkAccessible={false}
-        dest={{ lat: 37.5, lng: 127.0, name: "한국폴리텍대" }}
+        dest={{ lat: 37.5, lng: 127.0, name: "한국폴리텍대", roman: null }}
       />,
     );
     fireEvent.click(screen.getByRole("button", { name: "시작" }));
@@ -1212,7 +1212,7 @@ describe("TransitGuidePanel — 승차 대기·탑승·도착 여정", () => {
       <TransitGuidePanelHost
         route={{ ...ROUTE, legs: [...ROUTE.legs, { mode: "walk", minutes: 5 }] }}
         triggerLabel="시작"
-        dest={{ lat: 37.5216, lng: 126.924, name: "여의도" }}
+        dest={{ lat: 37.5216, lng: 126.924, name: "여의도", roman: null }}
         walkAccessible={walkAccessible}
       />,
     );
@@ -1263,7 +1263,7 @@ describe("TransitGuidePanel — 승차 대기·탑승·도착 여정", () => {
       <TransitGuidePanelHost
         route={routeWithTailWalk}
         triggerLabel="시작"
-        dest={{ lat: 37.5216, lng: 126.924, name: "여의도" }}
+        dest={{ lat: 37.5216, lng: 126.924, name: "여의도", roman: null }}
         walkAccessible={false}
       />,
     );
@@ -1387,7 +1387,7 @@ describe("TransitGuidePanel — 승차 대기·탑승·도착 여정", () => {
       <TransitGuidePanelHost
         route={twoLegsWalk}
         triggerLabel="시작"
-        dest={{ lat: 37.49, lng: 127.02, name: "강남" }}
+        dest={{ lat: 37.49, lng: 127.02, name: "강남", roman: null }}
         walkAccessible={false}
       />,
     );

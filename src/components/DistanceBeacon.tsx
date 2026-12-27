@@ -6,6 +6,7 @@ import {
   useRouteGuide,
   type GuideKind,
   type GuideProgress,
+  type RouteGuideDest,
   type RouteGuideVia,
 } from "@/hooks/useRouteGuide";
 import { formatDistance, joinText } from "@/lib/format";
@@ -58,7 +59,7 @@ export function DistanceBeacon({
   onUserStop,
   onFailure,
 }: {
-  dest: { lat: number; lng: number; name: string };
+  dest: RouteGuideDest;
   /** 안내 수단(B1 §4.1 봉인 구성 키). 장소 상세는 walk 고정, 길찾기 뷰는 버튼별. */
   kind?: GuideKind;
   /**

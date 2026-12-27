@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { FocusEvent } from "react";
 import { useTranslations } from "next-intl";
 import { useTransitGuide } from "@/hooks/useTransitGuide";
+import type { RouteGuideDest } from "@/hooks/useRouteGuide";
 import { laneForItem, needsExpressPrompt } from "@/lib/transit-guide";
 import type { TransitGuideLeg, TransitPrewalkTarget } from "@/lib/transit-guide";
 import { transitLegViewStep, type TransitViewed } from "@/lib/transit-leg-view";
@@ -55,14 +56,14 @@ export function TransitGuidePanel({
   autoStart = false,
   onRideCompleted,
   onStopped,
-  destinationLabel,
+  destination,
   nextStepLine,
   showTrigger = true,
 }: {
   route: TransitRoute;
   triggerLabel: string;
   /** 목적지 좌표·라벨 — 완료 후 도보 핸드오프(§14.2)의 대상. 없으면 핸드오프 미노출. */
-  dest?: { lat: number; lng: number; name: string };
+  dest?: RouteGuideDest;
   /**
    * 계단 회피 — 마지막 도보 구간 인계에 그대로 싣는다. 사용자가 길찾기 화면에서
    * 켠 설정이므로 대중교통을 거쳐 도착한 도보 구간에도 적용되는 것이 기대에 맞고,
@@ -90,7 +91,7 @@ export function TransitGuidePanel({
    */
   onStopped?: () => void;
   /** 시작 통지의 목적지(E40) — `dest` 없이(말미 도보 인계 없이) 목적지를 말할 때. `dest.name`이 있으면 그것이 이긴다. */
-  destinationLabel?: string;
+  destination?: { label: string; roman: string | null };
   /** 복합 경로 마지막 승차 뒤의 다음 단계 한 줄(결과 화면의 출구 선택 줄, A93 D2). */
   nextStepLine?: string;
   /** 세션이 없을 때의 시작 트리거를 보인다(기본 참). 끝난 여정의 남은 패널은 끈다(E70-f). */
@@ -105,7 +106,7 @@ export function TransitGuidePanel({
   const rideCompletedRef = useRef(false);
   const guide = useTransitGuide(route, {
     walkHandoffAvailable: dest != null,
-    ...(dest?.name ? { destinationLabel: dest.name } : destinationLabel ? { destinationLabel } : {}),
+    ...(dest?.name ? { destination: { label: dest.name, roman: dest.roman } } : destination ? { destination } : {}),
     ...(nextStepLine ? { nextStepLine } : {}),
     ...(onRideCompleted
       ? {
@@ -476,7 +477,7 @@ export function TransitGuidePanel({
             // 안에서 같은 역이 두 이름("Walk to Cheonho" → "천호까지 …")으로 불려, 화면을 못
             // 보는 사용자에게 둘이 같은 곳이라는 근거가 없다(a11y 감사 검출). 이 라벨은
             // 안내 문장에만 쓰이는 표시 전용이라 조인이 걸리지 않는다.
-            dest={{ lat: prewalk.lat, lng: prewalk.lng, name: prewalkWalkLabel }}
+            dest={{ lat: prewalk.lat, lng: prewalk.lng, name: prewalkWalkLabel, roman: null }}
             kind="walk"
             accessible={walkAccessible}
             variant={null}

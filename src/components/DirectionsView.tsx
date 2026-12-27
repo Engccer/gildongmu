@@ -249,7 +249,7 @@ export type DirectionsGuideEntry = {
   /** `open`은 null. */
   mode: RouteStartMode | null;
   /** 경유지(도보·자동차만). 없으면 null. `labelRoman`은 카드가 실어 온 서버 로마자(E94, 없으면 null). */
-  via: (RouteGuideVia & { labelRoman: string | null }) | null;
+  via: RouteGuideVia | null;
   /** 도보의 계단 회피 — `start` 도보가 시작할 줄을 고른다. 그 밖은 false. */
   accessible: boolean;
   /** `start` 대중교통만: 카드가 든 조회 결과와 그 조회의 출발 좌표. 그 밖은 null. */
@@ -1416,7 +1416,7 @@ export function DirectionsView({
         dataLang: dataLocale(locale),
         outcomes,
         viaLabel,
-        via: viaEp?.kind === "place" ? { ...viaEp.coord, label: viaEp.label } : null,
+        via: viaEp?.kind === "place" ? { ...viaEp.coord, label: viaEp.label, labelRoman: viaEp.labelRoman ?? null } : null,
         orderedModes,
         originSource,
         staleAge: staleAgeAtQuery,
@@ -1573,6 +1573,7 @@ export function DirectionsView({
         lat: results.destCoord.lat,
         lng: results.destCoord.lng,
         name: results.destLabel,
+        roman: results.destRoman,
       }
     : null;
   const guideDestKey = guideDest ? `${guideDest.lat},${guideDest.lng}` : "";

@@ -15,13 +15,13 @@ vi.mock("@/lib/geolocation", () => ({ getGeolocationSnapshot: () => geo.value })
 vi.mock("../DistanceBeacon", () => ({
   DistanceBeacon: (p: {
     kind: string;
-    dest: { name: string };
+    dest: { name: string; roman: string | null };
     arrivalText?: string;
     onSessionEnd?: (r: "arrived" | "ended") => void;
     onUserStop?: () => void;
     onFailure?: (w: "start" | "running") => void;
   }) => (
-    <div data-testid={`beacon-${p.kind}`} data-dest={p.dest.name} data-arrival={p.arrivalText ?? ""}>
+    <div data-testid={`beacon-${p.kind}`} data-dest={p.dest.name} data-roman={p.dest.roman ?? ""} data-arrival={p.arrivalText ?? ""}>
       <button type="button" onClick={() => p.onSessionEnd?.("arrived")}>
         beacon-arrive
       </button>
@@ -80,7 +80,7 @@ const variant = {
 } as unknown as JourneyVariant;
 
 function plan(overrides: Partial<JourneyGuidePlan> = {}): JourneyGuidePlan {
-  return { variant, egress: exit, alightDesignated: true, dest: { lat: 37.5, lng: 126.78 }, destLabel: "부천시청", ...overrides };
+  return { variant, egress: exit, alightDesignated: true, dest: { lat: 37.5, lng: 126.78 }, destLabel: "부천시청", destRoman: "Bucheon City Hall", ...overrides };
 }
 
 const announce = vi.fn();
@@ -127,6 +127,8 @@ describe("JourneyGuide 이어 안내(E70-f §7)", () => {
     click("journey.taxiBoarded");
     tick(600);
     expect(screen.getByTestId("beacon-car").dataset.dest).toBe("부천시청");
+    // 목적지의 라틴 표기도 함께 간다(E94) — 빠지면 영어 안내가 한글 이름을 읽는다.
+    expect(screen.getByTestId("beacon-car").dataset.roman).toBe("Bucheon City Hall");
     click("beacon-arrive");
     expect(onFinished).toHaveBeenCalledWith(false);
     expect(hasActiveGuideSession()).toBe(false);

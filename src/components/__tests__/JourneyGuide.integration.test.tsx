@@ -38,7 +38,7 @@ const variant = {
   totals: { minutes: 50, taxiFare: 13800, transitFare: 1550 },
 } as unknown as JourneyVariant;
 
-const plan = { variant, egress: exit, alightDesignated: true, dest: { lat: 37.5, lng: 126.78 }, destLabel: "부천시청" };
+const plan = { variant, egress: exit, alightDesignated: true, dest: { lat: 37.5, lng: 126.78 }, destLabel: "부천시청", destRoman: null };
 let watchError: ((e: unknown) => void) | null = null;
 const onFinished = vi.fn();
 

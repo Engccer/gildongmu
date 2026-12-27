@@ -39,6 +39,8 @@ export interface JourneyGuidePlan {
   alightDesignated: boolean;
   dest: Coord;
   destLabel: string;
+  /** 위 이름의 라틴 표기(끝점 `labelRoman`). 모르면 null — 단계 안내가 비-ko 화면에서 이 이름을 말한다(E94). */
+  destRoman: string | null;
 }
 
 let journeySeq = 0;
@@ -270,13 +272,17 @@ export function JourneyGuide({
         key={transitKey}
         route={variant.transit}
         triggerLabel={tBeacon("start")}
-        dest={plan.alightDesignated ? undefined : { lat: plan.dest.lat, lng: plan.dest.lng, name: plan.destLabel }}
+        dest={plan.alightDesignated ? undefined : { ...plan.dest, name: plan.destLabel, roman: plan.destRoman }}
         // 하차 쪽 지정 여정은 말미 도보 인계 없이(`dest` 없음) 시작 통지에 하차역을 싣는다(E40, iOS `destinationLabel`과 같다).
+        // 갈아타는 역·출구 이름은 라틴 표기를 받지 못한다(iOS도 nil) — 아래 단계들의 `roman: null`도 같다.
         {...(plan.alightDesignated && variant.alightStation
           ? {
-              destinationLabel: alightsAtBusStop(variant)
-                ? variant.alightStation.name
-                : `${displayStationName(variant.alightStation.name)}역`,
+              destination: {
+                label: alightsAtBusStop(variant)
+                  ? variant.alightStation.name
+                  : `${displayStationName(variant.alightStation.name)}역`,
+                roman: null,
+              },
             }
           : {})}
         walkAccessible={false}
@@ -304,7 +310,7 @@ export function JourneyGuide({
           <div className="mt-2">
             <DistanceBeacon
               key={key}
-              dest={{ lat: board?.coord.lat ?? 0, lng: board?.coord.lng ?? 0, name: boardLabel }}
+              dest={{ lat: board?.coord.lat ?? 0, lng: board?.coord.lng ?? 0, name: boardLabel, roman: null }}
               kind="car"
               accessible={false}
               variant={null}
@@ -328,7 +334,7 @@ export function JourneyGuide({
           <div className="mt-2">
             <DistanceBeacon
               key={key}
-              dest={{ lat: board?.coord.lat ?? 0, lng: board?.coord.lng ?? 0, name: boardLabel }}
+              dest={{ lat: board?.coord.lat ?? 0, lng: board?.coord.lng ?? 0, name: boardLabel, roman: null }}
               kind="walk"
               accessible={false}
               variant={null}
@@ -357,7 +363,7 @@ export function JourneyGuide({
             {option && (
               <DistanceBeacon
                 key={key}
-                dest={{ lat: option.coord.lat, lng: option.coord.lng, name: option.placeName }}
+                dest={{ lat: option.coord.lat, lng: option.coord.lng, name: option.placeName, roman: null }}
                 kind="walk"
                 accessible={false}
                 variant={null}
@@ -379,7 +385,7 @@ export function JourneyGuide({
           <div className="mt-2">
             <DistanceBeacon
               key={key}
-              dest={{ lat: plan.dest.lat, lng: plan.dest.lng, name: plan.destLabel }}
+              dest={{ ...plan.dest, name: plan.destLabel, roman: plan.destRoman }}
               kind="car"
               accessible={false}
               variant={null}

@@ -28,7 +28,7 @@ let rerouteStartEast = 0;
 let rerouteFails = false;
 /** 자동·수동 재조회 응답을 붙잡는 관문. null이면 즉시. */
 let rerouteGate: Promise<void> | null = null;
-let dest = { ...at(600, 0), name: "목적지" };
+let dest = { ...at(600, 0), name: "목적지", roman: null };
 let watchCb: ((pos: GeolocationPosition) => void) | null = null;
 let fetchMock: ReturnType<typeof vi.fn>;
 let pos = { a: 40, l: 0 };
@@ -100,7 +100,7 @@ beforeEach(() => {
   rerouteStartEast = 0;
   rerouteFails = false;
   rerouteGate = null;
-  dest = { ...at(600, 0), name: "목적지" };
+  dest = { ...at(600, 0), name: "목적지", roman: null };
   Object.defineProperty(navigator, "geolocation", {
     configurable: true,
     value: {
@@ -190,7 +190,7 @@ describe("A70 ② 새 경로 첫 점 검사", () => {
 describe("A70 ③ 이탈 중 도착 창(nearDestination)", () => {
   it("벗어난 채 목적지 곁 20m 안에 5초 머물면 「목적지 근처입니다.」, 이어서 15m 안이면 도착한다", async () => {
     // 목적지는 경로(경도선) 동쪽 40m — 경로 종점과 무관한 자리.
-    dest = { ...at(400, 40), name: "목적지" };
+    dest = { ...at(400, 40), name: "목적지", roman: null };
     await startOnRoute();
     rerouteFails = true; // 걷는 동안의 자동 재조회는 실패로 둔다(경로가 바뀌지 않게)
     strayRightAndConfirm();
@@ -214,7 +214,7 @@ describe("A70 ③ 이탈 중 도착 창(nearDestination)", () => {
   });
 
   it("진입 순간 진행 중이던 자동 재조회는 뒤늦게 와도 채택하지 않는다(세대 증가)", async () => {
-    dest = { ...at(400, 40), name: "목적지" };
+    dest = { ...at(400, 40), name: "목적지", roman: null };
     await startOnRoute();
     rerouteFails = true; // 벗어나는 동안의 자동 조회는 실패로 둔다(경로가 바뀌지 않게)
     strayRightAndConfirm();

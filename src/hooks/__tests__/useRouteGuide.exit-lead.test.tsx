@@ -15,7 +15,7 @@ import { useRouteGuide } from "../useRouteGuide";
  */
 const M = 1 / 111320;
 const pt = (m: number) => ({ lat: 37.5 + m * M, lng: 127.1 });
-const DEST = { lat: 37.5 + 500 * M, lng: 127.1, name: "목적지" };
+const DEST = { lat: 37.5 + 500 * M, lng: 127.1, name: "목적지", roman: null };
 const ROUTE_OK = {
   ok: true,
   status: 200,

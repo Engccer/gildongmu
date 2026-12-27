@@ -43,6 +43,7 @@ import { transitArrivalPromptDue } from "@/lib/transit-leg-view";
 import { claimGuideSession, releaseGuideSession } from "@/lib/guide-session-store";
 import { dataLocale, prefersEnglish } from "@/lib/data-locale";
 import { joinText } from "@/lib/format";
+import { transitWalkDestinationName } from "@/lib/transit-walk-leg";
 import {
   messageLabel,
   transitDisplayLeg,
@@ -233,11 +234,12 @@ export function useTransitGuide(
      */
     walkHandoffAvailable?: boolean;
     /**
-     * 목적지 라벨(E40) — 시작 통지 첫머리에 실린다. 시트 진입 착지가 상태 문장이라(E38) 목적지를
+     * 목적지 이름(E40) — 시작 통지 첫머리에 실린다. 시트 진입 착지가 상태 문장이라(E38) 목적지를
      * 만날 채널이 시작 통지뿐이다. 없으면 목적지 없는 문장으로 떨어진다(iOS는 세션이 항상 라벨을
-     * 들지만 웹 패널은 목적지 좌표 없이도 뜬다).
+     * 들지만 웹 패널은 목적지 좌표 없이도 뜬다). 비-ko 화면은 라틴 표기 `roman`만 싣고, 그것도 없으면
+     * 역시 목적지 없는 문장이다(A55, iOS `spokenDestinationName` 동형).
      */
-    destinationLabel?: string;
+    destination?: { label: string; roman: string | null };
     /**
      * 여정(E70-f, spec 2026-11-02 §7.3)의 하차 쪽 지정 — 마지막 탈것을 내린 완료(`done`) 갈래 한 자리에서 정확히 한 번 부르고,
      * 말미 도보 인계(`doneHandoff`)를 세우지 않는다(여정의 다음 단계가 그 자리를 맡는다). 미지정 = 종전 동작.
@@ -251,7 +253,6 @@ export function useTransitGuide(
   } = {},
 ) {
   const walkHandoffAvailable = options.walkHandoffAvailable ?? false;
-  const destinationLabel = options.destinationLabel ?? null;
   const nextStepLine = options.nextStepLine ?? null;
   const hasNextStep = options.onRideCompleted !== undefined;
   // 통지 조립(콜백 안, 렌더 밖)이 읽는 미러 — 렌더 중 ref 접근 금지(React 컴파일러 규칙)라 effect로 동기화.
@@ -267,6 +268,11 @@ export function useTransitGuide(
   /** 탈 칸 문장(E95 ①)의 문안은 `route.transit.quickBoard*` 한 자리다(Kit 카탈로그와 같은 이름공간). */
   const tRoute = useTranslations("route.transit");
   const locale = useLocale();
+  const spokenDestinationName = transitWalkDestinationName(
+    options.destination?.label,
+    options.destination?.roman,
+    prefersEnglish(locale),
+  );
 
   const guideRoute = useMemo(
     () => (route ? buildTransitGuideRoute(route) : null),
@@ -1498,8 +1504,8 @@ export function useTransitGuide(
       const context = waitContextPiece(first, true);
       // E40: 시작 통지가 목적지를 말한다 — 시트 진입 착지는 상태 문장이라 목적지를 만날 채널이 없다.
       const parts = [
-        destinationLabel
-          ? t("startedAt", { dest: destinationLabel, count: route.legs.length })
+        spokenDestinationName
+          ? t("startedAt", { dest: spokenDestinationName, count: route.legs.length })
           : t("started", { count: route.legs.length }),
         context.text,
         quickBoardPiece(first).text,
@@ -1508,11 +1514,11 @@ export function useTransitGuide(
       if (prefix) parts.unshift(prefix);
       // ⚠ 목적지 라벨도 `lang` 판정 축이다(E27 §3.8) — 영어 세션에 한국어 목적지명이 실리면
       // 태그가 없을 때 영어 엔진이 **그 이름만 침묵**한다(a11y 감사 2026-09-12).
-      const destKo = destinationLabel != null && /[가-힣]/.test(destinationLabel);
+      const destKo = spokenDestinationName != null && /[가-힣]/.test(spokenDestinationName);
       announce(parts.filter(Boolean).join(" "), context.ko || destKo ? "ko" : undefined);
       requestImmediatePoll();
     },
-    [announce, clearBusStop, commit, destinationLabel, quickBoardPiece, requestImmediatePoll, stopSession, t, waitContextPiece],
+    [announce, clearBusStop, commit, spokenDestinationName, quickBoardPiece, requestImmediatePoll, stopSession, t, waitContextPiece],
   );
 
   const start = useCallback(() => {

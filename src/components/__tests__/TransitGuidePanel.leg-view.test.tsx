@@ -40,7 +40,7 @@ const TWO: TransitRoute = {
 };
 const ONE: TransitRoute = { summary: SUMMARY, routeKey: "p1", legs: [LEG1] };
 const WITH_TAIL_WALK: TransitRoute = { ...TWO, legs: [...TWO.legs, { mode: "walk", minutes: 7 }] };
-const DEST = { lat: 37.49, lng: 127.02, name: "강남" };
+const DEST = { lat: 37.49, lng: 127.02, name: "강남", roman: null };
 
 function trackItem(overrides: Record<string, unknown> = {}) {
   return {

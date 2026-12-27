@@ -73,6 +73,7 @@ export function JourneyResultView({
             alightDesignated: alight !== null,
             dest,
             destLabel,
+            destRoman,
           },
           finished: false,
         }
@@ -92,7 +93,7 @@ export function JourneyResultView({
     // 누른 버튼이 사라진다 — 단계 패널이 자기 트리거로 착지한다(focusTriggerOnMount).
     setGuide((prev) => ({
       id: (prev?.id ?? 0) + 1,
-      plan: { variant, egress, alightDesignated: alight !== null, dest, destLabel },
+      plan: { variant, egress, alightDesignated: alight !== null, dest, destLabel, destRoman },
       finished: false,
     }));
   }

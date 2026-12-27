@@ -59,6 +59,7 @@ import {
   type LiveRowsState,
 } from "@/lib/guide-live-rows";
 import { type GuideAction, type WalkAction } from "@/lib/walk-action";
+import { endpointName } from "@/lib/bilingual-name";
 import { dataLocale, prefersEnglish } from "@/lib/data-locale";
 import { formatDistance, joinText } from "@/lib/format";
 import { haversineMeters } from "@/lib/geo";
@@ -246,6 +247,8 @@ export interface RouteGuideDest {
   lat: number;
   lng: number;
   name: string;
+  /** 라틴 표기(끝점 `labelRoman`). 모르면 null. ⚠ 기본값 없음 — 빠뜨리면 영어 안내가 한글 이름을 읽는다(E94). */
+  roman: string | null;
 }
 
 /** 4분할 방향 → i18n 키. 부등호 소유권은 `relativeDirection`이 갖는다(웹↔Kit 미러). */
@@ -594,6 +597,20 @@ export interface RouteGuideVia {
   lat: number;
   lng: number;
   label: string;
+  /** 라틴 표기(끝점 `labelRoman`). 모르면 null. ⚠ 기본값 없음 — 빠뜨리면 영어 안내가 한글 이름을 읽는다(E94). */
+  labelRoman: string | null;
+}
+
+/**
+ * 안내 문장에 넣는 이름으로 바꾼 목적지·경유지(E94, iOS `spokenDestinationName ?? destinationLabel`·`Waypoint.spokenName` 동형):
+ * 비-ko 화면은 라틴 표기 하나, 없으면 원명. ko는 원명 그대로다. 훅 안의 `destRef`·`viaRef`는 이 값만 들어 문장을 만드는 자리가
+ * 원명을 읽을 길이 없다.
+ */
+function spokenDest(locale: string, dest: RouteGuideDest): RouteGuideDest {
+  return { ...dest, name: endpointName(locale, dest.name, dest.roman).primary };
+}
+function spokenVia(locale: string, via: RouteGuideVia | null | undefined): RouteGuideVia | null {
+  return via ? { ...via, label: endpointName(locale, via.label, via.labelRoman).primary } : null;
 }
 
 /** 같은 경유지인가(좌표 정체성 — 이름은 판정에 쓰지 않는다). */
@@ -734,11 +751,11 @@ export function useRouteGuide(
   });
   const [rerouting, setRerouting] = useState(false);
 
-  const destRef = useRef(dest);
+  const destRef = useRef(spokenDest(locale, dest));
   /** 도보 요청 축 최신값(조회 시점 판독 — spec 2026-08-08 §2.2). */
   const walkAxisRef = useRef(walkAxis);
   /** 경유지 최신값(조회 시점 판독 — walkAxis 동형). */
-  const viaRef = useRef(options.via ?? null);
+  const viaRef = useRef(spokenVia(locale, options.via));
   /**
    * 이 세션이 더는 싣지 않는 경유지(지났거나, 경유지 경로를 못 받아 뺐다). **정체성(좌표)으로** 든다 —
    * 세션 중 입력이 다른 경유지로 바뀌면 그것은 다시 싣는다(설계 리뷰 #5). `start()`가 비운다.
@@ -2737,9 +2754,9 @@ export function useRouteGuide(
   // 최신 값 미러(매 렌더 후). 등록형 콜백이 등록 시점 클로저에 고정되는 것을 막는
   // 유일한 갱신 지점 — 렌더 중 ref 쓰기는 금지다(useNearbyFetch 관례 동형).
   useEffect(() => {
-    destRef.current = dest;
+    destRef.current = spokenDest(locale, dest);
     walkAxisRef.current = walkAxis;
-    viaRef.current = options.via ?? null;
+    viaRef.current = spokenVia(locale, options.via);
     onSessionEndRef.current = options.onSessionEnd;
     arrivalTextRef.current = options.arrivalText;
     exitLeadRef.current = options.exitLead ?? null;

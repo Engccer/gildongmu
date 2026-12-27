@@ -30,8 +30,8 @@ const WALK_STEPS = [
   { description: "직진A 100m 이동", pathCoords: [along(0), along(100)] },
   { description: "직진B 100m 이동", pathCoords: [along(100), along(200)] },
 ];
-const DEST = { ...along(200), name: "강동구청" };
-const VIA: RouteGuideVia = { ...along(100), label: "길동시장" };
+const DEST = { ...along(200), name: "강동구청", roman: null };
+const VIA: RouteGuideVia = { ...along(100), label: "길동시장", labelRoman: null };
 
 let withWaypoint = true;
 /** 응답의 경유지 스텝 인덱스(범위 밖이면 `buildGuideRoute`가 거른다). */
