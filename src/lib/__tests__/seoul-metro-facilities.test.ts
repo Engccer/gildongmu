@@ -16,6 +16,7 @@ vi.mock("../providers/seoul-elevator", async (importOriginal) => {
 import {
   parseFacilityGroup,
   parseSeoulMetroFacilities,
+  withMetroFacilityLinesEn,
 } from "../providers/seoul-metro-facilities";
 import { fetchSeoulElevators } from "../providers/seoul-elevator";
 import { env } from "../env";
@@ -425,5 +426,34 @@ describe("구조화 조각 parts(A26) — 서버 합성 한국어의 원재료�
     expect(g!.facilities[0].parts).toEqual({ restroomType: "남녀구분", wheelchairAccessible: true });
     expect(g!.facilities[1].detail).toBeUndefined();
     expect(g!.facilities[1].parts).toEqual({});
+  });
+});
+
+describe("위치의 역 이름 영문 — 원천이 seed와 다르게 부르는 역(E94)", () => {
+  const locationEn = (location: string, line: string) =>
+    withMetroFacilityLinesEn({
+      stationName: "테스트",
+      line,
+      groups: [{ kind: "escalator", facilities: [{ name: "에스컬레이터", operatingStatus: "normal", location }] }],
+    } as never)!.groups[0].facilities[0].locationEn;
+
+  it.each([
+    ["환승통로(뚝섬유원지 방면1-1)", "7호선", "Transfer passage at door 1-1 toward Jayang"],
+    ["당고개 방면2-4", "4호선", "at door 2-4 toward Danggogae"],
+    ["효창공원 방면4-4", "6호선", "at door 4-4 toward Hyochang Park"],
+    ["구로디지털 방면3-1", "2호선", "at door 3-1 toward Guro Digital Complex"],
+    ["환승통로(동역사 방면1-4 종로3가 방면8-1)", "5호선", "Transfer passage at door 1-4 toward Dongdaemun History & Culture Park and door 8-1 toward Jongno 3ga"],
+    // 사당을 노선 없이 물으면 역의 노선이 2호선으로 잡힌다. 7호선 역의 이름은 이수라 「총신대입구」는 4호선 역뿐이다.
+    ["총신대입구 방면9-2,남태령 방면2-3", "2호선", "at door 9-2 toward Chongshin Univ. and door 2-3 toward Namtaeryeong"],
+    // seed는 1호선을 경부선·경인선으로 적어 노선 힌트로 거르면 후보가 빈다.
+    ["환승통로(1호선 구로 방면)", "7호선", "Transfer passage to Line 1 toward Guro"],
+    ["환승통로(1호선 역곡 방면)", "7호선", "Transfer passage to Line 1 toward Yeokgok"],
+  ])("%s(%s) → %s", (location, line, want) => {
+    expect(locationEn(location, line)).toBe(want);
+  });
+
+  it("힌트로 후보가 비어도 영문이 둘 이상이면 부재다", () => {
+    // 교대는 서울·부산·대구의 영문이 서로 다르고 8호선에는 없다.
+    expect(locationEn("환승통로(8호선 교대 방면)", "2호선")).toBeUndefined();
   });
 });
