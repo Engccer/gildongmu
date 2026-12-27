@@ -111,15 +111,16 @@ data class GuideTrip(
     fun lineText(index: Int, guided: Int?, strings: Strings, isEn: Boolean): String {
         val segments = segments
         val segment = segments.getOrNull(index) ?: return ""
-        val done = guided != null && index < guided
-        val summary = joinText(
-            summary(segment, strings, isEn),
-            if (done) strings.get("transitGuide.overviewLegDone") else strings.get("transitGuide.overviewLegUpcoming"),
-        )
+        val ordinal = when {
+            guided == null || index == guided -> "transitGuide.overviewOrdinal"
+            index < guided -> "transitGuide.segmentReview"
+            else -> "transitGuide.segmentPreview"
+        }
+        val detail = summary(segment, strings, isEn)
         return listOfNotNull(
-            strings.get("transitGuide.overviewOrdinal", segments.size.toString(), (index + 1).toString()),
-            "$summary.",
-            legAt(index)?.stationCount?.let { strings.get("transitGuide.stationCountAbout", it.toString()) },
+            strings.get(ordinal, segments.size.toString(), (index + 1).toString()),
+            detail.takeIf { it.isNotEmpty() }?.let { "$it." },
+            legAt(index)?.stationCount?.let { strings.get("transitGuide.segmentStationCount", it.toString()) },
         ).joinToString(" ")
     }
 

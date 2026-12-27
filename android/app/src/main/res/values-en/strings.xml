@@ -1508,6 +1508,9 @@
     <string name="transitGuide_reselectVehicle">Choose another vehicle</string>
     <string name="transitGuide_resumed">Resuming guidance.</string>
     <string name="transitGuide_segmentCar">%2$s min by car to %1$s</string>
+    <string name="transitGuide_segmentPreview">Preview of segment %2$s of %1$s.</string>
+    <string name="transitGuide_segmentReview">Review of segment %2$s of %1$s.</string>
+    <string name="transitGuide_segmentStationCount">{1, plural, one {%1$s stop} other {%1$s stops}}.</string>
     <string name="transitGuide_segmentWalk">Walk to %1$s</string>
     <string name="transitGuide_selectBus">%1$s, select this bus</string>
     <string name="transitGuide_selectTrain">%1$s, select this train</string>

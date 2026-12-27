@@ -1619,6 +1619,17 @@
     "name",
     "minutes"
   ],
+  "transitGuide.segmentPreview": [
+    "count",
+    "n"
+  ],
+  "transitGuide.segmentReview": [
+    "count",
+    "n"
+  ],
+  "transitGuide.segmentStationCount": [
+    "count"
+  ],
   "transitGuide.segmentWalk": [
     "name"
   ],

@@ -333,7 +333,9 @@ describe("E97 화면(D6)", () => {
 
   it("구간 줄 문장은 문맥 한 곳이 만든다 — 뷰와 착지 폴백이 같은 식을 읽는다", () => {
     const trip = read("Directions/GuideTrip.swift");
-    inOrder(body(trip, "lineText"), ['"transitGuide.overviewOrdinal"', '"transitGuide.stationCountAbout"']);
+    const line = body(trip, "lineText");
+    inOrder(line, ["index < guided", 'appLocalized("transitGuide.segmentReview"', 'appLocalized("transitGuide.segmentPreview"', '"transitGuide.segmentStationCount"']);
+    expect(line).not.toMatch(/stationCountAbout|overviewLegUpcoming|overviewLegDone/);
     for (const key of ["transitGuide.segmentWalk", "transitGuide.segmentCar", "route.transit.legWalkToNoDistance", "route.transit.legWalkToDestNoDistance"]) {
       expect(trip.match(new RegExp(`"${key.replaceAll(".", "\\.")}"`, "g")), key).not.toBeNull();
     }

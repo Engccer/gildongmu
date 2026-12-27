@@ -376,6 +376,8 @@ internal fun guideStringId(key: String): Int? = when (key) {
     "transitGuide.viewPrevLeg" -> R.string.transitGuide_viewPrevLeg
     "transitGuide.arrivalTitle" -> R.string.transitGuide_arrivalTitle
     "transitGuide.arrivalTitleGuess" -> R.string.transitGuide_arrivalTitleGuess
+    "transitGuide.segmentPreview" -> R.string.transitGuide_segmentPreview
+    "transitGuide.segmentReview" -> R.string.transitGuide_segmentReview
     "transitGuide.overviewOrdinal" -> R.string.transitGuide_overviewOrdinal
     "transitGuide.overviewLegDone" -> R.string.transitGuide_overviewLegDone
     "transitGuide.overviewLegUpcoming" -> R.string.transitGuide_overviewLegUpcoming
@@ -414,6 +416,7 @@ internal fun guideStringId(key: String): Int? = when (key) {
     "transitGuide.stateTracking" -> R.string.transitGuide_stateTracking
     "transitGuide.stateUntrackable" -> R.string.transitGuide_stateUntrackable
     "transitGuide.stateUpstreamFailed" -> R.string.transitGuide_stateUpstreamFailed
+    "transitGuide.segmentStationCount" -> R.string.transitGuide_segmentStationCount
     "transitGuide.stationCountAbout" -> R.string.transitGuide_stationCountAbout
     "transitGuide.stopsAway" -> R.string.transitGuide_stopsAway
     "transitGuide.stopsAwayOnly" -> R.string.transitGuide_stopsAwayOnly

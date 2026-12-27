@@ -1508,6 +1508,9 @@
     <string name="transitGuide_reselectVehicle">Scegli un altro veicolo</string>
     <string name="transitGuide_resumed">Ripresa della guida.</string>
     <string name="transitGuide_segmentCar">%2$s min in auto fino a %1$s</string>
+    <string name="transitGuide_segmentPreview">Anteprima della tratta %2$s di %1$s.</string>
+    <string name="transitGuide_segmentReview">Riepilogo della tratta %2$s di %1$s.</string>
+    <string name="transitGuide_segmentStationCount">{1, plural, one {%1$s fermata} other {%1$s fermate}}.</string>
     <string name="transitGuide_segmentWalk">Cammina fino a %1$s</string>
     <string name="transitGuide_selectBus">%1$s, seleziona questo autobus</string>
     <string name="transitGuide_selectTrain">%1$s, seleziona questo treno</string>

@@ -1593,6 +1593,9 @@
     <string name="transitGuide_reselectVehicle">다른 차량 선택</string>
     <string name="transitGuide_resumed">안내를 재개합니다.</string>
     <string name="transitGuide_segmentCar">%1$s까지 자동차로 %2$s분</string>
+    <string name="transitGuide_segmentPreview">%1$s구간 중 %2$s번째 구간 미리보기.</string>
+    <string name="transitGuide_segmentReview">%1$s구간 중 %2$s번째 구간 다시 보기.</string>
+    <string name="transitGuide_segmentStationCount">%1$s개 정거장.</string>
     <string name="transitGuide_segmentWalk">%1$s까지 도보</string>
     <string name="transitGuide_selectBus">%1$s, 이 버스 선택</string>
     <string name="transitGuide_selectTrain">%1$s, 이 열차 선택</string>

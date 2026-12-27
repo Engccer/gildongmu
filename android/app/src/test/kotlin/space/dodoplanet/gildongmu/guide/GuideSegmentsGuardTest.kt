@@ -259,7 +259,9 @@ class GuideSegmentsGuardTest {
     }
 
     @Test fun `구간 줄 문장은 문맥 한 곳이 만든다`() {
-        inOrder(body(trip, "lineText"), "\"transitGuide.overviewOrdinal\"", "\"transitGuide.stationCountAbout\"")
+        val line = body(trip, "lineText")
+        inOrder(line, "\"transitGuide.segmentReview\"", "\"transitGuide.segmentPreview\"", "strings.get(ordinal", "\"transitGuide.segmentStationCount\"")
+        assertFalse("stationCountAbout" in line || "overviewLegUpcoming" in line || "overviewLegDone" in line)
         assertTrue("trip?.lineText(index, guided = guidedIndex" in session)
         assertTrue("legLineText = { viewedSegment?.let { GuideSession.segmentLine(it, strings) }" in transitSheet, "착지 폴백도 같은 식")
     }
