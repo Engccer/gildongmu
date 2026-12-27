@@ -70,6 +70,13 @@ export function normalizeRoute(
   let waypoint: RouteWaypoint | undefined;
   for (const section of route.sections) {
     for (const g of section.guides ?? []) {
+      // 카카오의 거리·시간은 「이전 안내 지점부터 이 지점까지」다. 앞 지점의 「그 뒤로 갈 값」으로 옮겨 Tmap 문장과 뜻을
+      // 맞춘다(E94) — 소비자가 문장 뒤에 거리를 붙이므로 그대로 두면 「좌회전, 905m」가 돌고 난 뒤의 거리로 읽힌다.
+      const prev = guides.at(-1);
+      if (prev) {
+        prev.distanceMeters += g.distance;
+        prev.durationSeconds += g.duration;
+      }
       if (opts?.expectWaypoint && g.type === WAYPOINT_GUIDE_TYPE) {
         if (waypoint) continue; // section 1 첫머리의 중복 경유지 guide
         const coord =
@@ -80,8 +87,8 @@ export function normalizeRoute(
       guides.push({
         name: g.name,
         guidance: g.guidance,
-        distanceMeters: g.distance,
-        durationSeconds: g.duration,
+        distanceMeters: 0,
+        durationSeconds: 0,
       });
     }
   }

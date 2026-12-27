@@ -50,9 +50,44 @@ describe("normalizeRoute (카카오모빌리티 자동차 경로)", () => {
     expect(briefing.guides[1]).toEqual({
       name: "염천교",
       guidance: "서대문역 방면으로 좌회전",
-      distanceMeters: 192,
-      durationSeconds: 76,
+      distanceMeters: 217,
+      durationSeconds: 20,
     });
+  });
+
+  // E94 — 카카오의 거리는 「이전 안내 지점부터 이 지점까지」라 그대로 문장 뒤에 붙이면 돌고 난 뒤의 거리로 읽힌다.
+  // Tmap 문장(「…좌회전 후 …를 따라 217m 이동」)과 같은 뜻(그 지점 뒤로 갈 거리)으로 맞춘다.
+  it("구간의 거리·시간은 그 지점 뒤로 갈 값이고, 도착 줄은 0이다", () => {
+    const { guides } = normalizeRoute(ROUTE);
+    expect(guides.map((g) => [g.guidance, g.distanceMeters, g.durationSeconds])).toEqual([
+      ["출발지", 192, 76],
+      ["서대문역 방면으로 좌회전", 217, 20],
+      ["목적지", 0, 0],
+    ]);
+  });
+
+  it("경유지에서 갈린 section도 이어서 세고, 접은 중복 경유지의 거리를 잃지 않는다", () => {
+    const at = (type: number, guidance: string, distance: number, duration: number) => ({
+      name: "", guidance, distance, duration, type, x: 127, y: 37.5,
+    });
+    const { guides, waypoint } = normalizeRoute(
+      {
+        ...ROUTE,
+        sections: [
+          { guides: [at(100, "출발지", 0, 0), at(1, "좌회전", 300, 30), at(1000, "경유지", 51, 31)] },
+          { guides: [at(1000, "경유지", 7, 1), at(2, "우회전", 233, 70), at(101, "목적지", 99, 32)] },
+        ],
+      },
+      { expectWaypoint: true },
+    );
+    expect(waypoint?.stepIndex).toBe(2);
+    expect(guides.map((g) => [g.guidance, g.distanceMeters, g.durationSeconds])).toEqual([
+      ["출발지", 300, 30],
+      ["좌회전", 51, 31],
+      ["경유지", 240, 71],
+      ["우회전", 99, 32],
+      ["목적지", 0, 0],
+    ]);
   });
 
   it("여러 section의 guides를 순서대로 평탄화한다", () => {
