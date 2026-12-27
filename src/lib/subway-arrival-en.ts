@@ -8,7 +8,7 @@
  * 관측 근거(2026-08-31 강남·천호·홍대입구·서울역 실호출)는 spec §2.2 표.
  */
 import { lineHintMatches, parseStationQuery } from "./station-match";
-import { seedStationName } from "./station-name-alias";
+import { ARRIVAL_NAME_EN, seedStationName } from "./station-name-alias";
 import { subwayLineNameEn } from "./subway-line-names";
 import type { SubwayArrival, SubwayStation } from "./types";
 
@@ -37,6 +37,7 @@ export function stationNameEn(
   lineKo: string | undefined,
 ): string | null {
   const raw = name.trim();
+  if (ARRIVAL_NAME_EN[raw]) return ARRIVAL_NAME_EN[raw];
   const trimmed = raw === EUNGAM_LOOP && lineKo === "6호선" ? "응암" : seedStationName(raw);
   if (!trimmed) return null;
   // 괄호 노선 힌트(`신촌(경의중앙선)`)는 후행 토큰이 아니라 `parseStationQuery`가 못 본다 — 직접 뽑는다.

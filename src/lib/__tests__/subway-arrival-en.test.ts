@@ -108,6 +108,26 @@ describe("역 seed로 도착 줄의 역 이름을 옮긴다(E94)", () => {
   });
 });
 
+describe("신길온천은 도착 자료의 이름만 영어로 옮긴다(E94 위원장 판정 2026-12-28)", () => {
+  const real: ArrivalEnContext = { findStations: findStationsByName };
+  const base: SubwayArrival = { direction: "하행", trainLineNm: "", destination: "", message: "", arrivalSeconds: 0, express: false };
+  it.each(["4호선", "수인분당선"])("%s 도착·진입·현재역·방면", (line) => {
+    const at = (arrivalCode: string, message: string) =>
+      enrichArrivalEn({ ...base, line, arrivalCode, message, currentLocation: "신길온천" }, real);
+    expect(at("1", "신길온천 도착").messageEn).toBe("Arrived at Singiloncheon");
+    expect(at("0", "신길온천 진입").messageEn).toBe("Approaching Singiloncheon");
+    expect(at("1", "신길온천 도착").currentLocationEn).toBe("Singiloncheon");
+    expect(enrichArrivalEn({ ...base, line, trainLineNm: "오이도행 - 신길온천방면" }, real).trainLineNmEn).toBe(
+      "To Oido via Singiloncheon",
+    );
+    expect(destinationNameEn(real, "신길온천", line)).toBe("Singiloncheon");
+  });
+
+  it("역 자료의 능길은 그대로다", () => {
+    expect(stationNameEn(real, "능길", "4호선")).toBe("Neunggil");
+  });
+});
+
 describe("종착 자리 영문(`destinationNameEn`) — 행선 줄과 대중교통 안내가 같은 규칙(E94 응암 순환 판정 2026-12-03)", () => {
   it("6호선 응암순환(상선) 종착은 Eungam Loop, 다른 노선·다른 역은 역명 규칙 그대로", () => {
     expect(destinationNameEn(ctx, "응암순환(상선)", "6호선")).toBe("Eungam Loop");
