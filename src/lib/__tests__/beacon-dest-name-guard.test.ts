@@ -28,6 +28,20 @@ describe("도보 목적지 이름은 통지 언어로 판정한다(A55)", () => 
     expect(beacon).not.toMatch(/GuideText\.(start|carStart)\([^)]*destination: destinationLabel\)/);
   });
 
+  it("마지막 구간·최종 접근·간략 전환·진행 상황 문장도 라벨을 직접 싣지 않고, 라틴 표기가 없을 때만 원명으로 물러난다", () => {
+    const name = "spokenDestinationName ?? destinationLabel";
+    expect(beacon).toContain(`? appLocalized(key, ${name})`);
+    expect(beacon).toMatch(/GuideText\.finalApproachEnter\(\s+destination: spokenDestinationName \?\? destinationLabel,/);
+    for (const fn of ["periodicWalk", "periodicCar", "progress"]) {
+      const call = beacon.slice(beacon.indexOf(`GuideText.${fn}(\n`));
+      expect(beacon, fn).toContain(`GuideText.${fn}(\n`);
+      expect(call.slice(0, 400), fn).toContain(`destinationLabel: ${name}`);
+    }
+    // 문장 함수와 문자열 조회에 라벨을 그대로 넘기는 자리가 남지 않는다.
+    expect(beacon).not.toMatch(/destination(Label)?: destinationLabel\b/);
+    expect(beacon).not.toMatch(/appLocalized\([^()]*[(,] ?destinationLabel\)/);
+  });
+
   it("라틴 표기 운반 인자에 기본값이 없다", () => {
     expect(beacon).toMatch(/let labelRoman: String\?\n/);
     expect(beacon).toMatch(/func changeDestination\(dest newDest: BeaconDest, label: String, labelRoman: String\?\)/);
