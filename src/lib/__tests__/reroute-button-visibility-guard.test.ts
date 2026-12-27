@@ -6,8 +6,8 @@ import { describe, expect, it } from "vitest";
  * E69 "경로 다시 조회" 버튼 노출 배선의 소스 가드(spec `2026-10-17-reroute-button-visibility-design.md`). iOS 앱 타깃은 테스트 레인이
  * 없어 아래를 되돌려도 다른 테스트가 초록으로 통과한다(웹은 `useRouteGuide.offroute.test.tsx`, 안드로이드는 `WalkGuideScenarioTest`가
  * 동작으로 잠근다).
- * ① 웹·안드로이드: 시트 렌더와 착지용 행 존재 사본이 `offRoute` ∧ 래치를 읽는다 — `offRoute` 단독으로 되돌리면 돌아가는 내내 버튼이
- *   보인다. iOS는 E75(spec `2026-10-27-e75-guide-sheet-refresh-design.md`)에서 그 버튼이 제목 행 경로 새로고침으로 합쳐졌다.
+ * ① 웹: 시트 렌더와 착지용 행 존재 사본이 `offRoute` ∧ 래치를 읽는다 — `offRoute` 단독으로 되돌리면 돌아가는 내내 버튼이
+ *   보인다. iOS는 E75(spec `2026-10-27-e75-guide-sheet-refresh-design.md`), 안드로이드는 B16에서 그 버튼이 제목 행 경로 새로고침으로 합쳐졌다.
  * ② 래치를 세우는 다섯 자리(경로 없음·신선도 미달·실패·예산·정지)와, 회차 시작(확정)에서 내리는 자리.
  * ③ 실패의 래치는 폐기된 조회(토큰이 오른 뒤)에 서지 않는다.
  */
@@ -87,9 +87,9 @@ describe("안드로이드", () => {
   const model = read("android/app/src/main/kotlin/space/dodoplanet/gildongmu/guide/WalkGuideModel.kt");
 
   it("② 래치를 세우는 자리(출발점 없음·실패·경로 없음·신선도 미달·예산·정지)", () => {
-    expect(model).toContain('if (token == proposalToken && offRoute && isTracking && mode == GuideMode.detail) raiseRerouteButton("failed", speak = true)');
-    expect(model).toContain("raiseRerouteButton(cause, speak = true)");
-    expect(model).toContain('raiseRerouteButton("stale", speak = true)');
+    expect(model).toContain('if (declared) differentRouteFailed("failed") else raiseRerouteButton("failed", speak = true)');
+    expect(model).toContain("if (declared) differentRouteFailed(cause) else raiseRerouteButton(cause, speak = true)");
+    expect(model).toContain('if (declared) differentRouteFailed("stale") else raiseRerouteButton("stale", speak = true)');
     expect(model).toContain('if (ignored == "budget") raiseRerouteButton("budget", speak = true)');
     expect(model).toContain('raiseRerouteButton("still", speak = false)');
     // 새 회차는 버튼 없이 시작한다.
@@ -97,9 +97,22 @@ describe("안드로이드", () => {
     expect(model).toMatch(/rerouteGaveUpSpoken = true\s*announce\(strings\.get\("guide\.rerouteAutoGaveUp"\), speechClass = GuideSpeechClass\.actionable\) \{ rerouteGaveUpSpoken = false \}/);
   });
 
-  it("① 행 존재 정본이 래치를 본다(렌더는 같은 함수를 읽는다)", () => {
-    expect(sheet).toContain("SheetRow.reroute -> detail && ui.offRoute && ui.rerouteGaveUp");
-    expect(sheet).toContain("if (sheetRowExists(ui, SheetRow.reroute, viewing))");
+  it("① B16: 「경로 다시 조회」 버튼은 제목 행 경로 새로고침으로 합쳐졌고, 새로고침은 상세 안내·최종 접근 전에 늘 선다", () => {
+    for (const gone of ["fun requestReroute(", "isRerouting", "guide.rerouteButton", "guide.rerouteBusy", "SheetRow.reroute"]) {
+      expect(model + sheet, gone).not.toContain(gone);
+    }
+    const state = read("android/app/src/main/kotlin/space/dodoplanet/gildongmu/guide/WalkGuideUiState.kt");
+    expect(state).toContain("val canRequestDifferentRoute: Boolean get() = isTracking && mode == GuideMode.detail && !inFinalApproach");
+    expect(sheet).toContain("if (row == SheetRow.refresh) return ui.canRequestDifferentRoute");
+    expect(sheet).toContain("if (sheetRowExists(ui, SheetRow.refresh, viewing))");
+  });
+
+  it("① B16: 경로 새로고침은 자동 재조회 예산을 보지도 세지도 않는다", () => {
+    const start = model.indexOf("fun requestDifferentRoute() {");
+    const body = model.slice(start, model.indexOf("\n    }\n", start));
+    expect(body).toContain('fetchProposal(token, "declare", declared = true)');
+    expect(body).not.toContain("mayFetch");
+    expect(body).not.toContain("proposalFetchCount += 1");
   });
 });
 

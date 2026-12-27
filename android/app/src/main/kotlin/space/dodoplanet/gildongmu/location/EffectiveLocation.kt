@@ -84,11 +84,14 @@ class EffectiveLocation(
         try {
             coordinate(force)
         } catch (e: LocationException) {
-            throw when (e.kind) {
-                LocationException.Kind.Denied -> NearbyLocationError.Denied
-                LocationException.Kind.ReducedAccuracy -> NearbyLocationError.ReducedAccuracy
-                LocationException.Kind.Unavailable -> NearbyLocationError.Unavailable
-            }
+            throw e.toNearbyError()
         }
     }
+}
+
+/** 위치 오류를 :kit 코어 상태로 번역한다 — 취득 실패가 서버 실패 문장으로 새지 않게. */
+internal fun LocationException.toNearbyError(): NearbyLocationError = when (kind) {
+    LocationException.Kind.Denied -> NearbyLocationError.Denied
+    LocationException.Kind.ReducedAccuracy -> NearbyLocationError.ReducedAccuracy
+    LocationException.Kind.Unavailable -> NearbyLocationError.Unavailable
 }

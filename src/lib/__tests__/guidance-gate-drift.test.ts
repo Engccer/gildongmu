@@ -912,7 +912,7 @@ describe("9. 안내 시트 제목 행 밀기 동작(E74) — E75에서 졸업", 
     expect(readFileSync(BEACON_SHEET, "utf8")).toContain("showsHereSurroundings: true");
   });
 
-  it("iOS는 공유 문장 guide.carOffRoute(「경로 다시 조회로 재개」 — 웹·안드로이드 버튼)를 쓰지 않는다", () => {
+  it("iOS는 공유 문장 guide.carOffRoute(「경로 다시 조회로 재개」 — 웹 버튼)를 쓰지 않는다", () => {
     const offenders = swiftFiles(IOS_DIR).filter((file) => readFileSync(file, "utf8").includes('"guide.carOffRoute"'));
     expect(offenders).toEqual([]);
   });

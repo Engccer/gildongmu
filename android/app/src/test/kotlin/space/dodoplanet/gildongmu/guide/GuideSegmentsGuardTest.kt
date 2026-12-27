@@ -242,7 +242,8 @@ class GuideSegmentsGuardTest {
     /** 한소네 실측(2026-12-26): 시트가 다시 뜨는 동안 준 포커스는 커서를 데려오지 못한다. */
     @Test fun `역 상세에서 돌아온 세 시트는 창이 돌아온 뒤 비우고 앉는다`() {
         inOrder(assign.substringAfter("suspend fun landSheetReturn("), "awaitWindowFocused(", "delay(TransitSheetLanding.SHEET_REOPEN_SETTLE_MS)", "assignSheetLanding(", "clears = true")
-        for (sheet in listOf(guideSheet, transitSheet, journeySheet)) assertEquals(1, count(sheet, """landSheetReturn\("""))
+        // 도보·자동차 시트는 둘이다: 시트 줄과 「지금 여기는 어디?」 창의 주변 줄.
+        for ((sheet, n) in listOf(guideSheet to 2, transitSheet to 1, journeySheet to 1)) assertEquals(n, count(sheet, """landSheetReturn\("""))
         inOrder(transitSheet, "if (control != null) {", "landing.onSheetReopening()", "\"placeReturn\"")
     }
 

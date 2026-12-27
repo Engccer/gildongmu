@@ -163,13 +163,8 @@ class GuideText(private val s: Strings) {
         return road?.let { s.get("guide.carNewJam", distance, it, length) } ?: s.get("guide.carNewJamUnnamed", distance, length)
     }
 
-    /** 재조회 성공 원자 발화 — "출발지가 현재 위치로 바뀌었다"를 전할 채널은 이 문장뿐이다. */
-    fun reroute(route: GuideRoute, firstIndices: List<Int>): String =
-        // 인자 순서는 ko 플레이스홀더 순서 — 할 일 먼저, 요약은 뒤(E63 문안 라).
-        s.get("guide.rerouteDone", unit(route, firstIndices), route.steps.size, formatDistance(route.totalMeters.roundToInt()))
-
     /**
-     * 사용자가 연 조회(시작·버튼 재조회·줄 전환·프리뷰 채택)의 출발점 고지(A70 spec §2.3): 새 경로 첫 점이 `maxDriftMeters` 밖이면 앞에 붙일
+     * 사용자가 연 조회(시작·경로 새로고침·줄 전환·프리뷰 채택)의 출발점 고지(A70 spec §2.3): 새 경로 첫 점이 `maxDriftMeters` 밖이면 앞에 붙일
      * 문장, 아니면 null. 방향은 북 기준 8방위(시작 순간엔 진행 방위 관측이 대개 없고, 상태 행에 남는 문장이 나중에 다시 읽혀도 참이어야 한다, A57).
      * 방위 키는 리터럴 표다 — 보간하면 소스 가드(`GuideSourceGuardTest`)가 키 모양 리터럴을 못 센다.
      */

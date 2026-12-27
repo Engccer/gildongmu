@@ -212,7 +212,7 @@ class WalkGuideModel(
     private var offRoute: Boolean
         get() = _ui.value.offRoute
         set(v) = mutate { copy(offRoute = v) }
-    /** E69 래치 — 회차 시작(확정)과 세션 정리에서만 내린다(회차 안에서 버튼이 사라지면 그 버튼에 커서를 둔 사람이 맥락을 잃는다, 헌장 §5). */
+    /** E69 래치 — 회차 시작(확정)과 세션 정리에서만 내린다. 실패 문장의 회차당 한 번을 가른다(버튼은 제목 줄 경로 새로고침으로 합쳐졌다). */
     private var rerouteGaveUp: Boolean
         get() = _ui.value.rerouteGaveUp
         set(v) = mutate { copy(rerouteGaveUp = v) }
@@ -223,9 +223,6 @@ class WalkGuideModel(
     private var offRouteEndedByReroute: Boolean
         get() = _ui.value.offRouteEndedByReroute
         set(v) = mutate { copy(offRouteEndedByReroute = v) }
-    private var isRerouting: Boolean
-        get() = _ui.value.isRerouting
-        set(v) = mutate { copy(isRerouting = v) }
     private var remainingText: String?
         get() = _ui.value.remainingText
         set(v) = mutate { copy(remainingText = v) }
@@ -472,6 +469,8 @@ class WalkGuideModel(
      * 토큰을 올려 진행 중 조회를 버리면 느린 망에서 채택 없이 예산만 쓴다, E63 spec §3.5). 폐기로 토큰이 올라가면 옛 조회가 다음 회차를 막지 않는다.
      */
     private var proposalInFlightToken: Int? = null
+    /** 진행 중인 경로 새로고침([requestDifferentRoute])의 토큰 — 경로 복귀는 이 조회를 버리지 않고, 다시 누르면 접수 문장만 말한다. */
+    private var differentRouteToken: Int? = null
     /**
      * 이 이탈 회차에 게시해 아직 버려지지 않은 이탈 문장들(E63 §3.4). 비었으면 복귀 때 "경로로 복귀했습니다"를 말하지 않는다. ⚠ 단일 Boolean이
      * 아니라 게시 번호 집합이다 — 들은 확정 문장 뒤 백그라운드 재통지가 버려져도 들은 문장의 기록이 지워지지 않는다(iOS 동형).
@@ -519,7 +518,9 @@ class WalkGuideModel(
     private var wasBackgrounded = false
 
     // ── 최종 접근·도착 창 ──
-    private var inFinalApproach = false
+    private var inFinalApproach: Boolean
+        get() = _ui.value.inFinalApproach
+        set(v) = mutate { copy(inFinalApproach = v) }
     private var finalApproachGeometry: FinalApproachPayload? = null
     private var finalApproachIntroSpoken = false
     private var lastFinalTickAt: Double? = null
@@ -865,7 +866,6 @@ class WalkGuideModel(
         offRouteStillSince = null
         lastFixCoord = null
         lastFixCoordAt = null
-        isRerouting = false
         rerouteInFlight = false
         waypoint = null
         routeWaypointLabel = null
@@ -1387,7 +1387,7 @@ class WalkGuideModel(
     }
 
     /**
-     * 사용자가 연 조회(시작·버튼 재조회·줄 전환·프리뷰 채택)의 출발점 고지(A70 spec §2.3): 새 경로 첫 점이 `rerouteMaxDriftM` 밖이면 앞에 붙일
+     * 사용자가 연 조회(시작·경로 새로고침·줄 전환·프리뷰 채택)의 출발점 고지(A70 spec §2.3): 새 경로 첫 점이 `rerouteMaxDriftM` 밖이면 앞에 붙일
      * 문장, 아니면 null. 사용자가 누른 조회는 첫 점이 멀어도 거부하지 않고 알린다(거부하면 버튼이 막다른 길이 된다). 계측은 거리만 남긴다.
      */
     private fun routeStartAwayNotice(route: GuideRoute, from: RoutePoint): String? {
@@ -1840,7 +1840,7 @@ class WalkGuideModel(
     }
 
     /**
-     * E69 ⓒ: 벗어난 채 `GuideFix.stopped`가 30초 이어지면 버튼 래치를 조용히 세운다(새 정지 판정 금지 — 같은 술어, iOS 동형). 리듀서 국면이
+     * E69 ⓒ: 벗어난 채 `GuideFix.stopped`가 30초 이어지면 래치를 조용히 세운다(새 정지 판정 금지 — 같은 술어, iOS 동형). 리듀서 국면이
      * 돌아가기인 fix만 센다 — uncertain·reacquiring(정확도 악화·공백) fix에서 연속을 비워 끊긴 시간이 정지로 산입되지 않게(E63 spec §3.9).
      */
     private fun stepRerouteStill(phase: GuidePhase, stopped: Boolean, now: Double) {
@@ -1851,7 +1851,7 @@ class WalkGuideModel(
     }
 
     /**
-     * E69: 자동 판정이 손을 든 순간 버튼 래치를 세운다. 조회 실패·예산(ⓐⓑ)은 한 문장, 정지(ⓒ)는 침묵. 문장은 회차에 한 번이고(재무장으로
+     * E69: 자동 판정이 손을 든 순간 래치를 세운다. 조회 실패·예산(ⓐⓑ)은 한 문장, 정지(ⓒ)는 침묵. 문장은 회차에 한 번이고(재무장으로
      * 실패가 되풀이돼도), 버려졌으면 다음 ⓐⓑ에서 다시 말한다. 포커스는 옮기지 않고 상태 행도 그대로다(윗줄은 리듀서가 소유하는 이탈 문장). iOS 동형.
      */
     private fun raiseRerouteButton(cause: String, speak: Boolean) {
@@ -1959,7 +1959,7 @@ class WalkGuideModel(
                     rerouteTriggerCount = 0
                     offRouteConfirmedAt = now
                     offRouteConfirmCoord = lastFixCoord
-                    // 새 회차는 버튼 없이 시작한다 — 앱이 돌아가게 할지 새 길을 찾을지 판정하는 중이다(E69).
+                    // 새 회차는 래치 없이 시작한다 — 앱이 돌아가게 할지 새 길을 찾을지 판정하는 중이다(E69).
                     rerouteGaveUp = false
                     rerouteGaveUpSpoken = false
                     offRouteStillSince = null
@@ -1975,7 +1975,8 @@ class WalkGuideModel(
                 offRouteEndedByReroute = false
                 offRoute = false
                 offRouteLine = null
-                clearProposal()
+                // 누른 경로 새로고침은 이탈 여부와 무관한 사용자 요청이라 복귀가 버리지 않는다(iOS 동형).
+                if (differentRouteToken != proposalToken) clearProposal()
                 // 리듀서가 이 회차에 이탈 문장을 냈고 ∧ 실제로 게시했을 때만 말한다(E63 §3.4). 아니면 이벤트만 — 상태 행은 현행 안내.
                 val say = event.spoken && offRouteNoticePosted
                 offRouteNoticeLive.clear()
@@ -1987,7 +1988,7 @@ class WalkGuideModel(
                 val spoken = strings.get("guide.backOnRoute")
                 statusText = spoken
                 resultHaptic(ResultHapticKind.success)
-                // high: iOS `.high`(복귀가 "경로 다시 조회" 버튼을 지워 커서가 움직인다)와 같은 판별선. 안드로이드 전경 발화는 늘 말하는 중인
+                // high: iOS `.high`(복귀가 이탈 행을 지워 커서가 움직인다)와 같은 판별선. 안드로이드 전경 발화는 늘 말하는 중인
                 // 문장을 끊어 차이가 없고, 실효는 백그라운드 대기 칸에서 앞 문장을 선점하는 것이다(README §3 안내 음성 채널).
                 announce(spoken, highPriority = true, speechClass = cls)
             }
@@ -2149,7 +2150,7 @@ class WalkGuideModel(
     /**
      * 진입 처리 — 플래그와 거리 축만 바꾸고 **말하지 않는다**. `routeEnd`의 첫 발화는 같은 fix의 `handleFinalApproach`, `offRoute`는
      * [announceNearDestination]. `offRoute`는 셋이 다르다: 종점 기하 서술은 이탈 중엔 거짓이라 "냈음"으로 두고, 기하가 없어도 간략 인계로
-     * 빠지지 않으며(이미 목적지 30m 안), 돌아가기 국면의 흔적(이탈 플래그·상태 행·재조회 버튼 회차 래치)을 지운다.
+     * 빠지지 않으며(이미 목적지 30m 안), 돌아가기 국면의 흔적(이탈 플래그·상태 행·E69 회차 래치)을 지운다.
      */
     private fun beginFinalApproach(entry: FinalApproachEntry, fix: GuideFixPayload) {
         clearProposal()
@@ -2161,7 +2162,7 @@ class WalkGuideModel(
         clearLiveRows()
         rebaseForAxisChange()
         if (entry == FinalApproachEntry.offRoute) {
-            // `BackOnRoute` 소비와 같은 정리 + 재조회 버튼 회차 래치. 진행 중 자동 조회는 위 `clearProposal`이 세대를 올려 채택을 막는다.
+            // `BackOnRoute` 소비와 같은 정리 + E69 회차 래치. 진행 중 자동 조회는 위 `clearProposal`이 세대를 올려 채택을 막는다.
             offRouteEndedByReroute = false
             offRoute = false
             offRouteLine = null
@@ -2219,7 +2220,7 @@ class WalkGuideModel(
         lastGuidance = spoken
         liveTopText = spoken
         resultHaptic(ResultHapticKind.attention)
-        // high: 이 진입이 "경로 다시 조회" 버튼을 지운다 — `BackOnRoute`와 같은 판별선(iOS `.high` 동형, 구현 리뷰 M1).
+        // high: 이 진입이 경로 새로고침 버튼을 지운다 — `BackOnRoute`와 같은 판별선(iOS `.high` 동형, 구현 리뷰 M1).
         announce(spoken, highPriority = true, speechClass = GuideSpeechClass.actionable) { pendingFinalApproachIntro = spoken }
     }
 
@@ -2513,24 +2514,6 @@ class WalkGuideModel(
         return lastGuidance ?: strings.get("guide.noGuidanceYet")
     }
 
-    /** 간략 세션의 진행 상황 발화(시트 버튼 응답 — 상세는 조망 페이지가 대신한다). 비-SR 사용자에게도 보이게 상태 행에 둔다. */
-    fun announceProgress() {
-        val spoken = progressText()
-        statusText = spoken
-        announce(spoken, highPriority = true, speechClass = GuideSpeechClass.actionable)
-    }
-
-    /** 이탈 중 수동 재조회 — 자동 재조회가 채택하지 못했을 때의 예비 출구. 진행 중 자동 조회는 폐기(토큰 증가). */
-    fun requestReroute() {
-        if (!isTracking || mode != GuideMode.detail || !offRoute || rerouteInFlight) return
-        clearProposal()
-        rerouteInFlight = true
-        isRerouting = true
-        rerouteToken += 1
-        val token = rerouteToken
-        scope.launch { performReroute(token) }
-    }
-
     /** 재조회 origin = 모델 최신 수용 fix(15초 이내, §6-2). 없으면 재조회 실패 문장. */
     private fun rerouteOrigin(): RoutePoint? {
         val c = lastFixCoord ?: return null
@@ -2539,40 +2522,33 @@ class WalkGuideModel(
     }
 
     /**
-     * 재조회(`switchTo == null` — 세션 축 유지) 또는 수동 전환(`switchTo` — 다른 줄, M4b). 전환은 fetch 성공 커밋 전까지 세션 축을 건드리지 않는다
-     * (실패하면 기존 경로·기존 축 유지 — 라벨·다음 전환 방향이 실제 경로와 어긋나지 않게, iOS `performReroute(intent:)` 동형).
+     * 다른 줄로 전환하는 현위치 재조회(M4b). fetch 성공 커밋 전까지 세션 축을 건드리지 않는다(실패하면 기존 경로·기존 축 유지 — 라벨·다음 전환
+     * 방향이 실제 경로와 어긋나지 않게, iOS `performReroute(intent:)` 동형). 같은 줄의 사용자 재조회는 [requestDifferentRoute]다.
      */
-    private suspend fun performReroute(token: Int, switchTo: WalkLineKind? = null) {
+    private suspend fun performReroute(token: Int, switchTo: WalkLineKind) {
         try {
             val dest = dest ?: return
             val origin = rerouteOrigin()
             if (origin == null) { rerouteFailed(); return }
             val waypointAtFetch = waypoint
-            val fetched = runCatching {
-                fetchDetailData(origin, dest, switchTo?.variant ?: sessionVariant, switchTo?.isAccessible ?: accessible, waypointAtFetch)
-            }
+            val fetched = runCatching { fetchDetailData(origin, dest, switchTo.variant, switchTo.isAccessible, waypointAtFetch) }
             if (token != rerouteToken || !isTracking || mode != GuideMode.detail || this.dest != dest || this.waypoint != waypointAtFetch) return
             val result = fetched.getOrNull()
-            if (result == null) {
-                if (switchTo == null) GuideDiag.log("rerouteAdopt source=button result=${if (fetched.isFailure) "failed" else "none"} headClock=-")
-                rerouteFailed()
-                return
-            }
+            if (result == null) { rerouteFailed(); return }
             // 전환 커밋: 경로 교체와 같은 원자 블록에서만 세션 축·줄 종류가 바뀐다.
-            if (switchTo != null) commitLineSwitch(switchTo)
+            commitLineSwitch(switchTo)
             val firstIndices = commitReroutedRoute(result)
-            if (switchTo == null) GuideDiag.log("rerouteAdopt source=button result=adopted headClock=-")
             val notice = consumeStepFreeNotice(result.stepFreeRaw, result.stepFree, result.stepFreeNotice)
-            val summary = if (switchTo != null) text.variantSwitch(result.route, firstIndices, result.lineKind ?: switchTo) else text.reroute(result.route, firstIndices)
+            val summary = text.variantSwitch(result.route, firstIndices, result.lineKind ?: switchTo)
             // 사용자가 누른 조회는 첫 점이 멀어도 거부하지 않고 알린다(A70 §2.3) — 측정 기준은 마지막 fix, 없으면 조회 출발점.
             val away = routeStartAwayNotice(result.route, lastFixCoord ?: origin)
             val spoken = listOfNotNull(away, notice, summary).joinToString(" ")
             statusText = spoken
             resultHaptic(ResultHapticKind.success)
             announce(spoken, highPriority = true, speechClass = GuideSpeechClass.actionable) { if (notice != null) pendingStepFreeNotice = notice }
-            if (switchTo != null) mutate { copy(variantAdoptedSeq = variantAdoptedSeq + 1) }
+            mutate { copy(variantAdoptedSeq = variantAdoptedSeq + 1) }
         } finally {
-            if (token == rerouteToken) { rerouteInFlight = false; isRerouting = false; isSwitchingVariant = false }
+            if (token == rerouteToken) { rerouteInFlight = false; isSwitchingVariant = false }
         }
     }
 
@@ -2632,31 +2608,68 @@ class WalkGuideModel(
         val token = proposalToken
         proposalInFlightToken = token
         scope.launch {
-            try { fetchProposal(token, source) } finally { if (proposalInFlightToken == token) proposalInFlightToken = null }
+            try { fetchProposal(token, source, declared = false) } finally { if (proposalInFlightToken == token) proposalInFlightToken = null }
         }
         return null
     }
 
-    private suspend fun fetchProposal(token: Int, source: String) {
+    /**
+     * 경로 새로고침(E75, iOS `requestDifferentRoute`): 지금 위치에서 목적지까지 다시 조회해 채택한다. 자동 재조회와 같은 길([fetchProposal])의 사용자
+     * 선언 갈래다 — 이탈 여부를 보지 않고, 진행 중 자동 조회는 버린다. **자동 재조회의 세션 예산(`proposalFetchCount`)을 보지도 세지도 않는다**:
+     * 예산이 바닥난 뒤의 유일한 수동 출구다. 줄 전환·앞선 새로고침이 돌고 있으면 그 조회가 결과를 말하므로 접수 문장만 다시 말한다.
+     */
+    fun requestDifferentRoute() {
+        if (!_ui.value.canRequestDifferentRoute) return
+        // 접수 통지(high, 헌장 §5 활성화 응답): 조회가 수 초 걸려 그동안 무반응 버튼이 되지 않게.
+        announce(strings.get("android.guide.destChangedFetching"), highPriority = true, speechClass = GuideSpeechClass.actionable)
+        if (rerouteInFlight || differentRouteToken != null) return
+        proposalToken += 1
+        val token = proposalToken
+        proposalInFlightToken = token
+        differentRouteToken = token
+        GuideDiag.log("differentRoute request n=$proposalFetchCount")
+        scope.launch {
+            try { fetchProposal(token, "declare", declared = true) } finally {
+                if (proposalInFlightToken == token) proposalInFlightToken = null
+                if (differentRouteToken == token) differentRouteToken = null
+            }
+        }
+    }
+
+    /** 경로 새로고침의 실패 결말: 누른 동작의 응답이라 **high로 매번** 말한다(회차당 한 번 래치를 따르지 않는다). 이탈 중이면 래치도 세운다(E69 ⓐ). */
+    private fun differentRouteFailed(cause: String) {
+        if (offRoute) raiseRerouteButton(cause, speak = false)
+        statusText = strings.get("android.guide.differentRouteFailed")
+        resultHaptic(ResultHapticKind.failure)
+        announce(statusText, highPriority = true, speechClass = GuideSpeechClass.actionable)
+    }
+
+    /**
+     * `declared`(기본값 없음): 사용자가 누른 조회인가 — 이탈 조건을 보지 않고, 첫 점이 멀어도 받아 고지하며(A70 §2.3), 실패는
+     * [differentRouteFailed]. 그 밖(신선도·토큰·경유지 결박·성공 문장)은 자동 갈래와 같다.
+     */
+    private suspend fun fetchProposal(token: Int, source: String, declared: Boolean) {
         val dest = dest ?: return
         val origin = rerouteOrigin() ?: run {
             // 출발점(15초 안의 fix)이 없으면 조회하지 않는다 — 트리거 줄 뒤에 채택 줄이 비지 않게 남긴다(iOS `result=failed` 동형).
             GuideDiag.log("rerouteAdopt source=$source result=failed headClock=-")
-            if (token == proposalToken && offRoute && isTracking && mode == GuideMode.detail) raiseRerouteButton("failed", speak = true)
+            if (token == proposalToken && (declared || offRoute) && isTracking && mode == GuideMode.detail) {
+                if (declared) differentRouteFailed("failed") else raiseRerouteButton("failed", speak = true)
+            }
             return
         }
         val acquiredAt = clock()
-        if (token != proposalToken || !offRoute || !isTracking || mode != GuideMode.detail || this.dest != dest) return
+        if (token != proposalToken || !(declared || offRoute) || !isTracking || mode != GuideMode.detail || this.dest != dest) return
         val waypointAtFetch = waypoint
         val fetched = runCatching { fetchDetailData(origin, dest, sessionVariant, accessible, waypointAtFetch) }
-        if (token != proposalToken || !offRoute || !isTracking || mode != GuideMode.detail || rerouteInFlight || this.dest != dest || this.waypoint != waypointAtFetch) return
+        if (token != proposalToken || !(declared || offRoute) || !isTracking || mode != GuideMode.detail || rerouteInFlight || this.dest != dest || this.waypoint != waypointAtFetch) return
         // 조회 실패·경로 없음은 돌아가기 국면을 잇는다 — 리듀서가 문턱을 다시 채우면 또 요청한다(E63 §3.5 재무장, 세션 예산 5회가 상한).
-        // 버튼은 이 순간 선다(E69 ⓐ).
+        // 래치는 이 순간 선다(E69 ⓐ).
         val result = fetched.getOrNull()
         if (result == null) {
             val cause = if (fetched.isFailure) "failed" else "none"
             GuideDiag.log("rerouteAdopt source=$source result=$cause headClock=-")
-            raiseRerouteButton(cause, speak = true)
+            if (declared) differentRouteFailed(cause) else raiseRerouteButton(cause, speak = true)
             return
         }
         val proposal = RerouteProposal(originLat = origin.lat, originLng = origin.lng, acquiredAt = acquiredAt)
@@ -2664,32 +2677,38 @@ class WalkGuideModel(
         val at = lastFixCoordAt
         if (c == null || at == null || clock() - at > freshFixSeconds || !RerouteProposalGate.isFresh(proposal, clock(), c.lat, c.lng, tuning.rerouteMaxDriftM)) {
             GuideDiag.log("rerouteAdopt source=$source result=stale headClock=-")
-            raiseRerouteButton("stale", speak = true)
+            if (declared) differentRouteFailed("stale") else raiseRerouteButton("stale", speak = true)
             return
         }
         // 새 경로 첫 점이 현재 위치에서 멀면 채택하지 않는다(A70 §2.2 — 요청이 신선해도 provider가 출발점을 멀리 붙인다).
-        // `stale`과 같은 결말이다(E69 ⓐ): 버튼 + 한 번 통지, 돌아가기 국면은 잇는다.
-        if (!RerouteProposalGate.routeStartsNearby(result.route, c.lat, c.lng, tuning.rerouteMaxDriftM)) {
+        // `stale`과 같은 결말이다(E69 ⓐ): 래치 + 한 번 통지, 돌아가기 국면은 잇는다. 누른 조회는 받고 아래에서 고지한다.
+        if (!declared && !RerouteProposalGate.routeStartsNearby(result.route, c.lat, c.lng, tuning.rerouteMaxDriftM)) {
             GuideDiag.log { "rerouteAdopt source=$source result=farStart gap=${fmt("%.0f", RerouteProposalGate.routeStartGapMeters(result.route, c.lat, c.lng))} headClock=-" }
             raiseRerouteButton("farStart", speak = true)
             return
         }
+        val away = if (declared) routeStartAwayNotice(result.route, c) else null
         // 새 경로 첫 문장의 방향 머리말(E63 §3.7): 교체 **전** 세션의 진행 방위 기준 새 경로 첫 15m의 시.
-        // 도보만 — 자동차의 진행 방위로 도는 방향을 말하지 않는다(iOS `sessionKind == .walk` 조건).
-        val headClock = if (sessionKind == GuideSessionKind.walk) guideState?.let { rerouteHeadClock(it, result.route, clock(), tuning) } else null
+        // 도보만 — 자동차의 진행 방위로 도는 방향을 말하지 않는다(iOS `sessionKind == .walk` 조건). 시작점 고지가 붙으면 뺀다: 머리말은 시작점에서의
+        // 방향이라 "시작점 쪽"과 다른 쪽을 가리킬 수 있다.
+        val headClock = if (sessionKind == GuideSessionKind.walk && away == null) guideState?.let { rerouteHeadClock(it, result.route, clock(), tuning) } else null
         GuideDiag.log("rerouteAdopt source=$source result=adopted headClock=${headClock ?: "-"}")
         val firstIndices = commitReroutedRoute(result)
         val notice = consumeStepFreeNotice(result.stepFreeRaw, result.stepFree, result.stepFreeNotice)
         val lines = text.autoReroute(result.route, firstIndices, liveSteps, headClock)
-        val spoken = if (notice != null) "$notice ${lines.spoken}" else lines.spoken
+        val spoken = listOfNotNull(away, notice, lines.spoken).joinToString(" ")
         // 상태 행은 머리말을 뺀 문장(A57) — 음성만 그 순간의 방향을 말한다.
-        statusText = if (notice != null) "$notice ${lines.statusLine}" else lines.statusLine
+        statusText = listOfNotNull(away, notice, lines.statusLine).joinToString(" ")
         rerouteStatusVoice = statusText to spoken
         resultHaptic(ResultHapticKind.success)
         announce(spoken, highPriority = true, speechClass = GuideSpeechClass.actionable) { if (notice != null) pendingStepFreeNotice = notice }
+        if (declared) mutate { copy(differentRouteAdoptedSeq = differentRouteAdoptedSeq + 1) }
     }
 
-    private fun clearProposal() { proposalToken += 1 }
+    private fun clearProposal() {
+        proposalToken += 1
+        differentRouteToken = null
+    }
 
     // ─────────────────────────── 안내 중 변경(M4b, spec 2026-09-27) ───────────────────────────
 
@@ -2754,7 +2773,6 @@ class WalkGuideModel(
     private fun abandonReroute() {
         rerouteToken += 1
         rerouteInFlight = false
-        isRerouting = false
         isSwitchingVariant = false
     }
 
@@ -2836,7 +2854,7 @@ class WalkGuideModel(
 
     /**
      * 수동 전환 — 현위치 기준으로 다른 줄 재조회(iOS `requestVariantSwitch`). 안드로이드엔 버튼이 없다(iOS도 상시 전환 버튼 폐기) — 프리뷰 채택의 낡음
-     * 폴백 전용이다. 진행 중 자동 조회는 폐기한다(두 커밋이 잇달아 나가지 않게). busy 신호는 `isSwitchingVariant`(재조회 버튼과 분리).
+     * 폴백 전용이다. 진행 중 자동 조회는 폐기한다(두 커밋이 잇달아 나가지 않게). busy 신호는 `isSwitchingVariant`.
      */
     private fun requestVariantSwitch() {
         if (!isTracking || mode != GuideMode.detail || rerouteInFlight) return

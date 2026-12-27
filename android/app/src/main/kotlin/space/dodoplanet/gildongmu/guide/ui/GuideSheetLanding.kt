@@ -7,11 +7,11 @@ import kotlinx.coroutines.launch
 import space.dodoplanet.gildongmu.guide.GuideDiag
 
 /**
- * 안내 시트의 행 — 정보 행 셋(첫 정보 행 후보, 순서가 곧 우선순위: 화면의 행 순서 그대로)과 재조회 버튼(착지 대상이 아니라 "커서가 사라지는 버튼
- * 위에 있었는가"를 읽는 자리). 직선거리 주석·아랫줄은 후보가 아니다(E57 spec §2.1).
+ * 안내 시트의 행 — 정보 행 셋(첫 정보 행 후보, 순서가 곧 우선순위: 화면의 행 순서 그대로)과 제목 줄 경로 새로고침(착지 대상이 아니라 "커서가 사라지는
+ * 버튼 위에 있었는가"를 읽는 자리). 직선거리 주석·아랫줄은 후보가 아니다(E57 spec §2.1).
  */
 enum class SheetRow(val tag: String) {
-    remaining("guide-remaining"), liveTop("guide-live-top"), status("guide-status"), reroute("guide-reroute"),
+    remaining("guide-remaining"), liveTop("guide-live-top"), status("guide-status"), refresh("guide-refresh"),
     /** 「출구로 나왔어요」(E84) — 착지 대상이 아니라 커서가 앉은 행을 아는 자리(iOS `.exitRelease`). */
     exitRelease("guide-exit-release"),
     /** 넘겨 본 구간의 줄(E97 D6) — 넘겨 보는 동안에는 정보 행이 없어 첫 정보 행 착지가 모두 이 줄로 온다. */
@@ -20,8 +20,9 @@ enum class SheetRow(val tag: String) {
     companion object {
         val infoRows = listOf(segmentLine, remaining, liveTop, status)
 
-        /** 커서가 앉은 채 사라지면 첫 정보 행으로 옮기는 행(iOS `presentInfoRows`) — 정보 행 셋과 「출구로 나왔어요」(E84, 출구 대기 창이 fix로 닫히면 버튼이 사라진다). */
-        val lossRecoveryRows = infoRows + exitRelease
+        /** 커서가 앉은 채 사라지면 첫 정보 행으로 옮기는 행(iOS `presentInfoRows`) — 정보 행 셋과 「출구로 나왔어요」(E84, 출구 대기 창이 fix로 닫히면 버튼이
+         * 사라진다), 경로 새로고침(E75, 최종 접근 진입·간략 강등이 버튼을 내린다). */
+        val lossRecoveryRows = infoRows + exitRelease + refresh
 
         /** 초점 노드의 고정 표식(testTag = 리소스 id) → 행. 낭독 문장은 10m마다 바뀌어 표식으로 가른다. */
         fun forTag(tag: String?): SheetRow? = entries.firstOrNull { it.tag == tag }
@@ -155,7 +156,7 @@ class GuideSheetLanding(
     }
 
     /**
-     * 시트 윈도의 접근성 초점·입력 초점 이동 — `row`는 그 노드가 정보 행·재조회 버튼이면 그 행, 아니면 null. 대기 중이면 사용자 이동으로 센다(시스템
+     * 시트 윈도의 접근성 초점·입력 초점 이동 — `row`는 그 노드가 정보 행·경로 새로고침이면 그 행, 아니면 null. 대기 중이면 사용자 이동으로 센다(시스템
      * 배치를 기대한 요청이면 창 안 첫 이동은 제외).
      */
     fun onA11yFocus(row: SheetRow?, tag: String? = row?.tag) {

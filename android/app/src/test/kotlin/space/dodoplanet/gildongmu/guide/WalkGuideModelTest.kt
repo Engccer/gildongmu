@@ -403,21 +403,18 @@ class WalkGuideModelTest {
         assertFalse(last.contains("300m"), last)
     }
 
-    @Test fun `진행 상황 발화(간략) — 신선한 fix면 직선거리, 없으면 마지막 안내·noGuidanceYet, 상태 행에 남고 high`() = guideTest(dispatcher, { HttpResponse(200, "{\"result\":null}") }) { h ->
+    @Test fun `조망 머리 문장(간략) — 신선한 fix면 직선거리, 없으면 마지막 안내·noGuidanceYet, 읽기만 한다(발화·상태 행 무변경)`() = guideTest(dispatcher, { HttpResponse(200, "{\"result\":null}") }) { h ->
         h.model.requestStart(h.request)
         settle()
-        h.speaker.spoken.clear()
-        h.model.announceProgress()
-        assertEquals(h.catalog.get("guide.noGuidanceYet") to true, h.speaker.spoken.single())
+        assertEquals(h.catalog.get("guide.noGuidanceYet"), h.model.progressText())
         h.walkTo(0.0)
         settle()   // 경로 없음 → 간략, 첫 fix 거리 통지
         h.walkTo(10.0)
         h.speaker.spoken.clear()
-        h.model.announceProgress()
-        val spoken = h.speaker.spoken.single()
-        assertTrue(spoken.first.startsWith("목적지까지 약 "), spoken.first)
-        assertTrue(spoken.second)
-        assertEquals(h.model.ui.value.statusText, spoken.first.replace(" 미터", "m"))
+        val status = h.model.ui.value.statusText
+        assertTrue(h.model.progressText().startsWith("목적지까지 약 "), h.model.progressText())
+        assertTrue(h.speaker.spoken.isEmpty())
+        assertEquals(status, h.model.ui.value.statusText)
     }
 
     @Test fun `톤 뒤 발화 — 시작 톤(1_3초) 직후 문장은 잔여 + 0_15초 뒤, 대기 중 선점되면 상환 장부(onDropped)가 복원된다`() = guideTest(dispatcher, { HttpResponse(200, straightRouteJson().replace("\"steps\"", "\"stepFree\":\"unavailable\",\"stepFreeNotice\":\"계단 회피 경로를 찾지 못했습니다\",\"steps\"")) }) { h ->

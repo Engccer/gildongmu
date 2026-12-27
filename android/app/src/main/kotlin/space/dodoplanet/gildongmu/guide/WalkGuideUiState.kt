@@ -40,12 +40,15 @@ data class WalkGuideUiState(
     val offRoute: Boolean = false,
     /**
      * E69 래치: 이 이탈 회차에 자동 판정이 손을 들었다(자동 조회 실패·경로 없음·신선도 미달 / 예산 소진으로 요청 무시 / 벗어난 채 30초 정지).
-     * "경로 다시 조회" 버튼은 `offRoute` ∧ 이 값일 때만 선다(`sheetRowExists`). spec `2026-10-17-reroute-button-visibility-design.md`.
+     * 실패 문장을 회차에 한 번만 말하게 가른다. 화면은 읽지 않는다(버튼은 제목 줄 경로 새로고침으로 합쳐졌다, E75).
      */
     val rerouteGaveUp: Boolean = false,
     /** 직전 `offRoute` 해제가 경로 커밋(자동 채택·재조회)이었는가 — 시트의 제목 착지 판정. */
     val offRouteEndedByReroute: Boolean = false,
-    val isRerouting: Boolean = false,
+    /** 최종 접근(문 앞 직선 안내) 중인가 — 경로 새로고침이 물러나는 국면. */
+    val inFinalApproach: Boolean = false,
+    /** 경로 새로고침 채택 세대 — 증가가 이벤트(시트가 첫 정보 행에 착지, 실패는 오르지 않아 커서가 버튼에 남는다). */
+    val differentRouteAdoptedSeq: Int = 0,
     /** 경로 기준 잔여 거리·시간 1줄(상세 전용). */
     val remainingText: String? = null,
     /** 하단 2행(상세 전용). */
@@ -115,6 +118,9 @@ data class WalkGuideUiState(
     val exitHoldExit: String? = null,
 ) {
     val isTracking: Boolean get() = status == GuideStatus.tracking
+
+    /** 경로 새로고침(E75)이 서는 국면 — 상세 안내 중 ∧ 최종 접근 전. 조회 중에도 선다(사라졌다 돌아오면 커서가 버튼을 잃는다). */
+    val canRequestDifferentRoute: Boolean get() = isTracking && mode == GuideMode.detail && !inFinalApproach
 
     /** 안내 화면이 존재해야 하는가 — 추적 중이거나 세션 뒤에 남은 종료 화면이 있을 때. */
     val hasScreen: Boolean get() = isTracking || arrivalDest != null

@@ -224,6 +224,7 @@ class WalkGuideScenarioTest {
         assertTrue(intro.startsWith(h.catalog.get("guide.finalApproachRouteEnd")), intro)
         assertEquals(listOf(ResultHapticKind.attention), h.haptics.fired)
         assertNull(h.model.ui.value.remainingText)
+        assertFalse(sheetRowExists(h.model.ui.value, SheetRow.refresh, viewing = false), "최종 접근에는 경로 새로고침이 없다")
         assertEquals(h.model.ui.value.statusText, h.model.ui.value.liveTopText)  // 화면 두 행은 원문, 발화만 낭독 정정
         assertNull(h.model.ui.value.currentStepIndex)
         assertEquals(GuideStatus.tracking, h.model.ui.value.status)
@@ -350,8 +351,8 @@ class WalkGuideScenarioTest {
         // 상태 행·윗줄은 벗어난 쪽만(위원장 판정 2026-10-04).
         assertEquals(h.catalog.get("guide.offRouteRight"), h.model.ui.value.statusText)
         assertEquals(h.catalog.get("guide.offRouteRight"), h.model.ui.value.liveTopText)
-        // 돌아가기 국면은 앱이 판정 중이다 — 버튼이 없다(E69).
-        assertFalse(sheetRowExists(h.model.ui.value, SheetRow.reroute, viewing = false))
+        // 돌아가기 국면은 앱이 판정 중이다 — 자동 판정은 아직 손을 들지 않았다(E69).
+        assertFalse(h.model.ui.value.rerouteGaveUp)
         h.speaker.spoken.clear(); h.haptics.fired.clear()
         feed(h, offRouteFixes + awayFixes, base, from = offRouteFixes.size)
         settle()
@@ -367,7 +368,7 @@ class WalkGuideScenarioTest {
         assertEquals(GuideMode.detail, ui.mode)
     }
 
-    @Test fun `④-A70 자동 조회 응답의 첫 점이 현재 위치에서 30m 밖이면 채택하지 않는다 — 버튼이 서고 한 번 말한다, 상태 행은 벗어난 쪽 그대로`() = guideTest(dispatcher, { HttpResponse(200, routeJson(offRouteSteps)) }) { h ->
+    @Test fun `④-A70 자동 조회 응답의 첫 점이 현재 위치에서 30m 밖이면 채택하지 않는다 — 한 번 말한다, 상태 행은 벗어난 쪽 그대로`() = guideTest(dispatcher, { HttpResponse(200, routeJson(offRouteSteps)) }) { h ->
         // 응답기가 늘 시작 지점에서 시작하는 경로를 준다 = provider가 출발점을 멀리(약 170m) 붙인 응답.
         val base = startDetail(h, offRouteFixes)
         feed(h, offRouteFixes, base)
@@ -381,7 +382,6 @@ class WalkGuideScenarioTest {
         assertTrue(ui.offRoute)
         assertFalse(ui.offRouteEndedByReroute)
         assertTrue(ui.rerouteGaveUp)
-        assertTrue(sheetRowExists(ui, SheetRow.reroute, viewing = false))
         assertEquals(listOf(h.catalog.get("guide.rerouteAutoGaveUp") to false), h.speaker.spoken.filter { it.first == h.catalog.get("guide.rerouteAutoGaveUp") })
         assertTrue(h.haptics.fired.isEmpty(), h.haptics.fired.toString())
         assertEquals(h.catalog.get("guide.offRouteRight"), ui.statusText)
@@ -442,7 +442,7 @@ class WalkGuideScenarioTest {
         assertEquals(1, h.speaker.texts.count { it == nearText })
     }
 
-    @Test fun `④-E69 자동 조회가 실패하면 그 순간 버튼이 서고 한 번 말한다(high 아님·포커스 무관), 상태 행은 벗어난 쪽 그대로`() = guideTest(dispatcher, { url ->
+    @Test fun `④-E69 자동 조회가 실패하면 그 순간 한 번 말한다(high 아님·포커스 무관), 상태 행은 벗어난 쪽 그대로`() = guideTest(dispatcher, { url ->
         if (url.contains("origin=37.5385")) HttpResponse(200, routeJson(offRouteSteps)) else HttpResponse(502, "{}")
     }) { h ->
         val base = startDetail(h, offRouteFixes)
@@ -455,12 +455,12 @@ class WalkGuideScenarioTest {
         assertEquals(2, h.transport.seenUrls.size, "시작 조회 + 실패한 자동 재조회")
         val ui = h.model.ui.value
         assertTrue(ui.offRoute)
-        assertTrue(sheetRowExists(ui, SheetRow.reroute, viewing = false))
+        assertTrue(ui.rerouteGaveUp)
         assertEquals(listOf(h.catalog.get("guide.rerouteAutoGaveUp") to false), h.speaker.spoken.filter { it.first == h.catalog.get("guide.rerouteAutoGaveUp") })
         assertEquals(h.catalog.get("guide.offRouteRight"), ui.statusText)
     }
 
-    @Test fun `④-E69 벗어난 채 30초 서 있으면 버튼이 조용히 서고, 다시 걸어도 그 회차엔 남는다`() = guideTest(dispatcher, { HttpResponse(200, routeJson(offRouteSteps)) }) { h ->
+    @Test fun `④-E69 벗어난 채 30초 서 있으면 자동 판정이 조용히 손을 들고, 다시 걸어도 그 회차엔 남는다`() = guideTest(dispatcher, { HttpResponse(200, routeJson(offRouteSteps)) }) { h ->
         val base = startDetail(h, offRouteFixes)
         feed(h, offRouteFixes, base)
         settle()
@@ -468,14 +468,14 @@ class WalkGuideScenarioTest {
         // 확정 자리에서 1초 간격으로 선다(speed 0 — 도플러 정지).
         val still = (1..45).map { Fix(29.0 + it, 100.0, 80.0, 10.0, speed = 0.0) }
         feed(h, offRouteFixes + still.take(20), base, from = offRouteFixes.size)
-        assertFalse(sheetRowExists(h.model.ui.value, SheetRow.reroute, viewing = false))
+        assertFalse(h.model.ui.value.rerouteGaveUp)
         feed(h, offRouteFixes + still, base, from = offRouteFixes.size + 20)
-        assertTrue(sheetRowExists(h.model.ui.value, SheetRow.reroute, viewing = false))
-        assertFalse(h.speaker.texts.contains(h.catalog.get("guide.rerouteAutoGaveUp")), "정지로 선 버튼은 말하지 않는다")
+        assertTrue(h.model.ui.value.rerouteGaveUp)
+        assertFalse(h.speaker.texts.contains(h.catalog.get("guide.rerouteAutoGaveUp")), "정지는 말하지 않는다")
         val walkOn = listOf(Fix(75.0, 101.0, 80.0, 10.0), Fix(76.0, 102.5, 80.0, 10.0))
         feed(h, offRouteFixes + still + walkOn, base, from = offRouteFixes.size + still.size)
         assertTrue(h.model.ui.value.offRoute)
-        assertTrue(sheetRowExists(h.model.ui.value, SheetRow.reroute, viewing = false))
+        assertTrue(h.model.ui.value.rerouteGaveUp)
     }
 
     @Test fun `④'' 확정 뒤 경로로 돌아오면 복귀 문장(high)·success 진동, 재조회 없음`() = guideTest(dispatcher, { HttpResponse(200, routeJson(offRouteSteps)) }) { h ->
@@ -493,23 +493,116 @@ class WalkGuideScenarioTest {
         assertEquals(1, h.transport.seenUrls.size)
     }
 
-    @Test fun `④' 이탈 중 수동 재조회 — 진행 중이면 재진입 거부, 실패 응답이면 rerouteFailed·failure 진동`() = guideTest(dispatcher, { url ->
+    // ── 경로 새로고침(E75, B16) ──
+
+    private val fetching: String get() = "경로를 조회하고 있습니다."
+    /** 첫 fix는 경로 조회의 출발점으로만 쓰인다 — 다시 조회할 출발점은 다음 fix부터 선다. */
+    private val onRoute = Fix(1.0, 1.0, 0.0, 10.0)
+    private val refreshFailed: String get() = "새 경로를 찾지 못했습니다."
+
+    @Test fun `경로 새로고침 — 이탈이 아니어도 접수 문장(high) 뒤 다시 조회해 채택하고 채택 세대를 올린다, 조회 중 재누름은 접수 문장만`() = guideTest(dispatcher, { url -> HttpResponse(200, routeJson(offRouteSteps, origin = originOf(url) ?: north(0.0))) }) { h ->
+        val base = startDetail(h, offRouteFixes)
+        feed(h, listOf(offRouteFixes[0], onRoute), base)
+        assertFalse(h.model.ui.value.offRoute)
+        assertTrue(sheetRowExists(h.model.ui.value, SheetRow.refresh, viewing = false))
+        val seq = h.model.ui.value.differentRouteAdoptedSeq
+        h.speaker.spoken.clear(); h.haptics.fired.clear()
+        h.model.requestDifferentRoute()
+        assertEquals(listOf(fetching to true), h.speaker.spoken)
+        assertTrue(sheetRowExists(h.model.ui.value, SheetRow.refresh, viewing = false), "조회 중에도 버튼은 남는다")
+        h.model.requestDifferentRoute()
+        assertEquals(listOf(fetching to true, fetching to true), h.speaker.spoken)
+        settle()
+        assertEquals(2, h.transport.seenUrls.size, "시작 조회 + 새로고침 하나")
+        val adopted = h.speaker.spoken.last()
+        assertTrue(adopted.first.startsWith("새 경로로 다시 안내합니다. "), adopted.first)
+        assertTrue(adopted.second)
+        assertEquals(listOf(ResultHapticKind.success), h.haptics.fired)
+        assertEquals(seq + 1, h.model.ui.value.differentRouteAdoptedSeq)
+    }
+
+    @Test fun `경로 새로고침은 자동 재조회 예산(5회)을 보지도 세지도 않는다`() = guideTest(dispatcher, { url -> HttpResponse(200, routeJson(offRouteSteps, origin = originOf(url) ?: north(0.0))) }) { h ->
+        val base = startDetail(h, offRouteFixes)
+        feed(h, listOf(offRouteFixes[0], onRoute), base)
+        repeat(6) { h.model.requestDifferentRoute(); settle() }
+        assertEquals(7, h.transport.seenUrls.size, "예산보다 많이 눌러도 매번 조회한다")
+        // 새로고침 여섯 번 뒤에도 자동 재조회가 열린다 = 예산을 세지 않았다.
+        feed(h, offRouteFixes, base)
+        feed(h, offRouteFixes + awayFixes, base, from = offRouteFixes.size)
+        settle()
+        assertEquals(8, h.transport.seenUrls.size, "자동 재조회 1회")
+    }
+
+    @Test fun `경로 새로고침 실패는 누를 때마다 말한다(high)·failure 진동·상태 행, 이탈 중이어도 자동 실패 문장은 없다`() = guideTest(dispatcher, { url ->
         if (url.contains("origin=37.5385")) HttpResponse(200, routeJson(offRouteSteps)) else HttpResponse(502, "{}")
     }) { h ->
         val base = startDetail(h, offRouteFixes)
         feed(h, offRouteFixes, base)
-        settle()  // 확정은 조회하지 않는다(E63) — 이탈 유지
-        assertTrue(h.model.ui.value.offRoute)
-        h.speaker.spoken.clear(); h.haptics.fired.clear()
-        h.model.requestReroute()
-        assertTrue(h.model.ui.value.isRerouting)
-        h.model.requestReroute()   // 재진입 no-op
         settle()
-        assertFalse(h.model.ui.value.isRerouting)
-        assertEquals(h.catalog.get("guide.rerouteFailed") to true, h.speaker.spoken.single())
-        assertEquals(listOf(ResultHapticKind.failure), h.haptics.fired)
-        assertEquals(2, h.transport.seenUrls.size)
         assertTrue(h.model.ui.value.offRoute)
+        val seq = h.model.ui.value.differentRouteAdoptedSeq
+        h.speaker.spoken.clear(); h.haptics.fired.clear()
+        repeat(2) { h.model.requestDifferentRoute(); settle() }
+        assertEquals(listOf(fetching to true, refreshFailed to true, fetching to true, refreshFailed to true), h.speaker.spoken)
+        assertEquals(listOf(ResultHapticKind.failure, ResultHapticKind.failure), h.haptics.fired)
+        assertEquals(refreshFailed, h.model.ui.value.statusText)
+        assertTrue(h.model.ui.value.offRoute)
+        assertTrue(h.model.ui.value.rerouteGaveUp)
+        assertEquals(seq, h.model.ui.value.differentRouteAdoptedSeq)
+        assertEquals(3, h.transport.seenUrls.size)
+    }
+
+    @Test fun `경로 새로고침은 새 경로 첫 점이 멀어도 받아 시작점을 먼저 말하고, 그때는 방향 머리말을 뺀다`() = guideTest(dispatcher, { url ->
+        HttpResponse(200, routeJson(offRouteSteps, origin = north(0.0)))
+    }) { h ->
+        val base = startDetail(h, offRouteFixes)
+        feed(h, offRouteFixes, base)
+        settle()
+        h.speaker.spoken.clear()
+        h.model.requestDifferentRoute()
+        settle()
+        val adopted = h.speaker.spoken.last()
+        assertTrue(Regex("^경로 시작점이 .+쪽으로 .+ 떨어져 있습니다\\. 새 경로로 다시 안내합니다\\. ").containsMatchIn(adopted.first), adopted.first)
+        assertFalse(adopted.first.contains("시 방향으로 도세요"), adopted.first)
+        assertTrue(h.model.ui.value.statusText.startsWith("경로 시작점이 "), h.model.ui.value.statusText)
+        assertFalse(h.model.ui.value.offRoute)
+    }
+
+    private fun backDuringRefresh(body: suspend TestScope.(GuideTestHarness, delay: (Long) -> Unit) -> Unit) {
+        var delayMs = 0L
+        guideTest(dispatcher, { url -> HttpResponse(200, routeJson(offRouteSteps, origin = originOf(url) ?: north(0.0))) }, delayFor = { delayMs }) { h -> body(h) { delayMs = it } }
+    }
+
+    @Test fun `경로로 돌아와도 누른 새로고침은 버리지 않는다`() = backDuringRefresh { h, delay ->
+        val base = startDetail(h, offRouteFixes)
+        // 경로 위로 돌아와 복귀(유지 8초)가 확정되기 전에 누른다 — 조회 시한과 채택 신선도(요청 지점에서 30m) 안에서 복귀가 끼는 장면.
+        val back = (0..5).map { Fix(37.0 + it * 4.0, 110.0 + it * 4.0, 0.0, 5.0) }
+        val fixes = offRouteFixes + back
+        feed(h, fixes, base, until = offRouteFixes.size + 3)
+        settle()
+        assertTrue(h.model.ui.value.offRoute)
+        val seq = h.model.ui.value.differentRouteAdoptedSeq
+        delay(13_000)
+        h.model.requestDifferentRoute()
+        feed(h, fixes, base, from = offRouteFixes.size + 3)
+        assertFalse(h.model.ui.value.offRoute, "복귀했다")
+        assertEquals(seq, h.model.ui.value.differentRouteAdoptedSeq)
+        advanceTimeBy(5_000); runCurrent()
+        assertEquals(seq + 1, h.model.ui.value.differentRouteAdoptedSeq, h.speaker.texts.toString())
+    }
+
+    @Test fun `간략 안내에는 경로 새로고침이 없고 눌러도 아무 일이 없다`() = guideTest(dispatcher, { HttpResponse(200, "{\"result\":null}") }) { h ->
+        h.model.requestStart(h.request)
+        settle()
+        h.model.handleFix(h.fixAt(Fix(0.0, 0.0, 0.0, 10.0), h.clock.now)); settle()
+        assertEquals(GuideMode.brief, h.model.ui.value.mode)
+        assertFalse(sheetRowExists(h.model.ui.value, SheetRow.refresh, viewing = false))
+        h.speaker.spoken.clear()
+        val urls = h.transport.seenUrls.size
+        h.model.requestDifferentRoute()
+        settle()
+        assertTrue(h.speaker.spoken.isEmpty(), h.speaker.texts.toString())
+        assertEquals(urls, h.transport.seenUrls.size)
     }
 
     @Test fun `⑩ 종료 화면은 백그라운드를 거친 복귀에서 30분이 지났으면 소거된다`() = guideTest(dispatcher) { h ->

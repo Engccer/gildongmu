@@ -33,6 +33,8 @@ import space.dodoplanet.gildongmu.audio.handlerPostDelayed
 import space.dodoplanet.gildongmu.audio.toneAudioAttributes
 import space.dodoplanet.gildongmu.directions.journeyEgressLine
 import space.dodoplanet.gildongmu.i18n.AppLocale
+import space.dodoplanet.gildongmu.location.LocationException
+import space.dodoplanet.gildongmu.location.toNearbyError
 import space.dodoplanet.gildongmu.nearby.SceneLookup
 import space.dodoplanet.gildongmu.kit.WalkRouteVariant
 import space.dodoplanet.gildongmu.kit.BeaconDest
@@ -53,6 +55,7 @@ import space.dodoplanet.gildongmu.kit.journeyStep
 import space.dodoplanet.gildongmu.kit.models.EgressKind
 import space.dodoplanet.gildongmu.kit.GuideSessionCoordinator
 import space.dodoplanet.gildongmu.kit.NearbyCoord
+import space.dodoplanet.gildongmu.kit.NearbyCoordinateSource
 import space.dodoplanet.gildongmu.kit.NearbyService
 import space.dodoplanet.gildongmu.kit.RouteService
 import space.dodoplanet.gildongmu.kit.TransitPositionService
@@ -183,7 +186,28 @@ object GuideSession : GuideTripHost {
     fun sceneLookup(slot: SceneSlot, anchor: BeaconDest): SceneLookup {
         val coord = NearbyCoord(anchor.lat, anchor.lng)
         sceneLookups[slot]?.takeIf { it.anchor == coord }?.let { return it }
-        return SceneLookup(coord, uiScope, NearbyService(AppConfig.apiClient)).also { sceneLookups[slot] = it }
+        return SceneLookup(NearbyCoordinateSource.Fixed(coord), uiScope, NearbyService(AppConfig.apiClient)).also { sceneLookups[slot] = it }
+    }
+
+    /**
+     * 「지금 여기는 어디?」 창의 **지금 위치** 주변(E75, iOS `GuideOverviewSheet.hereModel`) — 창이 열릴 때 한 번 새로 재고 조회한다. 장소 상세 왕복에는
+     * 남아 다시 조회하지 않고(목록이 바뀌면 돌아온 커서가 갈 곳을 잃는다, A64), 창이 닫히면 버린다.
+     */
+    var hereLookup: SceneLookup? = null
+        private set
+
+    fun openHereScene() {
+        closeHereScene()
+        // 실시간 안내는 실좌표다(수동 위치를 지나지 않는다). 추적 밖의 옛 좌표를 "지금"으로 말하지 않게 캐시를 버린다.
+        val here = NearbyCoordinateSource.Current {
+            try { AppConfig.locationStore.currentCoordinate(force = true) } catch (e: LocationException) { throw e.toNearbyError() }
+        }
+        hereLookup = SceneLookup(here, uiScope, NearbyService(AppConfig.apiClient)).also { it.load() }
+    }
+
+    fun closeHereScene() {
+        hereLookup?.cancel()
+        hereLookup = null
     }
 
     private val uiScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
@@ -438,6 +462,7 @@ object GuideSession : GuideTripHost {
         walk.clearFailure()          // 새 시작이 직전 실패 행을 지운다(§7-1)
         pendingSheetReturn = null
         suppressNextBandLanding = false
+        closeHereScene()
         sceneLookups.clear()         // 지난 세션의 주변 확인 결과가 같은 목적지의 새 세션으로 새지 않게
         expandForNewSession()
         walk.tones.preload()
@@ -520,6 +545,7 @@ object GuideSession : GuideTripHost {
         // 시트 표시 초기화와 톤 프리로드(`beginBeacon`과 같은 몫) — 승차 전 도보 없이 곧장 서는 대중교통도 접힌 띠바로 서지 않고, 공유 재생기의 톤이 실린다.
         pendingSheetReturn = null
         suppressNextBandLanding = false
+        closeHereScene()
         sceneLookups.clear()
         expandForNewSession()
         if (journey == null) {  // 복합 경로의 문맥은 `startJourney`가 이미 세웠다

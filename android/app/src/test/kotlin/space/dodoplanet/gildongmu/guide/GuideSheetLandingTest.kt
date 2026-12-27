@@ -149,9 +149,9 @@ class GuideSheetLandingTest {
         assertTrue(h.last.contains("reason=userMoved"), h.last)
     }
 
-    @Test fun `넘겨 보는 동안에는 안내 중인 구간의 줄이 하나도 없고 구간 줄만 선다(E97)`() {
+    @Test fun `넘겨 보는 동안에는 안내 중인 구간의 줄이 하나도 없고 구간 줄과 제목 줄의 새로고침만 선다(E97)`() {
         val ui = WalkGuideUiState(status = GuideStatus.tracking, mode = GuideMode.detail, remainingText = "남은 거리 1.2km", liveTopText = "50m 앞 좌회전", statusText = "s")
-        assertEquals(listOf(SheetRow.segmentLine), SheetRow.entries.filter { sheetRowExists(ui, it, viewing = true) })
+        assertEquals(setOf(SheetRow.segmentLine, SheetRow.refresh), SheetRow.entries.filter { sheetRowExists(ui, it, viewing = true) }.toSet())
         assertFalse(sheetRowExists(ui, SheetRow.segmentLine, viewing = false))
         assertEquals(SheetRow.segmentLine, SheetRow.infoRows.first(), "착지는 구간 줄이 먼저다")
         assertTrue(SheetRow.entries.none { sheetRowExists(ui.copy(arrivalDest = BeaconDest(37.5, 127.1)), it, viewing = true) }, "종료 화면")
@@ -178,9 +178,9 @@ class GuideSheetLandingTest {
         val h = H(this)
         h.rows = setOf(SheetRow.liveTop, SheetRow.status)
         h.landing.request("a", expectsSystemPlacement = true); advanceUntilIdle()
-        h.rows = setOf(SheetRow.status, SheetRow.reroute)
+        h.rows = setOf(SheetRow.status, SheetRow.refresh)
         h.landing.request("b", expectsSystemPlacement = true); advanceUntilIdle()
-        h.rows = setOf(SheetRow.reroute)
+        h.rows = setOf(SheetRow.refresh)
         h.landing.request("c", expectsSystemPlacement = true); advanceUntilIdle()
         assertEquals(listOf(SheetRow.liveTop, SheetRow.status), h.focused)
         assertTrue(h.last.contains("reason=noInfoRow"), h.last)
@@ -366,15 +366,17 @@ class GuideSheetLandingTest {
         assertTrue(sheetRowExists(detail, SheetRow.liveTop, viewing = false))
         assertFalse(sheetRowExists(detail, SheetRow.status, viewing = false))
         assertFalse(sheetRowExists(detail.copy(offRoute = true), SheetRow.remaining, viewing = false))
-        // 재조회 버튼은 이탈 중에도 자동 판정이 손을 든 자리에서만(E69).
-        assertFalse(sheetRowExists(detail.copy(offRoute = true), SheetRow.reroute, viewing = false))
-        assertTrue(sheetRowExists(detail.copy(offRoute = true, rerouteGaveUp = true), SheetRow.reroute, viewing = false))
-        assertFalse(sheetRowExists(detail.copy(rerouteGaveUp = true), SheetRow.reroute, viewing = false))
+        // 경로 새로고침은 상세 안내에서 최종 접근 전까지 늘 선다(E75) — 이탈·넘겨 보기와 무관하다(제목 행).
+        assertTrue(sheetRowExists(detail, SheetRow.refresh, viewing = false))
+        assertTrue(sheetRowExists(detail.copy(offRoute = true), SheetRow.refresh, viewing = false))
+        assertTrue(sheetRowExists(detail, SheetRow.refresh, viewing = true))
+        assertFalse(sheetRowExists(detail.copy(inFinalApproach = true), SheetRow.refresh, viewing = false))
+        assertFalse(sheetRowExists(detail.copy(arrivalDest = BeaconDest(37.0, 127.0)), SheetRow.refresh, viewing = false))
         assertTrue(sheetRowExists(detail.copy(liveTopText = null), SheetRow.status, viewing = false))
         val brief = WalkGuideUiState(status = GuideStatus.tracking, mode = GuideMode.brief, statusText = "목적지까지 약 300m", liveTopText = "x")
         assertTrue(sheetRowExists(brief, SheetRow.status, viewing = false))
         assertFalse(sheetRowExists(brief, SheetRow.liveTop, viewing = false))
-        assertFalse(sheetRowExists(brief, SheetRow.reroute, viewing = false))
+        assertFalse(sheetRowExists(brief, SheetRow.refresh, viewing = false))
         assertFalse(sheetRowExists(detail.copy(arrivalDest = BeaconDest(37.0, 127.0)), SheetRow.remaining, viewing = false))
     }
 
@@ -382,7 +384,8 @@ class GuideSheetLandingTest {
         assertEquals(SheetRow.remaining, SheetRow.forTag("guide-remaining"))
         assertEquals(SheetRow.liveTop, SheetRow.forTag("guide-live-top"))
         assertEquals(SheetRow.status, SheetRow.forTag("guide-status"))
-        assertEquals(SheetRow.reroute, SheetRow.forTag("guide-reroute"))
+        assertEquals(SheetRow.refresh, SheetRow.forTag("guide-refresh"))
+        assertTrue(SheetRow.refresh in SheetRow.lossRecoveryRows && SheetRow.refresh !in SheetRow.infoRows, "착지 대상이 아니라 소실 복구 대상")
         assertEquals(null, SheetRow.forTag("guide-title"))
         assertEquals(null, SheetRow.forTag(null))
     }
@@ -402,8 +405,8 @@ class GuideSheetLandingGuardTest {
         assertFalse(tracking.contains("minimizeFocus"), "접기 버튼은 착지 대상이 아니다")
     }
 
-    @Test fun `사용자 전이는 첫 정보 행으로 — 재조회·대안 채택·경유지 삭제·검색 확정`() {
-        assertTrue(tracking.contains("if ((pressed || landing.cursorRow == SheetRow.reroute) && page == GuidePage.Tracking) landing.request(\"rerouted\", expectsSystemPlacement = false)"), "누름 ∨ 커서가 버튼 위")
+    @Test fun `사용자 전이는 첫 정보 행으로 — 경로 새로고침 채택·대안 채택·경유지 삭제·검색 확정`() {
+        assertTrue(tracking.contains("OnChange(ui.differentRouteAdoptedSeq) { _, _ -> if (page == GuidePage.Tracking) landing.request(\"differentRoute\", expectsSystemPlacement = false) }"), "채택만 옮긴다(실패는 무이동)")
         assertTrue(tracking.contains("toTracking(\"variantAdopted\")") && tracking.contains("landing.request(\"variantAdopted\", expectsSystemPlacement = false)"))
         assertTrue(tracking.contains("if (GuideSession.walk.removeWaypoint()) { GuideFormSync.postWaypointCleared(); landing.request(\"waypointRemoved\", expectsSystemPlacement = false) }"))
         assertTrue(sheet.contains("onDone(commitGuideEndpoint(endpoint, field))"), "검색 확정의 착지 표식")
@@ -413,10 +416,10 @@ class GuideSheetLandingGuardTest {
         for (row in listOf("remaining", "liveTop", "status")) {
             assertTrue(Regex("""if \(sheetRowExists\(ui, SheetRow\.$row, viewing\)\) InfoRow\(""").containsMatchIn(tracking), row)
         }
-        assertTrue(tracking.contains("if (sheetRowExists(ui, SheetRow.reroute, viewing))"))
+        assertTrue(tracking.contains("if (sheetRowExists(ui, SheetRow.refresh, viewing))"))
         assertTrue(tracking.contains("landing.onRowsChanged(old, presentRows)"), "소실 복구")
         assertTrue(tracking.contains("landing.onForegroundReturn()"), "배경 이월의 복귀")
-        assertTrue(tracking.contains("ObserveA11yFocus { tag -> landing.onA11yFocus(SheetRow.forTag(tag)"), "커서 행은 초점 노드의 표식으로")
+        assertTrue(tracking.contains("ObserveA11yFocus { tag -> cursorTag[0] = tag; landing.onA11yFocus(SheetRow.forTag(tag)"), "커서 행은 초점 노드의 표식으로")
         assertTrue(tracking.contains("testTagsAsResourceId = true"), "표식을 리소스 id로 낸다")
         val observer = pkg.resolve("guide/ui/A11yFocusObserver.kt").readText()
         assertTrue(observer.contains("findFocus(AccessibilityNodeInfo.FOCUS_ACCESSIBILITY)?.viewIdResourceName"), "이벤트 이름이 아니라 초점 노드")

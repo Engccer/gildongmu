@@ -24,6 +24,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -72,6 +73,7 @@ import space.dodoplanet.gildongmu.a11y.HeadingLine
 import space.dodoplanet.gildongmu.a11y.LocalModalOpen
 import space.dodoplanet.gildongmu.a11y.landingTarget
 import space.dodoplanet.gildongmu.a11y.mergedRow
+import space.dodoplanet.gildongmu.a11y.requesterFor
 import space.dodoplanet.gildongmu.a11y.tapTarget
 import space.dodoplanet.gildongmu.directions.DirectionsFieldTarget
 import space.dodoplanet.gildongmu.directions.EndpointPicker
@@ -119,9 +121,9 @@ class GuideNav(
 
 /**
  * 안내 시트(spec §7-3~§7-5, iOS `BeaconTrackingSheet` 도보부). 시트를 내리는 제스처(뒤로·스와이프)는 **최소화**이고 종료는
- * 최하단 고정 버튼뿐(N1). live region이 없다(§5-3 — 문장은 TTS 한 채널). 착지: 새로 열림·띠바 복귀·사용자 전이(재조회 성공·대안 채택·경유지
+ * 최하단 고정 버튼뿐(N1). live region이 없다(§5-3 — 문장은 TTS 한 채널). 착지: 새로 열림·띠바 복귀·사용자 전이(경로 새로고침 채택·대안 채택·경유지
  * 삭제·목적지/경유지 검색에서 고름)·전경 복귀 = **첫 정보 행**(E57 `GuideSheetLanding`, 경로 조회와 안내 발화가 끝난 뒤), 장소 상세 복귀 = 그 자리,
- * 조망 닫힘 = 진행 상황 버튼, 고르지 않고 닫은 메뉴·검색 = 제목, 도착 전이 = 종료 문장. 텍스트 행은 `mergedRow`, 버튼은 `landingTarget`.
+ * 조망 닫힘 = 「지금 여기는 어디?」 버튼, 고르지 않고 닫은 메뉴·검색 = 제목, 도착 전이 = 종료 문장. 텍스트 행은 `mergedRow`, 버튼은 `landingTarget`.
  * 안내 중 변경(M4b spec 2026-09-27 §4): 조망·대안 프리뷰·끝점 검색은 **같은 시트 안의 페이지**다(시트는 자기 윈도라 그 위에 시트를 또 올리는 것보다
  * TalkBack 스코프를 한 곳에 가둔다). 장소 상세만 스택 화면(시트를 접고 push → 복귀 시 재개).
  */
@@ -178,9 +180,11 @@ fun journeyStageButton(phase: JourneyPhase?): JourneyStageButton? = when ((phase
 /**
  * 행이 지금 렌더되는가 — 렌더 조건의 **정본**이다(행 렌더와 착지 판정이 같은 함수를 읽는다, iOS `rowExists`의 사본 문제를 구조로 막는다). 종료
  * 화면이면 전부 거짓. `viewing`(기본값 없음): 다른 구간을 넘겨 보는 중인가(E97 D6) — 그동안은 안내 중인 구간의 줄이 하나도 없고 구간 줄만 선다.
+ * 제목 줄의 경로 새로고침은 넘겨 보는 동안에도 선다(제목 줄은 그대로다).
  */
 fun sheetRowExists(ui: WalkGuideUiState, row: SheetRow, viewing: Boolean): Boolean {
     if (!ui.isTracking || ui.arrivalDest != null) return false
+    if (row == SheetRow.refresh) return ui.canRequestDifferentRoute
     if (viewing || row == SheetRow.segmentLine) return viewing && row == SheetRow.segmentLine
     val detail = ui.mode == GuideMode.detail
     return when (row) {
@@ -189,9 +193,7 @@ fun sheetRowExists(ui: WalkGuideUiState, row: SheetRow, viewing: Boolean): Boole
         // 출구 대기(E84) 동안은 출구 줄이 상태 행 자리를 쓴다(iOS `statusRowText`) — 모델의 statusText와 무관하게 선다.
         SheetRow.status -> if (ui.exitHoldExit != null) !detail else ui.statusText.isNotEmpty() && (!detail || ui.liveTopText.isNullOrEmpty())
         SheetRow.exitRelease -> !detail && ui.exitHoldExit != null
-        // 자동 판정이 손을 든 자리에서만(E69) — 돌아가는 중에는 앱이 이미 판정하고 있다.
-        SheetRow.reroute -> detail && ui.offRoute && ui.rerouteGaveUp
-        SheetRow.segmentLine -> false  // 위에서 갈렸다
+        SheetRow.refresh, SheetRow.segmentLine -> false  // 위에서 갈렸다
     }
 }
 
@@ -208,7 +210,11 @@ private fun TrackingContent(ui: WalkGuideUiState, strings: Strings, nav: GuideNa
     val rowFocus = remember { SheetRow.infoRows.associateWith { FocusRequester() } }
     val sceneFocus = remember { mutableMapOf<String, FocusRequester>() }
     val requesterFor: (String) -> FocusRequester = { key -> if (key == GUIDE_TITLE_RETURN) titleFocus else sceneFocus.getOrPut(key) { FocusRequester() } }
-    var page by remember { mutableStateOf<GuidePage>(GuidePage.Tracking) }
+    // 「지금 여기는 어디?」 창에서 연 장소 상세에서 돌아오면 그 창으로 돌아온다(착지는 창이 한다).
+    var page by remember { mutableStateOf(if (GuideSession.pendingSheetReturn?.startsWith(HERE_RETURN_PREFIX) == true) GuidePage.Overview else GuidePage.Tracking) }
+    LaunchedEffect(page) { if (page == GuidePage.Tracking) GuideSession.closeHereScene() }
+    // 접근성 커서가 앉은 노드의 표식 — 창의 조회 중 줄이 사라질 때 읽는다(관찰자는 윈도에 하나뿐이라 여기서 받아 넘긴다).
+    val cursorTag = remember { arrayOfNulls<String>(1) }
     // 넘겨 보기(E97 D6)는 화면 상태다. 안내 중인 구간은 위에서 수집한 상태가 바뀔 때마다 다시 센다.
     val trip = GuideSession.trip
     val guided = GuideSession.guidedIndex
@@ -220,7 +226,6 @@ private fun TrackingContent(ui: WalkGuideUiState, strings: Strings, nav: GuideNa
     val infoHeld = remember { mutableSetOf<SheetRow>() }
     val infoRowTarget: (SheetRow) -> Modifier = { row -> Modifier.bringIntoViewRequester(infoBring.getValue(row)).trackFocusHold(infoHeld, row) }
     val windowInfo by rememberUpdatedState(LocalWindowInfo.current)
-    var reroutePressed by remember { mutableStateOf(false) }
     // 착지 요청 세대(페이지가 바뀐 뒤 그 페이지의 요소가 컴포지션에 올라온 다음 대입한다).
     var landTitleSeq by remember { mutableIntStateOf(0) }
     var landProgressSeq by remember { mutableIntStateOf(0) }
@@ -263,11 +268,12 @@ private fun TrackingContent(ui: WalkGuideUiState, strings: Strings, nav: GuideNa
 
     // 스크린 리더 커서가 어느 행에 앉았는가 — 대기 중 사용자 이동·소실 복구·자동 채택 판정(시트 윈도의 초점 노드를 고정 표식으로 가린다. 표식은
     // 아래 `testTagsAsResourceId`가 리소스 id로 낸다).
-    ObserveA11yFocus { tag -> landing.onA11yFocus(SheetRow.forTag(tag)?.takeIf { sheetRowExists(GuideSession.walk.ui.value, it, segments.viewed != null) }, tag) }
+    ObserveA11yFocus { tag -> cursorTag[0] = tag; landing.onA11yFocus(SheetRow.forTag(tag)?.takeIf { sheetRowExists(GuideSession.walk.ui.value, it, segments.viewed != null) }, tag) }
 
     // 진입 착지: 장소 상세(M4b 중첩)에서 돌아왔으면 그 자리(제목·주변 확인 행), 아니면 첫 정보 행(새로 열림·띠바 복귀 — E57 위원장 판정 Q1). 새로 열림은
     // 경로 조회 중이라 조회와 시작 요약을 기다리고, 띠바 복귀는 경로가 있어 곧장 앉는다(말하는 안내 문장이 있으면 그 끝까지).
     LaunchedEffect(Unit) {
+        if (page == GuidePage.Overview) return@LaunchedEffect
         val back = GuideSession.pendingSheetReturn
         if (back != null) {
             GuideSession.pendingSheetReturn = null
@@ -279,18 +285,8 @@ private fun TrackingContent(ui: WalkGuideUiState, strings: Strings, nav: GuideNa
             landing.request("open", expectsSystemPlacement = true)
         }
     }
-    // 이탈이 끝나 재조회 버튼이 사라지면 첫 정보 행(새 경로의 남은 거리, E57) — **전이**(true→false)에만. 버튼을 눌렀거나 커서가 그 버튼 위였을 때만
-    // 옮긴다(포커스를 쥔 컨트롤 소멸, 헌장 §5): 끝난 원인(재조회 성공·자동 채택·걸어서 복귀)과 무관하다 — 안드로이드는 사라진 노드 대신 커서를 둘 곳을
-    // 시스템이 정하지 않는다. 다른 행을 읽던 사람은 끌어가지 않는다.
-    var wasOffRoute by remember { mutableStateOf(ui.offRoute) }
-    LaunchedEffect(ui.offRoute) {
-        val ended = wasOffRoute && !ui.offRoute
-        wasOffRoute = ui.offRoute
-        if (!ended) return@LaunchedEffect
-        val pressed = reroutePressed
-        reroutePressed = false
-        if ((pressed || landing.cursorRow == SheetRow.reroute) && page == GuidePage.Tracking) landing.request("rerouted", expectsSystemPlacement = false)
-    }
+    // 경로 새로고침 채택(E75): 경로를 바꾸는 제목 줄 동작은 새 경로의 첫 정보 행에 앉는다(채택 통지가 끝난 뒤). 실패는 무이동 — 커서는 버튼에 남는다.
+    OnChange(ui.differentRouteAdoptedSeq) { _, _ -> if (page == GuidePage.Tracking) landing.request("differentRoute", expectsSystemPlacement = false) }
     // 대안 채택 성공(iOS `variantAdoptedSeq`): 조망·프리뷰가 통째로 사라지는 전이 — 닫고 첫 정보 행으로. 조망이 이미 닫힌 뒤 채택이 끝났으면(낡음 폴백) 곧장
     // 요청한다. 컴포지션 진입 값은 착지하지 않는다(전이에만).
     // 프리뷰가 사용자 조작 밖에서 비워지면(자동 채택·경유지 도착·최종 접근 — 원인 쪽이 이미 통지했다) 조망으로 물러나 [대안 경로 보기]에, 조망도 사라졌으면
@@ -327,11 +323,11 @@ private fun TrackingContent(ui: WalkGuideUiState, strings: Strings, nav: GuideNa
     OnChange(guided) { _, _ -> segments.reset() }
     OnChange(segments.expanded) { _, expanded -> if (expanded) prefetchStationPhones(segments.viewed?.let { trip?.legAt(it) }) }
     LaunchedEffect(landTitleSeq) { if (landTitleSeq > 0) land(titleFocus, "시트 제목") }
-    LaunchedEffect(landProgressSeq) { if (landProgressSeq > 0) land(progressFocus, "진행 상황 버튼") }
+    LaunchedEffect(landProgressSeq) { if (landProgressSeq > 0) land(progressFocus, "지금 여기는 어디 버튼") }
 
     when (val p = page) {
         GuidePage.Overview -> {
-            OverviewPage(ui, strings, overviewReturnsFromPreview, onViewAlternative = { page = GuidePage.AltPreview }, onClose = { page = GuidePage.Tracking; landProgressSeq++ })
+            OverviewPage(ui, strings, overviewReturnsFromPreview, nav, cursorTag = { cursorTag[0] }, onViewAlternative = { page = GuidePage.AltPreview }, onClose = { page = GuidePage.Tracking; landProgressSeq++ })
             return
         }
         GuidePage.AltPreview -> {
@@ -374,6 +370,12 @@ private fun TrackingContent(ui: WalkGuideUiState, strings: Strings, nav: GuideNa
                         onOpenChange = {},  // 도보 시트엔 저절로 서는 창이 없다
                     )
                 }
+                // 경로 새로고침(E75) — 읽기 순서는 제목 → 새로고침 → 접기. 조회 중에도 라벨은 그대로이고 접수 문장이 상태 신호다.
+                if (sheetRowExists(ui, SheetRow.refresh, viewing)) {
+                    IconButton(onClick = { GuideSession.walk.requestDifferentRoute() }, modifier = Modifier.size(48.dp).testTag(SheetRow.refresh.tag)) {
+                        Icon(Icons.Filled.Refresh, contentDescription = strings.get("android.guide.differentRoute"))
+                    }
+                }
                 // 접기 버튼은 착지 대상이 아니다(E57 — 띠바 복귀도 첫 정보 행).
                 IconButton(onClick = { GuideSession.isMinimized = true }, modifier = Modifier.size(48.dp).testTag("guide-minimize")) {
                     Icon(Icons.Filled.KeyboardArrowDown, contentDescription = strings.get("guide.minimize"))
@@ -398,7 +400,7 @@ private fun TrackingContent(ui: WalkGuideUiState, strings: Strings, nav: GuideNa
                 )
                 GuideViewedSegment(trip?.legAt(viewed), segments.expanded, { segments.expanded = it }, ride) { GuideSession.startSegment(viewed) }
             } else {
-            // 경유지(N4, iOS 위원장 판정: 목적지 메뉴와 진행 상황 사이) — 라벨이 곧 상태. ko 전용(상세 조회가 없는 로케일엔 두지 않는다).
+            // 경유지(N4, iOS 위원장 판정: 목적지 메뉴와 「지금 여기는 어디?」 사이) — 라벨이 곧 상태. ko 전용(상세 조회가 없는 로케일엔 두지 않는다).
             if (GuideSession.walk.waypointAvailable()) {
                 val waypoint = ui.waypointLabel
                 Button(
@@ -413,23 +415,11 @@ private fun TrackingContent(ui: WalkGuideUiState, strings: Strings, nav: GuideNa
                     ) { Text(strings.get("android.guide.waypointRemove")) }
                 }
             }
+            // 「지금 여기는 어디?」(E75): 모든 모드에서 창을 연다 — 진행(구간 목록·대안 경로) 뒤에 지금 위치 주변이 잇는다.
             Button(
-                onClick = {
-                    if (ui.mode == GuideMode.detail && ui.routeStepDescriptions != null) { overviewReturnsFromPreview = false; page = GuidePage.Overview }
-                    else GuideSession.walk.announceProgress()
-                },
-                modifier = Modifier.fillMaxWidth().tapTarget().landingTarget(progressFocus).testTag("guide-progress"),
-            ) { Text(strings.get("guide.progressButton")) }
-            // 주변 확인 — 앵커는 목적지(도착지 부근이 어떤 모습인가를 묻는다, iOS spec §5). 펼친 결과가 아래 행을 밀지만 펼침은 방금 누른 행동이다.
-            ui.dest?.let { dest ->
-                SceneButtonSection(GuideSession.sceneLookup(GuideSession.SceneSlot.tracking, dest), requesterFor, bringFor = null) { place, key -> nav.onOpenPlace(place, true, key, null) }
-            }
-            if (sheetRowExists(ui, SheetRow.reroute, viewing)) {
-                Button(
-                    onClick = { reroutePressed = true; GuideSession.walk.requestReroute() },
-                    modifier = Modifier.fillMaxWidth().tapTarget().testTag(SheetRow.reroute.tag),
-                ) { Text(strings.get(if (ui.isRerouting) "guide.rerouteBusy" else "guide.rerouteButton")) }
-            }
+                onClick = { overviewReturnsFromPreview = false; GuideSession.openHereScene(); page = GuidePage.Overview },
+                modifier = Modifier.fillMaxWidth().tapTarget().landingTarget(progressFocus).testTag("guide-where-now"),
+            ) { Text(strings.get("android.guide.whereNow")) }
             // 직선거리 주석은 출구 대기(E84)와 경로 조회 대기(시작·경유지·목적지 바꾸기) 중 숨긴다: 아직 거리를 안내하지 않는다(iOS 동형).
             // 조회 대기 중엔 그 자리에 기존 문장 「경로를 조회하고 있습니다.」(E94h 위원장 판정 2026-12-03). 화면 줄이라 통지로 다시 싣지 않는다.
             if (ui.mode == GuideMode.brief && ui.exitHoldExit == null && ui.awaitingRoute) BodyLine(strings.get("android.guide.destChangedFetching"), "guide-route-fetching")
@@ -605,20 +595,33 @@ internal fun GuideTitleMenu(title: String, spokenTitle: String? = null, strings:
 }
 
 /**
- * 조망 페이지(§7-4, iOS `GuideOverviewSheet` 도보부): 헤더 = `progressText()`(진입 착지 — 낭독이 곧 조망 문장), 행, [대안 경로 보기](다른 줄이 있는
- * 상세 세션만, 행 목록 뒤·말미 닫기 앞 — 조망의 주 목적을 밀지 않는다), 닫기 두 곳.
+ * 조망 페이지(「지금 여기는 어디?」, iOS `GuideOverviewSheet` 도보부): 헤더 = `progressText()`(진입 착지 — 낭독이 곧 조망 문장), 행, [대안 경로 보기](다른 줄이 있는
+ * 상세 세션만, 행 목록 뒤 — 조망의 주 목적을 밀지 않는다), 지금 위치 주변([HereSurroundingsRows]), 닫기 두 곳.
  */
 @Composable
-private fun OverviewPage(ui: WalkGuideUiState, strings: Strings, returnsFromPreview: Boolean, onViewAlternative: () -> Unit, onClose: () -> Unit) {
+private fun OverviewPage(ui: WalkGuideUiState, strings: Strings, returnsFromPreview: Boolean, nav: GuideNav, cursorTag: () -> String?, onViewAlternative: () -> Unit, onClose: () -> Unit) {
     val headerFocus = remember { FocusRequester() }
     val viewAltFocus = remember { FocusRequester() }
     val header = remember(ui) { GuideSession.walk.progressText() }
+    val headerBring = remember { BringIntoViewRequester() }
+    val hereFocus = remember { mutableMapOf<String, FocusRequester>() }
+    val hereBring = remember { mutableMapOf<String, BringIntoViewRequester>() }
+    val windowInfo by rememberUpdatedState(LocalWindowInfo.current)
+    val focusManager by rememberUpdatedState(LocalFocusManager.current)
     // 진입 착지는 여기 한 곳. 프리뷰에서 돌아왔는데 버튼이 없으면(최종 접근 등으로 노출이 꺼졌다) 헤더로 물러난다 — 없는 버튼에 착지하면 커서가 어디에도 가지 않는다.
+    // 주변 장소의 상세에서 돌아왔으면 그 행이다.
     LaunchedEffect(Unit) {
-        if (returnsFromPreview && ui.alternativePreviewAvailable) land(viewAltFocus, "대안 경로 보기 버튼") else land(headerFocus, "조망 헤더")
+        val back = GuideSession.pendingSheetReturn?.takeIf { it.startsWith(HERE_RETURN_PREFIX) }?.removePrefix(HERE_RETURN_PREFIX)
+        if (back != null) {
+            GuideSession.pendingSheetReturn = null
+            val bring = hereBring[back]
+            if (bring != null) landSheetReturn({ windowInfo.isWindowFocused }, { clearSheetFocus(headerBring, focusManager) }, bring, hereFocus.requesterFor(back), "장소 상세 복귀")
+            else land(headerFocus, "조망 헤더")
+        } else if (returnsFromPreview && ui.alternativePreviewAvailable) land(viewAltFocus, "대안 경로 보기 버튼") else land(headerFocus, "조망 헤더")
     }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
-        Button(onClick = onClose, modifier = Modifier.fillMaxWidth().tapTarget().testTag("guide-overview-close-top")) { Text(strings.get("actions.close")) }
+    // 행 표식을 리소스 id로 낸다 — 커서가 조회 중 줄에 있었는지를 이것으로 가린다.
+    Column(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }.verticalScroll(rememberScrollState()).padding(16.dp)) {
+        Button(onClick = onClose, modifier = Modifier.fillMaxWidth().bringIntoViewRequester(headerBring).tapTarget().testTag("guide-overview-close-top")) { Text(strings.get("actions.close")) }
         HeadingLine(header, "guide-overview-header", focus = headerFocus)
         val steps = ui.routeStepDescriptions.orEmpty()
         val waypointRow = ui.routeWaypointRow
@@ -630,6 +633,12 @@ private fun OverviewPage(ui: WalkGuideUiState, strings: Strings, returnsFromPrev
         if (ui.alternativePreviewAvailable) {
             Button(onClick = onViewAlternative, modifier = Modifier.fillMaxWidth().tapTarget().landingTarget(viewAltFocus).testTag("guide-view-alternative")) {
                 Text(strings.get("android.guide.viewAlternative"))
+            }
+        }
+        GuideSession.hereLookup?.let { here ->
+            // 안내 중이라 장소 상세에 길찾기 진입을 싣지 않는다(iOS `showsDirectionsEntry: false`).
+            HereSurroundingsRows(here, requesterFor = { hereFocus.requesterFor(it) }, bringFor = { hereBring.bringFor(it) }, cursorTag) { place, key ->
+                nav.onOpenPlace(place, false, HERE_RETURN_PREFIX + key, null)
             }
         }
         Button(onClick = onClose, modifier = Modifier.fillMaxWidth().tapTarget().testTag("guide-overview-close")) { Text(strings.get("actions.close")) }
