@@ -62,7 +62,7 @@ gil station info 강남 --lang en           # 영문 노선·역명 필드 병�
 ```
 
 `--lang`은 **서버가 돌려주는 데이터·안내 문장의 언어**다. `--help`에 이 옵션이 보이는 명령
-(`search`·`chat`·`route`·`station`·`nearby subway`)만 서버가 `lang`을 받는다. 값은 그대로 보내고
+(`search`·`chat`·`route`·`station`·`nearby subway`·`nearby bus`·`nearby events`·`nearby overview`)만 서버가 `lang`을 받는다. 값은 그대로 보내고
 서버가 검증한다 — `ko`/`en` 외의 값(`chat`은 지원 6로케일 `ko`·`en`·`es`·`fr`·`it`·`ja` 외)은 모든
 명령에서 400으로 거절된다(조용히 한국어로 떨어뜨리지 않는다).
 
@@ -88,7 +88,7 @@ gil completion fish > ~/.config/fish/completions/gil.fish
 |---|---|---|
 | `search <query>` | | 장소·주소 통합 검색(0건이면 웹 검색 폴백) |
 | `web <query>` | | 웹 검색(Perplexity) |
-| `nearby` | `subway`/`bus`/`bike`/`clinic`/`kids`/`around`/`events`/`barrier-free`/`walk`/`congestion` | 내 주변 정보 10종(위치 필수) |
+| `nearby` | `overview`/`subway`/`bus`/`bike`/`clinic`/`kids`/`around`/`events`/`barrier-free`/`walk`/`congestion` | 내 주변 정보 11종(위치 필수) |
 | `station` | `info <역명>`, `timetable <역명>`, `arrivals <역명>` | 역 정보·시설·실시간 도착 |
 | `bus` | `route --source <tago\|seoul> --route-id <id> [--city-code <code>]` | 버스 노선 경유 정류소 |
 | `place` | `barrier-free <contentId>` | 무장애 관광지 편의시설 상세 |
