@@ -169,6 +169,11 @@ export interface CarRouteGuide {
   /** 구간 소요 시간 (초). 기준은 `distanceMeters`와 같다. */
   durationSeconds: number;
   /**
+   * `guidance`에 `distanceMeters`를 넣은 완성 문장(E94, 카카오 폴백의 동작 줄만). 있으면 소비자는 이 문장을 읽고
+   * 거리를 덧붙이지 않는다(`carStepLine`).
+   */
+  guidanceWithDistance?: string;
+  /**
    * 이 안내 지점의 동작 이후 구간 폴리라인(B1 실시간 자동차 안내 옵트인 —
    * `includeGeometry=1`일 때만 존재, 미지정 응답은 키 자체가 없다).
    */

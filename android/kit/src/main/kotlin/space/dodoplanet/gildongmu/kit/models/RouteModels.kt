@@ -44,6 +44,8 @@ data class CarRouteGuide(
     val at: String? = null,
     /** 결정 지점의 방면(E61, 서버 `toward` — 기하 옵트인 전용). */
     val toward: String? = null,
+    /** `guidance`에 거리를 넣은 완성 문장(E94, 카카오 폴백의 동작 줄만). 읽는 자리는 `carStepLine`. */
+    val guidanceWithDistance: String? = null,
 )
 
 /** 경유지 투영(N4). `via`를 보낸 요청에만 실린다. `stepIndex`는 경유지에서 시작하는 첫 안내 단계. */

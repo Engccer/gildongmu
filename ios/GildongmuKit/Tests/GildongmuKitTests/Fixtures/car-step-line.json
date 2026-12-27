@@ -6,6 +6,7 @@
   {"note": "우리 낱말로 시작하지 않는 원문 줄은 대소문자를 건드리지 않는다", "text": "Gwanghwamun Intersection", "distanceMeters": 300, "english": true, "expected": "In 300m, Gwanghwamun Intersection"},
   {"note": "거리 0은 미제공이라 붙이지 않는다", "text": "Turn right", "distanceMeters": 0, "english": true, "expected": "Turn right"},
   {"note": "한국어(카카오 폴백)는 종전 그대로 뒤에 쉼표로", "text": "광화문, 독립문 방면으로 좌회전", "distanceMeters": 905, "english": false, "expected": "광화문, 독립문 방면으로 좌회전, 905m"},
+  {"note": "한국어(카카오 폴백)에 서버가 거리를 넣은 문장을 실으면 그 문장만 낸다", "text": "시청, 광화문 방면으로 좌회전", "distanceMeters": 1248, "english": false, "withDistance": "시청, 광화문 방면으로 좌회전 후 1.248km 이동", "expected": "시청, 광화문 방면으로 좌회전 후 1.248km 이동"},
   {"note": "한국어 거리 0", "text": "세종대로를 따라 988m 이동", "distanceMeters": 0, "english": false, "expected": "세종대로를 따라 988m 이동"},
   {"note": "문장이 비면 거리만(종전과 같다)", "text": "", "distanceMeters": 55, "english": true, "expected": "55m"}
 ]

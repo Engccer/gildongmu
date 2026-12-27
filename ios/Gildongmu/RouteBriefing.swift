@@ -37,7 +37,9 @@ struct CarRouteRows: View {
             if !text.isEmpty {
                 // ⚠ 종전의 미터 직접 조립(보간+m)은 1km 넘는 구간(고속도로)이 "1234m"로
                 // 표기되던 결함이라 formatDistance 정본으로 교체.
-                distanceText(carStepLine(text, distanceMeters: guide.distanceMeters, english: briefing.guidanceLang == "en"))
+                distanceText(carStepLine(
+                    text, distanceMeters: guide.distanceMeters, english: briefing.guidanceLang == "en",
+                    withDistance: guide.guidanceWithDistance))
             }
         }
     }

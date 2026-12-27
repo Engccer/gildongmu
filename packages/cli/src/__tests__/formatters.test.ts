@@ -917,5 +917,7 @@ describe("route-car 영어 구간 줄(E94)", () => {
     );
     const ko = { ...base, guidanceLang: "ko", guides: [{ ...guides[0], guidance: "광화문에서 우회전" }] };
     expect(FORMATTERS["route-car"](ko as never, NO_LANG)[1]).toBe("1. 광화문에서 우회전, 716m");
+    const sentence = { ...ko, guides: [{ ...ko.guides[0], guidanceWithDistance: "광화문에서 우회전 후 716m 이동" }] };
+    expect(FORMATTERS["route-car"](sentence as never, NO_LANG)[1]).toBe("1. 광화문에서 우회전 후 716m 이동");
   });
 });

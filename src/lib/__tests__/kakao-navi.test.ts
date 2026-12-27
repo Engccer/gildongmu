@@ -52,6 +52,7 @@ describe("normalizeRoute (카카오모빌리티 자동차 경로)", () => {
       guidance: "서대문역 방면으로 좌회전",
       distanceMeters: 217,
       durationSeconds: 20,
+      guidanceWithDistance: "서대문역 방면으로 좌회전 후 217m 이동",
     });
   });
 
@@ -88,6 +89,50 @@ describe("normalizeRoute (카카오모빌리티 자동차 경로)", () => {
       ["우회전", 99, 32],
       ["목적지", 0, 0],
     ]);
+  });
+
+  // E94 위원장 판정(2026-12-28): 「…좌회전 후 1.248km 이동」. 「후」를 붙일 줄은 guide type으로 가르고, 완성 문장은 additive 칸에 싣는다
+  // (이미 나간 앱은 `guidance` 뒤에 거리를 붙이므로 `guidance`를 바꾸면 거리를 두 번 읽는다).
+  it("동작으로 끝나는 type만 거리를 넣은 문장을 더 싣고, 그 밖의 칸은 그대로다", () => {
+    const at = (type: number, guidance: string, distance: number) => ({ name: "", guidance, distance, duration: 1, type });
+    const { guides } = normalizeRoute({
+      ...ROUTE,
+      sections: [
+        {
+          guides: [
+            at(100, "출발지", 0),
+            at(1, "광화문 방면으로 좌회전", 100),
+            at(29, "12시 방향", 1248),
+            at(9, "오른쪽에 고속도로 출구", 500),
+            at(14, "고가도로 진입", 300),
+            at(2, "우회전", 200),
+            at(0, "직진", 0),
+            at(101, "목적지", 0),
+          ],
+        },
+      ],
+    });
+    expect(guides.map((g) => [g.guidance, g.distanceMeters, g.guidanceWithDistance])).toEqual([
+      ["출발지", 100, undefined],
+      ["광화문 방면으로 좌회전", 1248, "광화문 방면으로 좌회전 후 1.248km 이동"],
+      ["12시 방향", 500, undefined],
+      ["오른쪽에 고속도로 출구", 300, undefined],
+      ["고가도로 진입", 200, "고가도로 진입 후 200m 이동"],
+      ["우회전", 0, undefined],
+      ["직진", 0, undefined],
+      ["목적지", 0, undefined],
+    ]);
+    expect("guidanceWithDistance" in guides[0]).toBe(false);
+  });
+
+  it("경유지 줄에는 붙이지 않는다", () => {
+    const at = (type: number, distance: number) => ({ name: "", guidance: "경유지", distance, duration: 1, type, x: 127, y: 37.5 });
+    const { guides } = normalizeRoute(
+      { ...ROUTE, sections: [{ guides: [at(1000, 0), at(1000, 0), at(101, 90)] }] },
+      { expectWaypoint: true },
+    );
+    expect(guides[0].distanceMeters).toBe(90);
+    expect("guidanceWithDistance" in guides[0]).toBe(false);
   });
 
   it("여러 section의 guides를 순서대로 평탄화한다", () => {

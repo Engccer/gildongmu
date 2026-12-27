@@ -129,7 +129,7 @@ fun carStepItems(briefing: CarRouteBriefing, viaLabel: String?, strings: Strings
         if (waypoint != null && index == waypoint.stepIndex && viaLabel != null) items += strings.get("directions.viaArrived", viaLabel)
         val text = guide.guidance.ifEmpty { guide.name }
         if (text.isEmpty()) return@forEachIndexed
-        items += carStepLine(text, guide.distanceMeters, briefing.guidanceLang == "en")
+        items += carStepLine(text, guide.distanceMeters, briefing.guidanceLang == "en", guide.guidanceWithDistance)
     }
     return items
 }

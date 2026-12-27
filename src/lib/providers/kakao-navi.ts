@@ -1,4 +1,5 @@
 import { env } from "../env";
+import { formatDistance } from "../format";
 import { summarizeCongestion, type CongestionPiece } from "../car-traffic";
 import type { CarRouteBriefing, CarRouteGuide, Coord, RouteWaypoint } from "../types";
 
@@ -58,6 +59,13 @@ interface KakaoNaviResponse {
 /** 경유지 guide type(카카오모빌리티 문서·실호출 2026-08-22). */
 const WAYPOINT_GUIDE_TYPE = 1000;
 
+/**
+ * 안내가 동작으로 끝나 「후 …m 이동」이 붙는 guide type(카카오모빌리티 「안내 타입」 표): 직진·좌회전·우회전·유턴(0~3),
+ * 진입·진출(14·15·48·49·61·62·84~86), 왼쪽·오른쪽 직진(82·83). 방향·출구·입구·옆길·로터리와 회전 교차로의 시 방향,
+ * 출발지·목적지·경유지는 종전 꼴이다(E94 위원장 판정 2026-12-28). 문장 부분 문자열로 가르지 않는다.
+ */
+const THEN_MOVE_TYPES = new Set([0, 1, 2, 3, 14, 15, 48, 49, 61, 62, 82, 83, 84, 85, 86]);
+
 export function normalizeRoute(
   route: KakaoNaviRoute,
   opts?: {
@@ -67,6 +75,7 @@ export function normalizeRoute(
   },
 ): CarRouteBriefing {
   const guides: CarRouteGuide[] = [];
+  const types: number[] = []; // guides와 같은 순서
   let waypoint: RouteWaypoint | undefined;
   for (const section of route.sections) {
     for (const g of section.guides ?? []) {
@@ -84,6 +93,7 @@ export function normalizeRoute(
         if (!coord) throw new Error("카카오모빌리티 길찾기 실패: 경유지 guide에 좌표 없음");
         waypoint = { stepIndex: guides.length, coord };
       }
+      types.push(g.type);
       guides.push({
         name: g.name,
         guidance: g.guidance,
@@ -95,6 +105,12 @@ export function normalizeRoute(
   if (opts?.expectWaypoint && !waypoint) {
     throw new Error("카카오모빌리티 길찾기 실패: 경유지 요청인데 경유지 guide 없음(파라미터 무시 의심)");
   }
+  // 거리를 넣은 완성 문장은 additive 칸이다 — 이미 나간 앱은 `guidance` 뒤에 거리를 붙이므로 `guidance`를 바꾸면 두 번 읽는다.
+  guides.forEach((g, i) => {
+    if (THEN_MOVE_TYPES.has(types[i]) && g.guidance && g.distanceMeters > 0) {
+      g.guidanceWithDistance = `${g.guidance} 후 ${formatDistance(g.distanceMeters)} 이동`;
+    }
+  });
   return {
     distanceMeters: route.summary.distance,
     durationSeconds: route.summary.duration,
