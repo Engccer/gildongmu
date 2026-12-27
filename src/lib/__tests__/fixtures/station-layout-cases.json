@@ -8,7 +8,9 @@
     { "note": "철도 시공업체", "id": "kakao-3", "category": "산업 > 건설,시공 > 시공업체 > 도로,철도시공", "expected": null, "showsFailures": false },
     { "note": "이름만 역으로 끝나는 비역", "id": "kakao-4", "category": "음식점 > 술집 > 호프,요리주점", "expected": null, "showsFailures": false },
     { "note": "KTX 정차역", "id": "kakao-5", "category": "교통,수송 > 기차,철도 > 기차역 > KTX정차역", "expected": "rail", "showsFailures": true },
-    { "note": "이름만 역으로 끝나는 소방서", "id": "kakao-6", "category": "사회,공공기관 > 소방서", "expected": null, "showsFailures": false }
+    { "note": "이름만 역으로 끝나는 소방서", "id": "kakao-6", "category": "사회,공공기관 > 소방서", "expected": null, "showsFailures": false },
+    { "note": "분류를 싣지 않고 연 상세(안내 시트의 목적지, 나들이 기록, 주소 카드)", "id": "guide-dest:37.5547,126.9707", "category": "", "expected": null, "showsFailures": true },
+    { "note": "네이버 병합 기차역(부산역 (고속철도), 2026-12-28 실호출)", "id": "naver-local-2", "category": "기차,철도>KTX정차역", "expected": null, "showsFailures": true }
   ],
   "representativePhone": [
     { "phone": "1544-7788", "expected": true },

@@ -90,7 +90,7 @@ struct PlaceDetailView<DomainSection: View>: View {
         .navigationTitle(bilingualTitle.primary)
         .navigationBarTitleDisplayMode(.large)
         .toolbar {
-            // 역과 출구의 화면에만(이름만 역인 장소에는 새로고칠 역 정보가 없다). 내 주변과 같은 자리·같은 이름(감사 3.3).
+            // 역과 출구, 분류를 모르는 장소의 화면에만(이름만 역인 장소에는 새로고칠 역 정보가 없다). 내 주변과 같은 자리·같은 이름(감사 3.3).
             if showsFailures {
                 RefreshToolbarItem { await refreshStationSections() }
             }
