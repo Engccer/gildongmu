@@ -32,12 +32,15 @@ type Status =
 export function StationMeta({
   stationName,
   near,
+  showsFailure,
   embedded = false,
   onShownChange,
 }: {
   stationName: string;
   /** 역의 좌표(A88): 서버가 같은 이름의 다른 도시 역을 거른다. 모르면 `undefined`(채팅 카드). ⚠ 기본값 없음. */
   near: { lat: number; lng: number } | undefined;
+  /** 조회 실패를 보이는가 — 역이 아닌 장소의 상세에서만 끈다(`showsStationFailures`). ⚠ 기본값 없음. */
+  showsFailure: boolean;
   /**
    * 역 상세 레이아웃(E44, `stationLayoutKind`)의 "역 정보" 섹션 안 줄로 그린다 — 제목·region은 섹션이 소유한다
    * (그 제목은 조회 결과와 무관하게 항상 선다). 끄면 종전처럼 조용히 나타나는 region(현행 레이아웃의 역).
@@ -125,6 +128,7 @@ export function StationMeta({
 
   if (status.kind === "loading" || status.kind === "empty") return null;
   if (status.kind === "error") {
+    if (!showsFailure) return null;
     const message = <p className="mt-1 text-sm">{t("error")}</p>;
     if (embedded) return message; // 제목은 역 상세의 섹션이 이미 세웠다.
     return (

@@ -7,6 +7,7 @@ import { join } from "node:path";
 import en from "../../../messages/en.json";
 import ko from "../../../messages/ko.json";
 import { StationMeta } from "../StationMeta";
+import { StationTimetable } from "../StationTimetable";
 
 /**
  * 역 정보의 3-state(E94): 조회 실패는 제목과 실패 문장으로 남고, 그 역에 원래 없는 것(`meta: null`)과 조회 중은 보이지 않는다
@@ -23,10 +24,10 @@ function stubMeta(res: { ok: boolean; status: number; body: unknown } | "network
   return fetchMock;
 }
 
-function show(locale: keyof typeof MESSAGES, embedded: boolean, onShownChange?: (shown: boolean) => void) {
+function show(locale: keyof typeof MESSAGES, embedded: boolean, onShownChange?: (shown: boolean) => void, showsFailure = true) {
   return render(
     <NextIntlClientProvider locale={locale} messages={MESSAGES[locale]}>
-      <StationMeta stationName="서울역" near={undefined} embedded={embedded} onShownChange={onShownChange} />
+      <StationMeta stationName="서울역" near={undefined} showsFailure={showsFailure} embedded={embedded} onShownChange={onShownChange} />
     </NextIntlClientProvider>,
   );
 }
@@ -86,6 +87,35 @@ describe("StationMeta 3-state(E94)", () => {
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
     await new Promise((r) => setTimeout(r, 0));
     expect(container.innerHTML).toBe("");
+  });
+
+  it("역이 아닌 장소에서는 조회 실패를 보이지 않고, 자료를 받으면 보인다", async () => {
+    const failed = stubMeta(FAILED);
+    const { container } = show("ko", false, undefined, false);
+    await waitFor(() => expect(failed).toHaveBeenCalled());
+    await new Promise((r) => setTimeout(r, 0));
+    expect(container.innerHTML).toBe("");
+    cleanup();
+    stubMeta({ ok: true, status: 200, body: { meta: { name: "서울", nameEn: "Seoul Station", lines: ["1호선"], isTransfer: false, operatorName: "코레일" } } });
+    show("ko", false, undefined, false);
+    expect(await screen.findByRole("region", { name: "역 정보" })).toBeTruthy();
+  });
+
+  it("첫차·막차도 역이 아닌 장소에서만 조회 실패를 보이지 않는다", async () => {
+    const timetable = (showsFailure: boolean) =>
+      render(
+        <NextIntlClientProvider locale="ko" messages={ko}>
+          <StationTimetable stationName="서울역" lat={37.55} lng={126.97} showsFailure={showsFailure} />
+        </NextIntlClientProvider>,
+      );
+    const failed = stubMeta(FAILED);
+    const { container } = timetable(false);
+    await waitFor(() => expect(failed).toHaveBeenCalled());
+    await new Promise((r) => setTimeout(r, 0));
+    expect(container.innerHTML).toBe("");
+    cleanup();
+    timetable(true);
+    expect(await screen.findByText(ko.timetable.error)).toBeTruthy();
   });
 
   it("실패 문장은 여섯 언어 모두 iOS와 같다", () => {

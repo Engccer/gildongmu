@@ -22,6 +22,14 @@ export function stationLayoutKind(place: Pick<Place, "id" | "category">): Statio
   return null;
 }
 
+/**
+ * 저절로 뜨는 역 구역의 조회 실패를 보일 장소인가(Kit `showsStationFailures` 미러). 역 상세와, 분류가 지하철인 출구·네이버 병합 역이다.
+ * 이름만 `역`·station으로 끝나는 장소(소방서)와 시공업체에는 원래 역 정보가 없어 실패를 말하지 않는다.
+ */
+export function showsStationFailures(place: Pick<Place, "id" | "category">): boolean {
+  return stationLayoutKind(place) !== null || place.category.split(">").some((s) => s.trim() === "지하철,전철");
+}
+
 export const REPRESENTATIVE_PHONE_DIGITS = 8;
 export const REPRESENTATIVE_PHONE_PREFIXES = ["15", "16", "18"];
 

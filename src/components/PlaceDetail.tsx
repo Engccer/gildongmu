@@ -6,7 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { ArrowLeft, Copy, MessageSquare, Route } from "lucide-react";
 import type { Place } from "@/lib/types";
 import { isStation } from "@/lib/station-match";
-import { isRepresentativeStationPhone, stationLayoutKind } from "@/lib/station-phone";
+import { isRepresentativeStationPhone, showsStationFailures, stationLayoutKind } from "@/lib/station-phone";
 import { hasHangul } from "@/lib/format";
 import { showsSeoulNamesSource } from "@/lib/data-locale";
 import { pickCategory } from "@/lib/kakao-category";
@@ -100,6 +100,7 @@ export function PlaceDetail({
   // 이름만 "역"으로 끝나는 장소가 역 모양이 되지 않게. 역 레이아웃이면 isStation도 참이다(station-phone.test.ts).
   const isStationPlace = isStation(place);
   const layoutKind = stationLayoutKind(place);
+  const showsFailure = showsStationFailures(place);
   const axisRegistry = useMemo(() => createAxisRegistry(), []);
   const placeRef = useRef(place);
   const chatOpenRef = useRef(chatOpen);
@@ -341,7 +342,7 @@ export function PlaceDetail({
   const stationSections = (
     <>
       {canShowSubway && <SeoulSubwayArrival stationName={place.name} near={placeNear} />}
-      <StationTimetable stationName={place.name} lat={place.lat} lng={place.lng} />
+      <StationTimetable stationName={place.name} lat={place.lat} lng={place.lng} showsFailure={showsFailure} />
       <StationFacilities stationName={place.name} />
       <SeoulMetroFacilities stationName={place.name} near={placeNear} />
     </>
@@ -393,7 +394,7 @@ export function PlaceDetail({
             <h3 className="mt-4 text-base font-semibold">{t("stationMeta.heading")}</h3>
             <div className="mt-1 text-sm leading-relaxed">
               {phoneLine}
-              <StationMeta stationName={place.name} near={placeNear} embedded onShownChange={setStationMetaShown} />
+              <StationMeta stationName={place.name} near={placeNear} showsFailure={showsFailure} embedded onShownChange={setStationMetaShown} />
               {/* 분류 줄은 기차역만 — `KTX정차역` 같은 정보가 여기뿐이다. 지하철은 메타 줄 노선과 중복. */}
               {layoutKind === "rail" && categoryLine}
               {addressBlock}
@@ -435,7 +436,7 @@ export function PlaceDetail({
             {/* 넓은 isStation이 레이아웃 밖에서 참인 드문 경우(출구 POI 등) — 역 섹션만 종전 자리에 조용히 나타난다. */}
             {isStationPlace && (
               <>
-                <StationMeta stationName={place.name} near={placeNear} />
+                <StationMeta stationName={place.name} near={placeNear} showsFailure={showsFailure} />
                 {stationSections}
               </>
             )}

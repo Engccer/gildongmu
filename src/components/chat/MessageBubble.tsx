@@ -222,7 +222,7 @@ function RenderBlock({
     case "air-quality":
       return <AirQuality lat={render.lat} lng={render.lng} />;
     case "station-meta":
-      return <StationMeta stationName={render.stationName} near={render.near} />;
+      return <StationMeta stationName={render.stationName} near={render.near} showsFailure />;
     case "station-facilities":
       return (
         <>

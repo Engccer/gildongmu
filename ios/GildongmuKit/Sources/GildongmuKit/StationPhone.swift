@@ -20,6 +20,13 @@ public func stationLayoutKind(_ place: Place) -> StationLayoutKind? {
     return nil
 }
 
+/// 저절로 뜨는 역 구역의 조회 실패와 새로고침을 보일 장소인가(웹 `showsStationFailures` 미러). 역 상세와, 분류가 지하철인
+/// 출구·네이버 병합 역이다. 이름만 `역`·station으로 끝나는 장소(소방서)와 시공업체에는 원래 역 정보가 없어 실패를 말하지 않는다.
+public func showsStationFailures(_ place: Place) -> Bool {
+    stationLayoutKind(place) != nil
+        || place.category.split(separator: ">").contains { $0.trimmingCharacters(in: .whitespaces) == "지하철,전철" }
+}
+
 /// 역 이름 비교 키(spec §5.4-1): 괄호 부기·공백·`.`·`·` 제거 뒤 끝 `역` 한 글자를 뗀다.
 public func stationNameKey(_ raw: String) -> String {
     var out = ""

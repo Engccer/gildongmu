@@ -201,7 +201,7 @@ private let stationOfficeCat = "교통,수송 > 기차,철도 > 기차역관리�
 // MARK: 공유 fixture — 웹 station-phone.test.ts·안드로이드 :kit StationPhoneTest와 같은 표
 
 private struct LayoutCaseFile: Decodable {
-    struct LayoutCase: Decodable { let note: String; let id: String; let category: String; let expected: String? }
+    struct LayoutCase: Decodable { let note: String; let id: String; let category: String; let expected: String?; let showsFailures: Bool }
     struct PhoneCase: Decodable { let phone: String; let expected: Bool }
     let layoutKind: [LayoutCase]
     let representativePhone: [PhoneCase]
@@ -218,10 +218,12 @@ private func loadLayoutCases() throws -> LayoutCaseFile {
     let file = try loadLayoutCases()
     #expect(!file.layoutKind.isEmpty && !file.representativePhone.isEmpty)
     for c in file.layoutKind {
-        let kind = stationLayoutKind(poi("x", c.category, nil, lat: 37.5, lng: 127.0, id: c.id))
+        let place = poi("x", c.category, nil, lat: 37.5, lng: 127.0, id: c.id)
+        let kind = stationLayoutKind(place)
         // fixture의 문자열 표기(웹·:kit rawValue)로 옮겨 비교한다 — Kit 열거형엔 raw 값이 없다.
         let name: String? = switch kind { case .subway: "subway"; case .rail: "rail"; case nil: nil }
         #expect(name == c.expected, "\(c.note)")
+        #expect(showsStationFailures(place) == c.showsFailures, "\(c.note)")
     }
     for c in file.representativePhone {
         #expect(isRepresentativePhone(c.phone) == c.expected, "\(c.phone)")

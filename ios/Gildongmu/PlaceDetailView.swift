@@ -46,6 +46,7 @@ struct PlaceDetailView<DomainSection: View>: View {
     private var bilingualTitle: BilingualName { bilingual(place.name, roman: place.nameRoman) }
 
     private var layoutKind: StationLayoutKind? { stationLayoutKind(place) }
+    private var showsFailures: Bool { showsStationFailures(place) }
 
     var body: some View {
         List {
@@ -61,7 +62,7 @@ struct PlaceDetailView<DomainSection: View>: View {
                 // 역 상세(E44 §3.2). 교통약자 시설을 접어 두므로 역 섹션을 앞에 둬도 주변·길찾기까지의 거리가
                 // 짧다 — 종전 "주변 먼저" 배치의 근거(펼친 수백 행)가 사라졌다. 이 장소 주변은 최하단(판정 ⑤).
                 stationInfoSection(kind)
-                StationDetailSections(model: stationSections)
+                StationDetailSections(model: stationSections, showsFailures: true)
                 BarrierFreeInfoSection(model: barrierFreeInfo)
                 routeSection
                 nearbySection(includesSubway: false)
@@ -71,8 +72,8 @@ struct PlaceDetailView<DomainSection: View>: View {
                 nearbySection(includesSubway: true)
                 // 역이면 역 정보·실시간 도착·교통약자 시설이 자동 등장(조용히 나타남, M3) — 출구 POI 등 드문 경우.
                 if isStation(place) {
-                    StationMetaSection(model: stationSections)
-                    StationDetailSections(model: stationSections)
+                    StationMetaSection(model: stationSections, showsFailure: showsFailures)
+                    StationDetailSections(model: stationSections, showsFailures: showsFailures)
                 }
                 // 무장애 편의시설도 자동 등장(조용히 나타남, 역 여부 무관)
                 BarrierFreeInfoSection(model: barrierFreeInfo)
@@ -89,8 +90,8 @@ struct PlaceDetailView<DomainSection: View>: View {
         .navigationTitle(bilingualTitle.primary)
         .navigationBarTitleDisplayMode(.large)
         .toolbar {
-            // 역 조회 구역을 받는 화면에만(로드 조건과 같은 `isStation`). 내 주변과 같은 자리·같은 이름(감사 3.3).
-            if isStation(place) {
+            // 역과 출구의 화면에만(이름만 역인 장소에는 새로고칠 역 정보가 없다). 내 주변과 같은 자리·같은 이름(감사 3.3).
+            if showsFailures {
                 RefreshToolbarItem { await refreshStationSections() }
             }
         }
