@@ -21,6 +21,15 @@ class ReaderScrollGuardTest {
         assertEquals(down, ReaderScrollGuard().apply { touching = true }.left(down))
     }
 
+    @Test fun `손을 뗀 뒤의 관성은 시트에 넘긴다`() {
+        assertEquals(down, ReaderScrollGuard().left(down, NestedScrollSource.SideEffect))
+    }
+
+    @Test fun `창으로 돌아가려고 기다리는 사이 연 화면은 바꾸지 않는다`() {
+        val sheet = File("src/main/kotlin/space/dodoplanet/gildongmu/guide/ui/GuideSheet.kt").readText()
+        assertTrue("if (page == GuidePage.Tracking) page = GuidePage.Overview else GuideSession.pendingSheetReturn = null" in sheet)
+    }
+
     @Test fun `도보·자동차 시트의 내용 전체를 감싼다`() {
         val sheet = File("src/main/kotlin/space/dodoplanet/gildongmu/guide/ui/GuideSheet.kt").readText()
         assertTrue("Box(Modifier.keepSheetOnReaderScroll()) {\n            if (ui.arrivalDest != null) EndScreen(ui, strings, nav) else TrackingContent(ui, strings, nav)" in sheet)

@@ -25,7 +25,7 @@ internal fun Modifier.keepSheetOnReaderScroll(): Modifier {
 internal class ReaderScrollGuard : NestedScrollConnection {
     var touching = false
 
-    // 접근성 스크롤도 출처가 `UserInput`이라 출처로는 가르지 못한다.
+    // 접근성 스크롤도 손가락 끌기와 같이 출처가 `UserInput`이라 닿았는지로 가른다. 손을 뗀 뒤의 관성(`SideEffect`)은 시트가 접는 데 쓴다.
     override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset =
-        if (!touching && available.y > 0f) Offset(0f, available.y) else Offset.Zero
+        if (source == NestedScrollSource.UserInput && !touching && available.y > 0f) Offset(0f, available.y) else Offset.Zero
 }

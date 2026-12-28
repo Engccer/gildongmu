@@ -280,7 +280,10 @@ private fun TrackingContent(ui: WalkGuideUiState, strings: Strings, nav: GuideNa
             // 덮는다. 안내 화면으로 세우고 창 이름이 나온 뒤 넘어간다.
             awaitWindowFocused { windowInfo.isWindowFocused }
             delay(TransitSheetLanding.SHEET_REOPEN_SETTLE_MS)
-            if (GuideSession.pendingSheetReturn == back) page = GuidePage.Overview
+            // 기다리는 사이 사용자가 연 화면(검색)은 바꾸지 않는다. 표식을 비워야 안내 화면으로 돌아올 때 창의 조회가 닫힌다.
+            if (GuideSession.pendingSheetReturn == back) {
+                if (page == GuidePage.Tracking) page = GuidePage.Overview else GuideSession.pendingSheetReturn = null
+            }
         } else if (back != null) {
             GuideSession.pendingSheetReturn = null
             // 돌아온 자리의 행이 없으면(앵커가 바뀌어 장면이 새로 시작됐다) 제목으로 물러난다 — 없는 키에 착지하면 커서가 어디에도 가지 않는다.
