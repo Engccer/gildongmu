@@ -46,4 +46,4 @@ Claude Code는 위 `paths`에 맞는 파일을 읽을 때 이 파일을 자동�
 - ⚠ **화면이 「다른 창이 떠 있음」을 모델에 알릴 때는 창이 구성에서 빠지는 순간에도 닫힘을 알린다**(`DisposableEffect`의 `onDispose`): `LaunchedEffect`만 쓰면 제목 메뉴에서 다른 화면으로 넘어갈 때 열림으로 남아 도착 창이 서지 않는다(A93). → PATTERNS
 - ⚠ **머티리얼 시트 안에 스크롤이 있으면 화면 읽기 스크롤이 시트를 끌어내릴 수 있다**: 기기에서 밀리는 시트의 내용을 `keepSheetOnReaderScroll()`로 감싼다. → PATTERNS
 - ⚠ **시트가 다시 설 때 하위 페이지로 곧장 띄우지 않는다**: 한소네는 창 이름만 읽는다. 첫 화면으로 세우고 `SHEET_REOPEN_SETTLE_MS` 뒤에, 아직 그 화면일 때만 넘어간다. → PATTERNS
-- ⚠ **홈에서 돌아와 이어 받은 착지도 `SHEET_REOPEN_SETTLE_MS`를 채운 뒤 앉힌다**: 그 사이의 커서 이동이 시스템 배치인지 사용자 이동인지는 떠나기 전 줄로 가른다(`ForegroundReturn`). → PATTERNS
+- ⚠ **홈에서 돌아와 이어 받은 착지와 시트가 새로 설 때(펼치기, 처음 열림)의 착지도 `SHEET_REOPEN_SETTLE_MS`를 채운 뒤 앉힌다**: 그 사이의 커서 이동이 시스템 배치인지 사용자 이동인지는 떠나기 전 줄로 가른다(`ForegroundReturn`). → PATTERNS
