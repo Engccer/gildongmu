@@ -3,8 +3,11 @@ package space.dodoplanet.gildongmu.nearby
 import androidx.activity.ComponentActivity
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -56,6 +59,7 @@ class NearbyScreenA11yTest {
         rule.waitForIdle()
         rule.onNodeWithTag("title").assertTextContains("길동역", substring = true)
         rule.onNodeWithTag("station-길동").assertTextContains("길동", substring = true).assertIsFocused()
+        rule.onNodeWithTag("status").assert(!hasAnyAncestor(hasScrollAction())) // 내려 읽은 뒤 눌러도 결과가 화면에 남는다(A82)
         rule.onRoot().tryPerformAccessibilityChecks()
     }
 

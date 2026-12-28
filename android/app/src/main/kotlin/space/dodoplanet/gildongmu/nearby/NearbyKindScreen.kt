@@ -227,61 +227,57 @@ fun <P : Any> NearbyShell(
             ) { Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.android_common_refresh)) }
         },
     ) { padding ->
-        Column(
-            Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp)
-                .semantics { testTagsAsResourceId = true },
-        ) {
-            StatusLine(notice, Modifier.padding(vertical = 8.dp))
-            val cause = Modifier.fillMaxWidth().mergedRow("cause", focus = causeFocus).headingText().padding(vertical = 8.dp)
-            when (val p = phase) {
-                NearbyLoadPhase.Idle, NearbyLoadPhase.Loading -> Text(loadingText, Modifier.fillMaxWidth().mergedRow("loading").padding(vertical = 8.dp))
-                is NearbyLoadPhase.Loaded -> {
-                    if (vm.isEmpty(p.payload)) {
-                        val copy = vm.emptyCopy(p.payload)
-                        Text(copy, Modifier.fillMaxWidth().mergedRow("empty").padding(vertical = 8.dp))
-                    } else {
-                        body(p.payload, requesterFor)
+        Column(Modifier.fillMaxSize().padding(padding).semantics { testTagsAsResourceId = true }) {
+            // 상태 줄은 스크롤 밖에 고정한다(A82): 본문을 내려 읽은 뒤 상단 바의 새로고침을 누르면 한소네가 화면 밖 상태 줄의 결과를 읽지 않는다.
+            StatusLine(notice, Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+            Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
+                val cause = Modifier.fillMaxWidth().mergedRow("cause", focus = causeFocus).headingText().padding(vertical = 8.dp)
+                when (val p = phase) {
+                    NearbyLoadPhase.Idle, NearbyLoadPhase.Loading -> Text(loadingText, Modifier.fillMaxWidth().mergedRow("loading").padding(vertical = 8.dp))
+                    is NearbyLoadPhase.Loaded -> {
+                        if (vm.isEmpty(p.payload)) {
+                            val copy = vm.emptyCopy(p.payload)
+                            Text(copy, Modifier.fillMaxWidth().mergedRow("empty").padding(vertical = 8.dp))
+                        } else {
+                            body(p.payload, requesterFor)
+                        }
                     }
-                }
-                NearbyLoadPhase.Denied -> {
-                    Text(stringResource(R.string.android_common_geoDeniedTitle), cause, style = MaterialTheme.typography.titleMedium)
-                    Text(stringResource(R.string.android_common_geoDeniedDesc), Modifier.fillMaxWidth().mergedRow("cause-desc").padding(vertical = 8.dp))
-                    Button(onClick = { if (!context.tryStartActivity(appDetailsSettingsIntent(context))) vm.notifyNoApp() }, Modifier.tapTarget().testTag("openSettings")) { Text(stringResource(R.string.android_common_openSettings)) }
-                }
-                NearbyLoadPhase.ReducedAccuracy -> {
-                    Text(stringResource(R.string.android_common_geoReducedTitle), cause, style = MaterialTheme.typography.titleMedium)
-                    Text(stringResource(R.string.android_common_geoReducedDesc), Modifier.fillMaxWidth().mergedRow("cause-desc").padding(vertical = 8.dp))
-                    Button(
-                        onClick = {
-                            scope.launch {
-                                // 재요청이 업그레이드 다이얼로그를 띄운다(Android 12). 여전히 대략이면 설정으로.
-                                if (requestPrecise()) vm.load(force = true) else if (!context.tryStartActivity(appDetailsSettingsIntent(context))) vm.notifyNoApp()
-                            }
-                        },
-                        Modifier.tapTarget().testTag("allowPrecise"),
-                    ) { Text(stringResource(R.string.android_common_allowPrecise)) }
-                }
-                NearbyLoadPhase.OutOfCoverage -> Text(stringResource(R.string.android_common_outOfCoverage), cause)
-                is NearbyLoadPhase.UnavailableHere -> Text(
-                    stringResource(when (p.reason) { UnavailableHereReason.seoulOnly -> R.string.android_common_unavailableHere_seoulOnly; UnavailableHereReason.noBusData -> R.string.android_common_unavailableHere_noBusData }),
-                    cause,
-                )
-                NearbyLoadPhase.FailedLocation -> {
-                    // 기기 위치 서비스 꺼짐은 렌더 시 다시 판정한다(spec §3-5) — 원인이 다르면 문장도 다르다.
-                    if (!isLocationEnabled()) {
-                        Text(stringResource(R.string.android_common_locationOff), cause, style = MaterialTheme.typography.titleMedium)
-                        Button(onClick = { if (!context.tryStartActivity(locationSourceSettingsIntent())) vm.notifyNoApp() }, Modifier.tapTarget().testTag("openLocationSettings")) { Text(stringResource(R.string.android_common_openSettings)) }
-                    } else {
-                        Text(stringResource(R.string.android_common_locationFailed), cause, style = MaterialTheme.typography.titleMedium)
+                    NearbyLoadPhase.Denied -> {
+                        Text(stringResource(R.string.android_common_geoDeniedTitle), cause, style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(R.string.android_common_geoDeniedDesc), Modifier.fillMaxWidth().mergedRow("cause-desc").padding(vertical = 8.dp))
+                        Button(onClick = { if (!context.tryStartActivity(appDetailsSettingsIntent(context))) vm.notifyNoApp() }, Modifier.tapTarget().testTag("openSettings")) { Text(stringResource(R.string.android_common_openSettings)) }
                     }
+                    NearbyLoadPhase.ReducedAccuracy -> {
+                        Text(stringResource(R.string.android_common_geoReducedTitle), cause, style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(R.string.android_common_geoReducedDesc), Modifier.fillMaxWidth().mergedRow("cause-desc").padding(vertical = 8.dp))
+                        Button(
+                            onClick = {
+                                scope.launch {
+                                    // 재요청이 업그레이드 다이얼로그를 띄운다(Android 12). 여전히 대략이면 설정으로.
+                                    if (requestPrecise()) vm.load(force = true) else if (!context.tryStartActivity(appDetailsSettingsIntent(context))) vm.notifyNoApp()
+                                }
+                            },
+                            Modifier.tapTarget().testTag("allowPrecise"),
+                        ) { Text(stringResource(R.string.android_common_allowPrecise)) }
+                    }
+                    NearbyLoadPhase.OutOfCoverage -> Text(stringResource(R.string.android_common_outOfCoverage), cause)
+                    is NearbyLoadPhase.UnavailableHere -> Text(
+                        stringResource(when (p.reason) { UnavailableHereReason.seoulOnly -> R.string.android_common_unavailableHere_seoulOnly; UnavailableHereReason.noBusData -> R.string.android_common_unavailableHere_noBusData }),
+                        cause,
+                    )
+                    NearbyLoadPhase.FailedLocation -> {
+                        // 기기 위치 서비스 꺼짐은 렌더 시 다시 판정한다(spec §3-5) — 원인이 다르면 문장도 다르다.
+                        if (!isLocationEnabled()) {
+                            Text(stringResource(R.string.android_common_locationOff), cause, style = MaterialTheme.typography.titleMedium)
+                            Button(onClick = { if (!context.tryStartActivity(locationSourceSettingsIntent())) vm.notifyNoApp() }, Modifier.tapTarget().testTag("openLocationSettings")) { Text(stringResource(R.string.android_common_openSettings)) }
+                        } else {
+                            Text(stringResource(R.string.android_common_locationFailed), cause, style = MaterialTheme.typography.titleMedium)
+                        }
+                    }
+                    NearbyLoadPhase.FailedServer -> Text(failedText, cause, style = MaterialTheme.typography.titleMedium)
+                    // 모든 kind(11종)의 fetch는 non-null이라 도달 불가(spec §3-5). 도달하게 되면 "부재"와 "실패"를 가르는 문장을 따로 둔다 — 지금은 방어.
+                    NearbyLoadPhase.Empty -> Text(failedText, cause, style = MaterialTheme.typography.titleMedium)
                 }
-                NearbyLoadPhase.FailedServer -> Text(failedText, cause, style = MaterialTheme.typography.titleMedium)
-                // 모든 kind(11종)의 fetch는 non-null이라 도달 불가(spec §3-5). 도달하게 되면 "부재"와 "실패"를 가르는 문장을 따로 둔다 — 지금은 방어.
-                NearbyLoadPhase.Empty -> Text(failedText, cause, style = MaterialTheme.typography.titleMedium)
             }
         }
     }

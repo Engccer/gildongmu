@@ -19,8 +19,8 @@ import space.dodoplanet.gildongmu.kit.models.WeatherNearbyResponse
 
 /**
  * 역 상세 조회. Kit `StationService.swift` 미러. 전 라우트 `GET ?station=<place.name>` 균일 계약(매칭은 서버 몫).
- * 미커버 역은 본문 null(성공 응답), 실패는 throw(`APIError`). 화면은 둘 다 "섹션 미노출"로 동일 처리하되(자동
- * 등장 보조 정보의 graceful degrade) 도착 0건만 문장으로 노출.
+ * 미커버 역은 본문 null(성공 응답), 실패는 throw(`APIError`). 화면은 둘을 가른다: 미커버는 섹션 미노출, 실패는 제목과
+ * 실패 문장(E94, 이름만 역인 장소는 `showsStationFailures`로 숨긴다). 도착 0건도 문장으로 노출.
  */
 class StationService(val client: APIClient) {
     private fun stationQuery(station: String): List<QueryItem> = listOf("station" to station)

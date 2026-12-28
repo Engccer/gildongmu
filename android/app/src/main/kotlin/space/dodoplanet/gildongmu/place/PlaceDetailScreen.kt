@@ -143,115 +143,115 @@ fun PlaceDetailScreen(
             }
         },
     ) { padding ->
-        Column(
-            Modifier.fillMaxSize().padding(padding).verticalScroll(scroll).padding(horizontal = 16.dp)
-                .semantics { testTagsAsResourceId = true },
-        ) {
-            StatusLine(notice, Modifier.padding(vertical = 8.dp))
-            // 1. 한글 원문 보조 줄 — 시각 전용(제목이 낭독의 정본, E28 판정 ③)
-            title.secondary?.let { Text(it, Modifier.clearAndSetSemantics { }.padding(vertical = 4.dp), style = MaterialTheme.typography.bodyMedium) }
-            // 1-2. 도메인 섹션(그 화면에 온 이유 — 소아 진료 상태·문화행사 개요, spec §12-1). 보조 줄 다음, 분류 앞.
-            when (domain) {
-                is PlaceDomain.Clinic -> ClinicDomainSection(domain.clinic)
-                is PlaceDomain.Event -> CultureEventSection(domain.event)
-                null -> Unit
-            }
-            // 한 블록에 쓰이는 공용 행(두 레이아웃이 같은 행을 다른 자리에 둔다).
-            val categoryRow: @Composable () -> Unit = {
-                if (displayCategory.isNotEmpty()) Text(displayCategory, Modifier.fillMaxWidth().mergedRow("category").padding(vertical = 8.dp))
-            }
-            // 주소 줄 + 그 줄 전용 복사 버튼(보유한 주소만 — 빈 주소 = 죽은 버튼)
-            val addressRows: @Composable () -> Unit = {
-                AddressLine(place.roadAddress, R.string.android_place_roadAddressLine, "road", R.string.place_copyRoadAddress, ::copy)
-                AddressLine(place.address, R.string.android_place_jibunAddressLine, "jibun", R.string.place_copyJibunAddress, ::copy)
-                AddressLine(place.englishAddress ?: "", R.string.android_place_englishAddressLine, "english", R.string.place_copyEnglishAddress, ::copy)
-            }
-            // 영업시간(E24) — 조용히 나타난다.
-            val hoursRow: @Composable () -> Unit = { hoursLine?.let { Text(it, Modifier.fillMaxWidth().mergedRow("hours").padding(vertical = 8.dp)) } }
-            // 홈페이지 — 카카오 장소의 link는 카카오맵 상세라 아래 장소 정보와 중복(숨김). http/https만.
-            val homepageRow: @Composable () -> Unit = {
-                place.link?.takeIf { vm.kakaoPlaceId == null && (it.startsWith("http://") || it.startsWith("https://")) }?.let { url ->
-                    Button(onClick = { context.openWithFallback(OpenPlan(url, null)) { vm.onOpenFailed() } }, Modifier.tapTarget().testTag("homepage")) { Text(stringResource(R.string.place_homepage)) }
+        Column(Modifier.fillMaxSize().padding(padding).semantics { testTagsAsResourceId = true }) {
+            // 상태 줄은 스크롤 밖에 고정한다(A82): 본문을 내려 읽은 뒤 상단 바의 새로고침을 누르면 한소네가 화면 밖 상태 줄의 결과를 읽지 않는다.
+            StatusLine(notice, Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+            Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(scroll).padding(horizontal = 16.dp)) {
+                // 1. 한글 원문 보조 줄 — 시각 전용(제목이 낭독의 정본, E28 판정 ③)
+                title.secondary?.let { Text(it, Modifier.clearAndSetSemantics { }.padding(vertical = 4.dp), style = MaterialTheme.typography.bodyMedium) }
+                // 1-2. 도메인 섹션(그 화면에 온 이유 — 소아 진료 상태·문화행사 개요, spec §12-1). 보조 줄 다음, 분류 앞.
+                when (domain) {
+                    is PlaceDomain.Clinic -> ClinicDomainSection(domain.clinic)
+                    is PlaceDomain.Event -> CultureEventSection(domain.event)
+                    null -> Unit
                 }
-            }
-            // 이 장소에 관해 물어보기(M6 spec §7): 장소 채팅 push, pop 복귀 착지는 이 버튼(`landingTarget` — 터치 모드 착지). 채팅에서 연 상세는 숨긴다.
-            val chatRow: @Composable () -> Unit = {
-                if (showsChatEntry) {
-                    Button(onClick = { nav.onOpenChat(place) }, Modifier.tapTarget().testTag(CHAT_RETURN_KEY).landingTarget(chatFocus)) { Text(stringResource(R.string.placeChat_launch)) }
+                // 한 블록에 쓰이는 공용 행(두 레이아웃이 같은 행을 다른 자리에 둔다).
+                val categoryRow: @Composable () -> Unit = {
+                    if (displayCategory.isNotEmpty()) Text(displayCategory, Modifier.fillMaxWidth().mergedRow("category").padding(vertical = 8.dp))
                 }
-            }
-            for (block in placeDetailBlocks(layoutKind)) when (block) {
-                PlaceBlock.generalInfo -> {
-                    categoryRow()
-                    addressRows()
-                    hoursRow() // 전화 앞 — 시각이 틀릴 수 있어 확인 경로와 짝짓는다.
-                    // 전화 걸기(다이얼러, 통화 권한 불필요)
-                    place.phone?.takeIf { it.isNotEmpty() }?.let { phone ->
-                        Button(onClick = { if (!context.dial(phone)) vm.onOpenFailed() }, Modifier.tapTarget().testTag("call")) { Text(appLocalized(res, R.string.android_place_callLine, phone)) }
-                    }
-                    homepageRow()
-                    chatRow()
+                // 주소 줄 + 그 줄 전용 복사 버튼(보유한 주소만 — 빈 주소 = 죽은 버튼)
+                val addressRows: @Composable () -> Unit = {
+                    AddressLine(place.roadAddress, R.string.android_place_roadAddressLine, "road", R.string.place_copyRoadAddress, ::copy)
+                    AddressLine(place.address, R.string.android_place_jibunAddressLine, "jibun", R.string.place_copyJibunAddress, ::copy)
+                    AddressLine(place.englishAddress ?: "", R.string.android_place_englishAddressLine, "english", R.string.place_copyEnglishAddress, ::copy)
                 }
-                PlaceBlock.stationInfo -> {
-                    // 제목은 역 상세면 항상 선다. 전화 줄이 맨 위("가장 많이 쓸 메뉴", 위원장). 메타 줄은 조용히 나타난다.
-                    HeadingLine(stringResource(R.string.stationMeta_heading), "station-info")
-                    StationPhoneLine(place, stationLineHint, phoneStore, onDialFailed = vm::onOpenFailed)
-                    station?.let { StationMetaRow(it) }
-                    // 분류 줄은 기차역만 — `KTX정차역` 같은 정보가 여기뿐이다. 지하철은 합성값이거나 메타 줄 노선과 중복.
-                    if (layoutKind == StationLayoutKind.rail) categoryRow()
-                    addressRows()
-                    hoursRow()
-                    homepageRow()
-                    chatRow()
-                }
-                // 역 섹션은 역 장소만 로드된다(ViewModel `isStation`). 역 레이아웃이 아닌데 뜨는 것은 출구 POI 등 드문 경우 — 개편 전 자리.
-                PlaceBlock.stationMetaSection -> station?.let { StationMetaSection(it, showsFailure = showsStationFailures(place)) }
-                PlaceBlock.stationDetail -> station?.let { StationDetailSections(it, showsFailures = showsStationFailures(place)) }
-                // 무장애 편의시설도 자동 등장(조용히 나타남, 역 여부 무관).
-                PlaceBlock.barrierFree -> barrierFree?.let { BarrierFreeSection(it) }
-                PlaceBlock.route -> {
-                    Text(stringResource(R.string.android_route_section), Modifier.fillMaxWidth().mergedRow("route-heading").headingText().padding(top = 12.dp, bottom = 4.dp), style = MaterialTheme.typography.titleMedium)
-                    // 길찾기 탭 프리필(M3 계약 `directions/DirectionsPrefill`). 두 버튼은 별개 객체 — 라벨이 각각 동작의 범위를 말한다.
-                    // "여기부터"는 도착지가 비므로 길찾기 탭이 조회 대신 도착지 입력에 착지한다(E32, iOS 동형).
-                    if (showsDirectionsEntry) for ((role, label, tag) in listOf(
-                        Triple(DirectionsPrefillRole.to, R.string.directions_toHere, "directionsTo"),
-                        Triple(DirectionsPrefillRole.from, R.string.directions_fromHere, "directionsFrom"),
-                    )) {
-                        Button(
-                            onClick = {
-                                // 「여기까지」만 목적지다 — 번호를 안내 목적지 전화번호부에 적는다(E90).
-                                if (role == DirectionsPrefillRole.to) AppConfig.placePhoneBook.noteDestination(place)
-                                nav.onOpenDirections(DirectionsPrefill(role, place.name, place.lat, place.lng, place.nameRoman))
-                            },
-                            Modifier.tapTarget().testTag(tag),
-                        ) { Text(stringResource(label)) }
-                    }
-                    // 안내 중에만 "여기로 목적지 변경"·"여기를 경유지로"(M4b 후속, iOS N1 §2.5). 길찾기 진입을 숨긴 상세(안내 목적지 자신·경유역)엔 없다.
-                    if (showsDirectionsEntry) GuideHereButtons(place)
-                    // 외부 지도(빌더 null = 권역 밖 → 숨김)
-                    naverRoutePlan(dest, AppConfig.APP_IDENTIFIER)?.let { plan ->
-                        Button(onClick = { context.openWithFallback(plan) { vm.onOpenFailed() } }, Modifier.tapTarget().testTag("naver")) { Text(stringResource(R.string.android_route_naver)) }
-                    }
-                    kakaoRoutePlan(dest)?.let { plan ->
-                        Button(onClick = { context.openWithFallback(plan) { vm.onOpenFailed() } }, Modifier.tapTarget().testTag("kakao")) { Text(stringResource(R.string.android_route_kakao)) }
-                    }
-                    vm.kakaoPlaceId?.let { id ->
-                        Button(onClick = { context.openWithFallback(kakaoPlacePlan(id)) { vm.onOpenFailed() } }, Modifier.tapTarget().testTag("kakaoPlace")) { Text(stringResource(R.string.android_route_kakaoPlace)) }
+                // 영업시간(E24) — 조용히 나타난다.
+                val hoursRow: @Composable () -> Unit = { hoursLine?.let { Text(it, Modifier.fillMaxWidth().mergedRow("hours").padding(vertical = 8.dp)) } }
+                // 홈페이지 — 카카오 장소의 link는 카카오맵 상세라 아래 장소 정보와 중복(숨김). http/https만.
+                val homepageRow: @Composable () -> Unit = {
+                    place.link?.takeIf { vm.kakaoPlaceId == null && (it.startsWith("http://") || it.startsWith("https://")) }?.let { url ->
+                        Button(onClick = { context.openWithFallback(OpenPlan(url, null)) { vm.onOpenFailed() } }, Modifier.tapTarget().testTag("homepage")) { Text(stringResource(R.string.place_homepage)) }
                     }
                 }
-                PlaceBlock.nearby -> {
-                    // 이 장소 주변(앵커 행, iOS 순서 — 이용 빈도순). 역 상세는 지하철 도착 행이 없다(판정 ④).
-                    Text(stringResource(R.string.android_place_nearbyHeading), Modifier.fillMaxWidth().mergedRow("nearby-heading").headingText().padding(top = 12.dp, bottom = 4.dp), style = MaterialTheme.typography.titleMedium)
-                    for (kind in nearbyAnchorKinds(layoutKind)) {
-                        Button(
-                            onClick = { nav.onOpenNearby(kind, anchor) },
-                            Modifier.fillMaxWidth().tapTarget().testTag("anchor-${kind.name}").landingTarget(anchorFocus.requesterFor(kind)),
-                        ) { Text(stringResource(kindTitle(kind))) }
+                // 이 장소에 관해 물어보기(M6 spec §7): 장소 채팅 push, pop 복귀 착지는 이 버튼(`landingTarget` — 터치 모드 착지). 채팅에서 연 상세는 숨긴다.
+                val chatRow: @Composable () -> Unit = {
+                    if (showsChatEntry) {
+                        Button(onClick = { nav.onOpenChat(place) }, Modifier.tapTarget().testTag(CHAT_RETURN_KEY).landingTarget(chatFocus)) { Text(stringResource(R.string.placeChat_launch)) }
                     }
                 }
+                for (block in placeDetailBlocks(layoutKind)) when (block) {
+                    PlaceBlock.generalInfo -> {
+                        categoryRow()
+                        addressRows()
+                        hoursRow() // 전화 앞 — 시각이 틀릴 수 있어 확인 경로와 짝짓는다.
+                        // 전화 걸기(다이얼러, 통화 권한 불필요)
+                        place.phone?.takeIf { it.isNotEmpty() }?.let { phone ->
+                            Button(onClick = { if (!context.dial(phone)) vm.onOpenFailed() }, Modifier.tapTarget().testTag("call")) { Text(appLocalized(res, R.string.android_place_callLine, phone)) }
+                        }
+                        homepageRow()
+                        chatRow()
+                    }
+                    PlaceBlock.stationInfo -> {
+                        // 제목은 역 상세면 항상 선다. 전화 줄이 맨 위("가장 많이 쓸 메뉴", 위원장). 메타 줄은 조용히 나타난다.
+                        HeadingLine(stringResource(R.string.stationMeta_heading), "station-info")
+                        StationPhoneLine(place, stationLineHint, phoneStore, onDialFailed = vm::onOpenFailed)
+                        station?.let { StationMetaRow(it) }
+                        // 분류 줄은 기차역만 — `KTX정차역` 같은 정보가 여기뿐이다. 지하철은 합성값이거나 메타 줄 노선과 중복.
+                        if (layoutKind == StationLayoutKind.rail) categoryRow()
+                        addressRows()
+                        hoursRow()
+                        homepageRow()
+                        chatRow()
+                    }
+                    // 역 섹션은 역 장소만 로드된다(ViewModel `isStation`). 역 레이아웃이 아닌데 뜨는 것은 출구 POI 등 드문 경우 — 개편 전 자리.
+                    PlaceBlock.stationMetaSection -> station?.let { StationMetaSection(it, showsFailure = showsStationFailures(place)) }
+                    PlaceBlock.stationDetail -> station?.let { StationDetailSections(it, showsFailures = showsStationFailures(place)) }
+                    // 무장애 편의시설도 자동 등장(조용히 나타남, 역 여부 무관).
+                    PlaceBlock.barrierFree -> barrierFree?.let { BarrierFreeSection(it) }
+                    PlaceBlock.route -> {
+                        Text(stringResource(R.string.android_route_section), Modifier.fillMaxWidth().mergedRow("route-heading").headingText().padding(top = 12.dp, bottom = 4.dp), style = MaterialTheme.typography.titleMedium)
+                        // 길찾기 탭 프리필(M3 계약 `directions/DirectionsPrefill`). 두 버튼은 별개 객체 — 라벨이 각각 동작의 범위를 말한다.
+                        // "여기부터"는 도착지가 비므로 길찾기 탭이 조회 대신 도착지 입력에 착지한다(E32, iOS 동형).
+                        if (showsDirectionsEntry) for ((role, label, tag) in listOf(
+                            Triple(DirectionsPrefillRole.to, R.string.directions_toHere, "directionsTo"),
+                            Triple(DirectionsPrefillRole.from, R.string.directions_fromHere, "directionsFrom"),
+                        )) {
+                            Button(
+                                onClick = {
+                                    // 「여기까지」만 목적지다 — 번호를 안내 목적지 전화번호부에 적는다(E90).
+                                    if (role == DirectionsPrefillRole.to) AppConfig.placePhoneBook.noteDestination(place)
+                                    nav.onOpenDirections(DirectionsPrefill(role, place.name, place.lat, place.lng, place.nameRoman))
+                                },
+                                Modifier.tapTarget().testTag(tag),
+                            ) { Text(stringResource(label)) }
+                        }
+                        // 안내 중에만 "여기로 목적지 변경"·"여기를 경유지로"(M4b 후속, iOS N1 §2.5). 길찾기 진입을 숨긴 상세(안내 목적지 자신·경유역)엔 없다.
+                        if (showsDirectionsEntry) GuideHereButtons(place)
+                        // 외부 지도(빌더 null = 권역 밖 → 숨김)
+                        naverRoutePlan(dest, AppConfig.APP_IDENTIFIER)?.let { plan ->
+                            Button(onClick = { context.openWithFallback(plan) { vm.onOpenFailed() } }, Modifier.tapTarget().testTag("naver")) { Text(stringResource(R.string.android_route_naver)) }
+                        }
+                        kakaoRoutePlan(dest)?.let { plan ->
+                            Button(onClick = { context.openWithFallback(plan) { vm.onOpenFailed() } }, Modifier.tapTarget().testTag("kakao")) { Text(stringResource(R.string.android_route_kakao)) }
+                        }
+                        vm.kakaoPlaceId?.let { id ->
+                            Button(onClick = { context.openWithFallback(kakaoPlacePlan(id)) { vm.onOpenFailed() } }, Modifier.tapTarget().testTag("kakaoPlace")) { Text(stringResource(R.string.android_route_kakaoPlace)) }
+                        }
+                    }
+                    PlaceBlock.nearby -> {
+                        // 이 장소 주변(앵커 행, iOS 순서 — 이용 빈도순). 역 상세는 지하철 도착 행이 없다(판정 ④).
+                        Text(stringResource(R.string.android_place_nearbyHeading), Modifier.fillMaxWidth().mergedRow("nearby-heading").headingText().padding(top = 12.dp, bottom = 4.dp), style = MaterialTheme.typography.titleMedium)
+                        for (kind in nearbyAnchorKinds(layoutKind)) {
+                            Button(
+                                onClick = { nav.onOpenNearby(kind, anchor) },
+                                Modifier.fillMaxWidth().tapTarget().testTag("anchor-${kind.name}").landingTarget(anchorFocus.requesterFor(kind)),
+                            ) { Text(stringResource(kindTitle(kind))) }
+                        }
+                    }
+                }
+                // 화면 맨 끝(E94): 이 장소 이름이 서울시 표기사전에서 왔을 때만.
+                if (showsSeoulNamesSource(lang, listOf(place))) SourceLine(stringResource(R.string.place_seoulNamesSource), "seoul-names-source")
             }
-            // 화면 맨 끝(E94): 이 장소 이름이 서울시 표기사전에서 왔을 때만.
-            if (showsSeoulNamesSource(lang, listOf(place))) SourceLine(stringResource(R.string.place_seoulNamesSource), "seoul-names-source")
         }
     }
 }

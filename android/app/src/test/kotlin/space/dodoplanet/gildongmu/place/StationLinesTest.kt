@@ -122,7 +122,7 @@ class StationLinesTest {
         assertEquals("강남역, Gangnam, 2호선, 신분당선, 환승역, 서울교통공사", stationMetaLine(meta.copy(operatorEn = "Seoul Metro"), "ko", isEn = false, nameSuffixed = { "${it}역" }, transfer = "환승역").visual)
     }
 
-    @Test fun `5조각 로드 — 시간표만 실패를 Error로, null은 Hidden, 나머지 실패는 null(판정 27)`() = runTest {
+    @Test fun `5조각 로드 — 어느 조각이든 실패는 Error, null은 Hidden(E94)`() = runTest {
         val s = StationService(stubbedClient { url -> when (pathOf(url)) {
             "/api/station/meta" -> HttpResponse(200, Fixtures.kit("station-meta.json"))
             "/api/station/timetable" -> HttpResponse(500, "")

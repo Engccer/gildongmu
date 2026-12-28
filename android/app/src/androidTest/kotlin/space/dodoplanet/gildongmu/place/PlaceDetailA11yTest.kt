@@ -9,6 +9,8 @@ import androidx.compose.ui.test.assertContentDescriptionContains
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -118,7 +120,7 @@ class PlaceDetailA11yTest {
         rule.onNodeWithTag("station-meta-error").assertDoesNotExist()
         rule.onNodeWithTag("station-arrivals-error").assertDoesNotExist()
         rule.onNodeWithTag("timetable").assertDoesNotExist() // 없다고 답한 구역은 사라진다
-        rule.onNodeWithTag("status").assertTextContains("새로고침", substring = true)
+        rule.onNodeWithTag("status").assertTextContains("새로고침", substring = true).assert(!hasAnyAncestor(hasScrollAction())) // 내려 읽은 뒤 눌러도 결과가 화면에 남는다(A82)
         rule.onNodeWithTag("refresh").assertIsFocused()
         rule.onRoot().tryPerformAccessibilityChecks()
     }
