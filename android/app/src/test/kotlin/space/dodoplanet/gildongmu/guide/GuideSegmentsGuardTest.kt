@@ -160,7 +160,7 @@ class GuideSegmentsGuardTest {
         inOrder(body(session, "startTripWalk"), "continuingTrip = true", "startWalk(", "finally", "continuingTrip = false")
         assertEquals(1, count(session, "continuingTrip = true"))
         assertFalse("continuingTrip" in body(session, "acceptCarWalkHandoff"))
-        assertTrue("onDestinationChanged?.invoke()" in body(walk, "changeDestination"))
+        inOrder(body(walk, "changeDestination"), "if (this.dest == dest)", "return true", "onDestinationChanged?.invoke()", "this.dest = dest")
     }
 
     @Test fun `세션의 경로가 바뀌면 문맥도 바뀐다`() {

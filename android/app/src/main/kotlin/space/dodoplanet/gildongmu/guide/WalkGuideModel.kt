@@ -2782,7 +2782,6 @@ class WalkGuideModel(
      */
     fun changeDestination(dest: BeaconDest, label: String, labelRoman: String?): Boolean {
         if (!isTracking) return false
-        onDestinationChanged?.invoke()
         // 확인 통지의 이름은 통지 언어로(A55). en이고 라틴 표기가 없으면 이름 없는 문구(iOS `destChangedNoName`).
         val changed = {
             TransitWalkLegText.destinationName(label = destinationLabel, roman = destinationRoman, english = transitGuideIsEn(dataLocale()))
@@ -2795,6 +2794,7 @@ class WalkGuideModel(
             announceNow(changed(), highPriority = true, bypassSuppression = true)
             return true
         }
+        onDestinationChanged?.invoke()
         this.dest = dest
         destinationLabel = label
         destinationRoman = labelRoman

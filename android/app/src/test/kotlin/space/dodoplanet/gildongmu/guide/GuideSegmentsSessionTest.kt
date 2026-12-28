@@ -117,6 +117,20 @@ class GuideSegmentsSessionTest {
         assertPlainWalkAfterDestinationChange(j)
     }
 
+    @Test fun `승차 전 도보 중 같은 목적지를 다시 고르면 대중교통 연결이 그대로다`() = joint { j ->
+        j.start()
+        settle()
+        val target = assertNotNull(j.w.model.ui.value.prewalkTarget)
+        assertTrue(j.w.model.changeDestination(assertNotNull(j.w.model.ui.value.dest), "같은 곳", null))
+        settle()
+        assertNotNull(GuideSession.trip)
+        assertEquals(target, j.w.model.ui.value.prewalkTarget)
+        j.w.model.debugArrive()
+        settle()
+        after(610)
+        assertEquals(0, j.leg, "도착하면 첫 승차로 이어진다")
+    }
+
     @Test fun `환승 도보 중 목적지를 바꿔도 연결이 끊기고 보통 도착이 된다`() = joint { j ->
         toFirstRide(j)
         arrive(j)
