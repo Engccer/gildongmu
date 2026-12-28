@@ -66,6 +66,18 @@ fun <T : Any, P : Any> PlaceListBody(
     footer()
 }
 
+/** 줄에 보이는 한국어 주소이자 영문 주소를 묻는 값(E94) — 둘이 다르면 답을 받고도 못 찾는다. */
+internal val BarrierFreePlace.koreanAddress: String get() = address
+internal val KidsPlace.koreanAddress: String get() = roadAddress ?: address
+
+/** 줄에 보일 주소. 데이터 언어가 영어일 때만 영문이다 — 언어를 바꾼 직후 남은 영문이 한국어 줄에 섞이지 않게. 아직 안 왔거나 없으면 한국어 그대로다. */
+@Composable
+private fun <P : Any> rowAddress(vm: NearbyScreenViewModel<P>): (String) -> String {
+    val english by vm.englishAddresses.collectAsState()
+    val isEn = AppLocale.dataLocale(LocalContext.current.resources) == "en"
+    return { korean -> english[korean]?.takeIf { isEn } ?: korean }
+}
+
 private fun distanceLabel(res: Resources, meters: Int) = appLocalized(res, R.string.place_distance, formatDistance(meters))
 
 @Composable
@@ -87,9 +99,10 @@ fun ClinicBody(payload: ClinicPayload, vm: NearbyScreenViewModel<ClinicPayload>,
 @Composable
 fun BarrierFreeBody(places: List<BarrierFreePlace>, vm: NearbyScreenViewModel<List<BarrierFreePlace>>, requesterFor: (String) -> FocusRequester, onOpen: (BarrierFreePlace) -> Unit) {
     val res = LocalContext.current.resources
+    val address = rowAddress(vm)
     PlaceListBody(
         places, vm, requesterFor, ::barrierFreePlaceToPlace,
-        secondary = { b -> joinText(b.address, distanceLabel(res, b.distanceMeters)) },
+        secondary = { b -> joinText(address(b.koreanAddress), distanceLabel(res, b.distanceMeters)) },
         onOpen = onOpen,
         // 출처는 항상 마지막 행 — "더 보기" 버튼은 그 앞.
         footer = { BodyLine(stringResource(R.string.barrierFreeInfo_source), "bf-source") },
@@ -106,6 +119,7 @@ fun KidsBody(places: List<KidsPlace>, vm: NearbyScreenViewModel<List<KidsPlace>>
     val indoor = stringResource(R.string.kidsNearby_indoor_indoor)
     val outdoor = stringResource(R.string.kidsNearby_indoor_outdoor)
     val unknown = stringResource(R.string.kidsNearby_indoor_unknown)
+    val address = rowAddress(vm)
     PlaceListBody(
         places, vm, requesterFor, ::kidsPlaceToPlace,
         secondary = { k ->
@@ -113,7 +127,7 @@ fun KidsBody(places: List<KidsPlace>, vm: NearbyScreenViewModel<List<KidsPlace>>
                 kidsKindLabel(k.kind, kidscafe, playground, playcenter, park),
                 kidsInOutLabel(k.indoorOutdoor, indoor, outdoor, unknown),
                 distanceLabel(res, k.distanceMeters),
-                k.roadAddress ?: k.address,
+                address(k.koreanAddress),
             )
         },
         onOpen = onOpen,

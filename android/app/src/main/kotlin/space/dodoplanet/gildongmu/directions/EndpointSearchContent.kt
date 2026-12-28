@@ -57,6 +57,7 @@ import space.dodoplanet.gildongmu.chat.rememberDictation
 import space.dodoplanet.gildongmu.i18n.AppLocale
 import space.dodoplanet.gildongmu.kit.bilingualName
 import space.dodoplanet.gildongmu.kit.joinText
+import space.dodoplanet.gildongmu.kit.models.pickAddress
 import androidx.compose.ui.platform.LocalFocusManager
 import kotlinx.coroutines.delay
 
@@ -236,7 +237,7 @@ fun EndpointSearchContent(picker: EndpointPicker, p: EndpointSearchState, onBack
             @Composable
             fun PlaceRow(place: space.dodoplanet.gildongmu.kit.models.Place, first: Boolean) {
                 val name = bilingualName(lang, place.name, en = null, roman = place.nameRoman)
-                val address = place.roadAddress.ifEmpty { place.address }
+                val address = pickAddress(lang, place)
                 ActionRow(
                     visual = joinText(name.display, address), spoken = joinText(name.primary, address), tag = "ep-place-${place.id}",
                     onClick = { picker.selectPlace(place) },

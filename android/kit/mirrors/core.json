@@ -18,8 +18,9 @@
     },
     {
       "swift": "EnglishAddresses.swift",
-      "status": "pending",
-      "note": "무장애 관광지·아이 놀 곳 목록의 보이는 줄 영문 주소(E94, 2026-12-28 웹·iOS 선행). 안드로이드는 뒤 작업에서 이식한다"
+      "status": "ported",
+      "kotlin": "android/kit/src/main/kotlin/space/dodoplanet/gildongmu/kit/EnglishAddresses.kt",
+      "test": "android/kit/src/test/kotlin/space/dodoplanet/gildongmu/kit/EnglishAddressesTest.kt"
     },
     {
       "swift": "ChatMarkdown.swift",

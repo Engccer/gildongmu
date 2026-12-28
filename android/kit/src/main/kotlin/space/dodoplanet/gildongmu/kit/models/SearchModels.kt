@@ -30,6 +30,15 @@ data class Place(
     val distanceMeters: Double? = null,
 )
 
+/**
+ * 목록 줄에 보일 주소(Kit `pickAddress` 미러). 비-ko는 서버 영문 주소(`englishAddress`, 행안부 juso 공식 표기)를 우선하고, 부재·빈 문자열이면 한국어 주소
+ * (도로명, 없으면 지번). ko는 항상 한국어. 표시 전용이다 — 「주소 복사」는 도로명을 그대로 복사한다.
+ */
+fun pickAddress(lang: String, place: Place): String {
+    if (lang != "ko" && !place.englishAddress.isNullOrEmpty()) return place.englishAddress
+    return place.roadAddress.ifEmpty { place.address }
+}
+
 /** 장소 검색 정렬 축(웹 `PlaceSort` 미러). review = 네이버 리뷰 개수순 단독. */
 @Serializable
 enum class PlaceSort { accuracy, review }
