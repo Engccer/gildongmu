@@ -176,19 +176,19 @@ export function journeySummary(result: JourneyResult): Record<string, unknown> {
 }
 
 const NO_LOCATION = { error: "현재 위치를 알 수 없습니다." };
-const OUT_OF_COVERAGE = { outOfCoverage: true, notice: "여정 조회는 대한민국 안에서 제공됩니다." };
+const OUT_OF_COVERAGE = { outOfCoverage: true, notice: "복합 경로 조회는 대한민국 안에서 제공됩니다." };
 const ASK_USER_FIRST = {
   askUserFirst: true,
-  notice: "이 턴에는 갈아탈 역을 사용자에게 먼저 되물어야 합니다. 여정은 사용자가 역을 고른 다음 턴에 조회합니다.",
+  notice: "이 턴에는 갈아탈 역을 사용자에게 먼저 되물어야 합니다. 복합 경로는 사용자가 역을 고른 다음 턴에 조회합니다.",
 };
-const TURN_LIMIT = { turnLimit: true, notice: "여정 조회는 한 턴에 한 번입니다. 이미 받은 결과로 답하세요." };
+const TURN_LIMIT = { turnLimit: true, notice: "복합 경로 조회는 한 턴에 한 번입니다. 이미 받은 결과로 답하세요." };
 const RATE_LIMITED = {
   rateLimited: true,
-  notice: "여정 조회 요청이 너무 많습니다. 잠시 후 다시 물어 달라고 안내하세요. 경로가 없다는 뜻이 아닙니다.",
+  notice: "복합 경로 조회 요청이 너무 많습니다. 잠시 후 다시 물어 달라고 안내하세요. 경로가 없다는 뜻이 아닙니다.",
 };
 const DAILY_BUDGET_EXHAUSTED = {
   dailyBudgetExhausted: true,
-  notice: "오늘 여정 조회 한도를 다 썼습니다. 경로가 없다는 뜻이 아닙니다. 길찾기의 자동차·대중교통 조회는 쓸 수 있습니다.",
+  notice: "오늘 복합 경로 조회 한도를 다 썼습니다. 경로가 없다는 뜻이 아닙니다. 길찾기의 자동차·대중교통 조회는 쓸 수 있습니다.",
 };
 
 const text = (v: unknown): string | undefined => (typeof v === "string" && v.trim() !== "" ? v.trim() : undefined);
@@ -268,7 +268,7 @@ const stationInput = (s: JourneyChatStation): JourneyStationInput => ({
 export async function executePlanJourney(args: Record<string, unknown>, ctx: ExecutionContext): Promise<ToolResult> {
   // 선언 게이트(능력 신고·ko·키)가 이미 막지만 직접 호출 경로도 닫는다(이중 방어, D7).
   const j = ctx.journey;
-  if (!j) return { data: { error: "이 대화에서는 여정 조회를 쓸 수 없습니다." } };
+  if (!j) return { data: { error: "이 대화에서는 복합 경로 조회를 쓸 수 없습니다." } };
   const destination = text(args.destination);
   if (!destination) return { data: { error: "목적지가 필요합니다." } };
   const origin = ctx.userLocation;

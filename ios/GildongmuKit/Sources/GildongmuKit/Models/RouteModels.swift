@@ -42,11 +42,13 @@ public struct CarRouteGuide: Codable, Sendable, Hashable {
     public let at: String?
     /// 결정 지점의 방면(E61, 서버 `toward` — 기하 옵트인 전용).
     public let toward: String?
+    /// `guidance`에 거리를 넣은 완성 문장(E94, 카카오 폴백의 동작 줄만). 읽는 자리는 `carStepLine`.
+    public let guidanceWithDistance: String?
 
     public init(
         name: String, guidance: String, distanceMeters: Int, durationSeconds: Int,
         pathCoords: [RoutePoint]? = nil, roadLinks: [CarRoadLink]? = nil, action: CarAction? = nil,
-        at: String? = nil, toward: String? = nil
+        at: String? = nil, toward: String? = nil, guidanceWithDistance: String? = nil
     ) {
         self.name = name
         self.guidance = guidance
@@ -57,10 +59,11 @@ public struct CarRouteGuide: Codable, Sendable, Hashable {
         self.action = action
         self.at = at
         self.toward = toward
+        self.guidanceWithDistance = guidanceWithDistance
     }
 
     private enum CodingKeys: String, CodingKey {
-        case name, guidance, distanceMeters, durationSeconds, pathCoords, roadLinks, action, at, toward
+        case name, guidance, distanceMeters, durationSeconds, pathCoords, roadLinks, action, at, toward, guidanceWithDistance
     }
 
     public init(from decoder: Decoder) throws {
@@ -74,6 +77,7 @@ public struct CarRouteGuide: Codable, Sendable, Hashable {
         action = (try c.decodeIfPresent(String.self, forKey: .action)).flatMap(CarAction.init(rawValue:))
         at = try c.decodeIfPresent(String.self, forKey: .at)
         toward = try c.decodeIfPresent(String.self, forKey: .toward)
+        guidanceWithDistance = try c.decodeIfPresent(String.self, forKey: .guidanceWithDistance)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -87,6 +91,7 @@ public struct CarRouteGuide: Codable, Sendable, Hashable {
         try c.encodeIfPresent(action, forKey: .action)
         try c.encodeIfPresent(at, forKey: .at)
         try c.encodeIfPresent(toward, forKey: .toward)
+        try c.encodeIfPresent(guidanceWithDistance, forKey: .guidanceWithDistance)
     }
 }
 

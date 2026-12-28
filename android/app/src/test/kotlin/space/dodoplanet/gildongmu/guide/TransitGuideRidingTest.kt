@@ -128,6 +128,45 @@ class TransitGuideRidingTest {
         assertTrue(h.model.statusLineText(s, leg, h.model.ui.value.positionClock).contains(expected))
     }
 
+    private fun TransitGuideHarness.statusText(): String =
+        model.statusLineText(assertNotNull(model.ui.value.state), assertNotNull(model.currentLeg), model.ui.value.positionClock)
+
+    private fun TransitGuideHarness.stopsAbout(count: Int) = catalog.get("transitGuide.stationCountAbout", count)
+
+    @Test fun `승차 중 정거장 수는 계획한 승차역에서 탔으면 구간 전체다`() = transitTest(dispatcher) { h ->
+        boardAndRide(h)
+        assertNull(assertNotNull(h.model.ui.value.state).remaining)
+        assertNull(h.model.viaStopHereIndex)
+        assertTrue(h.statusText().contains(h.stopsAbout(3)), h.statusText())
+    }
+
+    @Test fun `승차 중 정거장 수는 지금 역을 알면 그 역부터 센다`() = transitTest(dispatcher) { h ->
+        h.queuePath("/api/transit/position", PathReply(200, found("올림픽공원")))
+        boardAndRide(h)
+        assertEquals(2, h.model.viaStopHereIndex)
+        assertTrue(h.statusText().contains(h.stopsAbout(1)), h.statusText())
+    }
+
+    @Test fun `가운데 역에서 탔으면 승차 중 정거장 수를 그 역부터 세고 탑승 변경을 취소해도 같다`() = transitTest(dispatcher) { h ->
+        h.rideSubway()
+        settle()
+        h.model.beginAboard()
+        h.model.pickAboardStation(1)
+        h.trackReplies += TransitGuideHarness.okTrack("v1") to 0L
+        settle()
+        h.model.boardAboard(h.model.waitingCandidatesPool().single(), TransitLabel("방화행", "To Banghwa"))
+        settle()
+        assertEquals(TransitPhase.riding, h.phase)
+        assertNull(assertNotNull(h.model.ui.value.state).remaining)
+        assertNull(h.model.viaStopHereIndex)
+        assertTrue(h.statusText().contains(h.stopsAbout(2)), h.statusText())
+        h.model.changeBoarding(2)
+        assertEquals(TransitPhase.waiting, h.phase)
+        h.model.cancelChangeBoarding()
+        assertEquals(TransitPhase.riding, h.phase)
+        assertTrue(h.statusText().contains(h.stopsAbout(2)), h.statusText())
+    }
+
     @Test fun `조회 중 탑승 변경으로 결박이 바뀐 뒤의 늦은 응답은 버린다`() = transitTest(dispatcher) { h ->
         h.queuePath("/api/transit/position", PathReply(200, found("올림픽공원"), delayMs = 5_000))
         boardAndRide(h)

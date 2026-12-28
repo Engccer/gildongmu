@@ -11,6 +11,7 @@ import space.dodoplanet.gildongmu.R
 import space.dodoplanet.gildongmu.directions.Strings
 import space.dodoplanet.gildongmu.guide.ui.transitDisplayLabelText
 import space.dodoplanet.gildongmu.kit.GuideBandSummary
+import space.dodoplanet.gildongmu.kit.TransitWalkLegText
 import space.dodoplanet.gildongmu.kit.bilingualName
 import space.dodoplanet.gildongmu.kit.formatDistance
 import space.dodoplanet.gildongmu.kit.guideBandSummary
@@ -20,9 +21,13 @@ import space.dodoplanet.gildongmu.kit.joinText
 
 // ── 띠바·알림 본문 조립기(순수 — 시트 상태 행·띠바·알림이 같은 문장을 쓴다, spec §4-3·§7-2) ──
 
+/** 문장 틀에 넣는 목적지 이름(E94, iOS `spokenDestinationName ?? destinationLabel`): 비한국어 화면은 라틴 표기만, 없으면 한글 원명. */
+internal fun spokenDestName(label: String, roman: String?, isEn: Boolean): String =
+    TransitWalkLegText.destinationName(label = label, roman = roman, english = isEn) ?: label
+
 /** 띠바 요약 한 줄. 추적 중은 거리(10m 양자화 값)·시작 직후는 "안내 중", 종료 화면은 도착/종료. */
-fun bandSummaryText(ui: WalkGuideUiState, strings: Strings): String {
-    val dest = ui.destinationLabel
+fun bandSummaryText(ui: WalkGuideUiState, strings: Strings, isEn: Boolean): String {
+    val dest = spokenDestName(ui.destinationLabel, ui.destinationRoman, isEn)
     if (ui.arrivalDest != null) {
         return if (ui.endKind == SessionEndKind.stopped) strings.get("guide.band.ended", dest) else strings.get("guide.band.arrived", dest)
     }
@@ -31,8 +36,8 @@ fun bandSummaryText(ui: WalkGuideUiState, strings: Strings): String {
 }
 
 /** 알림 본문 = 상태 한 줄(`statusText`), 비면 띠바 요약. */
-fun notificationBodyText(ui: WalkGuideUiState, strings: Strings): String =
-    ui.statusText.ifEmpty { bandSummaryText(ui, strings) }
+fun notificationBodyText(ui: WalkGuideUiState, strings: Strings, isEn: Boolean): String =
+    ui.statusText.ifEmpty { bandSummaryText(ui, strings, isEn) }
 
 /** 알림 제목 = 시트 제목과 같은 문장("도보 안내, {dest}"). */
 fun notificationTitleText(ui: WalkGuideUiState, lang: String, strings: Strings): String = sheetTitleTexts(ui, lang, strings).first
@@ -57,10 +62,12 @@ fun transitBandSummaryText(ui: TransitGuideUiState, strings: Strings, isEn: Bool
     val leg = state?.let { s -> ui.route?.legs?.getOrNull(s.legIndex) }
     val lineUnconfirmed = leg?.let { transitRideLineUnconfirmed(it, lock = state?.lock) } == true
     val pending = ui.pendingDestChange
+    // 재선택한 역이 있으면 시트의 대기 문장처럼 그 역을 말한다.
+    val shown = leg?.let { transitDisplayLeg(it, boardOverrideIndex = ui.boardOverrideIndex) }
     val summary = guideBandSummary(
-        phase = state?.phase, boardStop = leg?.boardName, line = leg?.lineName,
+        phase = state?.phase, boardStop = shown?.let { transitDisplayLabelText(it.board, isEn) }, line = shown?.let { transitDisplayLabelText(it.line, isEn) },
         remaining = state?.remaining, hasWalkHandoff = ui.pendingWalkHandoff != null,
-        destChangeLabel = pending?.label,
+        destChangeLabel = pending?.let { spokenDestName(it.label, it.labelRoman, isEn) },
         destChangeFailed = pending?.phase == DestChangePhase.Failed || pending?.phase == DestChangePhase.Empty,
     )
     return when (summary) {
@@ -74,16 +81,23 @@ fun transitBandSummaryText(ui: TransitGuideUiState, strings: Strings, isEn: Bool
                 else -> strings.get("guide.band.transitRidingNoCount", summary.line)
             }
         }
-        GuideBandSummary.Arrived -> strings.get("guide.band.transitArrived", leg?.let { transitDisplayLabelText(transitDisplayLeg(it, boardOverrideIndex = null).alight, isEn) } ?: ui.destinationLabel)
+        GuideBandSummary.Arrived -> strings.get("guide.band.transitArrived", leg?.let { transitDisplayLabelText(transitDisplayLeg(it, boardOverrideIndex = null).alight, isEn) } ?: spokenDestName(ui.destinationLabel, ui.destinationRoman, isEn))
         is GuideBandSummary.DestChangePending -> strings.get("guide.band.transitDestChangePending", summary.label)
         is GuideBandSummary.DestChangeFailed -> strings.get("guide.band.transitDestChangeFailed", summary.label)
         null -> ""
     }
 }
 
-/** 대중교통 알림 제목 = 시트 제목과 같은 문장(iOS `GuideTitleActionsRow(heading: beacon.transitHeading, label:)`). */
-fun transitNotificationTitleText(ui: TransitGuideUiState, strings: Strings): String =
-    joinText(strings.get("beacon.transitHeading"), ui.destinationLabel)
+/** 대중교통 알림 제목 = 시트 제목과 같은 문장(도보·자동차 [notificationTitleText]와 같다). `isEn`은 [transitBandSummaryText]와 같은 데이터 언어 축. */
+fun transitNotificationTitleText(ui: TransitGuideUiState, strings: Strings, isEn: Boolean): String =
+    transitSheetTitleTexts(ui, if (isEn) "en" else "ko", strings).first
+
+/** 대중교통 시트 제목 (시각, 낭독) — 병기 규칙은 [sheetTitleTexts]와 같다(iOS `GuideTitleActionsRow(heading: beacon.transitHeading, label: bilingual(…))`). */
+fun transitSheetTitleTexts(ui: TransitGuideUiState, lang: String, strings: Strings): Pair<String, String> {
+    val heading = strings.get("beacon.transitHeading")
+    val name = bilingualName(lang, ui.destinationLabel, en = null, roman = ui.destinationRoman)
+    return joinText(heading, name.display) to joinText(heading, name.primary)
+}
 
 /**
  * 지속 알림(spec §4-3). 플랫폼 `Notification.Builder`만(androidx 없음). 채널 `IMPORTANCE_LOW` — 소리·진동 없음.

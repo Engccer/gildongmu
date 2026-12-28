@@ -35,7 +35,8 @@ export function useChat(opts?: {
   journeyCapable?: boolean;
   /**
    * 경로 안내 시작 카드 능력 신고(E83 spec R2) — 그 카드를 그리고 버튼을 길찾기 화면으로 이을 수 있는 채팅만 참을 준다(웹 옴니박스
-   * 범용 채팅, 전 로케일). 여정 신고와 서로 독립이다. 참이면 요청의 `capabilities`에 `"route-start"`가 실리고 `userLocationManual`도
+   * 범용 채팅, 전 로케일). 여정 신고와 서로 독립이다. 참이면 요청의 `capabilities`에 `"route-start"`와 말한 출발지의 카드
+   * `"route-open"`(E93, 같은 카드 컴포넌트가 그린다)이 실리고 `userLocationManual`도
    * 함께 간다. **둘 다 거짓·생략이면 요청 본문은 종전과 같다.**
    */
   routeStartCapable?: boolean;
@@ -141,7 +142,7 @@ export function useChat(opts?: {
             // 경로 안내 시작 카드(E83)도 같은 두 필드를 쓴다 — 신고한 능력만 순서대로(여정, 경로 안내 시작) 싣는다.
             ...(journeyCapable || routeStartCapable
               ? {
-                  capabilities: [...(journeyCapable ? ["journey"] : []), ...(routeStartCapable ? ["route-start"] : [])],
+                  capabilities: [...(journeyCapable ? ["journey"] : []), ...(routeStartCapable ? ["route-start", "route-open"] : [])],
                   userLocationManual: manual !== null,
                 }
               : {}),

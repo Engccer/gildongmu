@@ -163,9 +163,11 @@ final class StationSectionsModel {
 /// 자동 등장 보조 정보라 로딩 표시·통지 없음, 제목이 유일한 발견 경로(헌장 §3). 조회 실패는 제목과 실패 문장으로 남는다.
 struct StationMetaSection: View {
     let model: StationSectionsModel
+    /// 조회 실패를 보이는가 — 역이 아닌 장소에서만 끈다(`showsStationFailures`). ⚠ 기본값 없음.
+    let showsFailure: Bool
 
     var body: some View {
-        if model.meta.isError {
+        if showsFailure, model.meta.isError {
             Section {
                 Text(appLocalized("ios.station.metaError"))
             } header: {
@@ -224,11 +226,13 @@ struct StationMetaText: View {
 /// 교통약자 시설(서울 지하철)은 종류마다 접는다(E44 spec §4) — 천호역 72행이 접힘 행 7개가 된다.
 struct StationDetailSections: View {
     let model: StationSectionsModel
+    /// 조회 실패를 보이는가 — 역이 아닌 장소에서만 끈다(`showsStationFailures`). ⚠ 기본값 없음.
+    let showsFailures: Bool
     /// 펼친 시설 종류(뷰 수명, 영속 안 함). 장소가 바뀌면 새 뷰라 비어서 시작한다.
     @State private var expandedKinds: Set<String> = []
 
     var body: some View {
-        if model.arrivals.isError {
+        if showsFailures, model.arrivals.isError {
             // 실패 문장은 내 주변 지하철 도착 화면과 같은 문장이다(같은 정보의 같은 고장).
             failedSection(
                 heading: appLocalized("ios.station.arrivalHeading"),
@@ -256,10 +260,8 @@ struct StationDetailSections: View {
         case .hidden:
             EmptyView()
         case .error:
-            Section {
-                Text(appLocalized("timetable.error"))
-            } header: {
-                Text(appLocalized("timetable.heading")).accessibilityAddTraits(.isHeader)
+            if showsFailures {
+                failedSection(heading: appLocalized("timetable.heading"), message: appLocalized("timetable.error"))
             }
         case .done(let timetable):
             Section {
@@ -289,7 +291,7 @@ struct StationDetailSections: View {
             }
         }
 
-        if model.korailFacilities.isError {
+        if showsFailures, model.korailFacilities.isError {
             failedSection(heading: appLocalized("ios.station.railFacilities"), message: appLocalized("station.error"))
         }
         if let facilities = model.korailFacilities.value {
@@ -304,7 +306,7 @@ struct StationDetailSections: View {
             }
         }
 
-        if model.metroFacilities.isError {
+        if showsFailures, model.metroFacilities.isError {
             failedSection(heading: appLocalized("ios.station.seoulFacilities"), message: appLocalized("subway.error"))
         }
         if let facilities = model.metroFacilities.value {

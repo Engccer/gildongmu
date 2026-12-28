@@ -43,8 +43,8 @@ const TWO: TransitRoute = {
 };
 const ONE: TransitRoute = { summary: SUMMARY, routeKey: "p1", legs: [LEG1] };
 const WITH_TAIL_WALK: TransitRoute = { ...TWO, legs: [...TWO.legs, { mode: "walk", minutes: 7 }] };
-const DEST = { lat: 37.49, lng: 127.02, name: "강남" };
-const DEST_PLACE = { name: "강남", coord: { lat: 37.49, lng: 127.02 } };
+const DEST = { lat: 37.49, lng: 127.02, name: "강남", roman: null };
+const DEST_PLACE = { name: "강남", roman: null, coord: { lat: 37.49, lng: 127.02 } };
 
 function trackItem(overrides: Record<string, unknown> = {}) {
   return {
@@ -100,7 +100,7 @@ function JourneyHost({ startOutside, onStopped }: { startOutside: (i: number) =>
     route: buildTransitGuideRoute(ONE)!,
     journey: { boardLabel: "", taxiInMinutes: null, egressLabel: "왕십리역 3번출구", taxiOutMinutes: 8 },
     shape: { startsWithTaxi: false, alightDesignated: true, hasEgressWalk: true },
-    transitEnd: { name: "왕십리역", coord: { lat: 37.56, lng: 127.1 } },
+    transitEnd: { name: "왕십리역", roman: null, coord: { lat: 37.56, lng: 127.1 } },
     finalDest: DEST_PLACE,
     accessible: false,
     lastRide: null,

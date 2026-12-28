@@ -2,6 +2,7 @@ package space.dodoplanet.gildongmu.nearby
 
 import space.dodoplanet.gildongmu.kit.BarrierFreeService
 import space.dodoplanet.gildongmu.kit.ConditionsService
+import space.dodoplanet.gildongmu.kit.EnglishAddressBook
 import space.dodoplanet.gildongmu.kit.models.BarrierFreePlace
 import space.dodoplanet.gildongmu.kit.models.BikeStation
 import space.dodoplanet.gildongmu.kit.models.CultureEvent
@@ -89,6 +90,7 @@ object NearbyKinds {
         firstKey = { it.firstOrNull()?.let { x -> "place-${x.contentId}" } },
         loadedNotice = { if (it.isEmpty()) strings.barrierFreeEmpty() else strings.announcePlaces(it.size) },
         emptyCopy = { strings.barrierFreeEmpty() },
+        rowAddresses = RowAddresses(EnglishAddressBook(service.client)) { it.map(BarrierFreePlace::koreanAddress) },
     )
 
     fun kids(service: NearbyService, strings: NearbyStrings) = NearbyKindSpec<List<KidsPlace>>(
@@ -98,6 +100,7 @@ object NearbyKinds {
         firstKey = { it.firstOrNull()?.let { x -> "place-${x.id}" } },
         loadedNotice = { if (it.isEmpty()) strings.kidsEmpty() else strings.announcePlaces(it.size) },
         emptyCopy = { strings.kidsEmpty() },
+        rowAddresses = RowAddresses(EnglishAddressBook(service.client)) { it.map(KidsPlace::koreanAddress) },
     )
 
     fun events(service: NearbyService, strings: NearbyStrings) = NearbyKindSpec<List<CultureEvent>>(

@@ -83,7 +83,7 @@ def tab_bar() -> list[str]:
                 break
         elif tabs and not name:
             tabs = []  # 탭 줄이 아닌 줄이 끼면 다시 모은다(한 바퀴 돌아 처음부터)
-        if line and line == seen_last:
+        if h7.edge or (line and line == seen_last):
             break
         seen_last = line or seen_last
     return tabs
@@ -97,6 +97,8 @@ def find_exact(text: str, first: str = "next", limit: int = 14) -> str | None:
             if line == text:
                 time.sleep(1.0)
                 return line
+            if h7.edge:
+                break
     return None
 
 

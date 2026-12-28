@@ -72,7 +72,7 @@ function start(route: TransitRoute) {
         route={route}
         triggerLabel="시작"
         walkAccessible={false}
-        dest={{ lat: 37.561, lng: 127.11, name: "성수공원" }}
+        dest={{ lat: 37.561, lng: 127.11, name: "성수공원", roman: null }}
       />
     </NextIntlClientProvider>,
   );

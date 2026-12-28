@@ -32,8 +32,8 @@ const build = (legs: unknown[]): TransitGuideRoute =>
     routeKey: "r",
     legs,
   } as Parameters<typeof buildTransitGuideRoute>[0])!;
-const ALIGHT = { name: "강남역", coord: { lat: 37.49, lng: 127.1 } };
-const FINAL = { name: "성수공원", coord: { lat: 37.48, lng: 127.1 } };
+const ALIGHT = { name: "강남역", roman: null, coord: { lat: 37.49, lng: 127.1 } };
+const FINAL = { name: "성수공원", roman: null, coord: { lat: 37.48, lng: 127.1 } };
 const JOURNEY: GuideTrip = {
   route: build([FIRST, { mode: "walk", minutes: 4 }, SECOND]),
   journey: { boardLabel: "천호역", taxiInMinutes: 8, egressLabel: "강남역 3번출구", taxiOutMinutes: 9 },

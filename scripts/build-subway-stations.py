@@ -57,6 +57,15 @@ COORD_FIXES = {
     ("이촌(국립중앙박물관)", "4호선"): (37.522373, 126.974520),
 }
 
+# 원본의 영문 역명 교정 — (역명, 노선명) → 영문(E94). 불암산은 2024-10-31 개명 뒤에도 원본 영문이 옛 이름(Danggogae)이라
+# 서울시 외국어 표기사전 값으로 고친다. 나머지 둘은 오타다. 같은 역의 다른 노선 행이 바른 표기를 준다:
+# 한대앞역 안산과천선 행 "Hanyang Univ. at Ansan", 효창공원앞 6호선 행 "Hyochang Park". seed도 같은 값으로 고쳐 두었다.
+NAME_EN_FIXES = {
+    ("한대앞역", "수인선"): "Hanyang Univ. at Ansan",
+    ("효창공원앞역", "경의중앙선"): "Hyochang Park",
+    ("불암산", "4호선"): "Buramsan",
+}
+
 # 좌표 혼입 가드 — **노선 내 연속성**으로 본다.
 # 도시철도 노선은 역들이 이어져 있어 같은 노선의 최근접 역까지 거리가 짧다
 # (2026-08-02 실측 최대 11.1km, 대경선 경산역). 동명이역 좌표가 섞이면 그 역만
@@ -279,6 +288,7 @@ def main():
         fix = COORD_FIXES.get((rec["name"], rec["lineName"]))
         if fix:
             rec["lat"], rec["lng"] = fix
+        rec["nameEn"] = NAME_EN_FIXES.get((rec["name"], rec["lineName"]), rec["nameEn"])
         stations.append(rec)
 
     if unknown_types:

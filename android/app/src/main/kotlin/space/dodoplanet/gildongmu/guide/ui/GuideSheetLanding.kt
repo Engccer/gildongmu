@@ -7,11 +7,11 @@ import kotlinx.coroutines.launch
 import space.dodoplanet.gildongmu.guide.GuideDiag
 
 /**
- * 안내 시트의 행 — 정보 행 셋(첫 정보 행 후보, 순서가 곧 우선순위: 화면의 행 순서 그대로)과 재조회 버튼(착지 대상이 아니라 "커서가 사라지는 버튼
- * 위에 있었는가"를 읽는 자리). 직선거리 주석·아랫줄은 후보가 아니다(E57 spec §2.1).
+ * 안내 시트의 행 — 정보 행 셋(첫 정보 행 후보, 순서가 곧 우선순위: 화면의 행 순서 그대로)과 제목 줄 경로 새로고침(착지 대상이 아니라 "커서가 사라지는
+ * 버튼 위에 있었는가"를 읽는 자리). 직선거리 주석·아랫줄은 후보가 아니다(E57 spec §2.1).
  */
 enum class SheetRow(val tag: String) {
-    remaining("guide-remaining"), liveTop("guide-live-top"), status("guide-status"), reroute("guide-reroute"),
+    remaining("guide-remaining"), liveTop("guide-live-top"), status("guide-status"), refresh("guide-refresh"),
     /** 「출구로 나왔어요」(E84) — 착지 대상이 아니라 커서가 앉은 행을 아는 자리(iOS `.exitRelease`). */
     exitRelease("guide-exit-release"),
     /** 넘겨 본 구간의 줄(E97 D6) — 넘겨 보는 동안에는 정보 행이 없어 첫 정보 행 착지가 모두 이 줄로 온다. */
@@ -20,8 +20,9 @@ enum class SheetRow(val tag: String) {
     companion object {
         val infoRows = listOf(segmentLine, remaining, liveTop, status)
 
-        /** 커서가 앉은 채 사라지면 첫 정보 행으로 옮기는 행(iOS `presentInfoRows`) — 정보 행 셋과 「출구로 나왔어요」(E84, 출구 대기 창이 fix로 닫히면 버튼이 사라진다). */
-        val lossRecoveryRows = infoRows + exitRelease
+        /** 커서가 앉은 채 사라지면 첫 정보 행으로 옮기는 행(iOS `presentInfoRows`) — 정보 행 셋과 「출구로 나왔어요」(E84, 출구 대기 창이 fix로 닫히면 버튼이
+         * 사라진다), 경로 새로고침(E75, 최종 접근 진입·간략 강등이 버튼을 내린다). */
+        val lossRecoveryRows = infoRows + exitRelease + refresh
 
         /** 초점 노드의 고정 표식(testTag = 리소스 id) → 행. 낭독 문장은 10m마다 바뀌어 표식으로 가른다. */
         fun forTag(tag: String?): SheetRow? = entries.firstOrNull { it.tag == tag }
@@ -65,7 +66,7 @@ class GuideSheetLanding(
     private val log: (String) -> Unit = { GuideDiag.log(it) },
     private val sleep: suspend (Long) -> Unit = { delay(it) },
 ) {
-    private class Pending(val since: Double, val note: String, val expectsSystemPlacement: Boolean, val manualSegment: Boolean) {
+    private class Pending(val since: Double, val note: String, val expectsSystemPlacement: Boolean, val manualSegment: Boolean, val awaitsWindowName: Boolean = false, val foregroundReturn: ForegroundReturn? = null) {
         var systemPlacementSeen = !expectsSystemPlacement
         var movedAfter: Double? = null
     }
@@ -73,6 +74,7 @@ class GuideSheetLanding(
     private var pending: Pending? = null
     private var job: Job? = null
     private var deferredNote: String? = null
+    private var cursorTag: String? = null
 
     /** 접근성 커서가 지금 앉은 행(시트 윈도의 초점 이벤트로 안다). 모르면 null. */
     var cursorRow: SheetRow? = null
@@ -81,11 +83,14 @@ class GuideSheetLanding(
     /**
      * 첫 정보 행 착지 요청 — 시트 열림·띠바 복귀·사용자 전이·소실 복구·전경 복귀의 공통 입구. 새 요청이 앞 요청을 대신한다(latest-wins).
      * `expectsSystemPlacement`(기본값 없음): 시스템이 곧 커서를 둘 요청인가(시트 표시·페이지 닫힘·전경 복귀·누른 버튼이 사라짐) — 참이면 창 안 첫 이동 한 번을 시스템
-     * 배치로 보고 세지 않는다. 시트 안 버튼 전이·소실 복구는 거짓(사용자의 첫 스와이프를 삼키지 않는다).
+     * 배치로 보고 세지 않는다. 시트 안 버튼 전이·소실 복구는 거짓(사용자의 첫 스와이프를 삼키지 않는다). `awaitsWindowName`: 화면 읽기가
+     * 창 이름을 낸 뒤에 앉는가(띠바에서 펼침·전경 복귀).
      */
-    fun request(note: String, expectsSystemPlacement: Boolean, manualSegment: Boolean = false) {
+    fun request(note: String, expectsSystemPlacement: Boolean, manualSegment: Boolean = false, awaitsWindowName: Boolean = false) =
+        start(Pending(clock(), note, expectsSystemPlacement, manualSegment, awaitsWindowName))
+
+    private fun start(p: Pending) {
         job?.cancel()
-        val p = Pending(clock(), note, expectsSystemPlacement, manualSegment)
         pending = p
         job = scope.launch {
             run(p)
@@ -114,6 +119,8 @@ class GuideSheetLanding(
                 sleep(POLL_MS)
             }
         }
+        // 화면 읽기가 늦게 내는 창 이름이 착지한 줄을 덮는다(A96) — 창 이름이 나온 뒤에 앉는다.
+        if (p.awaitsWindowName) sleep((TransitSheetLanding.SHEET_REOPEN_SETTLE_MS - ((clock() - p.since) * 1000).toLong()).coerceAtLeast(0))
         if (pending !== p) return
         if (!p.manualSegment) pending = null
         if (!isTracking()) return
@@ -138,14 +145,14 @@ class GuideSheetLanding(
         }
         // 구간 줄은 늘 비운다: 이어 넘기면 같은 줄의 문장만 바뀐다.
         val result = assignSheetLanding(
-            clears = p.manualSegment || row == SheetRow.segmentLine || (holdsFocus(row) && cursorRow != row),
+            clears = p.manualSegment || p.awaitsWindowName || row == SheetRow.segmentLine || (holdsFocus(row) && cursorRow != row),
             blocker = { if (isForeground()) null else "background" }, exists = { rowExists(row) },
             clearFocus = clearFocus, reveal = { reveal(row) }, focus = { focus(row) }, sleep = sleep,
         )
         if (result is SheetAssign.Blocked) { defer(note, "inFlight"); return }
         val ok = (result as? SheetAssign.Done)?.ok == true
         val attempts = result.attempts
-        if (ok) cursorRow = row
+        if (ok) { cursorRow = row; cursorTag = row.tag }
         log("sheetFocus sheet=beacon target=$row landed=$ok attempts=$attempts waitedMs=$waitedMs speechWait=$speechWait actual=${cursorRow?.name ?: "none"} note=$note")
     }
 
@@ -155,13 +162,15 @@ class GuideSheetLanding(
     }
 
     /**
-     * 시트 윈도의 접근성 초점·입력 초점 이동 — `row`는 그 노드가 정보 행·재조회 버튼이면 그 행, 아니면 null. 대기 중이면 사용자 이동으로 센다(시스템
+     * 시트 윈도의 접근성 초점·입력 초점 이동 — `row`는 그 노드가 정보 행·경로 새로고침이면 그 행, 아니면 null. 대기 중이면 사용자 이동으로 센다(시스템
      * 배치를 기대한 요청이면 창 안 첫 이동은 제외).
      */
     fun onA11yFocus(row: SheetRow?, tag: String? = row?.tag) {
         cursorRow = row
+        cursorTag = tag
         val p = pending ?: return
         val elapsed = clock() - p.since
+        if (p.foregroundReturn != null) { if (!p.foregroundReturn.isSystemPlacement(tag, elapsed) && p.movedAfter == null) p.movedAfter = elapsed; return }
         if (p.manualSegment) {
             val placement = segmentSystemPlacement(tag, p.expectsSystemPlacement, elapsed)
             log("segmentFocus tag=$tag system=$placement elapsedMs=${(elapsed * 1000).toInt()}")
@@ -194,7 +203,7 @@ class GuideSheetLanding(
     fun onForegroundReturn() {
         deferredNote ?: return
         deferredNote = null
-        request("deferred", expectsSystemPlacement = true)
+        start(Pending(clock(), "deferred", expectsSystemPlacement = true, manualSegment = false, awaitsWindowName = true, foregroundReturn = ForegroundReturn(cursorTag)))
     }
 
     /** 시트 컴포지션이 떠난다(최소화·도착 화면) — 대기를 끊는다. 이월 표식도 버린다(띠바 복귀는 새 요청이다). */

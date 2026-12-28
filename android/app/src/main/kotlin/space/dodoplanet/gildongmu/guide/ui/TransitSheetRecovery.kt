@@ -7,6 +7,7 @@ import space.dodoplanet.gildongmu.guide.ResultHapticKind
 import space.dodoplanet.gildongmu.guide.TransitGuideUiState
 import space.dodoplanet.gildongmu.kit.StationLayoutKind
 import space.dodoplanet.gildongmu.kit.TransitSurroundingsAnchor
+import space.dodoplanet.gildongmu.kit.label
 
 /**
  * 5-D 순수 판정(JVM 테스트가 읽는다) — 잘못 내림 복구 버튼 집합·주변 확인 헤더·복구 역 검색의 지하철역 판정·진동 종류 변환.
@@ -34,9 +35,9 @@ fun transitRecoveryControls(ui: TransitGuideUiState, recoveryOffered: Boolean, w
 }
 
 /** 주변 확인 섹션 헤더의 (문자열 키, 역 이름) — iOS `surroundingsHeading`. 문장은 `strings.get(key, name)`. */
-fun transitSurroundingsHeading(anchor: TransitSurroundingsAnchor): Pair<String, String> = when (anchor) {
-    is TransitSurroundingsAnchor.CurrentStation -> "transitGuide.surroundingsAnchorCurrent" to anchor.stop.name
-    is TransitSurroundingsAnchor.AlightStop -> "transitGuide.surroundingsAnchorAlight" to anchor.stop.name
+fun transitSurroundingsHeading(anchor: TransitSurroundingsAnchor, isEn: Boolean): Pair<String, String> = when (anchor) {
+    is TransitSurroundingsAnchor.CurrentStation -> "transitGuide.surroundingsAnchorCurrent" to transitDisplayLabelText(anchor.label, isEn)
+    is TransitSurroundingsAnchor.AlightStop -> "transitGuide.surroundingsAnchorAlight" to transitDisplayLabelText(anchor.label, isEn)
 }
 
 /**

@@ -745,7 +745,7 @@ describe("DirectionsView 경유지(N4)", () => {
     fireEvent.click(screen.getByRole("button", { name: "submit" }));
     await waitFor(() => expect(screen.getByRole("status").textContent).toBe("readySummary"));
   }
-  const GANGNAM_VIA = { lat: 37.497, lng: 127.027, label: "강남역" };
+  const GANGNAM_VIA = { lat: 37.497, lng: 127.027, label: "강남역", labelRoman: null };
 
   it("경유지 확정 후 조회: 도보·자동차엔 via가 붙고 대중교통은 호출하지 않으며 미지원 문장을 낸다; 도보 안내만 경유지를 싣고 선다", async () => {
     const calledUrls = stubRoutes();

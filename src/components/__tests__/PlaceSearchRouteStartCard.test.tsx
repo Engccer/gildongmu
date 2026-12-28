@@ -12,7 +12,7 @@ import { __resetViewRegistryForTest } from "@/lib/webmcp/view-registry";
 import { __resetToolLockForTest } from "@/lib/webmcp/tool-lock";
 import { __resetOpenPlaceForTest } from "@/lib/place-open-request";
 import type { DirEndpoint } from "@/lib/directions-state";
-import type { RouteStartMode, RouteStartRenderPayload } from "@/lib/chat/types";
+import type { RouteOpenRenderPayload, RouteStartMode, RouteStartRenderPayload } from "@/lib/chat/types";
 import type { TransitRouteResult } from "@/lib/types";
 import { groupRouteStartRenders, type RouteStartGroup } from "@/lib/chat/route-start-groups";
 import { JOURNEY_CARD_MAX_AGE_MS } from "../chat/journey-card-freshness";
@@ -86,11 +86,13 @@ type GuideProp = {
 const seen = vi.hoisted(() => ({ guide: null as unknown }));
 vi.mock("../DirectionsView", () => ({
   DirectionsView: ({
+    initialFrom,
     initialTo,
     prefill,
     initialGuide,
     initialJourney,
   }: {
+    initialFrom?: DirEndpoint;
     initialTo?: DirEndpoint | null;
     prefill?: boolean;
     initialGuide?: GuideProp;
@@ -99,6 +101,7 @@ vi.mock("../DirectionsView", () => ({
     seen.guide = initialGuide ?? null;
     return (
       <div>
+        <p data-testid="directions-from">{JSON.stringify(initialFrom ?? null)}</p>
         <p data-testid="directions-to">{initialTo?.kind === "place" ? `${initialTo.label}|${initialTo.labelRoman ?? ""}` : "none"}</p>
         <p data-testid="directions-guide">
           {initialGuide
@@ -209,6 +212,35 @@ describe("채팅 경로 안내 시작 카드 → PlaceSearch(E83)", () => {
     openChat();
     await press("card-open");
     expect(guideOf()).toBe("open:-:주유소:plain:-");
+  });
+
+  it("말한 출발지의 카드(E93): 출발지, 도착지, 경유지를 모두 실어 측위 없이 길찾기 화면을 연다", async () => {
+    const open: RouteOpenRenderPayload = {
+      type: "route-open",
+      origin: { lat: 37.5547, lng: 126.9707 },
+      originLabel: "서울역",
+      originRoman: "Seoul Station",
+      dest: DEST,
+      destLabel: "강남역",
+      destRoman: "Gangnam Station",
+      destPhone: null,
+      via: VIA_WALK,
+    };
+    card.group = groupRouteStartRenders([open])[0];
+    openChat();
+    await press("card-open");
+    expect(geo.calls).toEqual([]);
+    expect(guideOf()).toBe("open:-:편의점:plain:-");
+    expect(screen.getByTestId("directions-from").textContent).toBe(
+      JSON.stringify({ kind: "place", label: "서울역", coord: { lat: 37.5547, lng: 126.9707 }, labelRoman: "Seoul Station" }),
+    );
+    expect(screen.getByTestId("directions-to").textContent).toBe("강남역|Gangnam Station");
+  });
+
+  it("지금 위치의 카드는 출발지를 싣지 않는다(현재 위치 출발)", async () => {
+    openChat();
+    await press("card-open");
+    expect(screen.getByTestId("directions-from").textContent).toBe("null");
   });
 
   it("도보 [안내 시작]: 측위 없이 그 수단의 경유지·계단 회피를 실어 넘긴다", async () => {

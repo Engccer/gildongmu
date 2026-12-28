@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import fixture from "./fixtures/transit-remaining-cases.json";
 import type { TransitGuideRoute, TransitPhase, TransitSignal } from "../transit-guide";
 import { remainingLine } from "../transit-guide-text";
-import { transitRemaining } from "../transit-remaining";
+import ridingStops from "./fixtures/transit-riding-stops-cases.json";
+import { transitRemaining, transitRidingStops } from "../transit-remaining";
 
 /**
  * 남은 정거장·시간 공유 fixture 러너(E95 ③, spec 2026-12-05-e95-transit-progress-design §2). Kit
@@ -56,6 +57,20 @@ describe("transitRemaining — 공유 fixture", () => {
       });
       expect(result).toEqual(c.expected);
       expect(remainingLine(false, result).parts).toEqual(c.lineParts);
+    });
+  }
+});
+
+describe("transitRidingStops — 공유 fixture(A95)", () => {
+  it("fixture가 비지 않았다", () => {
+    expect(ridingStops.cases.length).toBeGreaterThanOrEqual(11);
+  });
+  for (const c of ridingStops.cases) {
+    it(c.name, () => {
+      const viaStops = Array.from({ length: c.viaStopCount }, (_, i) => ({ name: `역${i}`, lat: 0, lng: 0 }));
+      expect(transitRidingStops({ stationCount: c.stationCount, viaStops }, c.hereStopIndex, c.boardedStopIndex)).toBe(
+        c.expected,
+      );
     });
   }
 });

@@ -382,6 +382,37 @@ class TransitSheetLandingTest {
         assertTrue(h.clearedAt.single() >= 300 + 2_000, "${h.clearedAt}")
     }
 
+    @Test fun `전경 복귀의 이월 착지도 창 이름이 나온 뒤에 비우고 앉는다 — 이월이 없었으면 다음 착지는 기다리지 않는다(A96)`() = runTest {
+        val h = H(this)
+        h.foreground = false
+        h.landing.land(TransitSheetControl.status, "transition", expectsSystemPlacement = false)
+        h.foreground = true
+        h.landing.onForegroundReturn()
+        advanceTimeBy(1_500); h.landing.onA11yFocus("guide-title")
+        advanceUntilIdle()
+        assertEquals(listOf(TransitSheetControl.status), h.focused)
+        assertTrue(h.clearedAt.single() >= TransitSheetLanding.SHEET_REOPEN_SETTLE_MS, "${h.clearedAt}")
+        h.landing.onForegroundReturn()
+        h.landing.land(TransitSheetControl.status, "transition", expectsSystemPlacement = false)
+        advanceUntilIdle()
+        assertEquals(1, h.clearedAt.size)
+    }
+
+    @Test fun `전경 복귀 — 시스템이 커서를 돌려놓기 전이라도 다른 줄로 옮겼으면 되돌리지 않는다(A96)`() = runTest {
+        for ((tag, lands) in listOf("transit-view-next" to true, "guide-title" to true, "guide-stop" to false)) {
+            val h = H(this)
+            h.landing.onA11yFocus("transit-view-next")
+            h.foreground = false
+            h.landing.land(TransitSheetControl.status, "transition", expectsSystemPlacement = false)
+            h.foreground = true
+            h.landing.onForegroundReturn()
+            advanceTimeBy(100); h.landing.onA11yFocus("guide-minimize")   // 직후에는 엉뚱한 줄에도 둔다
+            advanceTimeBy(1_100); h.landing.onA11yFocus(tag)
+            advanceUntilIdle()
+            assertEquals(lands, h.focused.isNotEmpty(), tag)
+        }
+    }
+
     @Test fun `도착 창 대기 중 새 착지가 오면 그 대기를 물려받는다(A93)`() = runTest {
         val h = H(this)
         h.landing.onDialogClosing()

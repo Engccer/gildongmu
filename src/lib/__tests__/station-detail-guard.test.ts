@@ -191,7 +191,7 @@ describe("역 장소 상세 레이아웃 (spec §3)", () => {
   it("역 분기 순서: 역 정보 → 상세 섹션(도착·시간표·시설) → 무장애 → 길찾기 → 이 장소 주변", () => {
     const at = order(station, [
       "stationInfoSection(kind)",
-      "StationDetailSections(model: stationSections)",
+      "StationDetailSections(model: stationSections, showsFailures: true)",
       "BarrierFreeInfoSection(model: barrierFreeInfo)",
       "routeSection",
       "nearbySection(includesSubway: false)",
@@ -204,8 +204,8 @@ describe("역 장소 상세 레이아웃 (spec §3)", () => {
       "generalInfoSection",
       "routeSection",
       "nearbySection(includesSubway: true)",
-      "StationMetaSection(model: stationSections)",
-      "StationDetailSections(model: stationSections)",
+      "StationMetaSection(model: stationSections, showsFailure: showsFailures)",
+      "StationDetailSections(model: stationSections, showsFailures: showsFailures)",
       "BarrierFreeInfoSection(model: barrierFreeInfo)",
     ]);
     expect([...at].sort((a, b) => a - b)).toEqual(at);
@@ -213,8 +213,10 @@ describe("역 장소 상세 레이아웃 (spec §3)", () => {
 
   it("현행 분기 역 섹션은 isStation일 때만(출구 POI 등 드문 경우)", () => {
     const guardAt = general.indexOf("if isStation(place) {");
-    const metaAt = general.indexOf("StationMetaSection(model: stationSections)");
+    const metaAt = general.indexOf("StationMetaSection(model: stationSections, showsFailure: showsFailures)");
     expect(guardAt).toBeGreaterThan(-1);
+    // 이름만 역인 장소는 조회 실패를 보이지 않는다(위원장 판정 2026-12-28). 역과 출구의 판정은 Kit 한 자리다.
+    expect(VIEW).toContain("private var showsFailures: Bool { showsStationFailures(place) }");
     expect(metaAt).toBeGreaterThan(guardAt);
   });
 
@@ -385,7 +387,7 @@ describe("역 조회 구역의 3-state와 새로고침 (UX 감사 2026-12-03 3.3
       ["korailFacilities", "ios.station.railFacilities", "station.error"],
       ["metroFacilities", "ios.station.seoulFacilities", "subway.error"],
     ]) {
-      const failed = sections.indexOf(`if model.${state}.isError {`);
+      const failed = sections.indexOf(`if showsFailures, model.${state}.isError {`);
       const done = sections.indexOf(`model.${state}.value {`);
       expect(failed, state).toBeGreaterThan(-1);
       expect(done, state).toBeGreaterThan(failed);
@@ -394,6 +396,10 @@ describe("역 조회 구역의 3-state와 새로고침 (UX 감사 2026-12-03 3.3
       expect(between, state).toContain(`appLocalized("${message}")`);
       expect(between, state).toContain("failedSection(");
     }
+    expect(sections).toMatch(/case \.error:\s+if showsFailures \{\s+failedSection\(heading: appLocalized\("timetable\.heading"\), message: appLocalized\("timetable\.error"\)\)/);
+    // 생략하면 실패가 조용히 숨거나 역 아닌 장소에 선다 — 기본값을 두지 않는다.
+    expect(sections).toMatch(/let showsFailures: Bool\n/);
+    expect(structBody(SECTIONS, "StationMetaSection")).toMatch(/let showsFailure: Bool\n/);
     // 제목은 헤딩이어야 발견 경로가 된다(헌장 §3).
     const helper = sections.slice(sections.indexOf("private func failedSection("));
     expect(helper.slice(0, helper.indexOf("\n    }\n"))).toContain("Text(heading).accessibilityAddTraits(.isHeader)");
@@ -402,13 +408,13 @@ describe("역 조회 구역의 3-state와 새로고침 (UX 감사 2026-12-03 3.3
   it("역 정보의 실패 문장은 두 레이아웃 모두에 있다", () => {
     for (const name of ["StationMetaSection", "StationMetaLine"]) {
       const body = structBody(SECTIONS, name);
-      expect(body, name).toContain("if model.meta.isError {");
+      expect(body, name).toContain(name === "StationMetaSection" ? "if showsFailure, model.meta.isError {" : "if model.meta.isError {");
       expect(body, name).toContain('Text(appLocalized("ios.station.metaError"))');
       expect(body, name).toContain("if let meta = model.meta.value {");
     }
   });
 
-  it("새로고침 버튼은 내 주변과 한 벌이고, 역 구역을 받는 화면에만 선다", () => {
+  it("새로고침 버튼은 내 주변과 한 벌이고, 역과 출구의 화면에만 선다", () => {
     // 한 벌: 내 주변 수식어와 역 상세가 같은 ToolbarContent를 쓴다(자리·이름이 갈리지 않게).
     const item = REFRESH_SRC.slice(REFRESH_SRC.indexOf("struct RefreshToolbarItem: ToolbarContent"));
     const itemBody = item.slice(0, item.indexOf("\n}\n"));
@@ -416,10 +422,19 @@ describe("역 조회 구역의 3-state와 새로고침 (UX 감사 2026-12-03 3.3
     expect(itemBody).toContain('Label(appLocalized("ios.common.refresh"), systemImage: "arrow.clockwise")');
     expect(REFRESH_SRC).toContain("toolbar { RefreshToolbarItem(action: action) }");
     expect(DETAIL_SRC).toMatch(
-      /\.toolbar \{\s+(?:\/\/[^\n]*\n\s+)*if isStation\(place\) \{\s+RefreshToolbarItem \{ await refreshStationSections\(\) \}/,
+      /\.toolbar \{\s+(?:\/\/[^\n]*\n\s+)*if showsFailures \{\s+RefreshToolbarItem \{ await refreshStationSections\(\) \}/,
     );
     // 버튼을 끄면 포커스가 떨어진다 — 재진입은 모델 가드가 막는다.
     expect(itemBody).not.toContain(".disabled(");
+  });
+
+  it("새로고침 결과 문장은 여섯 언어 모두 마침표로 끝난다", () => {
+    for (const locale of ["ko", "en", "es", "fr", "it", "ja"]) {
+      const { station } = JSON.parse(read(`ios/i18n/ios-extra/${locale}.json`)).ios;
+      for (const key of ["refreshed", "refreshPartlyFailed"]) {
+        expect(station[key].at(-1), `${locale} ${key}`).toBe(locale === "ja" ? "。" : ".");
+      }
+    }
   });
 
   it("새로고침 결과는 통지 한 번이고 포커스를 옮기지 않는다", () => {

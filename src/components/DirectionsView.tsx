@@ -32,6 +32,7 @@ import { staleAgeMessage, staleFixOf, type StaleAgeMessage } from "@/lib/stale-o
 import { useClockWhile } from "@/hooks/useClockWhile";
 import { useCurrentAddress } from "@/hooks/useCurrentAddress";
 import { useGeolocation } from "@/hooks/useGeolocation";
+import { useLiveNotice } from "@/hooks/useLiveNotice";
 import { bilingualName, endpointName } from "@/lib/bilingual-name";
 import { useManualLocation, useManualLocationLabel } from "@/hooks/useManualLocation";
 import type { RouteGuideVia } from "@/hooks/useRouteGuide";
@@ -43,7 +44,7 @@ import { durationToMinutes, formatDistance, joinText, normalizeVoiceQuery } from
 import { objectParticle } from "@/lib/korean-particle";
 import { alternativeName } from "@/lib/transit-alternative-name";
 import { shouldCollapseWalk } from "@/lib/walk-collapse";
-import { orderDirectionsModes, type DirectionsModeKey } from "@/lib/directions-order";
+import { leadingShortWalk, orderDirectionsModes, type DirectionsModeKey } from "@/lib/directions-order";
 import { walkRouteUrl } from "@/lib/walk-route-url";
 import { walkLineAxis, walkLineNameKey, walkLinesFailedKey, walkLineStartKey } from "@/lib/walk-line";
 import {
@@ -236,7 +237,8 @@ function resultsFromJourneyCard(p: JourneyRenderPayload, dataLang: "ko" | "en"):
 /**
  * 채팅 경로 안내 시작 카드에서 넘어온 진입(E83 spec `2026-11-14-e83-chat-route-start-design.md` §6). 도착지는 `initialTo`가 나르고,
  * 이 값은 **마운트에서 할 일 하나**를 나른다. 모든 칸에 기본값이 없다(없는 값은 `null`·`false`를 적는다).
- * - `open`([길찾기에서 열기]): 도착지·경유지를 채우고 평소 조회(전 수단)를 돌린다. 착지는 평소 규칙이다.
+ * - `open`([길찾기에서 열기]): 도착지·경유지를 채우고 평소 조회(전 수단)를 돌린다. 착지는 평소 규칙이다. 말한 출발지의 카드(E93)면
+ *   출발지도 채워 온다(`initialFrom`).
  * - `start` 도보·자동차: **그 수단만** 기기 위치에서 조회하고, 결과가 서면 그 수단의 시작 버튼이 안내를 바로 시작한다.
  *   수단 제한은 이 첫 조회에만 걸린다 — [경로 조회]를 누르면 평소대로 전 수단이다.
  * - `start` 대중교통(카드가 신선하다): 조회 없이 카드의 결과로 대중교통 섹션만 세우고 추천 첫 경로의 안내를 바로 시작한다.
@@ -248,7 +250,7 @@ export type DirectionsGuideEntry = {
   /** `open`은 null. */
   mode: RouteStartMode | null;
   /** 경유지(도보·자동차만). 없으면 null. `labelRoman`은 카드가 실어 온 서버 로마자(E94, 없으면 null). */
-  via: (RouteGuideVia & { labelRoman: string | null }) | null;
+  via: RouteGuideVia | null;
   /** 도보의 계단 회피 — `start` 도보가 시작할 줄을 고른다. 그 밖은 false. */
   accessible: boolean;
   /** `start` 대중교통만: 카드가 든 조회 결과와 그 조회의 출발 좌표. 그 밖은 null. */
@@ -792,6 +794,7 @@ export function DirectionsView({
     setActiveGuideAlt(null);
     setActiveWalkLine(null);
     resetWalkExpansion();
+    endStandingLines();
   }
   /**
    * **이 뷰의 단일 polite 창구**(A40). 게시자는 셋 — 폼 보조 통지(후보 수·최근 장소
@@ -807,10 +810,13 @@ export function DirectionsView({
    * "말할 것이 없다"이므로 게시자에서 걸러 내보낸다).
    *
    * 우선순위는 종전과 같다: 최근 게시 1건이 `phaseMessage`를 덮고, 빈 게시가 그것을 푼다.
+   *
+   * 게시는 10초 뒤 비운다(A94). 이 줄에만 있는 상태 문장(0건·조회 실패·권한 안내)은 게시자가 `stays`로 남긴다.
    */
-  const [live, setLive] = useState<{ text: string; lang?: "ko"; seq: number }>({
+  const [live, setLive] = useState<{ text: string; lang?: "ko"; seq: number; stays: boolean }>({
     text: "",
     seq: 0,
+    stays: false,
   });
   /**
    * 한 사건에 문장이 둘인 유일한 자리(안내 시작 = 세션 시작 문장 + 수동 위치 고지)를
@@ -819,10 +825,10 @@ export function DirectionsView({
    * 공백 연결). 한 커밋 안에서만 살아 있다.
    */
   const pendingSuffixRef = useRef("");
-  const announce = useCallback((text: string, lang?: "ko") => {
+  const announce = useCallback((text: string, lang?: "ko", stays = false) => {
     if (!text) {
       pendingSuffixRef.current = "";
-      setLive((prev) => (prev.text ? { text: "", seq: prev.seq + 1 } : prev));
+      setLive((prev) => (prev.text ? { text: "", seq: prev.seq + 1, stays: false } : prev));
       return;
     }
     const suffix = pendingSuffixRef.current;
@@ -831,9 +837,17 @@ export function DirectionsView({
       text: suffix ? `${text} ${suffix}` : text,
       lang,
       seq: prev.seq + 1,
+      stays,
     }));
   }, []);
 
+  /** 조회 조건이 바뀌면 시간으로 비우지 않는 문장도 끝난다 — 출발지를 새로 골랐는데 "출발지를 지정해 주세요"가 남지 않게. */
+  function endStandingLines() {
+    setPhase((prev) =>
+      prev.kind === "needEndpoints" || prev.kind === "geoError" || prev.kind === "outOfCoverage" ? { kind: "idle" } : prev,
+    );
+    setLive((prev) => (prev.stays ? { text: "", seq: prev.seq + 1, stays: false } : prev));
+  }
 
   // 최근 장소(스펙 2026-07-26) — 출발지·도착지 **분리** 목록(위원장 지시 2026-07-26:
   // 출발지에서 검색한 곳이 도착지 기록에 뜨는 공유 목록 폐기). 마운트 후 로드(SSR 가드).
@@ -1027,8 +1041,9 @@ export function DirectionsView({
     if (!initialTo) return;
     const via = viaField?.resolved ?? null;
     if (guideEntry.action === "open") {
-      // [길찾기에서 열기](R8): 도착지·경유지를 채운 평소 조회(전 수단, 유효 위치) — 프리필 조회와 같은 길이다.
-      void runQuery({ from: { kind: "current" }, to: initialTo, via });
+      // [길찾기에서 열기](R8): 도착지·경유지를 채운 평소 조회(전 수단) — 프리필 조회와 같은 길이다. 말한 출발지가 있으면 거기서(E93),
+      // 없으면 유효 위치에서 출발한다.
+      void runQuery({ from: initialFrom ?? { kind: "current" }, to: initialTo, via });
       return;
     }
     if (guideEntry.action === "start" && (guideEntry.mode === "walk" || guideEntry.mode === "car")) {
@@ -1100,12 +1115,16 @@ export function DirectionsView({
     // 풀지 않으면 "현재 위치"를 골랐는데 출발지가 지정한 위치로 남는다(실사용 2026-11-23).
     clearManualLocation();
     setFromField(endpointToField({ kind: "current" }, currentLabel));
+    // 측위 실패·지역 밖은 다시 잰 뒤에 끝낸다 — 먼저 지우면 또 실패했을 때 실패를 말하는 곳이 없다.
+    const waitsForFix = phase.kind === "geoError" || phase.kind === "outOfCoverage";
+    if (!waitsForFix) endStandingLines();
     if (refreshCurrentRef.current) return;
     refreshCurrentRef.current = true;
     setRefreshingCurrent(true);
     try {
       // force:true는 수동 위치가 있어도 판정을 동반한다(이동했으면 GPS로 복귀).
-      await awaitEffectiveLocation({ force: true });
+      const located = await awaitEffectiveLocation({ force: true });
+      if (waitsForFix && located) endStandingLines();
     } finally {
       refreshCurrentRef.current = false;
       setRefreshingCurrent(false);
@@ -1353,18 +1372,24 @@ export function DirectionsView({
       }
       const walkOutcome = outcomes.walk;
       const transitOutcome = outcomes.transit;
-      const orderedModes = orderDirectionsModes(
-        queryModes,
-        Object.fromEntries(
-          queryModes.map((m) => [m, outcomes[m]?.kind === "done"]),
-        ),
+      const walkDurationSeconds =
         walkOutcome?.kind === "done" && walkOutcome.mode === "walk"
           ? walkOutcome.lines[0].route.durationSeconds
-          : null,
-        // 섹션 첫 줄(대표 경로)의 소요 분 — 화면에 표시되는 값 그대로(E64).
-        transitOutcome?.kind === "done" && transitOutcome.mode === "transit"
-          ? transitOutcome.result.recommended.summary.totalMinutes
-          : null,
+          : null;
+      const orderedModes = leadingShortWalk(
+        orderDirectionsModes(
+          queryModes,
+          Object.fromEntries(
+            queryModes.map((m) => [m, outcomes[m]?.kind === "done"]),
+          ),
+          walkDurationSeconds,
+          // 섹션 첫 줄(대표 경로)의 소요 분 — 화면에 표시되는 값 그대로(E64).
+          transitOutcome?.kind === "done" && transitOutcome.mode === "transit"
+            ? transitOutcome.result.recommended.summary.totalMinutes
+            : null,
+        ),
+        walkOutcome?.kind === "done",
+        walkDurationSeconds,
       );
       // 자동 시작 자리(E83): 그 수단의 시작 버튼이 이 결과에서 실제로 서는 때에만 정한다 — 화면의 버튼 조건과 같은 함수다.
       // 도보는 길찾기 화면의 첫 시작 버튼(첫 줄)이고, 계단 회피로 물은 답이면 계단 회피 줄이다. 그 줄이 없으면(같은 길이라
@@ -1394,7 +1419,7 @@ export function DirectionsView({
         dataLang: dataLocale(locale),
         outcomes,
         viaLabel,
-        via: viaEp?.kind === "place" ? { ...viaEp.coord, label: viaEp.label } : null,
+        via: viaEp?.kind === "place" ? { ...viaEp.coord, label: viaEp.label, labelRoman: viaEp.labelRoman ?? null } : null,
         orderedModes,
         originSource,
         staleAge: staleAgeAtQuery,
@@ -1484,7 +1509,12 @@ export function DirectionsView({
         : phase.kind === "outOfCoverage"
           ? tCommon("outOfCoverage")
           : t(phase.kind);
-  const liveMessage = live.text || phaseMessage;
+  // 완료 통지는 아래 수단 섹션이 결과·실패를 다시 말하므로 비운다. 그려진 섹션이 없는 완료(복합 경로의 없음·실패)와 조회 중·
+  // 측위 실패·지역 밖은 이 줄에만 있어 남긴다(A94).
+  const phaseStays =
+    phase.kind !== "settled" ||
+    (journeyOutcome ? journeyOutcome.kind !== "found" : results?.orderedModes.length === 0);
+  const line = useLiveNotice({ text: phaseMessage, stays: phaseStays }, live);
 
   // 안내 시작의 직접 응답: 이 결과가 수동 위치에서 계산됐다면 "현재 위치에서
   // 시작한다"를 그 순간에만 말한다(spec 2026-08-09 §4 "안내 시작 통지").
@@ -1546,6 +1576,7 @@ export function DirectionsView({
         lat: results.destCoord.lat,
         lng: results.destCoord.lng,
         name: results.destLabel,
+        roman: results.destRoman,
       }
     : null;
   const guideDestKey = guideDest ? `${guideDest.lat},${guideDest.lng}` : "";
@@ -1626,7 +1657,7 @@ export function DirectionsView({
     }
     // 그 사이 새 조회가 왔으면(세대가 다르면) 옛 세대 결과는 버린다(통지·포커스 이동도 하지 않는다).
     if (planIdRef.current !== planId) return;
-    if (outcome.kind === "failed") announce(tTransit(REQUERY_KEYS[axis].failed));
+    if (outcome.kind === "failed") announce(tTransit(REQUERY_KEYS[axis].failed), undefined, true);
     else {
       requeryFocusRef.current = {
         target: outcome.kind === "found" ? `${requeryIdPrefix}-route-${outcome.route.routeKey}` : `${requeryIdPrefix}-${axis}-none`,
@@ -2047,6 +2078,7 @@ export function DirectionsView({
         onResolve={(ep) => {
           recordResolved("from", ep);
           setFromField(endpointToField(ep, currentLabel));
+          endStandingLines();
         }}
         onUseCurrent={() => void selectCurrentFrom()}
         useCurrentLabel={manual ? tManual("useGps") : t("useCurrentLocation")}
@@ -2362,8 +2394,9 @@ export function DirectionsView({
           상시 표시(구간·잔여·최신 문장)는 종전대로 각 패널 안에 남는다 — 그것은
           live region 밖이라 이 계약의 대상이 아니다. */}
       <p aria-live="polite" role="status" className="mt-2 min-h-5 text-sm" lang={live.lang}>
-        <span key={live.seq}>{liveMessage}</span>
+        <span key={live.seq}>{line.live}</span>
       </p>
+      {line.standing && <p className="text-sm">{line.standing}</p>}
 
       {/* 최근 경로(스펙 2026-08-10 §1.3): 결과 없는 화면에서만 — 결과 아래 20행은 탐색 방해.
           조용히 나타나는 목록이라 heading이 발견 경로. 항목 한 줄 = 한 객체(라벨 문장이
@@ -2741,7 +2774,7 @@ function EndpointField({
   registerInput?: (el: HTMLInputElement | null) => void;
   /** 후보 확정 직후(리스트 제거 전) 포커스 이동처. 미지정 시 자기 입력 폴백. */
   focusAfterResolve?: () => void;
-  announce: (message: string) => void;
+  announce: (message: string, lang?: "ko", stays?: boolean) => void;
   locale: string;
   t: ReturnType<typeof useTranslations<"directions">>;
   /** 이 필드 전용 최근 장소 목록(출발지·도착지 분리 저장, 스펙 2026-07-26) */
@@ -2897,9 +2930,9 @@ function EndpointField({
       setCandidateRevision((r) => r + 1);
     } else if (placesFailed) {
       // 3-state: "0건"과 "조회 실패"를 뭉개지 않는다(실패한 트랙이 있으면 나머지가 0건이어도 오류).
-      announce(t("candidateError"));
+      announce(t("candidateError"), undefined, true);
     } else {
-      announce(`${t("candidateNone")}${stopTail}`);
+      announce(`${t("candidateNone")}${stopTail}`, undefined, true);
     }
   }
 
@@ -2931,7 +2964,7 @@ function EndpointField({
       const target = addr.roadAddrPart1 || addr.roadAddr;
       const r = await resolveAddressCoord(target);
       if (r.kind !== "resolved") {
-        announce(t("coordError"));
+        announce(t("coordError"), undefined, true);
         return;
       }
       // 라틴 표기는 juso 공식 영문 주소(E28, iOS `geocode` 동형) — 확정 시점에 손에 있는 값이다.

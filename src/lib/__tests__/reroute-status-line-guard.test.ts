@@ -62,8 +62,8 @@ describe("안드로이드 WalkGuideModel 자동 재조회 채택", () => {
   );
 
   it("① 상태 행은 statusLine, 음성은 spoken", () => {
-    expect(block).toContain('statusText = if (notice != null) "$notice ${lines.statusLine}" else lines.statusLine');
-    expect(block).toContain('val spoken = if (notice != null) "$notice ${lines.spoken}" else lines.spoken');
+    expect(block).toContain('statusText = listOfNotNull(away, notice, lines.statusLine).joinToString(" ")');
+    expect(block).toContain('val spoken = listOfNotNull(away, notice, lines.spoken).joinToString(" ")');
     expect(block).toMatch(/announce\(spoken,/);
     expect(block).not.toMatch(/statusText = spoken\b/);
   });

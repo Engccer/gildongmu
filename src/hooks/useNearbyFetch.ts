@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useLocale } from "next-intl";
 import { awaitGeolocation } from "@/lib/geolocation";
 import { awaitManualLocation } from "@/lib/effective-location";
 import { isInKorea } from "@/lib/coverage";
@@ -75,6 +76,7 @@ interface Options<T> {
  * in-flight 잠금도 boolean 대신 ID — 이전 요청의 해제가 새 요청의 잠금을 풀지 못한다.
  */
 export function useNearbyFetch<T>({ source, coverage = "korea", fetchAt, parse, onClose }: Options<T>) {
+  const locale = useLocale();
   const [status, setStatus] = useState<NearbyStatus<T>>({ kind: "idle" });
   /** done 커밋마다 증가 — useRevealMore의 표시 수 리셋 신호(내부 배선, 포커스 신호 아님). */
   const [doneSeq, setDoneSeq] = useState(0);
@@ -150,7 +152,7 @@ export function useNearbyFetch<T>({ source, coverage = "korea", fetchAt, parse, 
           setStatus({ kind: "empty", detail: parsed.detail });
           return;
         }
-        const at = new Date().toLocaleTimeString(undefined, {
+        const at = new Date().toLocaleTimeString(locale, {
           hour: "2-digit",
           minute: "2-digit",
         });

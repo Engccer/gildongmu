@@ -449,8 +449,8 @@
     <string name="android_station_phoneMissing">No station phone number available.</string>
     <string name="android_station_phonePending">Looking up the station phone number.</string>
     <string name="android_station_railFacilities">Accessibility facilities (rail)</string>
-    <string name="android_station_refreshPartlyFailed">Some information couldn\'t be refreshed</string>
-    <string name="android_station_refreshed">Refreshed</string>
+    <string name="android_station_refreshPartlyFailed">Some information couldn\'t be refreshed.</string>
+    <string name="android_station_refreshed">Refreshed.</string>
     <string name="android_station_seoulFacilities">Accessibility facilities (Seoul subway)</string>
     <string name="android_tab_chat">Chat</string>
     <string name="android_tab_directions">Directions</string>
@@ -672,6 +672,7 @@
     <string name="chat_progress_tool_search_web">web search</string>
     <string name="chat_progress_tool_unknown">information</string>
     <string name="chat_reviewPlacesHeading">Top %1$s by Naver reviews</string>
+    <string name="chat_routeFromTo">%1$s to %2$s</string>
     <string name="chat_send">Send</string>
     <string name="chat_source_airkorea">AirKorea</string>
     <string name="chat_source_juso">Road Name Address, Ministry of the Interior and Safety</string>
@@ -1083,7 +1084,7 @@
     <string name="privacy_activity">In the iOS app, the step count shown when you arrive with walking guidance and the body weight you enter in Settings are used only on your device; they are never transmitted or stored.</string>
     <string name="privacy_agent">If you use Gildongmu\'s tools through an AI agent browser that supports WebMCP, the tool output is sent to that agent\'s provider. What is sent: your search query and results (place names, addresses, phone numbers), place information (a station\'s first and last trains, facilities, real-time arrivals, barrier-free facilities), and for directions the origin, destination and via names, the route summary and guidance sentences. Coordinates are never sent, but this information can reveal your location and movements. This works only when Gildongmu is opened in an AI agent browser that supports WebMCP. It does nothing in a regular browser, and there is no separate setting inside Gildongmu.</string>
     <string name="privacy_analytics">Web traffic is measured anonymously with Vercel Analytics. It uses no cookies and stores no information that identifies you.</string>
-    <string name="privacy_chat">In AI chat, your questions, the conversation, the place you are viewing, and your current location are sent to OpenAI or Google Gemini, depending on your settings, to generate answers. In the experimental version, Anthropic Claude can also be chosen. Your last question and answer are also sent to Google Gemini to suggest follow-up questions. Questions that need a web search are also sent to Perplexity. When you ask by voice while walking, the text of your question, your current location, the list of nearby places, and what was just announced to you are sent to OpenAI, Google Gemini, or Anthropic Claude to generate answers, and your voice audio never leaves your device. In the experimental version, questions asked by voice that need a web search are also sent to Perplexity. Answers are AI-generated and may be inaccurate.</string>
+    <string name="privacy_chat">In AI chat, your questions, the conversation, the place you are viewing, and your current location are sent to OpenAI or Google Gemini, depending on your settings, to generate answers. In the experimental version, Anthropic Claude can also be chosen. Your last question and answer are also sent to Google Gemini to suggest follow-up questions. Questions that need a web search are also sent to Perplexity. When you ask by voice while walking, the text of your question, your current location, the list of nearby places, and what was just announced to you are sent to OpenAI, Google Gemini, or Anthropic Claude to generate answers, and your voice audio never leaves your device. Questions asked by voice that need a web search are also sent to Perplexity. Answers are AI-generated and may be inaccurate.</string>
     <string name="privacy_contact">For questions about the service or this policy, email engccer@gmail.com.</string>
     <string name="privacy_contactHeading">Contact</string>
     <string name="privacy_dictation">Dictation in the iOS app is processed on your device, so audio never leaves it. Dictation on the web sends audio to Deepgram for transcription and does not store it afterwards.</string>
@@ -1251,6 +1252,7 @@
     <string name="station_unknown">Unknown</string>
     <string name="station_wheelchairLifts">Wheelchair lifts</string>
     <string name="station_yes">Available</string>
+    <string name="stationMeta_error">Couldn\'t load line info.</string>
     <string name="stationMeta_heading">Station info</string>
     <string name="stationMeta_lines">Lines</string>
     <string name="stationMeta_operator">Operator</string>

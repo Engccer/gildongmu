@@ -449,8 +449,8 @@
     <string name="android_station_phoneMissing">Aucun numéro de la gare.</string>
     <string name="android_station_phonePending">Recherche du numéro de la gare.</string>
     <string name="android_station_railFacilities">Équipements d\'accessibilité (rail)</string>
-    <string name="android_station_refreshPartlyFailed">Certaines informations n\'ont pas pu être actualisées</string>
-    <string name="android_station_refreshed">Actualisé</string>
+    <string name="android_station_refreshPartlyFailed">Certaines informations n\'ont pas pu être actualisées.</string>
+    <string name="android_station_refreshed">Actualisé.</string>
     <string name="android_station_seoulFacilities">Équipements d\'accessibilité (métro de Séoul)</string>
     <string name="android_tab_chat">Chat</string>
     <string name="android_tab_directions">Itinéraire</string>
@@ -672,6 +672,7 @@
     <string name="chat_progress_tool_search_web">recherche web</string>
     <string name="chat_progress_tool_unknown">informations</string>
     <string name="chat_reviewPlacesHeading">{1, plural, one {%1$s lieu} other {%1$s lieux}} par avis Naver</string>
+    <string name="chat_routeFromTo">De %1$s à %2$s</string>
     <string name="chat_send">Envoyer</string>
     <string name="chat_source_airkorea">AirKorea</string>
     <string name="chat_source_juso">Adresse postale (MOIS)</string>
@@ -1083,7 +1084,7 @@
     <string name="privacy_activity">Dans l\'app iOS, le nombre de pas affiché à l\'arrivée avec le guidage piéton et le poids saisi dans les Réglages sont utilisés uniquement sur l\'appareil : ils ne sont ni transmis ni conservés.</string>
     <string name="privacy_agent">Si vous utilisez les outils de Gildongmu via un navigateur à agent IA compatible WebMCP, la sortie des outils est transmise au fournisseur de cet agent. Sont transmis : votre recherche et ses résultats (noms de lieux, adresses, numéros de téléphone), les informations sur le lieu (premier et dernier train d\'une gare, équipements, arrivées en temps réel, équipements accessibles) et, pour les itinéraires, les noms du départ, de la destination et du point de passage, le résumé de l\'itinéraire et les phrases de guidage. Les coordonnées ne sont jamais transmises, mais ces informations peuvent révéler votre position et vos déplacements. Cela ne fonctionne que si Gildongmu est ouvert dans un navigateur à agent IA compatible WebMCP. Dans un navigateur ordinaire, rien ne se passe, et il n\'y a aucun réglage séparé dans Gildongmu.</string>
     <string name="privacy_analytics">L\'audience du site est mesurée de manière anonyme avec Vercel Analytics. Aucun cookie n\'est utilisé et aucune information permettant de vous identifier n\'est conservée.</string>
-    <string name="privacy_chat">Dans le chat IA, vos questions, la conversation, le lieu consulté et votre position actuelle sont envoyés à OpenAI ou à Google Gemini, selon vos réglages, pour générer les réponses. Dans la version expérimentale, Anthropic Claude peut aussi être choisi. Pour suggérer des questions, votre dernière question et la réponse sont aussi transmises à Google Gemini. Les questions nécessitant une recherche web sont aussi transmises à Perplexity. Lorsque vous posez une question à voix haute en marchant, le texte de votre question, votre position actuelle, la liste des lieux à proximité et ce qui vient de vous être annoncé sont envoyés à OpenAI, à Google Gemini ou à Anthropic Claude pour générer les réponses, et l\'audio de votre voix ne quitte pas votre appareil. Dans la version expérimentale, les questions posées à voix haute qui nécessitent une recherche web sont aussi transmises à Perplexity. Les réponses sont générées par IA et peuvent être inexactes.</string>
+    <string name="privacy_chat">Dans le chat IA, vos questions, la conversation, le lieu consulté et votre position actuelle sont envoyés à OpenAI ou à Google Gemini, selon vos réglages, pour générer les réponses. Dans la version expérimentale, Anthropic Claude peut aussi être choisi. Pour suggérer des questions, votre dernière question et la réponse sont aussi transmises à Google Gemini. Les questions nécessitant une recherche web sont aussi transmises à Perplexity. Lorsque vous posez une question à voix haute en marchant, le texte de votre question, votre position actuelle, la liste des lieux à proximité et ce qui vient de vous être annoncé sont envoyés à OpenAI, à Google Gemini ou à Anthropic Claude pour générer les réponses, et l\'audio de votre voix ne quitte pas votre appareil. Les questions posées à voix haute qui nécessitent une recherche web sont aussi transmises à Perplexity. Les réponses sont générées par IA et peuvent être inexactes.</string>
     <string name="privacy_contact">Pour toute question sur le service ou cette politique, écrivez à engccer@gmail.com.</string>
     <string name="privacy_contactHeading">Contact</string>
     <string name="privacy_dictation">La dictée dans l\'app iOS est traitée sur l\'appareil : l\'audio ne le quitte jamais. La dictée sur le web envoie l\'audio à Deepgram pour transcription et ne le conserve pas ensuite.</string>
@@ -1251,6 +1252,7 @@
     <string name="station_unknown">Inconnu</string>
     <string name="station_wheelchairLifts">Élévateurs pour fauteuil roulant</string>
     <string name="station_yes">Disponible</string>
+    <string name="stationMeta_error">Impossible de charger les infos sur les lignes.</string>
     <string name="stationMeta_heading">Infos sur la station</string>
     <string name="stationMeta_lines">Lignes</string>
     <string name="stationMeta_operator">Exploitant</string>

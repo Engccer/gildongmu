@@ -9,7 +9,7 @@
  * (길찾기 결과의 총 소요 시간과 같은 기준이라 문장이 「약」으로 말한다).
  */
 import { parseBusArrmsg } from "./bus-arrival-en";
-import type { TransitGuideRoute, TransitPhase, TransitSignal } from "./transit-guide";
+import type { TransitGuideLeg, TransitGuideRoute, TransitPhase, TransitSignal } from "./transit-guide";
 
 export interface TransitRemainingInput {
   route: TransitGuideRoute;
@@ -78,6 +78,25 @@ function sumOrNull(values: (number | null | undefined)[]): number | null {
     total += v;
   }
   return total;
+}
+
+/**
+ * 승차 중 상태 문장 「약 N개 정거장.」의 수(A95) — 이 구간의 하차역까지. 지금 역(`hereStopIndex`)에서, 모르면 탄 역에서 센다.
+ * 둘 다 모르거나 계획한 승차역이면 구간 전체다. 지금 역에서 세는 식은 `transitRemaining`의 승차 중과 같아 아래 줄과 어긋나지
+ * 않는다. 셀 정거장이 없으면 null(문장 없음). 공유 fixture `transit-riding-stops-cases.json`.
+ */
+export function transitRidingStops(
+  leg: Pick<TransitGuideLeg, "stationCount" | "viaStops">,
+  hereStopIndex: number | null,
+  boardedStopIndex: number | null,
+): number | null {
+  const count = leg.stationCount;
+  const viaLast = leg.viaStops.length - 1;
+  const here = hereStopIndex != null && viaLast > 0 && hereStopIndex <= viaLast ? hereStopIndex : null;
+  const boarded = boardedStopIndex != null && boardedStopIndex > 0 && boardedStopIndex < viaLast ? boardedStopIndex : null;
+  const from = here ?? boarded;
+  const stops = from == null ? count : count == null ? viaLast - from : Math.min(viaLast - from, count);
+  return stops != null && stops > 0 ? stops : null;
 }
 
 export function transitRemaining(input: TransitRemainingInput): TransitRemaining | null {

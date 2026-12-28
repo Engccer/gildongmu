@@ -20,7 +20,7 @@ npm run dev
 
 | 무엇 | 어디 |
 |---|---|
-| 웹 도메인 | `src/lib/site.ts`의 `SITE_ORIGIN`(+ `APP_STORE_URL`·npm URL 상수), `public/llms.txt`, ODsay referer(`src/lib/providers/odsay.ts`. ODsay는 등록한 URI로 키를 식별하므로 새 도메인을 ODsay 콘솔에 URI 앱으로 등록해야 한다) |
+| 웹 도메인 | `src/lib/site.ts`의 `SITE_ORIGIN`(+ `APP_STORE_URL`·npm URL 상수), `public/llms.txt`, ODsay referer(`src/lib/providers/odsay-fetch.ts`의 `ODSAY_REFERER`. ODsay는 등록한 URI로 키를 식별하므로 새 도메인을 ODsay 콘솔에 URI 앱으로 등록해야 한다) |
 | iOS가 부르는 API 주소 | `ios/Gildongmu/AppConfig.swift`의 `apiBaseURL`(개발 중엔 `GILDONGMU_API_BASE_URL` 환경변수로 덮어쓸 수 있다) |
 | CLI·MCP 기본 API 주소 | `packages/cli/src/lib/config.ts`의 `DEFAULT_API_URL`, `packages/mcp/src/index.ts`의 `API_URL`. 배포하려면 두 `package.json`의 `name`도 바꾼다(`gildongmu`·`gildongmu-mcp`는 이 프로젝트가 쓴다) |
 | iOS 번들 ID·팀 | `ios/Gildongmu.xcodeproj/project.pbxproj`의 `PRODUCT_BUNDLE_IDENTIFIER`(정식 `space.dodoplanet.gildongmu`, 실험판 `.dev`)와 `DEVELOPMENT_TEAM`, `ios/ExportOptions.plist`의 `teamID`, `ios/scripts/asc-submit.mjs`·`check-release-artifact.mjs`의 번들 ID 상수 |
@@ -52,4 +52,4 @@ npm run dev
 
 ## 6. 공공데이터를 파일로 넣을 때
 
-기관 자료를 내려받아 저장소에 넣기 전에 승인 화면·보안각서·이용약관의 **재배포·국외 반출·좌표 표시** 조항을 읽는다. 이 프로젝트가 행정안전부 내비게이션용 DB를 끝내 넣지 않은 이유가 그것이다(`docs/BACKLOG.md`). 런타임 API 호출은 이 문제가 없다.
+기관 자료를 내려받아 저장소에 넣기 전에 승인 화면·보안각서·이용약관의 **재배포·국외 반출·좌표 표시** 조항을 읽는다. 이 프로젝트가 행정안전부 내비게이션용 DB를 끝내 넣지 않은 이유가 그것이다(`docs/BACKLOG.md`). 런타임 API는 파일을 싣지 않지만 캐시·재제공·좌표 표시 조항이 따로 있으니 그 약관도 읽는다.

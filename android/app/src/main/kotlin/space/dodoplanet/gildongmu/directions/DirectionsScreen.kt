@@ -55,6 +55,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.withStateAtLeast
 import space.dodoplanet.gildongmu.a11y.AppScreenScaffold
 import space.dodoplanet.gildongmu.a11y.landingTarget
+import space.dodoplanet.gildongmu.a11y.rememberPopReturnWait
 import space.dodoplanet.gildongmu.a11y.pinnedMoves
 import space.dodoplanet.gildongmu.a11y.reorderCustomActions
 import space.dodoplanet.gildongmu.a11y.rememberMovedRowLanding
@@ -74,6 +75,7 @@ import space.dodoplanet.gildongmu.kit.DirectionsMode
 import space.dodoplanet.gildongmu.kit.DirectionsModeOutcome
 import space.dodoplanet.gildongmu.guide.GuideSession
 import space.dodoplanet.gildongmu.guide.ui.ObserveA11yFocus
+import space.dodoplanet.gildongmu.guide.spokenDestName
 import space.dodoplanet.gildongmu.guide.ui.GuideHandoffFailureRow
 import space.dodoplanet.gildongmu.guide.ui.carGuideStartSlot
 import space.dodoplanet.gildongmu.guide.ui.transitGuideStartSlot
@@ -116,9 +118,10 @@ fun DirectionsScreen(
     // 든다(`FormUiState`). 펼침은 saveable — 역 상세 push로 이 목적지가 컴포지션에서 내려갔다 돌아와도 보던 경로가 펼친 그대로다.
     val formState = rememberFormUiState()
     // pop 복귀 착지: 설정 → 상단 바 설정 버튼(spec §14-1), 역 상세(E45) → 작업 메뉴를 실행한 그 브리핑 줄.
+    val awaitPopReturn = rememberPopReturnWait()
     LaunchedEffect(Unit) {
         val key = takeSettingsReturn() ?: return@LaunchedEffect
-        withFrameNanos { }
+        awaitPopReturn()
         val target = if (key == SETTINGS_RETURN_KEY) settingsFocus else formState.stationRowFocus[key.removePrefix(STATION_RETURN_PREFIX)]
         runCatching { target?.requestFocus() }.onFailure { Log.w("DirectionsScreen", "복귀 착지 실패 $key", it) }
     }
@@ -517,7 +520,7 @@ private fun DirectionsForm(
             // 제목은 세션이 든 목적지(폼 도착지는 안내 중 바뀔 수 있다). 누르면 섹션이 사라지므로 조회 버튼을 먼저 선점한다(헌장 §5).
             val guideUi = if (GuideSession.isAttached) GuideSession.walk.ui.collectAsState().value else null
             if (guideUi?.isTracking == true) {
-                SectionHeading(joinText(strings.get("beacon.heading"), guideUi.destinationLabel))
+                SectionHeading(joinText(strings.get("beacon.heading"), spokenDestName(guideUi.destinationLabel, guideUi.destinationRoman, dataLocale == DataLocale.en)))
                 Button(
                     onClick = { ui.submitFocus.requestFocus(); GuideSession.walk.stopByUser() },
                     modifier = Modifier.tapTarget().testTag("directions-guide-stop"),

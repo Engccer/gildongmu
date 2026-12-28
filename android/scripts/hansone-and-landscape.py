@@ -60,7 +60,7 @@ def app_on_top() -> bool:
 def press(spec: str, wait: float = STEP_WAIT, label: str | None = None) -> list[str]:
     since = h7.now()
     out = h7.brl(spec, label=label, wait=wait, quiet=QUIET if wait == STEP_WAIT else None)
-    if not out:
+    if not out and not h7.edge:
         time.sleep(1.0)
         out = h7.lcd(since)
     return [norm(o) for o in out]
@@ -80,7 +80,7 @@ def find(text: str, first: str = "next", limit: int = 14) -> str | None:
             if text in line:
                 time.sleep(1.2)
                 return line
-            if line and line == seen:
+            if h7.edge or (line and line == seen):
                 break
             seen = line or seen
     return None

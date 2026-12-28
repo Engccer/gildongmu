@@ -1323,6 +1323,12 @@ final class GuideFormSyncStore {
         defer { pendingWaypoint = nil }
         return pendingWaypoint
     }
+
+    /// 채워 여는 길찾기(프리필)가 남은 값을 버린다(A100).
+    func discard() {
+        pending = nil
+        pendingWaypoint = nil
+    }
 }
 
 /// 경유지 폼 동기화 채널의 한 칸: 세우기 또는 비우기(안드로이드 `GuideWaypointSync`). 비우기는 지운 경유지의 좌표를 싣고

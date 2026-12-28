@@ -33,6 +33,8 @@ import space.dodoplanet.gildongmu.audio.handlerPostDelayed
 import space.dodoplanet.gildongmu.audio.toneAudioAttributes
 import space.dodoplanet.gildongmu.directions.journeyEgressLine
 import space.dodoplanet.gildongmu.i18n.AppLocale
+import space.dodoplanet.gildongmu.location.LocationException
+import space.dodoplanet.gildongmu.location.toNearbyError
 import space.dodoplanet.gildongmu.nearby.SceneLookup
 import space.dodoplanet.gildongmu.kit.WalkRouteVariant
 import space.dodoplanet.gildongmu.kit.BeaconDest
@@ -53,6 +55,7 @@ import space.dodoplanet.gildongmu.kit.journeyStep
 import space.dodoplanet.gildongmu.kit.models.EgressKind
 import space.dodoplanet.gildongmu.kit.GuideSessionCoordinator
 import space.dodoplanet.gildongmu.kit.NearbyCoord
+import space.dodoplanet.gildongmu.kit.NearbyCoordinateSource
 import space.dodoplanet.gildongmu.kit.NearbyService
 import space.dodoplanet.gildongmu.kit.RouteService
 import space.dodoplanet.gildongmu.kit.TransitPositionService
@@ -161,6 +164,11 @@ object GuideSession : GuideTripHost {
      */
     var pendingSheetReturn: String? = null
 
+    /** 띠바를 눌러 펼친 화면(A96). 그 시트의 진입 착지가 한 번 소비해 창 이름이 나온 뒤에 앉는다 — 처음 열리는 시트는 기다리지 않는다. */
+    var expandedFromBand: GuideScreenKind? = null
+
+    fun consumeExpandedFromBand(kind: GuideScreenKind): Boolean = (expandedFromBand == kind).also { expandedFromBand = null }
+
     /** 중첩 화면(장소 상세)이 스택에서 빠졌다 — 안내 화면이 남아 있으면 시트를 다시 연다. 없으면(그 사이 종료·소거) 착지 표식도 버린다. */
     fun reopenAfterNestedScreen() {
         // 구간을 넘기는 사이(E97)의 화면 공백도 안내가 이어지는 중이다 — 다음 시트가 펼쳐진 채 선다.
@@ -183,7 +191,28 @@ object GuideSession : GuideTripHost {
     fun sceneLookup(slot: SceneSlot, anchor: BeaconDest): SceneLookup {
         val coord = NearbyCoord(anchor.lat, anchor.lng)
         sceneLookups[slot]?.takeIf { it.anchor == coord }?.let { return it }
-        return SceneLookup(coord, uiScope, NearbyService(AppConfig.apiClient)).also { sceneLookups[slot] = it }
+        return SceneLookup(NearbyCoordinateSource.Fixed(coord), uiScope, NearbyService(AppConfig.apiClient)).also { sceneLookups[slot] = it }
+    }
+
+    /**
+     * 「지금 여기는 어디?」 창의 **지금 위치** 주변(E75, iOS `GuideOverviewSheet.hereModel`) — 창이 열릴 때 한 번 새로 재고 조회한다. 장소 상세 왕복에는
+     * 남아 다시 조회하지 않고(목록이 바뀌면 돌아온 커서가 갈 곳을 잃는다, A64), 창이 닫히면 버린다.
+     */
+    var hereLookup: SceneLookup? = null
+        private set
+
+    fun openHereScene() {
+        closeHereScene()
+        // 실시간 안내는 실좌표다(수동 위치를 지나지 않는다). 추적 밖의 옛 좌표를 "지금"으로 말하지 않게 캐시를 버린다.
+        val here = NearbyCoordinateSource.Current {
+            try { AppConfig.locationStore.currentCoordinate(force = true) } catch (e: LocationException) { throw e.toNearbyError() }
+        }
+        hereLookup = SceneLookup(here, uiScope, NearbyService(AppConfig.apiClient)).also { it.load() }
+    }
+
+    fun closeHereScene() {
+        hereLookup?.cancel()
+        hereLookup = null
     }
 
     private val uiScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
@@ -438,6 +467,8 @@ object GuideSession : GuideTripHost {
         walk.clearFailure()          // 새 시작이 직전 실패 행을 지운다(§7-1)
         pendingSheetReturn = null
         suppressNextBandLanding = false
+        expandedFromBand = null
+        closeHereScene()
         sceneLookups.clear()         // 지난 세션의 주변 확인 결과가 같은 목적지의 새 세션으로 새지 않게
         expandForNewSession()
         walk.tones.preload()
@@ -520,6 +551,8 @@ object GuideSession : GuideTripHost {
         // 시트 표시 초기화와 톤 프리로드(`beginBeacon`과 같은 몫) — 승차 전 도보 없이 곧장 서는 대중교통도 접힌 띠바로 서지 않고, 공유 재생기의 톤이 실린다.
         pendingSheetReturn = null
         suppressNextBandLanding = false
+        expandedFromBand = null
+        closeHereScene()
         sceneLookups.clear()
         expandForNewSession()
         if (journey == null) {  // 복합 경로의 문맥은 `startJourney`가 이미 세웠다
@@ -1010,7 +1043,7 @@ object GuideSession : GuideTripHost {
                 )
             }
             // 여정의 마지막 세션 — chained가 아니다(일반 자동차 종료 화면을 남긴다). 청취자는 늘 동승자다(안드로이드에 운전자 모드가 없다).
-            JourneyStage.taxiOut -> launchJourneyBeacon(CarStartRequest(dest = plan.dest, label = plan.destLabel, labelRoman = null, waypoint = null), token)
+            JourneyStage.taxiOut -> launchJourneyBeacon(CarStartRequest(dest = plan.dest, label = plan.destLabel, labelRoman = plan.destRoman, waypoint = null), token)
         }
     }
 
@@ -1466,7 +1499,7 @@ object GuideSession : GuideTripHost {
             val transitModel = GuideSession.transitModel
             val transitUi = transitModel?.ui?.value
             if (transitUi != null && transitUi.isTracking) {
-                return transitNotificationTitleText(transitUi, strings) to transitBandSummaryText(transitUi, strings, transitModel.transitGuideIsEn)
+                return transitNotificationTitleText(transitUi, strings, transitModel.transitGuideIsEn) to transitBandSummaryText(transitUi, strings, transitModel.transitGuideIsEn)
             }
             return strings.get("android.guide.notificationChannel") to journeyStatusText(GuideSession._journeyUi.value, strings)
         }

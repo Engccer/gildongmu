@@ -3,8 +3,8 @@
  * 각 도구는 provider를 직접 호출해 LLM용 data를 만들고, 카드 마운트 지시(render)와
  * 출처(source)를 함께 반환한다. 도구 내부 실패는 호출자(agent-loop)가 흡수한다.
  */
-import type { ExecutionContext, RouteStartRenderPayload, ToolResult } from "./types";
-import { haversineMeters } from "@/lib/geo";
+import type { ExecutionContext, RouteOpenRenderPayload, RouteStartRenderPayload, ToolResult } from "./types";
+import { annotateDistances, haversineMeters } from "@/lib/geo";
 import type { Place, PlaceSort } from "@/lib/types";
 import {
   barrierFreePlaceToPlace,
@@ -104,6 +104,8 @@ interface ResolvedCoord {
   resolvedPlace?: string;
   /** 고른 장소의 이름만(주소 없이). 결과에서 그 장소 자신을 가를 때 쓴다(E88 ⓒ). 모델 재료에 싣지 않는다. */
   resolvedName?: string;
+  /** 고른 장소의 서버 로마자(`Place.nameRoman`). 카드 렌더에만 싣는다(E93). */
+  resolvedRoman?: string | null;
 }
 
 /**
@@ -120,7 +122,7 @@ async function resolveCoord(
     const p = r.places[0];
     if (!p) return undefined;
     const addr = p.roadAddress || p.address;
-    return { lat: p.lat, lng: p.lng, resolvedPlace: addr ? `${p.name} (${addr})` : p.name, resolvedName: p.name };
+    return { lat: p.lat, lng: p.lng, resolvedPlace: addr ? `${p.name} (${addr})` : p.name, resolvedName: p.name, resolvedRoman: p.nameRoman ?? null };
   }
   return anchorOf(ctx);
 }
@@ -198,11 +200,39 @@ function spokenOriginBlocksStart(named: ResolvedCoord | undefined, ctx: Executio
 /**
  * 안내 시작 버튼이 없는 답임을 모델에게 알린다(A84). 지침은 「경로가 정해지면 답 아래 안내 시작 버튼」이라 말해, 이 신호가 없으면
  * 모델이 없는 버튼을 안내했다(2026-11-28 실사용). 버튼을 그리는 클라이언트(`route-start` 신고)에만 싣는다.
+ * [길찾기에서 열기] 카드가 실제로 붙는 답(`openCard`, E93)에는 그 버튼이 있다고 말한다.
  */
-function noStartButtonNote(blocked: boolean, ctx: ExecutionContext): { guideStart?: string } {
-  return blocked && ctx.routeStart
-    ? { guideStart: "말한 출발지에서 출발하는 경로라 답 아래에 안내 시작 버튼이 없습니다. 실시간 안내는 지금 위치에서만 시작할 수 있습니다." }
-    : {};
+function noStartButtonNote(blocked: boolean, openCard: boolean, ctx: ExecutionContext): { guideStart?: string } {
+  if (!blocked || !ctx.routeStart) return {};
+  return {
+    guideStart: openCard
+      ? "말한 출발지에서 출발하는 경로라 답 아래에 안내 시작 버튼이 없고, 이 경로를 길찾기 화면에서 여는 버튼만 있습니다. 실시간 안내는 지금 위치에서만 시작할 수 있습니다."
+      : "말한 출발지에서 출발하는 경로라 답 아래에 안내 시작 버튼이 없습니다. 실시간 안내는 지금 위치에서만 시작할 수 있습니다.",
+  };
+}
+
+/**
+ * 말한 출발지의 답에 다는 [길찾기에서 열기] 카드(E93). `route-open`을 신고하지 않은 요청이면 undefined다(종전대로 카드 없음).
+ * 경로를 찾은 때에만 부른다. 카드용 조회는 하지 않는다 — 버튼을 누르면 길찾기 화면이 조회한다.
+ */
+function routeOpenRender(
+  p: Place,
+  named: ResolvedCoord | undefined,
+  via: RouteStartRenderPayload["via"],
+  ctx: ExecutionContext,
+): RouteOpenRenderPayload | undefined {
+  if (!ctx.routeOpen || !named?.resolvedName) return undefined;
+  return {
+    type: "route-open",
+    origin: { lat: named.lat, lng: named.lng },
+    originLabel: named.resolvedName,
+    originRoman: named.resolvedRoman ?? null,
+    dest: { lat: p.lat, lng: p.lng },
+    destLabel: p.name,
+    destRoman: p.nameRoman ?? null,
+    destPhone: p.phone || null,
+    via,
+  };
 }
 
 /** 말한 출발지로 조회한 답에 싣는 조각 — 실제로 고른 장소(키워드 검색 첫 결과라 말한 곳과 다를 수 있다). */
@@ -344,7 +374,8 @@ export async function executeFunction(
   const src = sourceFor(name, ctx);
   switch (name) {
     case "search_places": {
-      const query = String(args.query ?? "");
+      const keyword = String(args.query ?? "");
+      const place = typeof args.place === "string" ? args.place.trim() : "";
       // 장소 앵커 있으면 그 장소 기준, 없으면 현재 위치 — 다른 좌표 도구와 동일.
       // 좌표가 있어도 기본은 정확도순이다(카카오가 근접성을 섞을 뿐이다). 「가까운 ○○」는 sort=distance라야 가장 가까운 곳이 온다.
       const anchor = anchorOf(ctx);
@@ -358,6 +389,20 @@ export async function executeFunction(
           : args.sort === "review" && ctx.dataLocale === "ko"
             ? "review"
             : undefined;
+      if (place && sort === "distance") {
+        // 말한 지명에서 가까운 순(A92). 기기 위치로 대신하면 다른 동네의 가까운 곳을 그 지명 근처라고 답한다.
+        const named = await resolveCoord(place, ctx);
+        if (!named) return { data: placeNotFound(place) };
+        const gated = namedPlaceCoverageGate({ lat: named.lat, lng: named.lng, label: named.resolvedPlace ?? place });
+        if (gated) return gated;
+        const near = await searchPlaces({ query: keyword, lang: ctx.dataLocale, lat: named.lat, lng: named.lng, sort });
+        // 카드의 거리는 다른 검색 카드와 같은 기준(앵커 또는 지금 위치)으로 다시 단다 — 지명에서 잰 값이 내 거리로 읽히지 않게.
+        const bare = near.places.map((p) => ({ ...p, distanceMeters: undefined }));
+        const cards = anchor ? annotateDistances(bare, anchor) : bare;
+        return { data: placesToData(near.places, named), render: placesToRender(cards, sort), source: src };
+      }
+      // 거리순이 아닌 검색은 지명을 query로 받는다. place로 왔으면 옮겨 넣는다(버리면 기기 근처를 답한다).
+      const query = place && !keyword.includes(place) ? `${place} ${keyword}` : keyword;
       const result = await searchPlaces({
         query,
         lang: ctx.dataLocale,
@@ -775,7 +820,8 @@ export async function executeFunction(
       // 카드는 경유 없는 경로를 self-fetch하므로 경유지가 있으면 내지 않는다(산문이 정본).
       // 안내 시작 카드를 신고한 요청(E83 R2)에는 옛 요약 카드를 어느 갈래에서도 내지 않는다 — 경로를 찾은 때에만 `route-start`가 간다(R3).
       const startCard = ctx.routeStart !== undefined;
-      // 말한 출발지(E88): 종전 카드는 기기 위치로 다시 조회하고 안내 시작 카드는 실제 위치에서만 시작하므로 어느 렌더도 내지 않는다.
+      // 말한 출발지(E88): 종전 카드는 기기 위치로 다시 조회하고 안내 시작 카드는 실제 위치에서만 시작하므로 둘 다 내지 않는다.
+      // `route-open`을 신고한 요청에는 [길찾기에서 열기] 카드를 낸다(E93).
       const originName = originArg(args);
       const render = args.via || startCard || originName ? undefined : { type: "car-route" as const, dest };
       // en(NCP)도 경유지를 받는다(E94 2026-12-02 실호출 — `/api/route/car`와 같은 분기). 종전엔 미지원 마커였다.
@@ -791,6 +837,7 @@ export async function executeFunction(
       const viaGated = via && coverageGate(via);
       if (viaGated) return viaGated;
       const blocked = spokenOriginBlocksStart(named, ctx);
+      const openRender = blocked ? routeOpenRender(p, named, routeStartVia(via), ctx) : undefined;
       const briefing = useEn
         ? await getCarRouteBriefingEn({ origin, dest: { lat: p.lat, lng: p.lng }, via: via && { lat: via.lat, lng: via.lng } })
         : await getCarRoute({ origin, dest: { lat: p.lat, lng: p.lng }, via: viaCoord(via) });
@@ -800,11 +847,11 @@ export async function executeFunction(
           ...originNote(named),
           ...(via ? { via: { name: via.name, stepIndex: briefing.waypoint?.stepIndex ?? null } } : {}),
           briefing,
-          ...noStartButtonNote(blocked, ctx),
+          ...noStartButtonNote(blocked, openRender !== undefined, ctx),
         },
         // 경유지가 있어도 낸다(`via` 실음, 판정 7) — 그 경유지로 안내를 시작할 수 있는지는 클라이언트가 가른다(R9·R10).
         render: blocked
-          ? undefined
+          ? openRender
           : startCard
             ? routeStartRender(p, { mode: "car", via: routeStartVia(via), carProvider: briefing.provider ?? null })
             : render,
@@ -838,17 +885,19 @@ export async function executeFunction(
       // ⚠ 과금: 수단을 한정한 조회는 URL에 `SearchPathType`이 붙어 한정 없는 조회와 캐시 항목이 따로다(ODsay 호출 1회).
       const route = await getTransitRoute({ origin, dest: { lat: p.lat, lng: p.lng }, ...modeAxis, exitChoice: false });
       const blocked = spokenOriginBlocksStart(named, ctx);
+      const openRender = blocked && route ? routeOpenRender(p, named, null, ctx) : undefined;
       const data = {
         destination: p.name,
         ...originNote(named),
-        ...noStartButtonNote(blocked, ctx),
+        ...noStartButtonNote(blocked, openRender !== undefined, ctx),
         ...(mode ? { mode } : {}),
         route,
         // 「그 수단만으로는 없음」은 「경로 없음」과 다르다(조회 실패는 위에서 throw).
         ...(mode && !route ? NO_ROUTE_WITH_MODE : {}),
       };
       // 말한 출발지의 답에는 안내 시작 카드도 없다(안내는 실제 위치에서만 시작한다) — 카드용 조회도 하지 않는다. 지금 위치면 낸다(A84).
-      if (!routeStart || !route || blocked) return { data, render, source: src };
+      if (blocked) return { data, render: openRender, source: src };
+      if (!routeStart || !route) return { data, render, source: src };
       // 카드가 싣는 결과는 길찾기 화면이 받는 것과 같은 옵션으로 한 번 더 받는다(E83 spec §4 — 경유 정류장·노선 집합·데이터 언어):
       // 화면이 그 결과로 대중교통 섹션을 그대로 세우고 안내를 시작한다. 모델에 주는 `data`는 위 조회 그대로다(신고와 무관하게 같다).
       // ⚠ 과금: 한국어 데이터 로케일은 위 조회와 ODsay URL이 같아 캐시를 탄다(추가 호출 0). 영어 데이터 로케일은 `lang`이 달라
@@ -925,6 +974,7 @@ export async function executeFunction(
       // 그대로 data에 실어 LLM이 "경로를 찾지 못했다"로 해석하게 한다.
       const blocked = spokenOriginBlocksStart(named, ctx);
       if (!briefing) return { data: { destination: p.name, ...originNote(named), briefing: null }, source: src };
+      const openRender = blocked ? routeOpenRender(p, named, routeStartVia(via), ctx) : undefined;
       // 경유지 도착 스텝은 절단 밖에 두지 않는다 — stepIndex가 LLM이 받은 배열 범위 밖을 가리키면
       // 존재하지 않는 스텝을 추론(날조)하게 된다(리뷰 검출 2026-08-23).
       const stepsCap = Math.max(WALK_STEPS_CAP, (briefing.waypoint?.stepIndex ?? -1) + 1);
@@ -943,11 +993,13 @@ export async function executeFunction(
           // 안전 문장은 steps[0]에 이미 삽입돼 있어 LLM 재량과 무관하게 전달된다 —
           // stepFree 상태값도 함께 실어 LLM이 명시적으로 언급할 수 있게 한다.
           ...(briefing.stepFree ? { stepFree: briefing.stepFree } : {}),
-          ...noStartButtonNote(blocked, ctx),
+          ...noStartButtonNote(blocked, openRender !== undefined, ctx),
         },
         // 안내 시작 카드(E83) — 신고한 요청에만. 도보 안내는 시작할 때 경로를 새로 받으므로 도착지·경유지·계단 회피만 싣는다(R4).
         // 말한 출발지의 답에는 내지 않는다(E88 — 안내는 실제 위치에서만 시작한다). 지금 위치를 이름으로 말했으면 낸다(A84).
+        // 대신 [길찾기에서 열기] 카드를 낸다(E93, `route-open`을 신고한 요청에만).
         ...(ctx.routeStart && !blocked ? { render: routeStartRender(p, { mode: "walk", via: routeStartVia(via), accessible }) } : {}),
+        ...(openRender ? { render: openRender } : {}),
         source: src,
       };
     }

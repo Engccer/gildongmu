@@ -43,7 +43,7 @@ export function JourneyStationField({
   canSearchStops: boolean;
   registerInput?: (el: HTMLInputElement | null) => void;
   focusAfterResolve: () => void;
-  announce: (text: string) => void;
+  announce: (text: string, lang?: "ko", stays?: boolean) => void;
 }) {
   const t = useTranslations("directions");
   const tJourney = useTranslations("journey");
@@ -92,12 +92,17 @@ export function JourneyStationField({
     const count = stations.length + stops.length;
     if (count > 0) {
       const base = t("candidateCount", { count });
-      announce(stopsFailed ? `${base} ${tJourney("stopSearchFailed")}` : base);
+      // 정류장 조회 실패는 목록에 줄이 없어 이 문장으로만 안다.
+      announce(stopsFailed ? `${base} ${tJourney("stopSearchFailed")}` : base, undefined, stopsFailed);
       setRevision((r) => r + 1);
     } else if (placesRes.status === "rejected" && (!stopsWanted || stopsFailed)) {
-      announce(t("candidateError"));
+      announce(t("candidateError"), undefined, true);
     } else {
-      announce(stopsFailed ? `${t("candidateNone")} ${tJourney("stopSearchFailed")}` : t("candidateNone"));
+      announce(
+        stopsFailed ? `${t("candidateNone")} ${tJourney("stopSearchFailed")}` : t("candidateNone"),
+        undefined,
+        true,
+      );
     }
   }
 

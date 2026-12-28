@@ -170,7 +170,7 @@ const useManual = () => setManualLocation({ lat: 37.55, lng: 126.95, label: "수
 function entry(over: Partial<DirectionsGuideEntry> & Pick<DirectionsGuideEntry, "action">): DirectionsGuideEntry {
   return { mode: null, via: null, accessible: false, transit: null, ...over };
 }
-function renderEntry(guide: DirectionsGuideEntry) {
+function renderEntry(guide: DirectionsGuideEntry, from?: ReturnType<typeof placeEndpoint>) {
   return render(
     <DirectionsView
       canShowWalk
@@ -178,6 +178,7 @@ function renderEntry(guide: DirectionsGuideEntry) {
       canBriefCarRoute
       canPlanJourney={false}
       canSearchJourneyStops={false}
+      initialFrom={from}
       initialTo={placeEndpoint("강남역", DEST, null)}
       initialGuide={guide}
       onBack={() => {}}
@@ -206,6 +207,20 @@ describe("채팅 경로 안내 시작 카드 → 길찾기 화면(E83)", () => {
     await waitFor(() => expect(panels.beacons.length).toBeGreaterThan(0));
     expect(autoStarted()).toEqual([]);
     expect(panels.beacons.every((b) => !b.focusTriggerOnMount)).toBe(true);
+  });
+
+  it("[길찾기에서 열기](말한 출발지, E93): 출발지·도착지·경유지를 모두 채우고 말한 출발지에서 조회한다. 측위하지 않는다", async () => {
+    useManual();
+    renderEntry(entry({ action: "open", via: VIA }), placeEndpoint("서울역", { lat: 37.5547, lng: 126.9707 }, null));
+    expect((screen.getByLabelText("from") as HTMLInputElement).value).toBe("서울역");
+    expect((screen.getByLabelText("to") as HTMLInputElement).value).toBe("강남역");
+    expect((screen.getByLabelText("via") as HTMLInputElement).value).toBe("편의점");
+    await waitFor(() => expect(modesCalled()).toEqual(["car", "walk"]));
+    for (const url of routeCalls()) expect(param(url, "origin")).toBe("37.5547,126.9707");
+    expect(geo.calls).toEqual([]);
+    await waitFor(() => expect(panels.beacons.length).toBeGreaterThan(0));
+    expect(autoStarted()).toEqual([]);
+    expect(loadRecentRoutes()[0]?.from?.label).toBe("서울역");
   });
 
   it("[길찾기에서 열기]: 카드가 실어 온 경유지 로마자를 끝점에 함께 싣는다(E94 — 영어 화면의 경유지 이름)", async () => {

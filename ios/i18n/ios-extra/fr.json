@@ -147,8 +147,8 @@
       "phoneMissing": "Aucun numéro de la gare.",
       "phonePending": "Recherche du numéro de la gare.",
       "metaError": "Impossible de charger les infos sur les lignes.",
-      "refreshed": "Actualisé",
-      "refreshPartlyFailed": "Certaines informations n'ont pas pu être actualisées"
+      "refreshed": "Actualisé.",
+      "refreshPartlyFailed": "Certaines informations n'ont pas pu être actualisées."
     },
     "nearby": {
       "subway": "Arrivées de métro",

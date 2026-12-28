@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { withBudget } from "@/lib/abort-budget";
-import { transitRemaining } from "@/lib/transit-remaining";
+import { transitRemaining, transitRidingStops } from "@/lib/transit-remaining";
 import { quickBoardText } from "@/lib/transit-exit-lines";
 import {
   buildTransitGuideRoute,
@@ -39,6 +39,7 @@ import {
 import { claimGuideSession, releaseGuideSession } from "@/lib/guide-session-store";
 import { dataLocale, prefersEnglish } from "@/lib/data-locale";
 import { joinText } from "@/lib/format";
+import { transitWalkDestinationName } from "@/lib/transit-walk-leg";
 import {
   messageLabel,
   transitDisplayLeg,
@@ -313,6 +314,8 @@ export function useTransitGuide(
     boardOverrideRef.current = index;
     setBoardOverrideState(index);
   }, []);
+  /** 탄 역의 `viaStops` 순번(A95) — `boardOverride`는 승차하면 지워지므로 상태 문장의 정거장 수가 따로 든다. null = 계획한 승차역. */
+  const [boardedStop, setBoardedStop] = useState<number | null>(null);
 
   const liveRef = useRef("");
   const reannounceTimerRef = useRef<number | null>(null);
@@ -649,6 +652,10 @@ export function useTransitGuide(
       // 도착 조각을 낼 수 있는 국면 — 도착 뒤의 접근 정보는 낡은 값이라 `arrived`는 제외한다(E39).
       const live = (boarding || riding) && !unobserved;
       const ui = (text: string) => ({ text, ko: false });
+      const ridingStops =
+        riding && !unobserved && s.remaining == null
+          ? transitRidingStops(leg, viaStopHereIndexWithBusStop(s, leg, position, busStopMark, now), boardedStop)
+          : null;
       const lastMessage = s.lastMessage && live
         ? messageLabel(s.lastMessage, s.lastMessageEn ?? undefined)
         : null;
@@ -701,12 +708,9 @@ export function useTransitGuide(
           ? piece(selectedVehicleLine(isEn, selectedDescription))
           : ui(""),
         arrival,
-        // 잔여를 못 받은 승차 중의 어림 정거장 수 — 도착 조각과 겹치지 않는 별도 문장이다.
-        ui(
-          riding && !unobserved && s.remaining == null && leg.stationCount != null
-            ? t("stationCountAbout", { count: leg.stationCount })
-            : "",
-        ),
+        // 잔여를 못 받은 승차 중의 어림 정거장 수 — 도착 조각과 겹치지 않는 별도 문장이다. 구간 전체가 아니라 지금 역(모르면
+        // 탄 역)부터 센다(A95).
+        ui(ridingStops != null ? t("stationCountAbout", { count: ridingStops }) : ""),
         // 근사 주석(`approxNote`)은 지방버스만(대기 중에도 근사 예고). 지하철·서울버스
         // 근사는 2026-09-11부터 비관측이라 접근 차량 기준이 아니다(리뷰 m2 — 국면이 아니라 잠금 술어).
         // 집합이 있으면(E76 후속 ⓓ) 탄 노선을 모르므로 `approxNoteLanes`(추천 노선 기준임을 말한다) — 승차 중 폴은 추천 노선 하나다.
@@ -750,7 +754,9 @@ export function useTransitGuide(
     },
     [
       boardOverride,
+      boardedStop,
       boardingContextPiece,
+      busStopMark,
       contextPiece,
       isEn,
       piece,
@@ -966,7 +972,11 @@ export function useTransitGuide(
         setBoardOverride(null);
         setSelectedDescription(null);
       }
-      if (next.phase === "riding" && s.phase !== "riding") setBoardOverride(null);
+      if (next.phase === "riding" && s.phase !== "riding") {
+        // 탄 역은 새로 탈 때만 바뀐다 — 탑승 변경 취소와 도착에서 승차로 되돌아온 것은 타고 있던 차 그대로다(A95).
+        if (s.phase !== "arrived" && input.kind !== "restoreBoarding") setBoardedStop(boardOverrideRef.current);
+        setBoardOverride(null);
+      }
       // 탄 구간을 문맥이 기억한다(E97 D7). 대기 화면에서 하차역을 고른 도착도 탄 것이다.
       const aboard = (at: TransitGuideState) => at.phase === "riding" || at.phase === "arrived";
       if (aboard(next) && (!aboard(s) || next.legIndex !== s.legIndex)) {
@@ -1372,13 +1382,18 @@ export function useTransitGuide(
       lead: string | null;
       /** 「안내를 시작합니다」를 말하는가 — 여행을 처음 시작할 때만이다. */
       started: boolean;
-      destinationLabel: string | null;
+      /**
+       * 목적지 이름. 비-ko 화면은 라틴 표기 `roman`만 말하고, 그것도 없으면 목적지 없는 시작 문장이다(E94·A55, iOS
+       * `spokenDestinationName` 동형).
+       */
+      destination: { name: string; roman: string | null } | null;
       /** 사용자가 「이 구간 안내 시작」으로 골랐는가 — 도보 안내를 접고 열어도 승차 대기에서 고른 것과 같은 자리에 앉는다. */
       picked: boolean;
       /** 탭이 가려져 멎은 도보에서 넘어왔는가 — 돌아온 사용자는 도보 안내가 이어지는 줄 안다. */
       walkHalted: boolean;
     }) => {
-      const { route, legIndex, lead, started, destinationLabel, picked, walkHalted } = input;
+      const { route, legIndex, lead, started, destination, picked, walkHalted } = input;
+      const spokenDestinationName = transitWalkDestinationName(destination?.name, destination?.roman, isEn);
       const leg = route.legs[legIndex];
       if (!leg) return;
       // 갈아 끼우기: 대기 → 대기라 국면이 그대로일 수 있다. 누른 버튼은 사라지므로 착지 순번을 올린다.
@@ -1416,8 +1431,8 @@ export function useTransitGuide(
         // E40: 시작 통지가 목적지를 말한다 — 시트 진입 착지는 상태 문장이라 목적지를 만날 채널이 없다.
         !started
           ? null
-          : destinationLabel
-            ? t("startedAt", { dest: destinationLabel, count: route.legs.length })
+          : spokenDestinationName
+            ? t("startedAt", { dest: spokenDestinationName, count: route.legs.length })
             : t("started", { count: route.legs.length }),
         context.text,
         quickBoardPiece(leg).text,
@@ -1425,7 +1440,7 @@ export function useTransitGuide(
       ];
       // ⚠ 목적지 라벨도 `lang` 판정 축이다(E27 §3.8) — 영어 세션에 한국어 목적지명이 실리면
       // 태그가 없을 때 영어 엔진이 **그 이름만 침묵**한다(a11y 감사 2026-09-12).
-      const destKo = started && destinationLabel != null && /[가-힣]/.test(destinationLabel);
+      const destKo = started && spokenDestinationName != null && /[가-힣]/.test(spokenDestinationName);
       announce(parts.filter(Boolean).join(" "), context.ko || destKo ? "ko" : undefined);
       requestImmediatePoll();
     },

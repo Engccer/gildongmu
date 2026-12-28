@@ -90,4 +90,45 @@ describe("POST /api/chat — 능력 신고 route-start(E83)", () => {
       expect(o.ctx, JSON.stringify(capabilities)).not.toHaveProperty("routeStart");
     }
   });
+
+  describe("말한 출발지의 [길찾기에서 열기] 카드(`route-open`, E93)", () => {
+    it("route-start만 신고한 요청(이미 나간 앱)의 실행 컨텍스트는 종전과 같다", async () => {
+      const o = await send({ locale: "ko", capabilities: ["journey", "route-start"] });
+      expect(o.ctx).not.toHaveProperty("routeOpen");
+      const alone = await send({ locale: "ko", capabilities: ["route-start"] });
+      expect(alone.ctx).toEqual({
+        userLocation: SEOUL,
+        placeAnchor: undefined,
+        routeStart: { manualOrigin: false },
+        locale: "ko",
+        dataLocale: "ko",
+      });
+    });
+
+    it.each([...routing.locales])("%s: route-start와 함께 신고하면 열린다", async (locale) => {
+      const o = await send({ locale, capabilities: ["route-start", "route-open"] });
+      expect(o.ctx.routeOpen).toBe(true);
+    });
+
+    it("route-start 없이 혼자 온 신고는 버린다(종전 카드를 받는 클라이언트다)", async () => {
+      const o = await send({ locale: "ko", capabilities: ["route-open"] });
+      expect(o.ctx).toEqual({ userLocation: SEOUL, placeAnchor: undefined, locale: "ko", dataLocale: "ko" });
+    });
+
+    it("장소 상세에서 연 채팅은 신고해도 열리지 않는다", async () => {
+      const o = await send({
+        locale: "ko",
+        capabilities: ["route-start", "route-open"],
+        placeContext: { name: "서울역", lat: 37.5547, lng: 126.9707 },
+      });
+      expect(o.ctx).not.toHaveProperty("routeOpen");
+    });
+
+    it("선언 목록과 시스템 지침을 바꾸지 않는다", async () => {
+      const before = await send({ locale: "ko", capabilities: ["route-start"] });
+      const after = await send({ locale: "ko", capabilities: ["route-start", "route-open"] });
+      expect(toolNames(after)).toEqual(toolNames(before));
+      expect(after.systemInstruction).toBe(before.systemInstruction);
+    });
+  });
 });

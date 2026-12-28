@@ -55,7 +55,7 @@ final class BeaconModel {
     private(set) var destinationRoman: String?
     /// 통지(시작·목적지 전환)에 실을 목적지 이름(A55). 대중교통 `TransitGuideModel.spokenDestinationName`과 **같은 판정**이다 —
     /// 데이터 언어가 en이면 라틴 표기만, 없으면 nil. 한글 라벨이 영어 문장에 섞이지 않게(E27 한 줄 한 언어).
-    private var spokenDestinationName: String? {
+    var spokenDestinationName: String? {
         TransitWalkLegText.destinationName(label: destinationLabel, roman: destinationRoman, english: transitGuideIsEn)
     }
     /// 화면에 보이는 상태 1줄. 웹에는 눈에 보이는 live region이 있는데 그게 없으면
@@ -1582,7 +1582,7 @@ final class BeaconModel {
         // E40: 경로를 못 받아 직선거리로 떨어지는 이 문장도 시작 통지다 — 목적지를 말한다.
         // `guide.detailNoLocation`은 대상 밖(위치를 못 잡은 상태라 목적지가 행동을 바꾸지 않는다).
         var text = key == "guide.detailUnavailable"
-            ? appLocalized(key, destinationLabel)
+            ? appLocalized(key, spokenDestinationName ?? destinationLabel)
             : appLocalized(key)
         // 경유지가 있는 세션의 간략 폴백은 경유지를 **조용히** 버리지 않는다(설계 리뷰 #7):
         // 간략 안내는 기하를 몰라 목적지 직선 안내가 되고, 화면엔 경유지가 남아 거짓이
@@ -2878,7 +2878,7 @@ final class BeaconModel {
             finalApproachIntroSpoken = true
             lastFinalTickAt = now
             let intro = GuideText.finalApproachEnter(
-                destination: destinationLabel, geometry: geometry, accuracy: fix.accuracy
+                destination: spokenDestinationName ?? destinationLabel, geometry: geometry, accuracy: fix.accuracy
             )
             // 「신호 증거 있음」만 말한다 — 없음·모름·실패·아직 안 옴은 침묵이고, 결과를 기다리지 않는다(spec §2.1·§2.3 —
             // 진입 fix가 마지막 usable fix일 수 있다).
@@ -3295,13 +3295,13 @@ final class BeaconModel {
             let text = sessionKind == .walk
                 ? GuideText.periodicWalk(
                     route: route, stepIndex: stepIndex, remainingMeters: spokenMeters,
-                    accuracy: accuracy, destinationLabel: destinationLabel,
+                    accuracy: accuracy, destinationLabel: spokenDestinationName ?? destinationLabel,
                     target: liveSteps.indices.contains(stepIndex)
                         ? liveSteps[stepIndex].target : nil
                 )
                 : GuideText.periodicCar(
                     route: route, stepIndex: stepIndex, remainingMeters: remainingMeters,
-                    accuracy: accuracy, destinationLabel: destinationLabel
+                    accuracy: accuracy, destinationLabel: spokenDestinationName ?? destinationLabel
                 )
             lastGuidance = text
             // 상태 행에 원문을 두고 "다음 안내," 라벨은 플래그로 뷰가 붙인다(표시 전용
@@ -3501,7 +3501,7 @@ final class BeaconModel {
                 ? freshStraightLineMeters() : nil
             let base = GuideText.progress(
                 route: route, state: state,
-                destinationLabel: destinationLabel, lastGuidance: lastGuidance,
+                destinationLabel: spokenDestinationName ?? destinationLabel, lastGuidance: lastGuidance,
                 straightLineMeters: straight,
                 etaMinutes: etaMinutesNow(route: route, state: state),
                 currentBody: liveSteps.indices.contains(state.stepIndex) ? liveSteps[state.stepIndex].body : nil,

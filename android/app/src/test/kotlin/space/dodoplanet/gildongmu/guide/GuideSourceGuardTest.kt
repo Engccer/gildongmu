@@ -245,4 +245,34 @@ class GuideSourceGuardTest {
         // E79 백그라운드 톤 허용은 Kit 한 판정 — 리터럴 true로 우회하지 않는다(iOS `transit-background-guards.test.ts`의 안드로이드 판).
         assertEquals(0, Regex("""allowedInBackground\s*=\s*true""").findAll(transit).count())
     }
+
+    /** iOS `beacon-dest-name-guard.test.ts` 동형: 문장 함수와 문자열 조회에 원명을 그대로 넘기는 자리가 없다(영어 화면이 한글 이름을 말하게 된다). */
+    @Test fun `도보·자동차 안내 문장은 destinationLabel을 직접 싣지 않는다(E94)`() {
+        val model = guide.resolve("WalkGuideModel.kt").readLines()
+        val sentence = Regex("""(strings\.get|text\.\w+)\([^\n]*(?<![=.] )\bdestinationLabel\b""")
+        val continued = Regex("""^\s+route, state, destinationLabel\b""")
+        assertEquals(emptyList(), model.filter { sentence.containsMatchIn(it) || continued.containsMatchIn(it) })
+        assertTrue(model.any { it.contains("route, state, spokenDestinationName") })
+    }
+
+    /** 조인용 원문과 목적지 원명을 문장에 바로 싣던 자리들(iOS `transit-display-guard.test.ts` 동형). */
+    @Test fun `대중교통 띠바와 시트 줄은 원문 이름을 직접 싣지 않는다(E94)`() {
+        val raw = Regex("""(strings\.get|guideBandSummary)\([^\n]*(pending|transitEnd|finalDest)\.label\)|(boardStop|line) = leg\?\.|" to anchor\.stop\.name""")
+        val files = listOf("GuideNotification.kt", "ui/TransitGuideSheet.kt", "ui/TransitSheetRows.kt", "ui/TransitSheetRecovery.kt").map(guide::resolve)
+        assertEquals(emptyList(), offenders(files, raw))
+    }
+
+    /** 길찾기 결과 위 「실시간 길 안내, {도착지}」 제목(추적 중, 인계 도보의 시작 실패). iOS `beacon-dest-name-guard.test.ts` 동형. */
+    @Test fun `길찾기 화면의 안내 제목은 원명을 직접 싣지 않는다(E94)`() {
+        val files = listOf("../directions/DirectionsScreen.kt", "ui/WalkGuideStartButton.kt").map(guide::resolve)
+        assertEquals(emptyList(), offenders(files, Regex("""(heading\(|"beacon\.heading"\), )(ui|guideUi)\.destinationLabel\)""")))
+    }
+
+    /** 제목을 화면이 직접 잇지 않는다 — 원명만 싣거나 낭독 이름을 빠뜨리면 영어 화면이 한글을 읽는다. */
+    @Test fun `대중교통 시트 제목은 transitSheetTitleTexts의 시각·낭독 짝을 싣는다(E94)`() {
+        val sheet = guide.resolve("ui/TransitGuideSheet.kt").readText()
+        assertFalse(sheet.contains("beacon.transitHeading"))
+        val menu = sheet.substringAfter("transitSheetTitleTexts(ui, ").substringBefore("items = ")
+        assertTrue(menu.contains("title = titleVisual") && menu.contains("spokenTitle = titleSpoken"), menu)
+    }
 }

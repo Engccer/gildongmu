@@ -243,6 +243,8 @@ class GuideSegmentsGuardTest {
     @Test fun `역 상세에서 돌아온 세 시트는 창이 돌아온 뒤 비우고 앉는다`() {
         inOrder(assign.substringAfter("suspend fun landSheetReturn("), "awaitWindowFocused(", "delay(TransitSheetLanding.SHEET_REOPEN_SETTLE_MS)", "assignSheetLanding(", "clears = true")
         for (sheet in listOf(guideSheet, transitSheet, journeySheet)) assertEquals(1, count(sheet, """landSheetReturn\("""))
+        // 「지금 여기는 어디?」 창으로 돌아올 때도 시트는 안내 화면으로 서고, 창 이름이 나온 뒤 넘어간다.
+        inOrder(guideSheet, "mutableStateOf<GuidePage>(GuidePage.Tracking)", "if (back?.startsWith(HERE_RETURN_PREFIX) == true) {", "awaitWindowFocused {", "delay(TransitSheetLanding.SHEET_REOPEN_SETTLE_MS)", "page = GuidePage.Overview")
         inOrder(transitSheet, "if (control != null) {", "landing.onSheetReopening()", "\"placeReturn\"")
     }
 

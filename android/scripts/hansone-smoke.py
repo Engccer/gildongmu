@@ -51,7 +51,7 @@ def press(spec: str, wait: float = STEP_WAIT, label: str | None = None) -> list[
     """키 하나를 넣고 그 뒤에 나온 출력 줄들을 돌려준다. 비어 있으면 한 번 더 기다렸다 읽는다."""
     since = h7.now()
     out = h7.brl(spec, label=label, wait=wait, quiet=QUIET if wait == STEP_WAIT else None)
-    if not out:
+    if not out and not h7.edge:
         time.sleep(1.0)
         out = h7.lcd(since)
     return [norm(o) for o in out]
@@ -72,8 +72,8 @@ def find(text: str, first: str = "next", limit: int = 14) -> str | None:
             if text in line:
                 time.sleep(1.2)  # 늦게 도착한 출력이 이 줄을 밀어내지 않는지 본다
                 return line
-            if line and line == seen:
-                break  # 끝에 닿아 같은 줄이 되풀이된다
+            if h7.edge or (line and line == seen):
+                break  # 끝에 닿았다: 출력이 없거나 같은 줄이 되풀이된다
             seen = line or seen
     return None
 

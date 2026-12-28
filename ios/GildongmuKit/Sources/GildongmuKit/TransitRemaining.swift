@@ -54,6 +54,19 @@ private func sumOrNil(_ values: [Int?]) -> Int? {
     return total
 }
 
+/// 승차 중 상태 문장 「약 N개 정거장.」의 수(A95, 웹 `transitRidingStops` 미러) — 이 구간의 하차역까지. 지금 역에서, 모르면 탄
+/// 역에서 센다. 둘 다 모르거나 계획한 승차역이면 구간 전체, 셀 정거장이 없으면 nil. 공유 fixture `transit-riding-stops-cases.json`.
+public func transitRidingStops(leg: TransitGuideLeg, hereStopIndex: Int?, boardedStopIndex: Int?) -> Int? {
+    let viaLast = leg.viaStops.count - 1
+    let here = hereStopIndex.flatMap { viaLast > 0 && $0 <= viaLast ? $0 : nil }
+    let boarded = boardedStopIndex.flatMap { $0 > 0 && $0 < viaLast ? $0 : nil }
+    var stops = leg.stationCount
+    if let from = here ?? boarded {
+        stops = leg.stationCount.map { min(viaLast - from, $0) } ?? viaLast - from
+    }
+    return stops.flatMap { $0 > 0 ? $0 : nil }
+}
+
 public func transitRemaining(
     route: TransitGuideRoute, legIndex: Int, phase: TransitPhase,
     remaining: Int?, hereStopIndex: Int?, lastMessage: String?,

@@ -51,6 +51,7 @@ const makeDest = (east: number) => ({
   lat: along(200),
   lng: lateral(east),
   name: "강동구청",
+  roman: null,
 });
 let DEST = makeDest(30);
 let FINAL_APPROACH: Record<string, unknown> = {

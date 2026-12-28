@@ -62,7 +62,7 @@ const CAR_BODY = {
   terminalCoord: along(1000),
 };
 
-const DEST = { ...along(1000), name: "목적지" };
+const DEST = { ...along(1000), name: "목적지", roman: null };
 
 let watchCb: ((pos: GeolocationPosition) => void) | null = null;
 

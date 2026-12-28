@@ -94,6 +94,16 @@ private let distanceCases: [(Int, String)] = [
     }
 }
 
+/// 카카오 폴백의 「거리를 넣은 문장」 칸(E94). 없으면 nil이다.
+@Suite struct CarRouteGuideWithDistanceTests {
+    @Test func 디코드와_부재() throws {
+        let json = #"{"name":"","guidance":"좌회전","distanceMeters":10,"durationSeconds":1,"guidanceWithDistance":"좌회전 후 10m 이동"}"#
+        #expect(try JSONDecoder().decode(CarRouteGuide.self, from: Data(json.utf8)).guidanceWithDistance == "좌회전 후 10m 이동")
+        let old = #"{"name":"","guidance":"좌회전","distanceMeters":10,"durationSeconds":1}"#
+        #expect(try JSONDecoder().decode(CarRouteGuide.self, from: Data(old.utf8)).guidanceWithDistance == nil)
+    }
+}
+
 /// 자동차 구간 줄(E94) — 웹 `car-step-line.test.ts`·`:kit` `CarStepLineTest`와 같은 fixture.
 @Suite struct CarStepLineTests {
     private struct Case: Decodable {
@@ -101,6 +111,7 @@ private let distanceCases: [(Int, String)] = [
         let text: String
         let distanceMeters: Int
         let english: Bool
+        let withDistance: String?
         let expected: String
     }
 
@@ -109,7 +120,7 @@ private let distanceCases: [(Int, String)] = [
         let cases = try JSONDecoder().decode([Case].self, from: Data(contentsOf: url))
         #expect(cases.count >= 7)
         for c in cases {
-            #expect(carStepLine(c.text, distanceMeters: c.distanceMeters, english: c.english) == c.expected, "\(c.note)")
+            #expect(carStepLine(c.text, distanceMeters: c.distanceMeters, english: c.english, withDistance: c.withDistance) == c.expected, "\(c.note)")
         }
     }
 }

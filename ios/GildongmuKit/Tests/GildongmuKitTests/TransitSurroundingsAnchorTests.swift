@@ -63,3 +63,9 @@ private func state(_ l: TransitGuideLeg, phase: TransitPhase, signal: TransitSig
     let a = transitSurroundingsAnchor(state: state(l, phase: .waiting, signal: .tracking, current: nil), leg: l)
     #expect(a == nil)
 }
+
+@Test func 제목에_쓰는_이름은_영문을_함께_싣는다() {
+    let withEn = TransitLegStop(name: "여의나루", lat: 37.527, lng: 126.932, nameEn: "Yeouinaru")
+    #expect(TransitSurroundingsAnchor.alightStop(withEn).label == TransitLabel(ko: "여의나루", en: "Yeouinaru"))
+    #expect(TransitSurroundingsAnchor.currentStation(subwayStops[0]).label.en == nil)
+}

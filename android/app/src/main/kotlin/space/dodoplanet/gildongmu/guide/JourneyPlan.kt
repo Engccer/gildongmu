@@ -11,13 +11,14 @@ import space.dodoplanet.gildongmu.kit.models.JourneyVariant
 
 /**
  * 여정 안내의 계획(M5 §7-3, iOS `JourneyPlan`) — 길찾기 여정 결과에서 고른 변형·출구와 도착지. 모양은 여기서 유도한다. 기본값 없음.
- * iOS의 `destRoman`은 두지 않는다(대중교통·도보 요청에 라틴 표기 축이 없고 여정은 ko 전용, §2-2).
  */
 data class JourneyPlan(
     val variant: JourneyVariant,
     /** 고른 출구·승강장(역 B 미지정이면 null). `kind == none`이면 출구 도보 없이 곧장 택시. */
     val egress: EgressOption?,
     val destLabel: String,
+    /** 목적지의 라틴 표기(iOS `destRoman`) — 목적지로 가는 마지막 자동차 단계가 싣는다. ⚠ 기본값 없음(빠뜨리면 조용히 원명으로 돌아간다). */
+    val destRoman: String?,
     val dest: BeaconDest,
     /** 지금 탄 열차에서 시작하면 고른 방향(E71). null이면 종전 대기 시작. ⚠ 기본값 없음(안전 인자). */
     val aboard: TransitAboardStart?,

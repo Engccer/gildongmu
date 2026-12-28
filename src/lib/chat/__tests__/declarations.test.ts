@@ -37,6 +37,7 @@ describe("availableDeclarations", () => {
     const d = availableDeclarations(new Set()).find((x) => x.name === "search_places")!;
     const props = (d.parametersJsonSchema as { properties: Record<string, unknown> }).properties;
     expect(props.sort).toMatchObject({ enum: ["distance"] });
+    expect(props.place).toMatchObject({ type: "string" });
     expect(JSON.stringify(props.sort)).not.toContain("review");
     expect(props.query).toBeDefined();
   });

@@ -44,7 +44,7 @@ const WALK_BODY = {
   },
 };
 
-const DEST = { lat: 37.5 + 500 * M, lng: 127.1, name: "목적지" };
+const DEST = { lat: 37.5 + 500 * M, lng: 127.1, name: "목적지", roman: null };
 
 let watchCb: ((pos: unknown) => void) | null = null;
 let nowMs = 0;

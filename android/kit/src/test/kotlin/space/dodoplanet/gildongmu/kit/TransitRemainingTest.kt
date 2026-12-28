@@ -99,6 +99,28 @@ class TransitRemainingTest {
         }
     }
 
+    @Serializable
+    private data class FxRidingStops(
+        val name: String,
+        val stationCount: Int? = null,
+        val viaStopCount: Int,
+        val hereStopIndex: Int? = null,
+        val boardedStopIndex: Int? = null,
+        val expected: Int? = null,
+    )
+
+    @Serializable
+    private data class FxRidingStopsFile(val cases: List<FxRidingStops>)
+
+    @Test fun `승차 중 정거장 수 공유 fixture 전 케이스`() {
+        val cases = Fixtures.sharedJson("transit-riding-stops-cases.json", FxRidingStopsFile.serializer()).cases
+        assertTrue(cases.size >= 11)
+        for (c in cases) {
+            val leg = toRoute(FxRoute(listOf(FxLeg("subway", c.stationCount, viaStopCount = c.viaStopCount)))).legs.single()
+            assertEquals(c.expected, transitRidingStops(leg, c.hereStopIndex, c.boardedStopIndex), "case ${c.name}")
+        }
+    }
+
     @Test fun `줄 생략과 언어`() {
         assertTrue(transitRemainingLine(false, null).parts.isEmpty())
         assertEquals("en", transitRemainingLine(true, TransitRemaining.Walk(3, TransitClock(9, 5))).lang)

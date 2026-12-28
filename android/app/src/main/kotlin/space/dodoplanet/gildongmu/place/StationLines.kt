@@ -1,6 +1,7 @@
 package space.dodoplanet.gildongmu.place
 
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import space.dodoplanet.gildongmu.kit.StationService
 import space.dodoplanet.gildongmu.kit.TransitDisplay
@@ -22,37 +23,75 @@ import space.dodoplanet.gildongmu.net.settled
 
 // 역 자동 섹션 5종의 상태·문장(iOS `StationSections.swift` 이식, spec §12-3). 리소스는 람다·낱말 주입(JVM 검증).
 
-/** 시간표만 3-state를 보존한다(spec 판정 27): 미커버(null)=미노출 ≠ 조회 실패=문장 노출 ≠ 성공. */
-sealed class TimetableState {
-    data object Hidden : TimetableState()
-    data object Error : TimetableState()
-    data class Done(val timetable: StationTimetable) : TimetableState()
+/**
+ * 역 구역 하나의 상태(iOS `StationFetch`). 미커버(null)=미노출 ≠ 조회 실패=제목과 실패 문장 ≠ 성공. 실패를 미커버로 뭉개면 구역이 말없이 사라져 「이 역에는
+ * 없다」로 읽힌다.
+ */
+sealed interface StationFetch<out T> {
+    data object Hidden : StationFetch<Nothing>
+    data object Error : StationFetch<Nothing>
+    data class Done<T>(val content: T) : StationFetch<T>
+
+    val value: T? get() = (this as? Done)?.content
 }
 
-/** 5조각 한 커밋. 시간표 외 조각은 실패=null과 같다(그 섹션만 미노출). */
+/** 5조각 한 커밋. */
 data class StationSections(
-    val meta: StationMeta?,
-    val arrivals: StationArrivals?,
-    val timetable: TimetableState,
-    val korail: StationFacilities?,
-    val metro: SeoulMetroFacilities?,
-)
+    val meta: StationFetch<StationMeta>,
+    val arrivals: StationFetch<StationArrivals>,
+    val timetable: StationFetch<StationTimetable>,
+    val korail: StationFetch<StationFacilities>,
+    val metro: StationFetch<SeoulMetroFacilities>,
+) {
+    val hasContent: Boolean get() = listOf(meta, arrivals, timetable, korail, metro).any { it is StationFetch.Done }
+}
 
-/** 5개 병렬 로드 — 한 조각의 실패가 다른 조각을 안 죽인다(`settled`, 취소는 통과). */
-suspend fun loadStationSections(service: StationService, station: String, dataLocale: String, lat: Double, lng: Double): StationSections = coroutineScope {
-    val meta = async { settled { service.meta(station, dataLocale, lat, lng) } }
+/** 새로고침 한 번의 결과(iOS `RefreshOutcome`) — 통지 문장은 뷰모델이 고른다. */
+sealed interface StationRefresh {
+    data object Refreshed : StationRefresh
+    data object PartlyFailed : StationRefresh
+
+    /** 다시 받으려던 것이 전부 실패. [keptContent]가 거짓이면 「기존 정보를 유지합니다」는 거짓말이 된다. */
+    data class Failed(val keptContent: Boolean) : StationRefresh
+}
+
+data class StationLoad(val sections: StationSections, val outcome: StationRefresh)
+
+/**
+ * 5개 병렬 로드 — 한 조각의 실패가 다른 조각을 안 죽인다(`settled`, 취소는 통과).
+ *
+ * [current]는 지금 화면의 구역이고 첫 조회면 null이다(기본값 없음). 새로고침은 두 가지가 다르다(iOS `fetchAll`):
+ * - 받은 뒤 바뀌지 않는 역 정보와 시간표는 실패했던 것만 다시 받는다. 시간표 라우트는 60초 10회 제한이라 늘 다시 받으면 429로 「일부 실패」가 들린다.
+ * - 실패한 구역은 지금 상태 그대로다. 받은 내용은 남고, 없다고 답했던 구역은 계속 없다.
+ */
+suspend fun loadStationSections(
+    service: StationService, station: String, dataLocale: String, lat: Double, lng: Double, current: StationSections?,
+): StationLoad = coroutineScope {
+    val meta = if (current == null || current.meta is StationFetch.Error) async { settled { service.meta(station, dataLocale, lat, lng) } } else null
     val korail = async { settled { service.korailFacilities(station) } }
     val metro = async { settled { service.metroFacilities(station, dataLocale, lat, lng) } }
     val arrivals = async { settled { service.arrivals(station, dataLocale, lat, lng) } }
-    val timetable = async { settled { service.timetable(station, dataLocale, lat, lng) } }
-    val t = timetable.await()
-    StationSections(
-        meta = meta.await().getOrNull(),
-        arrivals = arrivals.await().getOrNull(),
-        timetable = if (t.isFailure) TimetableState.Error else t.getOrNull()?.let { TimetableState.Done(it) } ?: TimetableState.Hidden,
-        korail = korail.await().getOrNull(),
-        metro = metro.await().getOrNull(),
+    val timetable = if (current == null || current.timetable is StationFetch.Error) async { settled { service.timetable(station, dataLocale, lat, lng) } } else null
+    val asked = listOfNotNull(meta, korail, metro, arrivals, timetable).awaitAll()
+    val sections = StationSections(
+        meta = merged(current?.meta, meta?.await()),
+        arrivals = merged(current?.arrivals, arrivals.await()),
+        timetable = merged(current?.timetable, timetable?.await()),
+        korail = merged(current?.korail, korail.await()),
+        metro = merged(current?.metro, metro.await()),
     )
+    val outcome = when (asked.count { it.isFailure }) {
+        0 -> StationRefresh.Refreshed
+        asked.size -> StationRefresh.Failed(keptContent = sections.hasContent)
+        else -> StationRefresh.PartlyFailed
+    }
+    StationLoad(sections, outcome)
+}
+
+/** [result]가 null이면 다시 받지 않은 구역이다(그때 [current]는 늘 있다). */
+private fun <T> merged(current: StationFetch<T>?, result: Result<T?>?): StationFetch<T> = when {
+    result == null || result.isFailure -> current ?: StationFetch.Error
+    else -> result.getOrNull()?.let { StationFetch.Done(it) } ?: StationFetch.Hidden
 }
 
 /** 운행 중지 수 — 접힘 행 라벨에 붙는다(E44 spec §4). 모르는 상태(`operatingStatus` null·미지)는 세지 않는다. */

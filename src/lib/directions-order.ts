@@ -41,3 +41,22 @@ export function orderDirectionsModes(
     : successes;
   return [...orderedSuccesses, ...failures];
 }
+
+/** 짧은 도보의 경계(분). 걷는 시간이 이 값 이하이면 길찾기 결과 화면에서 도보 구역이 맨 앞이다. */
+const SHORT_WALK_LEAD_MINUTES = 15;
+
+/**
+ * 결과 화면이 `orderDirectionsModes`의 결과에 씌우는 한 겹(Kit `DirectionsOrder.leadingShortWalk` 미러, 위원장 판정 2026-12-28):
+ * 도보가 성공이고 걷는 시간이 15분 이하이면 대중교통이 더 빨라도 도보를 맨 앞에 둔다. 아니면 받은 순서 그대로다.
+ * ⚠ 이 규칙을 `orderDirectionsModes` 안에 넣지 말 것 — 그 함수는 공유 fixture로 세 플랫폼이 묶여 있다.
+ * 판정은 화면 표시 분 값으로 한다(초 반올림, 위 비교와 같은 값).
+ */
+export function leadingShortWalk(
+  ordered: DirectionsModeKey[],
+  walkIsSuccess: boolean,
+  walkDurationSeconds: number | null,
+): DirectionsModeKey[] {
+  if (!walkIsSuccess || walkDurationSeconds === null || !ordered.includes("walk")) return ordered;
+  if (Math.round(walkDurationSeconds / 60) > SHORT_WALK_LEAD_MINUTES) return ordered;
+  return ["walk", ...ordered.filter((m) => m !== "walk")];
+}

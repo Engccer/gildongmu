@@ -163,6 +163,10 @@
   "chat.reviewPlacesHeading": [
     "count"
   ],
+  "chat.routeFromTo": [
+    "from",
+    "to"
+  ],
   "clinicNearby.asOf": [
     "time"
   ],

@@ -50,12 +50,12 @@
 
 ### 경로 브리핑의 역 진입점은 이름 조인이고 줄은 전부 `Text`로 남는다
 
-**경로 브리핑의 역 진입점은 이름 조인이고 줄은 전부 `Text`로 남는다**(E45, spec `docs/superpowers/specs/2026-09-18-briefing-station-entry-design.md`). 판정은 Kit 순수 함수 `transitBriefingStations(legs, row:)`(`TransitBriefingStations.swift`) 하나이고 앱은 라벨 언어만 얹는다(`briefingStationActions`, `RouteBriefing.swift`). 안드로이드는 `:kit` `TransitBriefingStations.kt` 미러 + TalkBack 작업 메뉴이고 메뉴 순서는 등장 순이다(2026-09-23, 상세는 `android/README.md`).
+**경로 브리핑의 역 진입점은 이름 조인이고 줄은 전부 `Text`로 남는다**(E45, spec `docs/superpowers/specs/2026-09-18-briefing-station-entry-design.md`). 판정은 Kit 순수 함수 `transitBriefingStations(legs, row:)`(`TransitBriefingStations.swift`) 하나이고 앱은 라벨 언어만 얹는다(`briefingStationActions`, `RouteBriefing.swift`). 안드로이드는 `:kit` `TransitBriefingStations.kt` 미러 + 역 이름 누르기와 TalkBack 작업 메뉴이고 메뉴 순서는 등장 순이다(2026-09-23, 상세는 `android/README.md`).
 
 - ⚠ **대상 역을 `stops.first`/`stops.last`로 고르지 말 것.** 서버 `toLegStops`가 이름·좌표 무효 항목을 `flatMap`으로 떨어뜨리므로 목록의 첫·마지막이 조용히 중간역이 되고, 그때 열리는 역은 줄에서 들린 역이 아니다(provider `previousStopName`이 같은 이유로 정규화 비교를 거친 뒤에만 쓴다). **줄에서 들린 이름으로 조인하고**(`normalizeStopName` 재사용, 자체 정규화 금지) **조인 실패는 진입점 0**이다. 승차는 앞에서부터·하차는 뒤에서부터 찾는다(같은 역을 두 번 지나는 노선에서 어느 통과인지가 갈린다).
 - **`.walk` 줄의 대상은 `legs[i+1]`이 아니라 다음 non-walk leg의 승차역**이다 — 서버가 도보 줄의 행선지 이름을 그 술어로 유도하므로(`odsay.ts:413-423`), 게이트가 같은 술어를 써야 도보가 연달아 나오는 응답에서 "같은 이름인데 한 줄에만 진입점"이 생기지 않는다. 그 leg에 `toName`은 실리지 않으므로 `fromName` 하나를 보는 것이 곧 "줄에 들린 이름" 게이트다(실호출 66쌍 불일치 0).
 - **진입은 역 이름 링크(시각 탭, E72)와 로터 커스텀 액션(VO)이고 역 개수는 링크·액션 수만 정한다.** 링크는 상세 열기뿐이고(전화는 라벨이 상태로 갈려 로터에만), 링크 순번은 `actions` 순번이다(`stationRow`가 같은 순서로 이름을 넘긴다). 로터 선언은 **역순**이되 역별 묶음을 만든 **뒤** 전체를 뒤집어야 쌍 순서까지 함께 뒤집힌다(`actions.flatMap{open, call}.reversed()` — `actions.reversed().flatMap`으로 옮기면 "A 전화 → A 상세"가 된다).
-- **소비자는 옵트인이고 기본은 꺼짐이다**(`TransitRouteRows.stationEntry`, 클로저 옵셔널). `GuideOverviewSheet`(안내 조망 "다른 경로")는 같은 뷰를 쓰지만 `navigationDestination`이 0건이라 켜면 **아무 일도 일어나지 않는 액션**이 선다(스크린 리더 사용자에게 무반응 액션은 진단 불가한 고장). 미리 조회가 후보마다 도는 것과 "시트 안 장소 상세는 닫기 버튼 필수"(E33) 우회도 같은 기본값이 막는다. ⚠ Bool 게이트와 push 클로저를 나눠 두면 "켜졌는데 클로저가 없다"는 조합이 생기므로 **하나로 합친다**.
+- **소비자는 옵트인이고 기본은 꺼짐이다**(`TransitRouteRows.stationEntry`, 클로저 옵셔널). `TransitAltRoutesSheet`(대중교통 안내의 「다른 경로 보기」)는 같은 뷰를 쓰지만 `navigationDestination`이 0건이라 켜면 **아무 일도 일어나지 않는 액션**이 선다(스크린 리더 사용자에게 무반응 액션은 진단 불가한 고장). 미리 조회가 후보마다 도는 것과 "시트 안 장소 상세는 닫기 버튼 필수"(E33) 우회도 같은 기본값이 막는다. ⚠ Bool 게이트와 push 클로저를 나눠 두면 "켜졌는데 클로저가 없다"는 조합이 생기므로 **하나로 합친다**.
 - **전화 액션은 저장소 상태와 무관하게 상시이고 라벨만 갈린다**(직통 `transitGuide.callStation` / 대표번호 `…Representative`). 액션을 상태로 거르면 "번호 없음"·"찾는 중"·"조회 실패"가 전부 **액션 부재**로 뭉개진다(헌장 §1 3-state). 안내 시트 경유역 로터도 같은 계약이다(E44 §5.5 개정, 라벨은 이름 없는 `ios.place.call` 계열 — 행 이름이 곧 역명이다).
 - **통지·진동은 한 창구를 지난다**(`callStationPhone`, `StationPhoneStore.swift`): 번호면 걸고 **통지하지 않으며**(전화 앱 전환이 응답. 단 `tel:` URL 조립 실패나 전화 앱 거부는 조회 실패와 같은 `.failed` 통지 — `announceStationPhone`), 없음·모름·실패는 `.high` 통지 + 진동. ⚠ **모름(`nil`)은 세 상태를 겹쳐 들고**(조회 전·첫 조회 중·6분 축출) 아무도 다시 조회하지 않으면 "찾고 있습니다"가 영영 거짓이라, **통지 전에 `resolve`를 킥오프**해 문장이 사후적으로 참이 되게 한다. 판정은 Kit `briefingPhoneAnnouncement`이고 호출부는 그 키를 **리터럴 `switch`로 되받는다**(`appLocalized(변수)`는 `check-xcstrings-keys.mjs` 대조를 우회한다).
 - **저장소를 읽는 자리는 하위 뷰다**(`BriefingStationRow`) — 라벨 계산이 `phoneStore.result`를 읽으므로 그 읽기가 `TransitRouteRows` 본문에 있으면 번호 도착·30초 재확인·6분 축출마다 브리핑 전체가 다시 그려진다(E44 리뷰 M5와 같은 경계). 미리 조회는 **그 줄의 역만** 넘긴다(`prefetch(stops: [action.stop], …)` — `leg.stops`를 그대로 주면 leg 하나에 12~20건이 돈다).
@@ -85,6 +85,10 @@
 - **배치**: 오른쪽 밀기 = 전화 걸기 → 여기까지 길찾기(적극적 행동), 왼쪽 밀기 = 주소 복사 → 물어보기(역 제목은 상세 보기, 버스 정류소 제목은 오른쪽에 여기까지 길찾기 하나). ⚠ **iOS는 밀기 버튼을 오른쪽 밀기(leading) 묶음부터 VoiceOver 동작 목록에 올리고 묶음 안은 선언 순이다**(실기기 관측) — 들리는 순서를 바꾸는 손잡이는 선언 순서가 아니라 버튼을 어느 묶음에 두는가다. 관측 빌드는 왼쪽 밀기 수정자를 안쪽, 오른쪽을 바깥에 걸어 "바깥 수정자가 먼저"라는 해석과 갈리지 않으므로 **거는 순서도 그대로(왼쪽 → 오른쪽) 둔다**. 그래서 들리는 순서는 전화 → 여기까지 길찾기 → 주소 복사 → 물어보기(역은 전화 → 여기까지 길찾기 → 상세 보기)이고, 같은 묶음을 로터로 그리는 채팅 카드는 이 순서의 역순으로 선언한다. 끝까지 밀면 첫 버튼이 실행되므로 **끝까지 밀기는 첫 버튼이 되돌릴 수 있을 때만 켠다**: 오른쪽은 늘 끔(전화는 앱의 `tel:` 열기에 iOS 확인창이 뜨는지 버전마다 달라 왔고, 여기까지 길찾기 프리필은 앞선 조회를 지우고 자동 조회를 낸다), 왼쪽은 켬(주소 복사, 도로명이 없을 때의 물어보기는 채팅 시트를 열 뿐 보내지 않는다, 상세 보기는 화면 이동).
 - **목록 행에는 카카오맵·네이버 지도 딥링크가 없다**(판정 2). 딥링크는 장소 상세의 보조 출구다.
 - **한 줄 안에 여는 대상이 있으면 그 이름에만 링크**(`InlineTargets.linked` + `inlineTargetTaps`, 자체 스킴 `gildongmu-inline-target`, URL엔 순번만): 둘러보기 「한눈에 보기」 문장·경로 브리핑 지하철 줄·채팅 산문 블록·대중교통 안내 시트 상태 문장(역 정체성 결박은 「안내 시트에서 장소 상세는 중첩 시트 하나」 절). 줄은 `Text` 하나(한 접근성 객체)이고 낭독 라벨은 그대로이며, VO 진입은 **같은 대상 목록**에서 다는 로터다(링크 순번 = 대상 순번). 대상이 하나든 둘 이상이든 같다 — 줄 전체를 버튼으로 만들지 않는다. 줄 글자에 "버튼"을 넣지 않는다. 링크는 **긴 이름부터** 걸고 이미 걸린 범위와 겹치면 건너뛴다(「강남구청」 안의 「강남」). ⚠ `Text` 안 링크가 VO 객체를 쪼개는지는 실기기 판정이다 — 쪼개지면 `.accessibilityElement(children: .combine)`이 처방이고 실측 전엔 넣지 않는다.
+- **안드로이드는 같은 일을 `a11y/InlineTargets.kt`의 `InlineTargetText`로 한다**(B21, 2026-12-28). 이름 범위는 `:kit` `InlineTargetSpans.kt`가 정하고, 글자에는 색과 밑줄 스팬만 입힌 뒤 손가락이 닿은 자리를 글자 상자와 견줘 이름을 가린다.
+  - ⚠ Compose의 `LinkAnnotation`은 링크마다 누를 수 있는 자식 노드를 만들어(foundation 1.12.1 `TextLinkScope.LinksComposables`) 줄을 조각낸다. 부모에서 시맨틱을 지워도 키보드 포커스 대상은 남는다.
+  - ⚠ Compose는 밑줄 스팬도 접근성 글자에 싣는다. 그래서 시맨틱에는 꾸미기 전 글자를 준다.
+  - ⚠ 터치 탐색이 켜져 있으면 이름 누르기를 받지 않는다. 누르기 동작이 없는 줄을 두 번 탭하면 시스템이 줄 위 한 점에 터치를 흉내 내어(AOSP `TouchExplorer.onDoubleTap`) 그 점의 이름이 열린다. 화면 읽기의 길은 작업 메뉴다. 한소네의 엔터와 스페이스-엔터도 이런 줄에서는 줄 한가운데에 실제 터치를 넣는다(2026-12-28 한소네 7).
 - 가드 `src/lib/__tests__/e72-visible-actions-guard.test.ts`(밀기 배치·딥링크 부재·호출 수 = 수정자 수·링크와 로터의 같은 대상).
 
 ### 도보·자동차 안내 시트의 정보 띠는 줄을 키울 뿐 더하지 않는다 (E81)
@@ -107,7 +111,8 @@
 - **경로 새로고침은 `canRequestDifferentRoute`(상세 안내 중·최종 접근 전)에서 늘 선다** — 목록 안 「경로 다시 조회」(E69)가 서던 국면을 덮어 그 버튼은 없다(같은 일을 하는 버튼 둘 금지). 최종 접근·간략 강등으로 사라질 때 커서가 그 위였으면 소실 복구(`presentInfoRows`의 `.refresh`)가 첫 정보 행으로 옮긴다. 조회 중에도 라벨은 그대로이고, 누른 순간의 접수 문장(`.high`)이 상태 신호다.
 - **경로를 바꾸는 제목 행 동작은 전부 새 경로의 첫 정보 행에 앉는다**(목적지·경유지 바꾸기는 검색 시트가 닫힌 뒤, 경유지 삭제·새로고침은 조회·통지가 끝난 뒤). 실패는 무이동.
 - **사용자 선언 조회는 자동 조회의 길을 타되 사용자 조회 규칙을 따른다**(`BeaconModel.requestDifferentRoute` → `fetchProposal(declared: true)`): 신선도는 공유하지만 **자동 재조회 예산(세션 5회)은 보지도 세지도 않는다**(예산이 바닥난 뒤의 유일한 수동 출구). 이탈 조건·첫 점 거부·회차당 한 번 실패 문장은 따르지 않는다(첫 점은 받고 고지하며 그때는 방향 머리말을 뺀다, 누른 순간 접수 통지, 실패는 `.high`로 매번 — 누른 동작이 무반응이 되지 않게). 다른 조회가 도는 동안에도 버튼은 남고 누르면 접수 문장만 다시 말한다. 경로 복귀(`backOnRoute`)는 선언 조회를 버리지 않는다.
-- **「지금 여기는 어디?」는 조망 창 하나다**(`GuideOverviewSheet`의 `showsHereSurroundings`, 도보·자동차 시트만): 진행(구간 목록·대안 경로) 뒤에 「주변 상황」 헤딩과 **지금 위치** 주변이 잇는다. 좌표는 `currentCoordinate(force: true)`이고 수동 위치를 거치지 않는다(실시간 안내는 실좌표). 주변 모델은 창(셸)이 소유하고 창이 열릴 때 한 번 조회한다. 행 `.task`에 걸면 행이 화면에 들어올 때마다 다시 측위·조회해 「더 보기」가 접히고 상세에서 돌아온 등장도 재조회된다(A64와 같은 축). 대중교통 시트의 「진행 상황」+역 앵커 주변, 도착 화면의 목적지 앵커 주변은 그대로다.
+- **「지금 여기는 어디?」는 조망 창 하나다**(`GuideOverviewSheet`의 `showsHereSurroundings`, 도보·자동차 시트만): 진행(구간 목록·대안 경로) 뒤에 「주변 상황」 헤딩과 **지금 위치** 주변이 잇는다. 좌표는 `currentCoordinate(force: true)`이고 수동 위치를 거치지 않는다(실시간 안내는 실좌표). 주변 모델은 창(셸)이 소유하고 창이 열릴 때 한 번 조회한다. 행 `.task`에 걸면 행이 화면에 들어올 때마다 다시 측위·조회해 「더 보기」가 접히고 상세에서 돌아온 등장도 재조회된다(A64와 같은 축). 대중교통 시트의 역 앵커 주변, 도착 화면의 목적지 앵커 주변은 그대로다(대중교통 「진행 상황」은 A93에서 없앴다).
+- **안드로이드의 도보·자동차 시트도 같은 계약이다**(B16, 2026-12-28: `requestDifferentRoute`·`canRequestDifferentRoute`·`HereSurroundingsRows`). 다른 점은 둘이다. 제목 행 동작은 밀기 버튼이 아니라 제목 메뉴이고, 「지금 여기는 어디?」의 좌표는 안내 중인 위치 흐름이 아니라 `LocationStore`가 새로 잰다. 주변 조회는 세션이 들고(`GuideSession.hereLookup`) 창을 열 때 한 번 조회한다. 장소 상세를 열면 시트 컴포지션이 사라지기 때문이다.
 - 가드 `guidance-gate-drift.test.ts` §9(졸업 플래그·종전 메뉴·옛 키 0건, 행 생성 두 자리, `requestDifferentRoute` 호출 한 자리), `reroute-button-visibility-guard.test.ts` ①(예산 비참조), `guide-sheet-landing-guard.test.ts`(소실 복구 집합).
 
 ### 순서 바꾸기 로터 액션은 Kit `Reorder` 한 판정(`availableMoves`·`moved`)과 앱 `reorderActions`·`announceReorderPosition`·`keepFocusAfterMove` 한 벌을 쓴다
@@ -195,7 +200,7 @@
 
 ⚠ **착지 대상은 A35 재설계와 다른 축이다**(E38 위원장 판정 2026-09-12): 대중교통 안내 시트 착지의 **기본 대상은 상태 문장 행**(`SheetControl.status`)이다 — 시트 진입도, 국면 전이도, 역 선택 취소 복귀도, 목적지 전환 확정·취소도. 하차 도착도 다음 행동 버튼이 아니라 "하차 지점 도착. …" 문장이다(A93부터 그 앞에 도착 창이 서고, 창이 떠 있는 동안은 착지하지 않다가 「나중에」 뒤에 앉는다). 동기는 착지 성공률이 아니라 **읽기 순서 비용**이었다(피드백 4, 2026-09-11 실승차): 액션마다 커서가 컨트롤로 튀는데 확인하고 싶은 정보는 그 위에 있어 매번 되짚어 올라가야 했다.
 
-예외는 **자기 질문을 여는 화면**이다 — 그 자리는 착지 낭독이 곧 질문이라 상태 문장으로 옮기면 무엇을 고르는지 모른 채 목록 위에 선다: 역 선택 헤딩(`reboardPrompt`)·급행 확인 헤딩과 그 답 문장(`expressPrompt`·`expressBlocked`)·차량 선택 라벨(`waitingLabel`). aboard 시작(E71)으로 열린 첫 시트 한 번도 차량 선택 라벨이다(`consumeAboardStartLanding` 일회성 표식, 띠바 복귀는 상태 문장). ⚠ **국면 전이 중 →waiting 하나가 그 예외에 걸린다**(위원장 판정 2026-09-12 2차): 도착하는 화면이 차량 선택 목록이고 "이미 탑승" 흐름이 같은 목록에 **다른 문으로** 들어가면서 라벨에 착지하므로, 두 문의 착지를 맞춘다. 그래서 전이 판정은 Bool이 아니라 "기본 `status` + 예외 하나"를 돌려주고(`phaseTransitionLanding` ↔ 웹 `landsOnLabel`/`lands` 두 술어), 목록이 서지 않는 갈래(지방버스·추적 불가·역 선택 단계)엔 라벨이 없어 기본값으로 떨어진다(`controlExists(.waitingLabel) ? .waitingLabel : .status` ↔ 웹 `waitingLabelRef.current ?? statusRef.current`). 그 밖의 남은 대상은 목적지 전환 상태 행(`destChangeStatus`)과 잘못 내림 복구 상태 행(`recoveryStatus`, E78), 넘겨 본 화면의 구간 줄(`legLine`, A93: 보기 버튼은 누를 때마다 뜻이 바뀌어 커서를 둘 수 없다)이다. 종전 대상 `advance`·`changeBoarding`·`boardAlready`·`title`은 enum·웹 ref에서 함께 사라졌고, 띠바 복귀의 `minimize`도 E57(위원장 판정 Q1 2026-09-30)로 사라져 띠바 복귀가 상태 문장이 됐다(iOS만. 웹엔 띠바가 없다). 소스 가드 `transit-landing-guard.test.ts`가 그 집합을 잠근다.
+예외는 **자기 질문을 여는 화면**이다 — 그 자리는 착지 낭독이 곧 질문이라 상태 문장으로 옮기면 무엇을 고르는지 모른 채 목록 위에 선다: 역 선택 헤딩(`reboardPrompt`)·어디까지 다시 찾을지 묻는 헤딩(`recoveryGoal`, E97 실험 구성)·급행 확인 헤딩과 그 답 문장(`expressPrompt`·`expressBlocked`)·차량 선택 라벨(`waitingLabel`). aboard 시작(E71)으로 열린 첫 시트 한 번도 차량 선택 라벨이다(`consumeAboardStartLanding` 일회성 표식, 띠바 복귀는 상태 문장). ⚠ **국면 전이 중 →waiting 하나가 그 예외에 걸린다**(위원장 판정 2026-09-12 2차): 도착하는 화면이 차량 선택 목록이고 "이미 탑승" 흐름이 같은 목록에 **다른 문으로** 들어가면서 라벨에 착지하므로, 두 문의 착지를 맞춘다. 그래서 전이 판정은 Bool이 아니라 "기본 `status` + 예외 하나"를 돌려주고(`phaseTransitionLanding` ↔ 웹 `landsOnLabel`/`lands` 두 술어), 목록이 서지 않는 갈래(지방버스·추적 불가·역 선택 단계)엔 라벨이 없어 기본값으로 떨어진다(`controlExists(.waitingLabel) ? .waitingLabel : .status` ↔ 웹 `waitingLabelRef.current ?? statusRef.current`). 그 밖의 남은 대상은 목적지 전환 상태 행(`destChangeStatus`)과 잘못 내림 복구 상태 행(`recoveryStatus`, E78), 넘겨 본 화면의 구간 줄(`legLine`, A93: 보기 버튼은 누를 때마다 뜻이 바뀌어 커서를 둘 수 없다)이다. 종전 대상 `advance`·`changeBoarding`·`boardAlready`·`title`은 enum·웹 ref에서 함께 사라졌고, 띠바 복귀의 `minimize`도 E57(위원장 판정 Q1 2026-09-30)로 사라져 띠바 복귀가 상태 문장이 됐다(iOS만. 웹엔 띠바가 없다). 소스 가드 `transit-landing-guard.test.ts`가 그 집합을 잠근다.
 
 ⚠ **`waitingLabel`은 역할이 둘이고 축이 다르다**(a11y 감사 M3): ⓐ pickVehicle·→waiting의 **질문 라벨**과 ⓑ 폴링으로 후보 행이 사라졌을 때의 **목록 안 제자리 복구**(spec `2026-08-04-transit-guidance-design.md` §13.4). ⓑ는 강탈 없는 복구라 성격이 다르다 — ⓐ를 다른 대상으로 옮기는 사람이 ⓑ까지 옮기면 폴 한 번에 커서가 목록 밖으로 튕긴다(헌장 §5 "목록 밖 포커스는 강탈 금지"). 소스 가드가 ⓑ의 대상을 따로 잠근다.
 
@@ -215,7 +220,7 @@
 
 ⚠ **커서를 정보 행에 앉히면 그 행이 사라지는 전이를 함께 설계해야 한다.** 제목은 늘 있어 이 문제가 없었지만 남은 거리 행은 이탈 확정·최종 접근 진입·간략 강등에서 사라진다. 판정은 바인딩의 nil 전이가 아니라 **정보 행 집합(`presentInfoRows`)이 바뀌는 순간 커서가 사라진 행에 있었는가**다(대중교통 A47 iOS가 국면 전이 시점에 바인딩을 읽는 것과 같은 축). 복구 착지도 같은 커밋의 통지가 끝난 뒤다.
 
-⚠ **자식 시트 안에서 일어난 전이는 그 시트가 닫힌 뒤 착지한다**(조망 프리뷰 채택·검색에서 고름·장소 상세를 읽는 동안의 도착. `landAfterDismiss` + `onDismiss`, 대중교통 `pendingFollowUp` 동형). 콜백은 시트가 떠 있을 때 불리고, 모달 뒤의 행에 대입하면 조용히 되돌아간다.
+⚠ **자식 시트 안에서 일어난 전이는 그 시트가 닫힌 뒤 착지한다**(조망 프리뷰 채택·검색에서 고름·장소 상세를 읽는 동안의 도착. `landAfterDismiss` + `onDismiss`, 대중교통 `deferredLanding` 동형). 콜백은 시트가 떠 있을 때 불리고, 모달 뒤의 행에 대입하면 조용히 되돌아간다.
 
 ⚠ **배경 경계는 대입 시점의 실제 앱 상태로 가른다**(`UIApplication.applicationState`, 모델 `isForeground`와 같은 식). Task가 잡은 `@Environment` scenePhase는 대기 뒤 낡는다. 배경으로 내려가면 진행 중 착지·대기를 끊고 이월하고, 복귀 착지는 갚는 발화 뒤다.
 
@@ -223,7 +228,7 @@
 
 ### 안내 시트에서 장소 상세는 중첩 시트 하나(`detailPlace`)로 열고, 산문 속 역 언급은 이름 링크 + 로터 액션이다
 
-**안내 시트에서 장소 상세는 중첩 시트 하나(`detailPlace`)로 열고, 산문 속 역 언급은 이름 링크 + 로터 액션이다**(E33, 2026-09-11 · 링크는 E72 2026-10-17, spec `docs/superpowers/specs/2026-09-11-transit-station-to-place-and-landing-design.md` §1.2·§4.2). ⚠ **"시트 위 시트 금지"라는 전제는 N1 M3의 오독이다** — M3가 기각한 것은 장소 상세가 이미 시트로 떠 있는 경로(채팅·내 주변)에서 **루트 안내 시트**를 자동으로 올리는 것이고, 안내 시트 **위에** 장소 상세를 중첩 시트로 올리는 것은 2026-08-12 §2가 채택한 현행 정본이다(제목 행 밀기 버튼 "장소 상세 보기", 진행 상황 조망도 같은 계층). 그래서 `TransitTrackingSheet`는 `showPlaceDetail: Bool` 대신 `.sheet(item: $detailPlace)` 하나를 두고 목적지(`guideDestinationPlace`)·지하철 경유역(`transitStopPlace` — `name`은 한국어 조인 키, `nameRoman`에 영문, `category` "지하철역"으로 `isStation` 통과)이 같은 시트를 지난다. NavigationStack push를 고르지 않은 근거는 선례 일치·시스템 포커스 복원(⚠ 이 repo에서 미검증 — BACKLOG §2 E33 ②가 블로킹 판정)·레이아웃 무변경. **지하철 leg의 경유역 행은 행 전체가 버튼**(단일 `Text` 라벨 그대로 — 헌장 §4)이고 전화는 오른쪽 밀기 버튼(E72, 끝까지 밀기 꺼짐, VoiceOver가 꺼져 있으면 결과 문장 알림창), **상태 문장은 뷰 불변 + 역 이름 링크 + 역 언급 수만큼 `.accessibilityActions`** — 줄 전체를 버튼으로 만들지 않는다(폴마다 언급 수가 오가 Button↔Text가 갈리면 포커스가 얹힌 줄이 15초마다 파괴·재생성된다, 헌장 §5). ⚠ 링크는 **역 정체성(`viaStops` 순번)에 결박**한다 — 링크 글자와 여는 역이 같은 렌더의 값이라 문장이 폴마다 바뀌어도 누른 이름의 역이 열린다. 노선 이름은 피할 낱말로 넘긴다(`avoiding`, 「신림선」 안의 「신림」). 액션 라벨은 descriptor 키 `openStation`(다른 descriptor와 같은 언어 규칙 — ⚠ "영문 없으면 라벨 전체 ko"는 iOS에서 성립하지 않는다: 렌더러가 줄 언어를 `koFallback` 계측에만 쓰고 포맷은 앱 카탈로그라 en 세션 + 영문 없는 역은 "View details for 천호(풍납토성)"가 되며, 판정 정본은 BACKLOG §2 E28-①), 언급 대응은 ko·en 라벨 둘 다(`transitStationMentions` — 상태 문장은 조각별로 줄 언어가 갈린다). 역 상세 열기는 사용자 조작이라 `touchUserAction()`. **웹은 미연결**: 웹 대중교통 세션은 `TransitGuidePanel` 컴포넌트 수명이라 `requestOpenPlace`가 길찾기 뷰를 언마운트하는 순간 `stopSession()`이 통지 없이 안내를 끝낸다(선행 조건은 앱 수준 세션 또는 오버레이 표현 — BACKLOG E33 잔여). 버스 정류장·역 선택 행(이미 답 버튼)·주변 확인 헤더(헤딩이 발견 경로)·빠른하차 줄(경유역 행이 같은 곳)은 범위 밖(spec §2).
+**안내 시트에서 장소 상세는 중첩 시트 하나(`detailPlace`)로 열고, 산문 속 역 언급은 이름 링크 + 로터 액션이다**(E33, 2026-09-11 · 링크는 E72 2026-10-17, spec `docs/superpowers/specs/2026-09-11-transit-station-to-place-and-landing-design.md` §1.2·§4.2). ⚠ **"시트 위 시트 금지"라는 전제는 N1 M3의 오독이다** — M3가 기각한 것은 장소 상세가 이미 시트로 떠 있는 경로(채팅·내 주변)에서 **루트 안내 시트**를 자동으로 올리는 것이고, 안내 시트 **위에** 장소 상세를 중첩 시트로 올리는 것은 2026-08-12 §2가 채택한 현행 정본이다(제목 행 밀기 버튼 "장소 상세 보기", 「다른 경로 보기」 시트도 같은 계층). 그래서 `TransitTrackingSheet`는 `showPlaceDetail: Bool` 대신 `.sheet(item: $detailPlace)` 하나를 두고 목적지(`guideDestinationPlace`)·지하철 경유역(`transitStopPlace` — `name`은 한국어 조인 키, `nameRoman`에 영문, `category` "지하철역"으로 `isStation` 통과)이 같은 시트를 지난다. NavigationStack push를 고르지 않은 근거는 선례 일치·시스템 포커스 복원(⚠ 이 repo에서 미검증 — BACKLOG §2 E33 ②가 블로킹 판정)·레이아웃 무변경. **지하철 leg의 경유역 행은 행 전체가 버튼**(단일 `Text` 라벨 그대로 — 헌장 §4)이고 전화는 오른쪽 밀기 버튼(E72, 끝까지 밀기 꺼짐, VoiceOver가 꺼져 있으면 결과 문장 알림창), **상태 문장은 뷰 불변 + 역 이름 링크 + 역 언급 수만큼 `.accessibilityActions`** — 줄 전체를 버튼으로 만들지 않는다(폴마다 언급 수가 오가 Button↔Text가 갈리면 포커스가 얹힌 줄이 15초마다 파괴·재생성된다, 헌장 §5). ⚠ 링크는 **역 정체성(`viaStops` 순번)에 결박**한다 — 링크 글자와 여는 역이 같은 렌더의 값이라 문장이 폴마다 바뀌어도 누른 이름의 역이 열린다. 노선 이름은 피할 낱말로 넘긴다(`avoiding`, 「신림선」 안의 「신림」). 액션 라벨은 descriptor 키 `openStation`(다른 descriptor와 같은 언어 규칙 — ⚠ "영문 없으면 라벨 전체 ko"는 iOS에서 성립하지 않는다: 렌더러가 줄 언어를 `koFallback` 계측에만 쓰고 포맷은 앱 카탈로그라 en 세션 + 영문 없는 역은 "View details for 천호(풍납토성)"가 되며, 판정 정본은 BACKLOG §2 E28-①), 언급 대응은 ko·en 라벨 둘 다(`transitStationMentions` — 상태 문장은 조각별로 줄 언어가 갈린다). 역 상세 열기는 사용자 조작이라 `touchUserAction()`. **웹은 미연결**: 웹 대중교통 세션은 `TransitGuidePanel` 컴포넌트 수명이라 `requestOpenPlace`가 길찾기 뷰를 언마운트하는 순간 `stopSession()`이 통지 없이 안내를 끝낸다(선행 조건은 앱 수준 세션 또는 오버레이 표현 — BACKLOG E33 잔여). 버스 정류장·역 선택 행(이미 답 버튼)·주변 확인 헤더(헤딩이 발견 경로)·빠른하차 줄(경유역 행이 같은 곳)은 범위 밖(spec §2).
 
 ### 화면 배치를 바꾸면 그 자리를 지나가는 포커스 점프를 함께 점검한다
 
@@ -290,6 +295,17 @@ E77(2026-11-07, spec `docs/superpowers/specs/2026-11-07-e77-unified-waypoint-inp
 - 계약은 `src/components/__tests__/DirectionsLiveRegion.test.tsx`(실물 컴포넌트: 개수 1·세션 문장 경유·조작 응답 경유·빈 게시 가드·창구 제거 시 잔여 0)가 잠그고, 패널·비콘을 단독 렌더하는 스위트는 `__tests__/live-region-host.tsx` 숙주로 감싼다. **재발화 판정은 문자열이 아니라 DOM 변경 횟수**다(같은 문장 재대입은 텍스트가 같아 문자열 비교로는 침묵을 통과시킨다, [[live-region-same-string-is-silent]]). 변이 주입 5종으로 검출력을 실측했다 — 그중 "빈 값을 그대로 게시한다"는 처음에 전 스위트 초록으로 통과해 축을 새로 붙였다.
 
 `nearbyLiveMessage`는 **문장 조립기**라 이 자리의 선례가 아니고(그쪽은 패널이 곧 화면이라 `NearbyPanelShell`이 region을 갖는 것이 맞다), 여기서 필요한 것은 **여러 게시자의 중재**다(A40).
+
+### 보이는 통지 줄의 수명
+
+웹의 보이는 통지 줄은 지난 일을 10초 뒤에 비우고 지금 상태는 남긴다(A94, 2026-12-28). 헌장 §5는 성공과 실패를 가르지 않고 비우지만, 길동무는 실패를 그 줄에서만 알리는 화면이 많아 위원장이 그런 문장을 남기기로 했다(고르지 않은 안: 헌장대로 모두 비운다). 판정 질문은 「이 문장을 지우면 화면 다른 곳에서 같은 상태를 알 수 있는가」다.
+
+- 규칙은 `src/lib/live-notice.ts`, 훅은 `src/hooks/useLiveNotice.ts` 한 곳이고 화면은 문장과 `stays`만 정한다. 창(dialog) 안의 줄은 창과 함께 사라지므로 걸지 않는다(`ManualLocationPicker`).
+- 게시가 비워지면 그때 덮여 있던 상태 문장은 live region 밖의 평문(`standing`)으로 그린다. region에 되돌리면 비우는 순간 다시 낭독된다. 비워진 **뒤에** 바뀐 상태 문장은 새 통지라 region으로 나간다.
+- 같은 문장을 다시 통지하는 자리는 `seq`를 올리고 그 값을 `<span key>`에 건다. 없으면 두 번째가 침묵하고 시간도 다시 세지 않는다. ⚠ 게시자가 둘인 줄에서 한쪽 순번만 오르면 다른 쪽의 지난 문장이 되살아난다: 새로 게시하는 쪽이 앞 문장을 거둔다(`PlaceSearch` `setRecentNotice`).
+- 모달 동안 값을 붙드는 화면은 `useHeldValue` 다음에 `useLiveNotice`를 건다. 순서를 바꾸면 창을 닫을 때 비워진 문장이 되살아난다.
+- 나중에 마운트되는 자식(「내 주변」 허브)에는 이미 비운 값을 넘긴다. 자식이 따로 세면 늦게 열 때 지난 통지가 다시 나온다. 대가: 허브에서 위치 지정 창을 10초 넘게 연 동안 온 자동 해제는 닫을 때 읽히지 않는다(해제된 상태는 표시줄 라벨이 말한다).
+- `stays`로 남긴 문장에는 끝나는 때가 있어야 한다. 길찾기는 조건을 고치는 자리에서 `endStandingLines`를 부르되, 측위 실패와 지역 밖은 다시 잰 위치가 왔을 때만 끝낸다. 「신호 약함」은 다음 안내 문장이 끝낸다.
 
 ### 안내 시트 상태 문장은 한 조립기가 만들고, 통지는 그 문장에 없는 것만 말한다
 
@@ -408,6 +424,7 @@ iOS 지도 버튼·검색 로터 액션은 URL 빌더가 성공할 때만 만들
 ### 수량 문구는 ICU plural이고 iOS는 카탈로그의 ICU 블록을 Kit 해석기가 푼다
 
 **수량 문구는 ICU plural이고 iOS는 카탈로그의 ICU 블록을 Kit 해석기가 푼다**(A29, 2026-08-31, spec `2026-08-31-plural-forms-design.md`): 수 뒤에 굴절하는 명사가 오는 en·es·fr·it 문장은 `{count, plural, one {# place} other {# places}}`로 쓰고(ko·ja는 `{count}` 그대로, 판정 단위는 키가 아니라 **로케일별 문장** — en "Top {count}"는 굴절이 없고 es "{count} lugares"는 있다), 회피 표기 `(s)`·`/i`·`is/are`는 쓰지 않는다(SR이 "device s"로 읽는다). `messages-to-xcstrings.mjs`는 그 블록을 `{N, plural, one {…} other {…}}`(이름 → ko 등장 순서 인덱스, `#` → `%N$@`)로 **문자열 그대로** 카탈로그에 싣고, Kit `formatLocalized`(`pluralCategory` + `resolvePluralBlocks` + 정수 인자 문자열화 + `String(format:)`)가 `appLocalized`·`kitLocalized` 양쪽에서 푼다. ⚠ **xcstrings 네이티브 `variations.plural`을 쓰지 말 것** — lproj로 컴파일되면 `.stringsdict`(`%#@value@`)가 되어 앱의 명시 언어 lproj 조회가 one/other 값에 닿지 못한다(실험 2026-08-31). ⚠ **수량 인자는 `Int`로 넘긴다**(`String(n)`은 해석기가 정수로 읽어 분기는 맞지만 타입이 뜻을 말하지 않는다), **plural 키를 인자 없이 조회하거나 `String(format: appLocalized(…))` 2단계로 채우지 말 것**(ICU 원문 낭독·분기 없는 치환 — `xcstrings-plural.test.ts`가 소스를 스캔하고 DEBUG는 assert). fr은 0도 `one`("0 lieu")이고 백만 단위 CLDR `many`는 문자열이 정의하지 않아 웹·iOS 모두 other다(공유 fixture `plural-category-cases.json`). 변환 스크립트는 지원 밖 ICU(select·few/many·중첩·아포스트로피 인용)를 만나면 **exit 1**이다 — 스킵된 키는 카탈로그에서 빠져 키 문자열이 낭독되는데 린터는 Swift가 참조하는 키만 잡는다. en plural 키를 더하면 `i18n-plurals.test.ts`의 count=1 골든 표에 승인 문장을 함께 적는다(구조 차이 검사는 "1 places!"를 못 잡는다).
+- **한국어만 고친 문구는 출시 전에 `node scripts/i18n-stale.mjs <직전 아카이브 커밋>`으로 뽑아 뜻을 대조한다**(E94). 조사만 고친 경우가 많아 막지 않는다: 목록이 있어도 종료 코드는 0이고, 기준 커밋을 읽지 못할 때만 1이다.
 
 ### ko 문장의 플레이스홀더 순서는 iOS 위치 인자 ABI이고 `ios/i18n/arg-order.json`이 그것을 잠근다
 
@@ -489,7 +506,7 @@ NDJSON 줄 경계(A44): `src/app/api/chat/route.ts`의 `JSON.stringify`는 U+202
 
 ### 채팅 도구는 27개이고 목록 정본은 코드다
 
-**채팅 도구는 27개이고 목록 정본은 코드다**(`src/lib/chat/declarations.ts`, 도구 실행은 `router.ts`의 `executeFunction`이고 `agent-loop.ts`는 그 루프다). 각 도구는 키 게이트를 통과할 때만 declaration에 오른다. ⚠ **카드 없이 산문이 정본인 도구 8종**(문화행사·날씨·혼잡도·보행 인프라·도보 경로 + K3 신규 3종: 첫차·막차·무장애 상세·정위)은 렌더 카드를 만들지 않는다. **한눈에 보기(`get_nearby_overview`)는 예외다**(2026-08-24 K4, 유라 님 리포트 — 산문 전용이던 K3 설계가 iOS 장소 카드·"장소 N곳" 헤딩·산문 블록 버튼을 통째로 지웠다. 셋 다 같은 답변의 렌더 카드 장소에서 파생되므로 카드가 없으면 본문 버튼도 없다): `assembleNearbyOverview`가 불릿과 별도로 장소 투영 `places`(불릿 순서 → 거리순, id dedupe)를 내고 라우터가 `{type:"places"}` 카드로 싣는다 — props-driven 카드라 지명·앵커 조회에도 낸다(self-fetch 카드 금지는 좌표가 어긋나는 카드에만 걸린다). wire(`/api/nearby/overview`)엔 싣지 않는다. 불릿당 명명 수는 고정 2가 아니라 `overviewNearestCap(count)` 계단식(<5: 2 · 5~9: 3 · ≥10: 4)이고 웹·iOS 둘러보기·채팅이 한 조립을 쓴다. **지명(`place`)·장소 앵커 조회는 기기 위치 self-fetch 카드(`subway-nearby`·`clinics-nearby`·`barrier-free-nearby`·`kids-nearby`·`surroundings-nearby`)를 내지 않는다** — 카드가 산문과 다른 좌표를 보여 주면 SR 사용자에겐 반증 채널이 없다(`placeMode` 판정, `place-arg-tool.test.ts`). 지명→좌표는 `resolveCoord` 한 곳(카카오 키워드 1위)이고 **해석된 장소를 `resolvedPlace`로 data에 되돌린다** — "후쿠오카"가 대구의 동명 가게로 풀린 실측(2026-08-23)이 있어 조용한 대체가 거짓 답이 된다. 해석 실패는 현재 위치로 폴백하지 않고 `placeNotFound`(위치 부재 문구와 다른 문구 — 같으면 사용자가 권한을 의심한다). 길찾기 `via`도 같은 원칙이고 대중교통은 ODsay 미호출 `unsupported:"waypoint"`(route:null만 주면 "경로 없음"으로 낭독돼 거짓). 공기질·날씨 declaration은 긍정 트리거("직접 질문·야외 활동 적합성일 때만")로 과잉 조회를 억제하되, **공기질 호출 시 `get_weather` 동반**을 공기질 쪽에 명시한다 — 날씨 쪽 트리거 문구만으로는 동반이 성립하지 않았다(실측). `get_walk_infrastructure`는 무키라 게이트가 없고 서비스 계층만 호출한다. 26개에는 여정 `plan_journey`와 버스 노선 `get_bus_route`(E87)가 든다. `get_bus_route`는 카드 없는 산문 도구이고 계약은 spec `2026-11-14-e87-chat-bus-route-tool-design.md`가 정본이다.
+**채팅 도구는 27개이고 목록 정본은 코드다**(`src/lib/chat/declarations.ts`, 도구 실행은 `router.ts`의 `executeFunction`이고 `agent-loop.ts`는 그 루프다). 각 도구는 키 게이트를 통과할 때만 declaration에 오른다. ⚠ **카드 없이 산문이 정본인 도구 8종**(문화행사·날씨·혼잡도·보행 인프라·도보 경로 + K3 신규 3종: 첫차·막차·무장애 상세·정위)은 렌더 카드를 만들지 않는다(도보 경로만 `routeStart`를 신고한 요청에 안내 시작 카드를 싣는다, E83). **말한 출발지의 답은 `route-start`에 칸을 더하지 않고 새 타입 `route-open`으로 갈랐다**(E93): 옛 앱은 모르는 타입을 통째로 버리므로 신고가 새어도 말한 출발지의 답에 [안내 시작]이 서지 않는다. `route-start`만 신고하는 앱의 응답은 바이트까지 그대로여야 한다(`route-origin-mode-tool.test.ts`). 묶음 열쇠는 출발지와 도착지 좌표이고(`route-start`의 출발지는 지금 위치라 둘이 섞이지 않는다), 도착지 이름 줄은 카드 수가 아니라 서로 다른 도착지 수로 정한다. 웹과 Kit이 fixture `chat-route-open-render.json`을 함께 돌린다. **한눈에 보기(`get_nearby_overview`)는 예외다**(2026-08-24 K4, 유라 님 리포트 — 산문 전용이던 K3 설계가 iOS 장소 카드·"장소 N곳" 헤딩·산문 블록 버튼을 통째로 지웠다. 셋 다 같은 답변의 렌더 카드 장소에서 파생되므로 카드가 없으면 본문 버튼도 없다): `assembleNearbyOverview`가 불릿과 별도로 장소 투영 `places`(불릿 순서 → 거리순, id dedupe)를 내고 라우터가 `{type:"places"}` 카드로 싣는다 — props-driven 카드라 지명·앵커 조회에도 낸다(self-fetch 카드 금지는 좌표가 어긋나는 카드에만 걸린다). wire(`/api/nearby/overview`)엔 싣지 않는다. 불릿당 명명 수는 고정 2가 아니라 `overviewNearestCap(count)` 계단식(<5: 2 · 5~9: 3 · ≥10: 4)이고 웹·iOS 둘러보기·채팅이 한 조립을 쓴다. **지명(`place`)·장소 앵커 조회는 기기 위치 self-fetch 카드(`subway-nearby`·`clinics-nearby`·`barrier-free-nearby`·`kids-nearby`·`surroundings-nearby`)를 내지 않는다** — 카드가 산문과 다른 좌표를 보여 주면 SR 사용자에겐 반증 채널이 없다(`placeMode` 판정, `place-arg-tool.test.ts`). 지명→좌표는 `resolveCoord` 한 곳(카카오 키워드 1위)이고 **해석된 장소를 `resolvedPlace`로 data에 되돌린다** — "후쿠오카"가 대구의 동명 가게로 풀린 실측(2026-08-23)이 있어 조용한 대체가 거짓 답이 된다. 해석 실패는 현재 위치로 폴백하지 않고 `placeNotFound`(위치 부재 문구와 다른 문구 — 같으면 사용자가 권한을 의심한다). 길찾기 `via`도 같은 원칙이고 대중교통은 ODsay 미호출 `unsupported:"waypoint"`(route:null만 주면 "경로 없음"으로 낭독돼 거짓). 공기질·날씨 declaration은 긍정 트리거("직접 질문·야외 활동 적합성일 때만")로 과잉 조회를 억제하되, **공기질 호출 시 `get_weather` 동반**을 공기질 쪽에 명시한다 — 날씨 쪽 트리거 문구만으로는 동반이 성립하지 않았다(실측). `get_walk_infrastructure`는 무키라 게이트가 없고 서비스 계층만 호출한다. 27개에는 복합 경로 `plan_journey`와 버스 노선 `get_bus_route`(E87)가 든다. `get_bus_route`는 카드 없는 산문 도구이고 계약은 spec `2026-11-14-e87-chat-bus-route-tool-design.md`가 정본이다.
 
 ### 모델 교체는 `npm run eval:ab`(스킬 공통 명령, `test:ab`와 동일 — 실호출 A/B 하네스 `src/__ab__`)로 판정한다 — 벤더 벤치마크로 올리지 말 것
 
@@ -597,11 +614,11 @@ privacy `agent` 절은 웹 전용이라 iOS `PrivacyInfo`·ASC 라벨 3자 일�
 
 ### 코드 게이트
 
-**코드 게이트**: 안내 세션 진입점을 막는 실험 플래그는 지금 없다. 졸업한 플래그: 도보(2026-08-15), 자동차·대중교통 `experimentalGuidanceEnabled`와 백그라운드 음성 `experimentalBackgroundSpeechEnabled`(2026-10-01 2.0, spec `2026-10-01-release-2.0-graduation-design.md`), 건너는 길 이름 `experimentalCrossingRoadEnabled`(2026-10-05, 서버 판본 2의 일부로 접어 옵트인 `crossingRoad=1`도 없앴다, INTEGRATIONS §판본 2 문장과 횡단 방향), 안내 시트 제목 행 `experimentalGuideTitleActionsEnabled`(2026-10-27 E75, spec `2026-10-27-e75-guide-sheet-refresh-design.md`), 여정 `experimentalJourneyEnabled`(2026-11-14), 나들이 `experimentalOutingEnabled`·상단 줄 새로고침 자리 `experimentalTopBarRefreshEnabled`·채팅 답의 수단별 안내 시작 `experimentalChatGuideEnabled`(2026-11-27 3.0)·탭 순서 `experimentalTabOrderEnabled`(2026-11-28 3.0, spec `2026-11-27-e92-release-3.0-design.md` §4. 나들이 안의 「말로 묻기」 답변 모델 줄만 `#if DEBUG || EXPERIMENTAL`에 남고 정식판은 `openai` 고정) — 선언째 지웠고 가드가 식별자 0건을 센다. 실험 기능을 새로 넣을 때도 같은 방식이다: `#if EXPERIMENTAL`로 갈리는 상수 하나, 그 상수를 보는 자리는 진입점(세션 시작 호출)이며, 졸업은 검사 삭제다.
+**코드 게이트**: 안내 세션 진입점을 막는 실험 플래그는 지금 `experimentalGuideSegmentsEnabled`(E97, `GuideSession.startSegment`) 하나다. 졸업한 플래그: 도보(2026-08-15), 자동차·대중교통 `experimentalGuidanceEnabled`와 백그라운드 음성 `experimentalBackgroundSpeechEnabled`(2026-10-01 2.0, spec `2026-10-01-release-2.0-graduation-design.md`), 건너는 길 이름 `experimentalCrossingRoadEnabled`(2026-10-05, 서버 판본 2의 일부로 접어 옵트인 `crossingRoad=1`도 없앴다, INTEGRATIONS §판본 2 문장과 횡단 방향), 안내 시트 제목 행 `experimentalGuideTitleActionsEnabled`(2026-10-27 E75, spec `2026-10-27-e75-guide-sheet-refresh-design.md`), 여정 `experimentalJourneyEnabled`(2026-11-14), 나들이 `experimentalOutingEnabled`·상단 줄 새로고침 자리 `experimentalTopBarRefreshEnabled`·채팅 답의 수단별 안내 시작 `experimentalChatGuideEnabled`(2026-11-27 3.0)·탭 순서 `experimentalTabOrderEnabled`(2026-11-28 3.0, spec `2026-11-27-e92-release-3.0-design.md` §4. 나들이 안의 「말로 묻기」 답변 모델 줄만 `#if DEBUG || EXPERIMENTAL`에 남고 정식판은 `openai` 고정) — 선언째 지웠고 가드가 식별자 0건을 센다. 실험 기능을 새로 넣을 때도 같은 방식이다: `#if EXPERIMENTAL`로 갈리는 상수 하나, 그 상수를 보는 자리는 진입점(세션 시작 호출)이며, 졸업은 검사 삭제다.
 
 ### 봉인의 판정 축은 플래그 참조 목록이 아니라 세션을 시작시키는 호출 전수다
 
-⚠ **봉인의 판정 축은 플래그 참조 목록이 아니라 세션을 시작시키는 호출 전수다**(2026-08-15). 둘은 같은 집합이 아니다 — 참조 중 일부는 진입점이 아니고(사전 고지 문구), 반대로 진입점인데 플래그를 안 보는 자리가 있다(실패 뒤 재시작). 그래서 가드가 `ENTRY_CALL`의 **여섯 형태**(`beacon.toggle(`·`beacon.restart(`·`session.startBeacon(`·`self.startBeacon(`·`beginBeacon(`·`GuideSession.shared.startJourney(`)의 **호출 수**를 세고(현재 12곳: 2026-10-19 E73이 환승 도보 내부 인계 `transitTransferWalk`의 `beginBeacon(`을 더해 12곳. 그 전: 2026-10-17 E70이 승차 전 도보의 `self.startBeacon(`을 거부 가드 없는 본문 `beginBeacon(`(호출 셋)으로 바꾸고 여정 시작 `startJourney(`를 더해 10곳, A68이 길찾기 탭의 `beacon.restart(` 하나를 `restartBeacon` 안 둘로 옮겨 11곳. 형태별 내역은 가드 주석이 정본. 그 전: 2026-10-01 2.0이 간략 단독 시작 `beacon.toggle(`을 지워 8곳에서 줄었다. 그 전 경위: 2026-08-23 K2 자동차 종료 화면의 도보 인계 `acceptCarWalkHandoff`가 7번째, 2026-08-30 A25 승차 전 도보 `GuideSession.startTransit`의 `startBeacon`이 8번째였고, 2026-09-23 E42가 도보 두 호출을 줄 목록 한 호출로 합쳐 7곳, 2026-09-26 E51 나들이 귀환 인계 `acceptOutingReturn`의 `startBeacon`으로 8곳. 나들이 세션 자체의 시작 `startOuting`은 별도 단언이 진입점 둘과 그 둘이 플래그·`#if` 조건 밖인지를 본다), 늘면 실패해 spec 표를 갱신하며 정식판 도달 여부를 판정하게 한다(`src/lib/__tests__/guidance-gate-drift.test.ts`). ⚠ `restart`가 목록에 있는 이유가 바로 위 "실패 뒤 재시작"이다 — A13이 그것을 더했을 때 `toggle`만 세던 검사가 새 진입점을 통째로 놓쳤다. 게이트 property만 검사하면 새 진입점을 영영 놓친다.
+⚠ **봉인의 판정 축은 플래그 참조 목록이 아니라 세션을 시작시키는 호출 전수다**(2026-08-15). 둘은 같은 집합이 아니다 — 참조 중 일부는 진입점이 아니고(사전 고지 문구), 반대로 진입점인데 플래그를 안 보는 자리가 있다(실패 뒤 재시작). 그래서 가드가 `ENTRY_CALL`의 **여섯 형태**(`beacon.toggle(`·`beacon.restart(`·`session.startBeacon(`·`self.startBeacon(`·`beginBeacon(`·`GuideSession.shared.startJourney(`)의 **호출 수**를 세고(현재 16곳, 12곳 뒤의 내역은 가드 주석이 정본이다. 2026-10-19 E73이 환승 도보 내부 인계 `transitTransferWalk`의 `beginBeacon(`을 더해 12곳. 그 전: 2026-10-17 E70이 승차 전 도보의 `self.startBeacon(`을 거부 가드 없는 본문 `beginBeacon(`(호출 셋)으로 바꾸고 여정 시작 `startJourney(`를 더해 10곳, A68이 길찾기 탭의 `beacon.restart(` 하나를 `restartBeacon` 안 둘로 옮겨 11곳. 형태별 내역은 가드 주석이 정본. 그 전: 2026-10-01 2.0이 간략 단독 시작 `beacon.toggle(`을 지워 8곳에서 줄었다. 그 전 경위: 2026-08-23 K2 자동차 종료 화면의 도보 인계 `acceptCarWalkHandoff`가 7번째, 2026-08-30 A25 승차 전 도보 `GuideSession.startTransit`의 `startBeacon`이 8번째였고, 2026-09-23 E42가 도보 두 호출을 줄 목록 한 호출로 합쳐 7곳, 2026-09-26 E51 나들이 귀환 인계 `acceptOutingReturn`의 `startBeacon`으로 8곳. 나들이 세션 자체의 시작 `startOuting`은 별도 단언이 진입점 둘과 그 둘이 플래그·`#if` 조건 밖인지를 본다), 늘면 실패해 spec 표를 갱신하며 정식판 도달 여부를 판정하게 한다(`src/lib/__tests__/guidance-gate-drift.test.ts`). ⚠ `restart`가 목록에 있는 이유가 바로 위 "실패 뒤 재시작"이다 — A13이 그것을 더했을 때 `toggle`만 세던 검사가 새 진입점을 통째로 놓쳤다. 게이트 property만 검사하면 새 진입점을 영영 놓친다.
 
 ### `INFOPLIST_KEY_*` 빌드 설정만으로는 구성별 분기가 안 된다
 
@@ -633,7 +650,7 @@ privacy `agent` 절은 웹 전용이라 iOS `PrivacyInfo`·ASC 라벨 3자 일�
 
 ### 마일스톤을 닫을 때 문서를 분배한다
 
-**마일스톤을 닫을 때 문서를 분배한다**(`CLAUDE.md` §문서 체계): 서사 → `CHANGELOG.md`, 남은 판정 → `docs/BACKLOG.md`, 새 함정 → `CLAUDE.md`, 상태 한 줄 → `PROGRESS.md`. iOS 릴리스는 `docs/appstore/release-notes.md`에 What's New를 함께 남긴다(ASC에 입력한 문구 그대로가 정본). 노트를 적으면 `node scripts/build-release-notes.mjs`로 번들 JSON(설정>업데이트 이력 소스)을 재생성한다 — 잊으면 release-notes-bundle 드리프트 테스트가 잡는다. ⚠ **그 번들은 앱 리소스라 아카이브 시점에 바이너리로 굳는다**(2026-08-17 실측): ASC의 What's New는 API 입력이라 업로드 뒤에도 고칠 수 있지만, 같은 문장이 앱 안 업데이트 이력에서는 그 버전에 영영 남는다. **아카이브 후 노트를 고쳤으면 빌드 번호를 올려 다시 올린다**(1.8이 빌드 14를 버리고 15로 갔다 — 판정을 검증하다 "대중교통 브리핑 문장을 다듬었다"가 실제로는 Kit 이관이라 문장 무변화임을 발견한 자리). 확인은 업로드본을 직접 읽는 것뿐이다: `.xcarchive/Products/Applications/Gildongmu.app/release-notes.json`.
+**마일스톤을 닫을 때 문서를 분배한다**(`CLAUDE.md` §문서 체계): 서사 → `CHANGELOG.md`, 남은 판정 → `docs/BACKLOG.md`, 새 함정 → 그 영역의 `.claude/rules/` 파일(어디서나 통하면 `CLAUDE.md`), 상태 한 줄 → `PROGRESS.md`. iOS 릴리스는 `docs/appstore/release-notes.md`에 What's New를 함께 남긴다(ASC에 입력한 문구 그대로가 정본). 노트를 적으면 `node scripts/build-release-notes.mjs`로 번들 JSON(설정>업데이트 이력 소스)을 재생성한다 — 잊으면 release-notes-bundle 드리프트 테스트가 잡는다. ⚠ **그 번들은 앱 리소스라 아카이브 시점에 바이너리로 굳는다**(2026-08-17 실측): ASC의 What's New는 API 입력이라 업로드 뒤에도 고칠 수 있지만, 같은 문장이 앱 안 업데이트 이력에서는 그 버전에 영영 남는다. **아카이브 후 노트를 고쳤으면 빌드 번호를 올려 다시 올린다**(1.8이 빌드 14를 버리고 15로 갔다 — 판정을 검증하다 "대중교통 브리핑 문장을 다듬었다"가 실제로는 Kit 이관이라 문장 무변화임을 발견한 자리). 확인은 업로드본을 직접 읽는 것뿐이다: `.xcarchive/Products/Applications/Gildongmu.app/release-notes.json`.
 
 ### CHANGELOG는 `files`에 적어야 tarball에 들어간다
 
@@ -654,6 +671,15 @@ privacy `agent` 절은 웹 전용이라 iOS `PrivacyInfo`·ASC 라벨 3자 일�
 ### `lang` 같은 선택 파라미터는 카탈로그가 정본이고 인자 선언·전달 판정이 같은 술어를 쓴다
 
 **`lang` 같은 선택 파라미터는 카탈로그가 정본이고 인자 선언·전달 판정이 같은 술어를 쓴다**(`catalogSupportsLang`, 2026-09-01 E26). 카탈로그 params에 한 줄 더하는 것이 **곧 MCP 도구 입력 스키마**다(도구는 params에서 자동 생성). CLI 쪽은 함정이 둘이다: ①`runEndpoint`의 `lang`은 **기본값 없는 필수 인자**여야 한다 — 생략을 허용하면 인자를 빠뜨린 호출이 조용히 컴파일되고 사용자는 영어를 요청한 채 한국어를 받는다(오류도 빈 결과도 아니라 반증 채널이 없다) ②`sharedArgs`에 blanket으로 붙이면 서버가 그 파라미터를 모르는 명령의 `--help`까지 옵션을 광고하고 실행 시엔 조용히 버린다 — 받는 명령에만 spread한다(`langArgs`). 값은 정규화하지 않고 그대로 보낸다(오타는 라우트 400이 정직하다, `--accessible` 동형) — `/api/route/car`(`langParam()`)·`/api/chat`(지원 6로케일 enum, 400 `invalid_locale`)도 2026-09-02부터 검증하므로 `lang`을 받는 전 라우트가 미지 값을 400으로 거절한다. ③`search`·`station info`처럼 여러 조회를 `allSettled`로 묶는 명령은 **400을 즉시 종료로 가른다** — 400은 부분 실패가 아니라 요청이 틀렸다는 뜻이라 흡수하면 섹션이 통째로 사라진 exit 0이 되고, 사용자는 0건인지 거절인지 구분할 수 없다(502는 부분 성공 유지). ⚠ **텍스트 포매터의 라벨·조사는 한국어 고정이라 `--lang en`이 바꾸는 것은 서버가 쓴 문장과 `*En` 필드뿐이다** — 그 경계를 `--help`와 README에 적어 두었다(포매터 i18n은 별개 마일스톤).
+
+### REST를 HTTP로 다시 부르지 않고 라우트의 `GET`을 직접 부르며, 본문을 다 받은 뒤 응답한다
+
+원격 MCP(`/api/mcp`)의 계약 둘이다(E98, 2026-12-28, spec `2026-12-28-remote-mcp-design.md`).
+
+1. **라우트의 `GET`을 직접 부른다**(`rest-handlers.ts`). HTTP로 자기 주소를 부르면 도보·자동차·시간표·보행 인프라·혼잡도의 60초 10회 제한이 모두 서버 자신의 IP로 세어진다. 원 요청에서 넘기는 헤더는 `x-forwarded-for`·`x-real-ip` 둘뿐이다.
+2. **SDK 응답을 그대로 돌려주지 않고 본문을 다 받은 뒤 새 응답을 만든다.** `createMcpHandler`는 2025년판 클라이언트에 SSE 응답을 먼저 돌려주고 도구를 그 뒤에 돌린다. `unstable_cache`의 쓰기는 `workStore.pendingRevalidates`에 쌓이고 Next는 라우트 함수가 끝날 때 거기 있는 것만 기다리므로, 뒤늦은 쓰기는 버려질 수 있다. 그래서 끝나지 않는 구독 스트림은 `maxSubscriptions: 0`으로 받지 않고, 여러 요청을 묶은 JSON 배열은 400으로 거절한다(묶음 안의 `notifications/cancelled`가 앞 요청의 응답을 없애면 스트림이 닫히지 않는다).
+
+`POST`만 내보낸다. `GET`은 Next가 405로 답하고, 이것이 MCP 규격이 정한 「스트림 없음」 응답이다.
 
 ---
 
@@ -714,7 +740,7 @@ E37 도착 줄 파서에서 실측했다(2026-09-13). 소·대괄호를 함께 �
 
 ## 안드로이드
 
-`CLAUDE.md`가 요지만 남기고 여기로 옮긴 상세 계약이다. 각 절 제목은 `CLAUDE.md`의 해당 항목 제목과 같다.
+`CLAUDE.md`·`.claude/rules/*.md`가 요지만 남기고 여기로 옮긴 상세 계약이다. 각 절 제목은 그 파일들의 해당 항목 제목과 같다.
 
 ### Kit(`ios/GildongmuKit/Sources`)에 파일을 추가·개명·삭제하면 `android/kit/mirrors/<그룹>.json`을 함께 고친다
 
@@ -780,11 +806,11 @@ E37 도착 줄 파서에서 실측했다(2026-09-13). 소·대괄호를 함께 �
 
 ### 화면 밖 행으로 옮기는 착지는 먼저 스크롤하고 기다린 뒤 포커스를 준다
 
-⚠ **화면 밖 행에 `requestFocus()`를 하면 요청은 `true`인데 한소네 커서가 따라가지 않는다**(2026-11-21 한소네 7 실측, B22·B27 ③). 검색 탭에 받아쓰기 줄과 위치 표시줄이 서자 한소네 화면(높이 576dp)에서 첫 결과 행이 화면 밖으로 밀렸고, 착지 요청은 성공했지만(진단 로그) 커서는 상태 줄에 남았다. 그래서 첫 결과·첫 후보 착지는 행에 `bringIntoViewRequester`를 달고 `bringIntoView()`를 기다린 뒤 포커스를 준다(`SearchScreen.kt`·`EndpointSearchContent.kt`). 이 스크롤이 결과 수 통지를 낸 상태 줄까지 화면 밖으로 밀면 통지가 통째로 빠지므로 검색 탭의 상태 줄은 스크롤 밖에 둔다(아래 절, A82). 큰 TalkBack 폰에서는 재현되지 않으니 작은 화면 기기 점검이 유일한 검출 수단이다. 복귀 착지(BACKLOG A76)도 같은 뿌리로 추정한다.
+⚠ **화면 밖 행에 `requestFocus()`를 하면 요청은 `true`인데 한소네 커서가 따라가지 않는다**(2026-11-21 한소네 7 실측, B22·B27 ③). 검색 탭에 받아쓰기 줄과 위치 표시줄이 서자 한소네 화면(높이 576dp)에서 첫 결과 행이 화면 밖으로 밀렸고, 착지 요청은 성공했지만(진단 로그) 커서는 상태 줄에 남았다. 그래서 첫 결과·첫 후보 착지는 행에 `bringIntoViewRequester`를 달고 `bringIntoView()`를 기다린 뒤 포커스를 준다(`SearchScreen.kt`·`EndpointSearchContent.kt`). 이 스크롤이 결과 수 통지를 낸 상태 줄까지 화면 밖으로 밀면 통지가 통째로 빠지므로 검색 탭의 상태 줄은 스크롤 밖에 둔다(아래 절, A82). 큰 TalkBack 폰에서는 재현되지 않으니 작은 화면 기기 점검이 유일한 검출 수단이다. 복귀 착지(BACKLOG A76)는 원인이 다르다(아래 「화면 전환 중에 준 복귀 착지는 한소네 커서가 따르지 않는다」).
 
 ### 실시간 알림 영역은 착지 스크롤이 밀어낼 수 있는 자리에 두지 않는다
 
-⚠ **한소네는 화면 밖으로 나간 실시간 알림 영역(`StatusLine`)의 변경을 읽지 않는다**(2026-11-21 한소네 7 실측, A82). 검색 탭에서 결과가 30건인 검색어는 정렬 버튼·분류 칩이 서서 첫 결과 착지 스크롤이 547px(576dp 화면)이었고, 앱은 「검색 결과 30건」을 냈지만(진단 로그) 점자 출력에는 첫 결과 줄만 나왔다. 16건 검색어는 스크롤이 208px라 상태 줄이 화면에 남아 통지가 나왔다. 커서가 첫 결과에 실제로 앉은 것을 접근성 초점 이벤트로 확인한 뒤 같은 문장을 다시 내도(한소네가 줄을 읽을 2초 뒤까지 미뤄도) 나오지 않았고, 상태 줄을 상단 바 아래 스크롤 밖에 고정하자 세 번 모두 결과 수 → 첫 결과 줄 순으로 나왔다. 그래서 검색 탭은 `AppScreenScaffold` 안을 「고정 상태 줄 + 스크롤 영역」으로 나누고, 스크롤 뒤에 같은 문장을 다시 내던 보완은 지웠다(계측 `SearchScreenA11yTest`가 상태 줄에 스크롤 조상이 없음을 잠근다). 다른 화면도 착지 스크롤이 상태 줄을 넘어갈 만큼 길어지면 같은 배치를 쓴다.
+⚠ **한소네는 화면 밖으로 나간 실시간 알림 영역(`StatusLine`)의 변경을 읽지 않는다**(2026-11-21 한소네 7 실측, A82). 검색 탭에서 결과가 30건인 검색어는 정렬 버튼·분류 칩이 서서 첫 결과 착지 스크롤이 547px(576dp 화면)이었고, 앱은 「검색 결과 30건」을 냈지만(진단 로그) 점자 출력에는 첫 결과 줄만 나왔다. 16건 검색어는 스크롤이 208px라 상태 줄이 화면에 남아 통지가 나왔다. 커서가 첫 결과에 실제로 앉은 것을 접근성 초점 이벤트로 확인한 뒤 같은 문장을 다시 내도(한소네가 줄을 읽을 2초 뒤까지 미뤄도) 나오지 않았고, 상태 줄을 상단 바 아래 스크롤 밖에 고정하자 세 번 모두 결과 수 → 첫 결과 줄 순으로 나왔다. 그래서 검색 탭은 `AppScreenScaffold` 안을 「고정 상태 줄 + 스크롤 영역」으로 나누고, 스크롤 뒤에 같은 문장을 다시 내던 보완은 지웠다(계측 `SearchScreenA11yTest`가 상태 줄에 스크롤 조상이 없음을 잠근다). 장소 상세와 내 주변 화면(`NearbyShell`)도 같은 배치다(2026-12-28, E94. 계측 `PlaceDetailA11yTest`·`NearbyScreenA11yTest`). 설정 화면도 같다: 체중 칸의 「저장하지 않았습니다」가 한소네에서 실제로 빠졌다(같은 날, 계측 `SettingsScreenA11yTest`). 다른 화면도 착지 스크롤이 상태 줄을 넘어갈 만큼 길어지면 같은 배치를 쓴다.
 
 ⚠ **검색 탭의 결과 수 줄은 상단 바 아래 맨 위에 고정한다. iOS와 순서가 다르고(iOS는 검색창 → 검색 버튼 → 받아쓰기 → 결과 수), 되돌리지 않는다**(위원장 판정 2026-11-22, `16acf9da` 배치 유지). iOS 순서를 지키는 네 안은 한소네 7(576dp 화면)에서 모두 쓸 수 없었다. ① 넷 고정(검색창·검색 버튼·받아쓰기·결과 수 줄을 고정하고 결과만 스크롤): 고정 영역이 화면을 거의 다 차지해 결과 목록이 약 12dp 틈만 남았고, 첫 결과가 두 조각으로 읽혔으며, 첫 결과에서 「다음 줄」이 곧바로 하단 탭으로 가 둘째 결과부터 닿지 않았다. 고정 영역에 높이 상한이 없어 가로 화면·큰 글꼴 폰에서는 결과 영역이 0이 된다는 리뷰 지적도 있었다. ② 결과 수 줄만 붙는 줄(한 덩어리 스크롤에 결과 수 줄만 위끝에 붙음): 붙은 줄이 첫 결과 위쪽을 덮어 그 행이 이름 없이 잘려 읽혔고, 16건 검색어에서 통지가 빠졌다. ③ 전체 스크롤에 착지 축소(결과 수 줄이 화면에 남는 데까지만 착지 스크롤): 기기에서 시험하지 않고 계산으로 버렸다. 결과가 30건인 검색어에서 결과 수 줄 위끝부터 첫 결과 아래끝까지가 약 630px인데 스크롤 영역은 491px라, 결과 수 줄을 남기면 첫 결과가 화면 밖에 걸친다. ④ 낭독 순서만 지정(배치는 그대로 두고 `traversalIndex`로 순서만 바꿈): 거꾸로 훑을 때 결과 수 줄을 건너뛰었고 두 번째 실행에서 통지가 빠졌다. 지금 배치는 결과 수 → 첫 결과 순으로 매번 읽히고 「다음 줄」로 결과를 차례로 훑는다(결과 1~9 실측). 실험 diff와 실기기 기록은 저장소 밖에만 있다.
 
@@ -837,6 +863,11 @@ E37 도착 줄 파서에서 실측했다(2026-09-13). 소·대괄호를 함께 �
 
 ⚠ **pop 복귀나 탭 전환 직후(한 프레임 뒤) 준 포커스는 요청이 성공해도 한소네 커서가 따르지 않고, 전환이 끝나면 커서가 화면 앞쪽 객체에 앉는다**(2026-12-05 한소네 7). 설정에서 정보 출처·탭 순서를 다녀오면 「탭 순서」 줄이 아니라 「뒤로」 버튼에 앉았다(재정렬 뒤에는 탭 줄의 둘째 탭). 전환이 끝나기를(엔트리 `withStateAtLeast(RESUMED)`) 기다린 뒤 비우고 250ms 뒤 주자 그 줄에 앉았다(`SettingsScreen.kt`, 가드 `SettingsLandingGuardTest`). 채팅 여정 카드 「길찾기에서 열기」 뒤 착지(탭 전환 직후 `landRevealed`)도 결과 첫머리가 아니라 「출발지」 칸에 앉았고, 검색 결과 복귀(BACKLOG A76)처럼 전환 끝을 기다려야 했고, 그에 더해 화면이 들어온 첫 프레임에 착지 효과가 같은 요청으로 취소·재시작되며 취소된 쪽이 먼저 소비한 요청이 버려졌다(소비는 첫 프레임 뒤에, `JourneyCardLandingGuardTest`). 계측 테스트는 전환을 거치지 않아 초록이다.
 
+2026-12-28에 길찾기, 내 주변 첫 화면과 목록, 장소 상세, 채팅(줄과 설정 버튼)의 pop 복귀도 같은 증상으로 확인돼 `a11y/Landing.kt`의 `rememberPopReturnWait()`로 모았다(가드 `PopReturnLandingGuardTest`). 새 복귀 착지는 이것을 쓴다. 검색과 설정 화면은 같은 순서를 제 파일에 갖고 있다. 이 대기만으로 낫지 않은 경우가 둘 있었다.
+
+- 화면 밖이거나 가장자리에 걸친 버튼: 위 「화면 밖 행으로 옮기는 착지는 먼저 스크롤하고 기다린 뒤 포커스를 준다」대로 `bringIntoView()`를 먼저 기다린다(내 주변 첫 화면, 장소 상세).
+- 내 주변 첫 화면의 위치 표시줄: `clearFocus()` 직후 시스템이 이 줄에 포커스를 되돌려 놓아 다시 요청해도 변화가 없다. 한 번 더 비우기는 3회 모두 실패했고, 설정 버튼에 준 뒤 250ms 뒤 표시줄에 주자 앉았다. TalkBack 폰에서 「설정」이 잠깐 먼저 읽히는지는 재지 않았다.
+
 ### 누른 버튼이 사라지거나 대화상자가 닫힌 뒤의 착지는 비우고 간격을 둔 뒤 준다
 
 ⚠ **누르는 순간(버튼이 사라지기 전) 남는 줄에 준 포커스는 한소네 커서를 옮기지 못한다** — 길찾기 「갈아탈 역/정류장 지우기」·「경유지 삭제」가 조회 버튼에 먼저 포커스를 주고 자기를 지웠는데, 계측(입력 포커스 단언)은 초록이었지만 한소네 커서는 화면 제목 「길찾기」로 떨어졌다(2026-11-21 B26 단계 5 실측, 여정 시트 단계 3에서도 같은 재현). 입력 포커스는 남는 줄에 있으므로 뒤이은 재요청도 무동작이다. 상태를 바꾼 뒤 `clearFocus()` → 250ms → `requestFocus()`로 앉힌다(길찾기 `FormUiState.reland`, 여정 시트 `relandStatus`). 누르기 전 요청은 TalkBack 터치 모드용으로 남겨도 되지만 그것만으로 끝내지 않는다.
@@ -844,6 +875,21 @@ E37 도착 줄 파서에서 실측했다(2026-09-13). 소·대괄호를 함께 �
 ⚠ **대화상자를 닫은 뒤의 착지는 창이 포커스를 되찾고 1초 뒤에 한다** — 대화상자 창이 떠 있을 때(답 버튼 클릭 직후 한 프레임) 준 포커스는 창이 돌아올 때 시스템이 커서를 화면 위쪽(창 제목 → 화면 제목)에 놓으며 덮인다. `LocalWindowInfo.isWindowFocused`를 기다린 뒤 400ms로는 제목에 남았고 1,000ms에서 새 칸에 앉았다(한소네 7, 확인 질문 `landAfterDialog`). 같은 이유로 「지하철역 검색」처럼 누른 행이 시트에서 사라지는 전이도 효과 쪽에서 비우고 간격을 둔다(누르는 순간 입력에 준 포커스가 효과의 재요청을 무동작으로 만들어 커서가 「뒤로」에 남았다).
 
 ⚠ **장소 상세에서 돌아온 안내 시트는 새 창이라 2.5초를 기다린다**(2026-12-26 한소네 7, E97). 한소네는 창이 돌아오고 1.61~1.98초 뒤(13회)에 창 이름 「하단 시트」를 낸다. 그 전에 앉히면 커서가 그 줄에 와도 창 이름이 줄 출력을 덮는다(1초 7회 중 1회, 1.5초 2회 중 0회만 읽힘, 2.0초부터 모두 읽힘). 상수는 `SHEET_REOPEN_SETTLE_MS`이고 `landSheetReturn`과 `TransitSheetLanding.onSheetReopening`이 함께 쓴다. `landSheetReturn`은 기다리는 동안 사용자가 옮긴 커서를 가리지 않는다.
+
+⚠ **시트가 다시 설 때 하위 페이지로 곧장 띄우지 않는다**(2026-12-28 한소네 7, B16). 「지금 여기는 어디?」 창에서 연 장소 상세에서 돌아올 때, 시트가 그 창으로 곧장 서면 입력 포커스는 떠난 줄에 있는데 점자는 「하단 시트」에 머문다. 착지 앞에 400ms를 두는 것은 효과가 없었다. 안내 화면으로 먼저 세우고 `SHEET_REOPEN_SETTLE_MS`가 지난 뒤 창으로 넘어가면 떠난 줄을 읽는다(4회 중 4회). 기다리는 사이 사용자가 검색 화면을 열었으면 넘어가지 않고 복귀 표식만 비운다.
+
+⚠ **홈에서 돌아온 안내 시트도 창 이름이 나온 뒤에 앉힌다**(2026-12-28 한소네 7, A96). 돌아올 때 말할 문장이 없으면 착지가 0.5초에 끝나고, 늦게 나온 창 이름(최대 2.17초)이 그 줄을 덮는다. 시트가 배경에서 새로 선 복귀에서 도보는 9회 중 4회, 대중교통은 5회 중 0회만 상태 줄을 읽었고, 고친 뒤에는 각각 5회 모두 읽었다. 모두 복귀 문장을 끄고 착지 요청을 넣은 시험 빌드에서 잰 값이다.
+
+- 접힌 안내를 펼칠 때도 같다. 0.7초에 앉은 줄을 약 2초에 나온 「하단 시트」가 덮어 도보와 대중교통 모두 5회 중 0회 읽혔고, 펼친 시점부터 2.5초를 채우니 각각 5회 모두 읽혔다(도보는 음성 대기를 끈 시험 빌드). 기다림은 띠를 눌러 펼친 시트에만 건다(`GuideSession.expandedFromBand`를 그 시트가 한 번 소비한다). 안내를 처음 시작해 열리는 시트는 기다리지 않는다. 펼친 직후 사용자가 커서를 옮기면 「하단 시트」가 그 줄을 덮는 것은 남는다(7회 중 3회, 커서는 옮긴 줄에 있다).
+- 기다림은 복귀 시점부터 세어 복귀 문장을 듣는 시간과 겹친다. 문장 앞에 따로 두면 문장이 있는 복귀의 착지가 13초에서 16초로 늦어진다.
+- 시스템이 커서를 돌려놓는 시각은 3.8초까지 흔들리므로 시간만으로 사용자의 이동을 가르지 않는다. `ForegroundReturn`은 돌아온 뒤 1초 안의 이동을 모두 시스템 배치로 보고, 그 뒤에는 떠나기 전 줄과 제목으로 간 이동만 시스템 배치로 본다. 다른 줄로 간 커서는 되돌리지 않는다.
+
+### 화면 읽기 스크롤은 머티리얼 시트를 끌어내린다
+
+**`ModalBottomSheet` 안에 스크롤이 있으면 화면 읽기가 위로 거슬러 갈 때 시트가 아래로 밀린 채 멈출 수 있다**(한소네 7, 2026-12-28, B16. 고치기 전 5회 중 4회, 높이 1080 가운데 732만큼). 화면 읽기는 한 화면만큼 스크롤을 보내고, 목록 끝에서 남은 거리를 시트(material3 1.5.0)의 중첩 스크롤 연결이 손가락 끌기로 받는다. 손을 떼는 순간이 없어 제자리로 돌아오지 않고, 가려진 버튼에는 키가 닿지 않는다.
+
+- 접근성 스크롤은 손가락 끌기와 출처(`UserInput`)가 같아, 손가락이 닿았는지로 가른다. `keepSheetOnReaderScroll()`(`ReaderScrollGuard.kt`)은 닿지 않은 동안 `UserInput`으로 온 아래쪽 남은 거리만 삼킨다. 손을 뗀 뒤의 관성은 출처가 `SideEffect`이고, 그것까지 삼키면 시트를 짧게 튕겨 접을 수 없다(60px·120px 튕김 8회 중 0회. 조건을 더한 뒤 8회 중 7회).
+- 도보·자동차, 대중교통(677px), 새 소식(566px) 시트에 붙였다. 뒤의 둘은 고치기 전 5회 모두 밀렸고 고친 뒤 5회 모두 제자리였다. 복합 경로 시트는 보지 않았다. 다른 시트는 밀리는 것을 확인한 뒤에 붙인다.
 
 ⚠ **비우기 전에 제목을 화면에 들인다**(`clearSheetFocus`). 터치 모드가 아닌 한소네는 비운 포커스를 화면에 보이는 첫 대상에 곧장 되돌린다. 스크롤로 제목이 밀려나 있으면 그 대상이 앉힐 줄 자신이라, 다시 준 포커스가 무동작이 되고 아무것도 읽지 않는다(걷기 시트에서 승차 구간끼리 넘길 때 재현). 이미 입력 포커스를 쥔 줄이고 커서만 다른 곳에 있을 때도 비우고 준다(`trackFocusHold`). 한소네의 엔터는 접근성 누르기라 누른 버튼으로 입력 포커스가 옮겨 가지 않기 때문이다.
 

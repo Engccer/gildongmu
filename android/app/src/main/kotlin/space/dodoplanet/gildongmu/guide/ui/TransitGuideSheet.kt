@@ -78,13 +78,16 @@ import space.dodoplanet.gildongmu.directions.transitSummaryText
 import space.dodoplanet.gildongmu.guide.DestChangePhase
 import space.dodoplanet.gildongmu.guide.GuideDiag
 import space.dodoplanet.gildongmu.guide.GuideFormSync
+import space.dodoplanet.gildongmu.guide.GuideScreenKind
 import space.dodoplanet.gildongmu.guide.GuideSession
 import space.dodoplanet.gildongmu.guide.PendingRecovery
 import space.dodoplanet.gildongmu.guide.TransitAboardStep
 import space.dodoplanet.gildongmu.guide.TransitGuideModel
 import space.dodoplanet.gildongmu.guide.TransitGuideTextRenderer
 import space.dodoplanet.gildongmu.guide.TransitGuideUiState
+import space.dodoplanet.gildongmu.guide.spokenDestName
 import space.dodoplanet.gildongmu.guide.transitGuideIsEn
+import space.dodoplanet.gildongmu.guide.transitSheetTitleTexts
 import space.dodoplanet.gildongmu.i18n.AppLocale
 import space.dodoplanet.gildongmu.kit.BeaconDest
 import space.dodoplanet.gildongmu.kit.DataLocale
@@ -138,7 +141,7 @@ fun TransitGuideSheet(ui: TransitGuideUiState, strings: Strings, nav: GuideNav) 
     // 바깥 탭 접기를 끈다(2026-11-21 위원장 판정: 시트 줄이 「안내 종료」에서 끝난다). 머티리얼 스크림은 바깥 탭 처리와 「시트 닫기」 시맨틱을 한
     // 수식어로 달아(1.5.0) 이 설정이 둘을 함께 없앤다. 남는 접기는 「안내 시트 접기」 버튼, 뒤로 가기, 아래로 끌기(`ReleaseNoticeSheet` 선례).
     ModalBottomSheet(onDismissRequest = { GuideSession.isMinimized = true }, sheetState = sheetState, dragHandle = null, properties = ModalBottomSheetProperties(shouldDismissOnClickOutside = false)) {
-        TransitTrackingContent(ui, strings, nav)
+        Box(Modifier.keepSheetOnReaderScroll()) { TransitTrackingContent(ui, strings, nav) }
     }
 }
 
@@ -415,6 +418,7 @@ private fun TransitTrackingContent(ui: TransitGuideUiState, strings: Strings, na
             else returnFocus[back]?.let { landSheetReturn({ windowInfo.isWindowFocused }, { clearSheetFocus(titleBring, focusManager) }, returnBring.bringFor(back), it, "장소 상세 복귀") } ?: land(titleFocus, "장소 상세 복귀")
         } else {
             val aboard = model.consumeAboardStartLanding() && exists(TransitSheetControl.waitingLabel)
+            if (GuideSession.consumeExpandedFromBand(GuideScreenKind.transit)) landing.onSheetReopening()
             landing.land(if (aboard) TransitSheetControl.waitingLabel else TransitSheetControl.status, "open", expectsSystemPlacement = true)
         }
     }
@@ -529,8 +533,10 @@ private fun TransitTrackingContent(ui: TransitGuideUiState, strings: Strings, na
                 // 여정 훅이 걸려 있는가로 본다(`recoveryOffered` 선례).
                 Row(Modifier.fillMaxWidth().bringIntoViewRequester(titleBring), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.weight(1f)) {
+                        val (titleVisual, titleSpoken) = transitSheetTitleTexts(ui, AppLocale.current(context.resources), strings)
                         GuideTitleMenu(
-                            title = joinText(strings.get("beacon.transitHeading"), ui.destinationLabel),
+                            title = titleVisual,
+                            spokenTitle = titleSpoken,
                             strings = strings,
                             items = guideTitleMenuItems(destinationPhone, inJourney = model.onJourneyStopped != null),
                             focus = titleFocus,
@@ -812,7 +818,7 @@ private fun SurroundingsSection(c: TransitRowsCtx, openPlace: (Place, String) ->
     val state = c.ui.state ?: return
     val leg = transitUiLeg(c.ui) ?: return
     val anchor = transitSurroundingsAnchor(state, leg) ?: return
-    val (key, name) = transitSurroundingsHeading(anchor)
+    val (key, name) = transitSurroundingsHeading(anchor, c.isEn)
     Text(
         c.strings.get(key, name),
         Modifier.fillMaxWidth().mergedRow("transit-surroundings-heading").headingText().padding(vertical = 8.dp),
@@ -835,7 +841,7 @@ private fun DestChangeSection(c: TransitRowsCtx, routeStrings: Strings, firstRou
     val pending = c.ui.pendingDestChange ?: return
     val lang = AppLocale.current(LocalContext.current.resources)
     Text(
-        c.strings.get("android.transitGuide.destChangeHeading", pending.label),
+        c.strings.get("android.transitGuide.destChangeHeading", spokenDestName(pending.label, pending.labelRoman, c.isEn)),
         Modifier.fillMaxWidth().mergedRow("transit-dest-change-heading").headingText().padding(vertical = 8.dp),
         style = MaterialTheme.typography.titleMedium,
     )

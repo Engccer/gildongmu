@@ -164,10 +164,15 @@ export interface CarRouteGuide {
   name: string;
   /** 안내 문구 (예: "염천교에서 서대문역 방면으로 좌회전") */
   guidance: string;
-  /** 이 안내 지점까지의 구간 거리 (m) */
+  /** 구간 거리 (m). 카카오 폴백은 이 지점 뒤로 갈 거리, 영어(NCP)는 이 지점까지 온 거리, Tmap은 문장에 들어 있어 0이다. */
   distanceMeters: number;
-  /** 이 안내 지점까지의 구간 소요 시간 (초) */
+  /** 구간 소요 시간 (초). 기준은 `distanceMeters`와 같다. */
   durationSeconds: number;
+  /**
+   * `guidance`에 `distanceMeters`를 넣은 완성 문장(E94, 카카오 폴백의 동작 줄만). 있으면 소비자는 이 문장을 읽고
+   * 거리를 덧붙이지 않는다(`carStepLine`).
+   */
+  guidanceWithDistance?: string;
   /**
    * 이 안내 지점의 동작 이후 구간 폴리라인(B1 실시간 자동차 안내 옵트인 —
    * `includeGeometry=1`일 때만 존재, 미지정 응답은 키 자체가 없다).

@@ -452,6 +452,8 @@ struct GildongmuApp: App {
     private func consumeDirectionsPrefill(_ prefill: DirectionsPrefill?) {
         guard let prefill else { return }
         directionsPrefillStore.pending = nil
+        // 안내가 바꾼 목적지·경유지가 아직 폼에 닿지 못하고 남아 있으면 버린다(A100). 새 화면이 그 값을 받으면 방금 채운 값을 덮는다.
+        GuideFormSyncStore.shared.discard()
         directionsPrefill = prefill
         directionsEpoch += 1
         // 안내 시트 위(장소 상세 → 장소 채팅)에서 넘어온 길찾기면 안내 시트는 접고 안내는 이어 간다. 커서는 길찾기 화면 몫이다.
@@ -476,6 +478,11 @@ struct GildongmuApp: App {
             RecentSearchStore().recordEndpoint(
                 RecentEndpoint(label: label, lat: lat, lng: lng, labelRoman: roman),
                 scope: prefill.role == .from ? .from : .to)
+        }
+        // 말한 출발지의 채팅 경로 카드가 함께 넘긴 출발지(E93)도 그 칸의 확정이다.
+        if case .place(let label, let lat, let lng, let roman)? = prefill.origin {
+            RecentSearchStore().recordEndpoint(
+                RecentEndpoint(label: label, lat: lat, lng: lng, labelRoman: roman), scope: .from)
         }
         // 채팅 경로 카드가 함께 넘긴 경유지(E83 R8)도 그 칸의 확정이라 경유지 최근 목록에 남긴다.
         if case .place(let label, let lat, let lng, let roman)? = prefill.via {
@@ -540,16 +547,17 @@ struct GuideBandView: View {
     /// 수단별 요약(spec §2.3 표). 비콘이 우선(핸드오프 600ms 창에서 `screen`과 같은 순서).
     private var summaryText: String {
         let beacon = session.beacon
+        let beaconDest = beacon.spokenDestinationName ?? beacon.destinationLabel
         if beacon.isTracking {
             if let meters = beacon.bandDistanceMeters {
-                return appLocalized("guide.band.remaining", beacon.destinationLabel, formatDistance(meters))
+                return appLocalized("guide.band.remaining", beaconDest, formatDistance(meters))
             }
-            return appLocalized("guide.band.starting", beacon.destinationLabel)
+            return appLocalized("guide.band.starting", beaconDest)
         }
         if beacon.arrivalDest != nil {
             return appLocalized(
                 beacon.endKind == .stopped ? "guide.band.ended" : "guide.band.arrived",
-                beacon.destinationLabel)
+                beaconDest)
         }
         // 나들이(E51) — 비콘 다음·대중교통 앞(`GuideSession.screen`과 같은 순서).
         let outing = session.outing
@@ -560,10 +568,13 @@ struct GuideBandView: View {
         let leg = transit.currentLeg
         // 노선을 모르면(E76 후속 ⓕ) 번호 자리가 없는 전용 문장을 쓴다(조각 조립이 아니라 키 하나 — 언어별 어순).
         let lineUnconfirmed = leg.map { transitRideLineUnconfirmed($0, lock: transit.state?.lock) } == true
+        // 재선택한 역이 있으면 시트의 대기 문장처럼 그 역을 말한다.
+        let shown = leg.map { transit.displayLeg($0, useOverride: true) }
         switch guideBandSummary(
-            phase: transit.state?.phase, boardStop: leg?.boardName, line: leg?.lineName,
+            phase: transit.state?.phase, boardStop: shown.map { displayLabelText($0.board) },
+            line: shown.map { displayLabelText($0.line) },
             remaining: transit.state?.remaining, hasWalkHandoff: transit.pendingWalkHandoff != nil,
-            destChangeLabel: transit.pendingDestChange?.label,
+            destChangeLabel: transit.pendingDestChange?.spokenLabel,
             destChangeFailed: {
                 switch transit.pendingDestChange?.phase {
                 case .failed, .empty: true
@@ -586,7 +597,7 @@ struct GuideBandView: View {
             return appLocalized(
                 "guide.band.transitArrived",
                 leg.map { displayLabelText(transit.displayLeg($0, useOverride: false).alight) }
-                    ?? transit.destinationLabel)
+                    ?? transit.spokenDestinationName ?? transit.destinationLabel)
         case .destChangePending(let label):
             return appLocalized("guide.band.transitDestChangePending", label)
         case .destChangeFailed(let label):

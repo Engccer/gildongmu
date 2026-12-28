@@ -88,7 +88,7 @@ const SAME_STATION: TransitRoute = {
 };
 const TAIL: TransitRoute = { summary: SUMMARY, routeKey: "p2", legs: [LEG1, { mode: "walk", minutes: 7 }] };
 const PREWALK: TransitRoute = { ...ONE, legs: [{ mode: "walk", minutes: 6 }, LEG1] };
-const DEST = { lat: 37.49, lng: 127.02, name: "강남" };
+const DEST = { lat: 37.49, lng: 127.02, name: "강남", roman: null };
 const NEW_ROUTE: TransitRoute = { summary: SUMMARY, routeKey: "n0", legs: [LEG2] };
 
 function trackItem(overrides: Record<string, unknown> = {}) {
@@ -723,8 +723,8 @@ describe("저절로 넘어갈 때의 포커스(E97)", () => {
 });
 
 describe("복합 경로 안의 다시 길찾기(E97 D7)", () => {
-  const ALIGHT = { name: "왕십리역", coord: { lat: 37.56, lng: 127.1 } };
-  const FINAL = { name: "성수공원", coord: { lat: 37.54, lng: 127.04 } };
+  const ALIGHT = { name: "왕십리역", roman: null, coord: { lat: 37.56, lng: 127.1 } };
+  const FINAL = { name: "성수공원", roman: null, coord: { lat: 37.54, lng: 127.04 } };
   const startOutside = vi.fn();
   const onRideCompleted = vi.fn();
   function JourneyHost({ startAt }: Pick<TransitPanelJourney, "startAt">) {

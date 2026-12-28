@@ -21,7 +21,7 @@ export async function Header() {
           {/* 앱 셸 h1 — heading 내비게이션 진입점(상세 화면의 장소명은 h2).
               링크 텍스트가 곧 접근성 이름('길동무')이라 별도 aria-label 불필요. */}
           <h1 className="text-lg font-bold">
-            <a href={`/${locale}`} className="rounded">
+            <a href={`/${locale}`} className="inline-flex min-h-11 items-center rounded">
               {t("title")}
             </a>
           </h1>

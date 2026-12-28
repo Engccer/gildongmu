@@ -24,6 +24,8 @@ import type { Coord } from "./types";
 /** `coord`가 없으면 이름만 안다 — 그곳까지의 도보 안내와 다시 길찾기를 세우지 않는다. */
 export interface GuideTripPlace {
   name: string;
+  /** 라틴 표기. 비-ko 화면이 이 이름을 말한다(E94). 모르면 null. */
+  roman: string | null;
   coord: Coord | null;
 }
 

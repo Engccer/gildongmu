@@ -28,7 +28,7 @@ import { useRouteGuide } from "../useRouteGuide";
  * 되고, 백그라운드에서는 톤이 유일한 채널이라 그 침묵이 곧 무고장 판정이 된다.
  */
 const M = 1 / 111320;
-const DEST = { lat: 37.5 + 500 * M, lng: 127.1, name: "목적지" };
+const DEST = { lat: 37.5 + 500 * M, lng: 127.1, name: "목적지", roman: null };
 
 let watchCb: ((pos: GeolocationPosition) => void) | null = null;
 

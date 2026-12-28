@@ -2,6 +2,7 @@
 
 import { KoTail, langFor } from "@/components/BilingualName";
 import type { ReactNode, RefObject } from "react";
+import { useLiveNotice } from "@/hooks/useLiveNotice";
 
 interface Props {
   triggerLabel: string;
@@ -12,6 +13,11 @@ interface Props {
   showTrigger?: boolean;
   /** 단일 polite live region — 셸이 유일 소유자(스펙 §2). 자식은 자체 live 금지. */
   live: string;
+  /**
+   * `live`가 지금 상태를 말해 시간으로 비우면 안 되는가(A94). 없으면 패널이 닫혀 있을 때만 남긴다: 조회 중·없음·실패·권한
+   * 안내는 그 줄에만 있고, 패널이 열린 뒤의 준비 통지는 패널이 같은 말을 한다.
+   */
+  liveStays?: boolean;
   open: boolean;
   heading: string;
   /** 패널 헤딩의 한글 병기(E28, 시각 전용 꼬리). 헤딩 텍스트는 접근 가능한 이름 그대로다. */
@@ -35,6 +41,7 @@ export function NearbyPanelShell({
   busy,
   showTrigger = true,
   live,
+  liveStays,
   open,
   heading,
   headingSecondary,
@@ -45,6 +52,7 @@ export function NearbyPanelShell({
   source,
   children,
 }: Props) {
+  const line = useLiveNotice({ text: live, stays: liveStays ?? !open });
   return (
     <div className="mt-3">
       {showTrigger && (
@@ -61,7 +69,7 @@ export function NearbyPanelShell({
       )}
 
       <p aria-live="polite" role="status" className="mt-2 min-h-5 text-sm">
-        {live}
+        {line.live}
       </p>
 
       {open && (

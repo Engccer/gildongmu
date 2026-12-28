@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { enrichEnglishAddresses } from "../providers/places";
+import { englishAddressOf, enrichEnglishAddresses } from "../providers/places";
 import { geocodeEnglishAddress } from "../providers/ncp-geocode";
 import { geocodeEnglishAddressJuso } from "../providers/juso-address";
 import { hasJusoKey, hasNcpMapsKeys } from "../env";
@@ -28,7 +28,7 @@ function place(over: Partial<Place> & Pick<Place, "id">): Place {
     name: "",
     category: "",
     address: "지번주소",
-    roadAddress: "한글 도로명 주소",
+    roadAddress: "서울 중구 세종대로 110",
     lat: 37.5,
     lng: 127.0,
     ...over,
@@ -50,7 +50,7 @@ describe("enrichEnglishAddresses 폴백 체인 (juso 우선 → NCP)", () => {
 
     const [out] = await enrichEnglishAddresses([place({ id: "kakao-1" })]);
 
-    expect(jusoMock).toHaveBeenCalledWith("한글 도로명 주소");
+    expect(jusoMock).toHaveBeenCalledWith("서울 중구 세종대로 110");
     expect(ncpMock).not.toHaveBeenCalled();
     expect(out.englishAddress).toBe("110 Sejong-daero, Jung-gu, Seoul");
   });
@@ -64,7 +64,7 @@ describe("enrichEnglishAddresses 폴백 체인 (juso 우선 → NCP)", () => {
     const [out] = await enrichEnglishAddresses([place({ id: "kakao-1" })]);
 
     expect(jusoMock).toHaveBeenCalled();
-    expect(ncpMock).toHaveBeenCalledWith("한글 도로명 주소");
+    expect(ncpMock).toHaveBeenCalledWith("서울 중구 세종대로 110");
     expect(out.englishAddress).toBe("161, Sajik-ro, Jongno-gu, Seoul");
   });
 
@@ -77,7 +77,7 @@ describe("enrichEnglishAddresses 폴백 체인 (juso 우선 → NCP)", () => {
     const [out] = await enrichEnglishAddresses([place({ id: "kakao-1" })]);
 
     expect(out.englishAddress).toBeUndefined();
-    expect(out.roadAddress).toBe("한글 도로명 주소");
+    expect(out.roadAddress).toBe("서울 중구 세종대로 110");
   });
 
   it("juso 키 없음 → juso 미호출, NCP만 사용", async () => {
@@ -123,5 +123,42 @@ describe("enrichEnglishAddresses 폴백 체인 (juso 우선 → NCP)", () => {
     expect(jusoMock).not.toHaveBeenCalled();
     expect(ncpMock).not.toHaveBeenCalled();
     expect(out.englishAddress).toBeUndefined();
+  });
+});
+
+describe("englishAddressOf는 번지가 있는 주소만 묻는다", () => {
+  beforeEach(() => {
+    jusoMock.mockReset().mockResolvedValue("ENG");
+    ncpMock.mockReset().mockResolvedValue("ENG");
+    hasJuso.mockReset().mockReturnValue(true);
+    hasNcp.mockReset().mockReturnValue(true);
+  });
+
+  // 실호출 2026-12-28: 앞의 둘은 그 마을 첫 건물의 주소(「18-1 Bangpohang-gil…」)가 돌아왔다.
+  it.each([
+    "충청남도 태안군 안면읍 승언리",
+    "충청북도 단양군 영춘면 하리",
+    "강원특별자치도 강릉시 창해로",
+    "강원특별자치도 강릉시 창해로350번길",
+    "서울특별시 종로구 종로1가",
+    "전북특별자치도 전주시 완산구 풍남동3가 (학동 17) 2층",
+  ])("%s → 묻지 않고 null", async (address) => {
+    expect(await englishAddressOf(address)).toBeNull();
+    expect(jusoMock).not.toHaveBeenCalled();
+    expect(ncpMock).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    "부산광역시 해운대구 해운대해변로 257 (우동) 202호",
+    "서울특별시 강북구 4.19로2길 1-2 (수유동) 1층",
+    "전북특별자치도 전주시 완산구 풍남동3가 26-5 라한호텔 전주",
+    "경상북도 경주시 진현동 산 15",
+    "경상북도 경주시 진현동 산15",
+    "충청남도 태안군 안면읍 승언리 339번지",
+    "서울특별시 중구 세종대로 110(태평로1가)",
+    "서울특별시 강남구 강남대로 지하396",
+  ])("%s → 묻는다", async (address) => {
+    expect(await englishAddressOf(address)).toBe("ENG");
+    expect(jusoMock).toHaveBeenCalledWith(address);
   });
 });

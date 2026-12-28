@@ -239,7 +239,7 @@ class StationPhoneTest {
 
     // 공유 fixture(웹·안드로이드가 같은 표로 잠긴다) — 노선 표 세 벌 대조는 웹 `station-phone-line-table-drift.test.ts`.
 
-    @Serializable private data class LayoutCase(val note: String, val id: String, val category: String, val expected: String? = null)
+    @Serializable private data class LayoutCase(val note: String, val id: String, val category: String, val expected: String? = null, val showsFailures: Boolean)
     @Serializable private data class PhoneCase(val phone: String, val expected: Boolean)
     @Serializable private data class LayoutCases(val layoutKind: List<LayoutCase>, val representativePhone: List<PhoneCase>)
 
@@ -247,7 +247,9 @@ class StationPhoneTest {
         val file = Fixtures.sharedJson("station-layout-cases.json", LayoutCases.serializer())
         assertTrue(file.layoutKind.isNotEmpty() && file.representativePhone.isNotEmpty())
         for (c in file.layoutKind) {
-            assertEquals(c.expected, stationLayoutKind(poi("x", c.category, null, 37.5, 127.0, id = c.id))?.rawValue, c.note)
+            val place = poi("x", c.category, null, 37.5, 127.0, id = c.id)
+            assertEquals(c.expected, stationLayoutKind(place)?.rawValue, c.note)
+            assertEquals(c.showsFailures, showsStationFailures(place), c.note)
         }
         for (c in file.representativePhone) assertEquals(c.expected, isRepresentativePhone(c.phone), c.phone)
     }

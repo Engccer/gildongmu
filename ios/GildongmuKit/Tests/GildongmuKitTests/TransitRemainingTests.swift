@@ -91,6 +91,31 @@ private func guideLeg(
     }
 }
 
+private struct FxRidingStops: Decodable {
+    struct Case: Decodable {
+        let name: String
+        let stationCount: Int?
+        let viaStopCount: Int
+        let hereStopIndex: Int?
+        let boardedStopIndex: Int?
+        let expected: Int?
+    }
+    let cases: [Case]
+}
+
+@Test func transitRidingStopsSharedFixture() throws {
+    let file = try JSONDecoder().decode(
+        FxRidingStops.self,
+        from: Data(contentsOf: repoURL("src/lib/__tests__/fixtures/transit-riding-stops-cases.json")))
+    #expect(file.cases.count >= 11)
+    for c in file.cases {
+        let leg = guideLeg(mode: "subway", stationCount: c.stationCount, minutes: nil, walkBefore: nil, via: c.viaStopCount)
+        #expect(
+            transitRidingStops(leg: leg, hereStopIndex: c.hereStopIndex, boardedStopIndex: c.boardedStopIndex) == c.expected,
+            "case \(c.name)")
+    }
+}
+
 @Test func transitRemainingLineNilIsOmitted() {
     #expect(transitRemainingLine(isEn: false, nil).parts.isEmpty)
     #expect(transitRemainingLine(isEn: true, .walk(minutes: 3, arrival: TransitClock(hour: 9, minute: 5))).lang == "en")

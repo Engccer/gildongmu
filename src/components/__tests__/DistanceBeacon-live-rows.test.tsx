@@ -46,7 +46,7 @@ describe("DistanceBeacon 하단 2행", () => {
     guideApi.offRoute = false;
   });
 
-  const dest = { lat: 37.5380, lng: 127.1430, name: "목적지 건물" };
+  const dest = { lat: 37.5380, lng: 127.1430, name: "목적지 건물", roman: null };
 
   function open() {
     render(<DistanceBeaconHost dest={dest} accessible={false} variant={null} />);

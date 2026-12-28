@@ -1,0 +1,405 @@
+{
+  "renders": [
+    {
+      "type": "route-open",
+      "origin": {"lat": 37.5547, "lng": 126.9707},
+      "originLabel": "서울역",
+      "originRoman": "Seoul Station",
+      "dest": {"lat": 37.5796, "lng": 126.977},
+      "destLabel": "경복궁",
+      "destRoman": "Gyeongbokgung",
+      "destPhone": "1600-0000",
+      "via": {"lat": 37.5133, "lng": 127.1001, "label": "잠실역", "labelRoman": "Jamsil Station"}
+    },
+    {
+      "type": "route-open",
+      "origin": {"lat": 37.5547, "lng": 126.9707},
+      "originLabel": "서울역",
+      "originRoman": null,
+      "dest": {"lat": 37.4979, "lng": 127.0276},
+      "destLabel": "강남역",
+      "destRoman": null,
+      "destPhone": null,
+      "via": null
+    }
+  ],
+  "groupCases": [
+    {
+      "name": "같은 출발지와 도착지의 세 답은 카드 하나다",
+      "renders": [
+        {
+          "type": "route-open",
+          "origin": {"lat": 37.5547, "lng": 126.9707},
+          "originLabel": "서울역",
+          "originRoman": null,
+          "dest": {"lat": 37.5796, "lng": 126.977},
+          "destLabel": "경복궁",
+          "destRoman": null,
+          "destPhone": null,
+          "via": null
+        },
+        {
+          "type": "route-open",
+          "origin": {"lat": 37.5547, "lng": 126.9707},
+          "originLabel": "서울역",
+          "originRoman": null,
+          "dest": {"lat": 37.5796, "lng": 126.977},
+          "destLabel": "경복궁",
+          "destRoman": null,
+          "destPhone": null,
+          "via": null
+        },
+        {
+          "type": "route-open",
+          "origin": {"lat": 37.5547, "lng": 126.9707},
+          "originLabel": "서울역",
+          "originRoman": null,
+          "dest": {"lat": 37.5796, "lng": 126.977},
+          "destLabel": "경복궁",
+          "destRoman": null,
+          "destPhone": null,
+          "via": null
+        }
+      ],
+      "groups": [{"origin": "서울역", "dest": "경복궁", "modes": [], "via": null, "line": null}]
+    },
+    {
+      "name": "경유지는 그 묶음에서 처음 만나는 것이다",
+      "renders": [
+        {
+          "type": "route-open",
+          "origin": {"lat": 37.5547, "lng": 126.9707},
+          "originLabel": "서울역",
+          "originRoman": null,
+          "dest": {"lat": 37.5796, "lng": 126.977},
+          "destLabel": "경복궁",
+          "destRoman": null,
+          "destPhone": null,
+          "via": null
+        },
+        {
+          "type": "route-open",
+          "origin": {"lat": 37.5547, "lng": 126.9707},
+          "originLabel": "서울역",
+          "originRoman": null,
+          "dest": {"lat": 37.5796, "lng": 126.977},
+          "destLabel": "경복궁",
+          "destRoman": null,
+          "destPhone": null,
+          "via": {"lat": 37.5133, "lng": 127.1001, "label": "잠실역", "labelRoman": "Jamsil Station"}
+        },
+        {
+          "type": "route-open",
+          "origin": {"lat": 37.5547, "lng": 126.9707},
+          "originLabel": "서울역",
+          "originRoman": null,
+          "dest": {"lat": 37.5796, "lng": 126.977},
+          "destLabel": "경복궁",
+          "destRoman": null,
+          "destPhone": null,
+          "via": {"lat": 37.5219, "lng": 126.9245, "label": "여의도역", "labelRoman": null}
+        }
+      ],
+      "groups": [{"origin": "서울역", "dest": "경복궁", "modes": [], "via": "잠실역", "line": null}]
+    },
+    {
+      "name": "지금 위치에서 가는 답과 말한 출발지의 답은 도착지가 같아도 카드가 다르고, 온 순서대로 서며, 말한 출발지의 카드에 출발지와 도착지 줄이 선다",
+      "renders": [
+        {
+          "type": "route-open",
+          "origin": {"lat": 37.5547, "lng": 126.9707},
+          "originLabel": "서울역",
+          "originRoman": null,
+          "dest": {"lat": 37.5796, "lng": 126.977},
+          "destLabel": "경복궁",
+          "destRoman": null,
+          "destPhone": null,
+          "via": {"lat": 37.5133, "lng": 127.1001, "label": "잠실역", "labelRoman": "Jamsil Station"}
+        },
+        {
+          "type": "route-start",
+          "mode": "walk",
+          "dest": {"lat": 37.5796, "lng": 126.977},
+          "destLabel": "경복궁",
+          "destRoman": null,
+          "destPhone": null,
+          "via": null,
+          "accessible": false,
+          "carProvider": null,
+          "transit": null
+        },
+        {
+          "type": "route-start",
+          "mode": "car",
+          "dest": {"lat": 37.5796, "lng": 126.977},
+          "destLabel": "경복궁",
+          "destRoman": null,
+          "destPhone": null,
+          "via": {"lat": 37.5219, "lng": 126.9245, "label": "여의도역", "labelRoman": null},
+          "accessible": false,
+          "carProvider": "tmap",
+          "transit": null
+        },
+        {
+          "type": "route-open",
+          "origin": {"lat": 37.5547, "lng": 126.9707},
+          "originLabel": "서울역",
+          "originRoman": null,
+          "dest": {"lat": 37.5796, "lng": 126.977},
+          "destLabel": "경복궁",
+          "destRoman": null,
+          "destPhone": null,
+          "via": null
+        }
+      ],
+      "groups": [
+        {"origin": "서울역", "dest": "경복궁", "modes": [], "via": "잠실역", "line": "route"},
+        {"origin": null, "dest": "경복궁", "modes": ["walk", "car"], "via": "여의도역", "line": null}
+      ]
+    },
+    {
+      "name": "말한 출발지가 둘이고 도착지가 같으면 카드마다 출발지와 도착지 줄이 선다",
+      "renders": [
+        {
+          "type": "route-open",
+          "origin": {"lat": 37.5547, "lng": 126.9707},
+          "originLabel": "서울역",
+          "originRoman": null,
+          "dest": {"lat": 37.5796, "lng": 126.977},
+          "destLabel": "경복궁",
+          "destRoman": null,
+          "destPhone": null,
+          "via": null
+        },
+        {
+          "type": "route-open",
+          "origin": {"lat": 37.5299, "lng": 126.9648},
+          "originLabel": "용산역",
+          "originRoman": null,
+          "dest": {"lat": 37.5796, "lng": 126.977},
+          "destLabel": "경복궁",
+          "destRoman": null,
+          "destPhone": null,
+          "via": null
+        }
+      ],
+      "groups": [
+        {"origin": "서울역", "dest": "경복궁", "modes": [], "via": null, "line": "route"},
+        {"origin": "용산역", "dest": "경복궁", "modes": [], "via": null, "line": "route"}
+      ]
+    },
+    {
+      "name": "도착지가 둘이면 출발지가 같아도 카드가 둘이고 도착지 이름 줄이 선다",
+      "renders": [
+        {
+          "type": "route-open",
+          "origin": {"lat": 37.5547, "lng": 126.9707},
+          "originLabel": "서울역",
+          "originRoman": null,
+          "dest": {"lat": 37.5796, "lng": 126.977},
+          "destLabel": "경복궁",
+          "destRoman": null,
+          "destPhone": null,
+          "via": null
+        },
+        {
+          "type": "route-open",
+          "origin": {"lat": 37.5547, "lng": 126.9707},
+          "originLabel": "서울역",
+          "originRoman": null,
+          "dest": {"lat": 37.4979, "lng": 127.0276},
+          "destLabel": "강남역",
+          "destRoman": null,
+          "destPhone": null,
+          "via": null
+        }
+      ],
+      "groups": [
+        {"origin": "서울역", "dest": "경복궁", "modes": [], "via": null, "line": "dest"},
+        {"origin": "서울역", "dest": "강남역", "modes": [], "via": null, "line": "dest"}
+      ]
+    },
+    {
+      "name": "지금 위치의 답과 말한 출발지의 답이 도착지까지 다르면 지금 위치의 카드에는 도착지 이름 줄이 선다",
+      "renders": [
+        {
+          "type": "route-start",
+          "mode": "walk",
+          "dest": {"lat": 37.4979, "lng": 127.0276},
+          "destLabel": "강남역",
+          "destRoman": null,
+          "destPhone": null,
+          "via": null,
+          "accessible": false,
+          "carProvider": null,
+          "transit": null
+        },
+        {
+          "type": "route-open",
+          "origin": {"lat": 37.5547, "lng": 126.9707},
+          "originLabel": "서울역",
+          "originRoman": null,
+          "dest": {"lat": 37.5796, "lng": 126.977},
+          "destLabel": "경복궁",
+          "destRoman": null,
+          "destPhone": null,
+          "via": null
+        }
+      ],
+      "groups": [
+        {"origin": null, "dest": "강남역", "modes": ["walk"], "via": null, "line": "dest"},
+        {"origin": "서울역", "dest": "경복궁", "modes": [], "via": null, "line": "route"}
+      ]
+    },
+    {
+      "name": "말한 출발지가 둘이고 도착지도 둘이면 출발지와 도착지 줄 하나만 선다(도착지 이름 줄을 겹치지 않는다)",
+      "renders": [
+        {
+          "type": "route-open",
+          "origin": {"lat": 37.5547, "lng": 126.9707},
+          "originLabel": "서울역",
+          "originRoman": null,
+          "dest": {"lat": 37.5796, "lng": 126.977},
+          "destLabel": "경복궁",
+          "destRoman": null,
+          "destPhone": null,
+          "via": null
+        },
+        {
+          "type": "route-open",
+          "origin": {"lat": 37.5299, "lng": 126.9648},
+          "originLabel": "용산역",
+          "originRoman": null,
+          "dest": {"lat": 37.4979, "lng": 127.0276},
+          "destLabel": "강남역",
+          "destRoman": null,
+          "destPhone": null,
+          "via": null
+        }
+      ],
+      "groups": [
+        {"origin": "서울역", "dest": "경복궁", "modes": [], "via": null, "line": "route"},
+        {"origin": "용산역", "dest": "강남역", "modes": [], "via": null, "line": "route"}
+      ]
+    },
+    {
+      "name": "말한 출발지가 둘인 답에 섞인 지금 위치의 카드는 도착지가 다를 때 도착지 이름 줄을 둔다",
+      "renders": [
+        {
+          "type": "route-open",
+          "origin": {"lat": 37.5547, "lng": 126.9707},
+          "originLabel": "서울역",
+          "originRoman": null,
+          "dest": {"lat": 37.5796, "lng": 126.977},
+          "destLabel": "경복궁",
+          "destRoman": null,
+          "destPhone": null,
+          "via": null
+        },
+        {
+          "type": "route-start",
+          "mode": "walk",
+          "dest": {"lat": 37.4979, "lng": 127.0276},
+          "destLabel": "강남역",
+          "destRoman": null,
+          "destPhone": null,
+          "via": null,
+          "accessible": false,
+          "carProvider": null,
+          "transit": null
+        },
+        {
+          "type": "route-open",
+          "origin": {"lat": 37.5299, "lng": 126.9648},
+          "originLabel": "용산역",
+          "originRoman": null,
+          "dest": {"lat": 37.5796, "lng": 126.977},
+          "destLabel": "경복궁",
+          "destRoman": null,
+          "destPhone": null,
+          "via": null
+        }
+      ],
+      "groups": [
+        {"origin": "서울역", "dest": "경복궁", "modes": [], "via": null, "line": "route"},
+        {"origin": null, "dest": "강남역", "modes": ["walk"], "via": null, "line": "dest"},
+        {"origin": "용산역", "dest": "경복궁", "modes": [], "via": null, "line": "route"}
+      ]
+    },
+    {
+      "name": "말한 출발지가 둘인 답에 섞인 지금 위치의 카드는 도착지가 모두 같으면 줄이 없다",
+      "renders": [
+        {
+          "type": "route-start",
+          "mode": "walk",
+          "dest": {"lat": 37.5796, "lng": 126.977},
+          "destLabel": "경복궁",
+          "destRoman": null,
+          "destPhone": null,
+          "via": null,
+          "accessible": false,
+          "carProvider": null,
+          "transit": null
+        },
+        {
+          "type": "route-open",
+          "origin": {"lat": 37.5547, "lng": 126.9707},
+          "originLabel": "서울역",
+          "originRoman": null,
+          "dest": {"lat": 37.5796, "lng": 126.977},
+          "destLabel": "경복궁",
+          "destRoman": null,
+          "destPhone": null,
+          "via": null
+        },
+        {
+          "type": "route-open",
+          "origin": {"lat": 37.5299, "lng": 126.9648},
+          "originLabel": "용산역",
+          "originRoman": null,
+          "dest": {"lat": 37.5796, "lng": 126.977},
+          "destLabel": "경복궁",
+          "destRoman": null,
+          "destPhone": null,
+          "via": null
+        }
+      ],
+      "groups": [
+        {"origin": null, "dest": "경복궁", "modes": ["walk"], "via": null, "line": null},
+        {"origin": "서울역", "dest": "경복궁", "modes": [], "via": null, "line": "route"},
+        {"origin": "용산역", "dest": "경복궁", "modes": [], "via": null, "line": "route"}
+      ]
+    },
+    {
+      "name": "표기가 달라도 좌표가 같은 출발지는 하나로 센다",
+      "renders": [
+        {
+          "type": "route-open",
+          "origin": {"lat": 37.5547, "lng": 126.9707},
+          "originLabel": "서울역",
+          "originRoman": null,
+          "dest": {"lat": 37.5796, "lng": 126.977},
+          "destLabel": "경복궁",
+          "destRoman": null,
+          "destPhone": null,
+          "via": null
+        },
+        {
+          "type": "route-open",
+          "origin": {"lat": 37.5547, "lng": 126.9707},
+          "originLabel": "서울역 1호선",
+          "originRoman": null,
+          "dest": {"lat": 37.4979, "lng": 127.0276},
+          "destLabel": "강남역",
+          "destRoman": null,
+          "destPhone": null,
+          "via": null
+        }
+      ],
+      "groups": [
+        {"origin": "서울역", "dest": "경복궁", "modes": [], "via": null, "line": "dest"},
+        {"origin": "서울역 1호선", "dest": "강남역", "modes": [], "via": null, "line": "dest"}
+      ]
+    }
+  ]
+}

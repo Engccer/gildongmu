@@ -68,3 +68,24 @@ describe("Kit 채팅 route-start 렌더 fixture = 서버 렌더 모양", () => {
     for (const render of fixture) if (render.mode !== "transit") expect(render.transit).toBeNull();
   });
 });
+
+describe("Kit 채팅 route-open 렌더 fixture = 서버 렌더 모양(E93)", () => {
+  const open = JSON.parse(
+    readFileSync(join(root, "ios/GildongmuKit/Tests/GildongmuKitTests/Fixtures/chat-route-open-render.json"), "utf8"),
+  ) as { renders: Record<string, unknown>[]; groupCases: { renders: Record<string, unknown>[] }[] };
+  const openKeys = interfaceKeys(chatTypes, "RouteOpenRenderPayload").sort();
+  const all = [...open.renders, ...open.groupCases.flatMap((c) => c.renders)];
+
+  it("타입에서 읽은 키가 계약의 아홉 개다", () => {
+    expect(openKeys).toEqual(
+      ["dest", "destLabel", "destPhone", "destRoman", "origin", "originLabel", "originRoman", "type", "via"],
+    );
+  });
+
+  it("렌더마다 키 집합이 서버 타입과 같다", () => {
+    for (const render of all) {
+      expect(Object.keys(render).sort()).toEqual(render.type === "route-open" ? openKeys : renderKeys);
+    }
+    expect(Object.keys(open.renders[0].via as object).sort()).toEqual(["label", "labelRoman", "lat", "lng"]);
+  });
+});

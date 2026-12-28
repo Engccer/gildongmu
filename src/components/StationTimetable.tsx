@@ -20,7 +20,18 @@ type Status =
  * 차이: 시간표는 의사결정 정보라 실패를 조용히 숨기지 않는다(스펙 §2-D) —
  * 미커버(null)만 미노출, 실패·빈 결과는 문장으로 구분해 낭독한다.
  */
-export function StationTimetable({ stationName, lat, lng }: { stationName: string; lat: number; lng: number }) {
+export function StationTimetable({
+  stationName,
+  lat,
+  lng,
+  showsFailure,
+}: {
+  stationName: string;
+  lat: number;
+  lng: number;
+  /** 조회 실패를 보이는가 — 역이 아닌 장소의 상세에서만 끈다(`showsStationFailures`). ⚠ 기본값 없음. */
+  showsFailure: boolean;
+}) {
   const t = useTranslations("timetable");
   const locale = useLocale();
   // ⚠ 초기 loading의 세대는 마운트 로드의 세대(1)와 같아야 한다(StationMeta 주석 참조).
@@ -86,6 +97,7 @@ export function StationTimetable({ stationName, lat, lng }: { stationName: strin
   useAxisSource("timetable", status, toSnapshot, loadForTool);
 
   if (status.kind === "loading" || status.kind === "empty") return null;
+  if (status.kind === "error" && !showsFailure) return null;
 
   return (
     // 자동 등장 보조 섹션 — region 랜드마크가 유일한 발견 경로(CLAUDE.md 규칙).

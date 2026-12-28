@@ -18,14 +18,14 @@
 |------|----------|
 | 스크린 리더만으로 검색→길찾기 완주 | VoiceOver 수동 테스트 시나리오 통과 |
 | 영어 UI 완결성 | 비-ko 로케일에 한글 잔존 0건(`i18n-messages.test.ts`). 예외는 자국어 표기 하나(`nav.korean` = "한국어")이며, 언어 메뉴가 각 언어를 자국어로 보여 주기 때문이다 |
-| 키 없이도 개발·테스트가 성립 | 키 없이 `npm run build`·`npm run test:run` 통과(장소 검색만 mock 폴백, 나머지는 게이트로 미노출) |
+| 키 없이도 개발·테스트가 성립 | 키 없이 `npm run build`·`npm run test:run` 통과(장소 검색 데모는 `PLACES_PROVIDER=mock` 명시 지정으로만, 나머지는 게이트로 미노출) |
 | 길찾기 연결 정확도 | 딥링크 단위 테스트 + 실기기 nmap:// 검증 |
 
 ## 3. 데이터 소스 전략
 
 최초 조사 전문: `research/RESEARCH-2026-06-naver-api-ecosystem.md`
 
-**어떤 provider가 지금 어떤 기능을 담당하는지는 [`../CLAUDE.md`](../CLAUDE.md) 통합 카탈로그가 정본이다.** 이 절은 그 목록을 복제하지 않고, 소스 선택을 구속하는 설계 결정과 발굴 대장만 담는다.
+**어떤 provider가 지금 어떤 기능을 담당하는지는 [`../.claude/rules/integrations.md`](../.claude/rules/integrations.md) 통합 카탈로그가 정본이다.** 이 절은 그 목록을 복제하지 않고, 소스 선택을 구속하는 설계 결정과 발굴 대장만 담는다.
 
 **의도적 결정**: 지도 렌더링을 넣지 않는다. 지도 없이 완결되는 흐름이 먼저 완성되어야 "지도는 enhancement" 원칙이 구조적으로 보장된다. 네이버플레이스 공식 API가 없다는 것도 확정 사실이라, 장소 상세는 여러 공공·상용 소스를 우리가 합성한다.
 
@@ -39,7 +39,7 @@
 
 > **2026-07-21 길찾기 강화 조사 완료**: 도보·실시간 교통·교통약자·자전거/택시 4축 병렬 조사. 전문: `research/RESEARCH-2026-07-routing-enhancement.md`(우선순위 로드맵·미확정 게이트 5건 포함). 핵심: 택시요금·ODsay 정류장 리스트(키 0 필드 투영)·Tmap 보행자 경로(한국어 완성 문장 턴바이턴)·ITS 돌발상황 브리핑(기보유 data.go.kr 키). 자전거 라우팅·점자블록 턴바이턴은 데이터 부재로 보류. 부수 확인 2건: 카카오 신규 경로 API 4종(무료 쿼터 "첫 활성화 앱" 정책 리스크)·네이버 Search API의 NAVER API Hub 이관(지역검색 2027-06-30 데드라인).
 
-> **커버리지 계약**: 아래 표의 데이터 소스는 사실상 전부 대한민국 전용이다. 한국 밖 좌표는 오류가 아니라 200 `{"outOfCoverage":true}`로 답하고(술어 정본 `src/lib/coverage.ts` ↔ iOS Kit `Coverage.swift`), 이름 기반 기능(장소 검색·역 정보·목적지 길찾기·장소 앵커 채팅)은 전 세계 유효하다. 계약 상세는 `../CLAUDE.md` 횡단 함정과 `superpowers/specs/2026-07-29-coverage-contract-dictation-design.md`.
+> **커버리지 계약**: 아래 표의 데이터 소스는 사실상 전부 대한민국 전용이다. 한국 밖 좌표는 오류가 아니라 200 `{"outOfCoverage":true}`로 답하고(술어 정본 `src/lib/coverage.ts` ↔ iOS Kit `Coverage.swift`), 이름 기반 기능(장소 검색·역 정보·목적지 길찾기·장소 앵커 채팅)은 전 세계 유효하다. 계약 상세는 `../.claude/rules/integrations.md`와 `superpowers/specs/2026-07-29-coverage-contract-dictation-design.md`.
 
 | 서비스/API | 도메인 | 상태 | 이식 가치(dodo-planet) |
 |------------|--------|------|----------------------|
@@ -67,7 +67,7 @@
 | 무장애여행(15134352)·공중화장실(15012892)·전기차충전소·심평원 병원약국 | 접근성/여행 보강 | **조사됨 (2026-06-14)** — 모두 무료 data.go.kr/열린데이터. 미착수 | 중하 — 선택적. 무장애·공중화장실은 접근성 정합 |
 | **장소 영업시간·"지금 영업 중"** | 맛집/장소 | **운영 중(웹·iOS 정식판, 2026-09-02 승격, iOS 1.14부터)** — Google Places(New)로 장소 상세 한 줄만("오늘 영업시간 06:00~23:00 (Google Maps)"). 채팅·CLI/MCP·내 주변·정렬·단정형 표기는 재도입 금지. 조사 이력은 GitHub 이슈 #2, 설계 `docs/superpowers/specs/2026-08-30-place-hours-google-design.md` |
 | 맛집 검색 코어 | 맛집 | **결론 (2026-06-14)** — 카카오 로컬(보유) 능가 신규 소스 없음. localdata 인허가는 검증용 보조 | — 카카오 유지 |
-| **서울 지하철 실시간 도착** (A2, data.seoul.go.kr OA-12764) | 지하철 | **운영 중 (2026-06-17)** — `seoul-subway-arrival.ts` + `/api/station/subway-arrival` + `SeoulSubwayArrival`. 차단이던 **실시간 데이터 인증키 발급 완료**(데이터셋 OA-12764 → "인증키 신청 (지하철)", 일반키와 별도 계열 — 일반키는 `ERROR-338`). `SEOUL_SUBWAY_REALTIME_KEY`(즉시 발급·일 1,000회/키·갤러리 등록 시 무제한). `http://swopenapi.seoul.go.kr/api/subway/{KEY}/json/realtimeStationArrival/0/20/{역명}`. **응답 envelope가 정상/에러에서 다름**(정상 `errorMessage.code` 중첩 / 데이터없음 `INFO-200` 최상위 code) → `resultCode()`가 두 위치 모두 읽음. INFO-000 파싱·그외 코드/HTTP실패→throw→502(seoul-metro-facilities 정책 동형). ⚠ **`INFO-200`은 '운행 시간 밖'과 '실시간 미제공 역'이 공유하는 코드다**: 미커버로만 읽고 역을 숨기면 심야에 근접역이 전부 사라지므로, 역은 어떤 상태에서도 목록에 남기고 4-state(`ok`/`unavailable`/`closed`+`firstTime`/`unknown`)로 가른다(상세 계약 `INTEGRATIONS.md` §서울 지하철 실시간). `arvlMsg2`(완성 한국어 도착 문장 — 낭독 정본)·`barvlDt`(초)·`bstatnNm`(종착)·`subwayId`→노선명 매핑·`updnLine`·`btrainSttus`(급행). 실시간이라 no-store + force-dynamic, 컴포넌트는 BusArrivals 동형(수동 새로고침+조회시각). `canShowSubway` 게이트(키 없으면 버튼 미노출). 역 식별은 A3 seed가 받침대. 실호출 검증(강남 2호선+신분당선·서울역 1·4·경의중앙·공항철도·부산/없는역 null). **+ 내 주변 진입점(2026-06-17)**: `subway-nearby.ts` + `/api/station/subway-arrival/nearby` + `SubwayArrivalsNearby`("내 주변" 허브의 한 패널). 역명 기반이라 좌표를 직접 못 써 A3 seed `findStationsNear`(1km·상위 3역)로 근접역 식별 후 역별 실시간 `Promise.allSettled` 합성. 부분 실패는 역별 `arrivalStatus`(BusStop 동형, "조회 실패"≠"열차 없음"), 전부 실패만 502. 순수 `buildNearbyArrivals`/합성 `fetchNearbySubwayArrivals` 분리·`SubwayArrivalList` 상세 공유. 실호출 검증(강남 좌표→강남 31m·신논현·역삼 실시간, 부산→빈배열, 범위밖→400). 정본 plan `docs/superpowers/plans/2026-06-17-seoul-subway-realtime.md` | **높음** — 역 상세 "다음 열차 N분/현재 위치" 텍스트 + "내 주변" 허브. 도시철도 공백 메움 |
+| **서울 지하철 실시간 도착** (A2, data.seoul.go.kr OA-12764) | 지하철 | **운영 중 (2026-06-17)** — `seoul-subway-arrival.ts` + `/api/station/subway-arrival` + `SeoulSubwayArrival`. 차단이던 **실시간 데이터 인증키 발급 완료**(데이터셋 OA-12764 → "인증키 신청 (지하철)", 일반키와 별도 계열 — 일반키는 `ERROR-338`). `SEOUL_SUBWAY_REALTIME_KEY`(즉시 발급·일 1,000회/키·갤러리 등록 시 무제한). `http://swopenapi.seoul.go.kr/api/subway/{KEY}/json/realtimeStationArrival/0/20/{역명}`. **응답 envelope가 정상/에러에서 다름**(정상 `errorMessage.code` 중첩 / 데이터없음 `INFO-200` 최상위 code) → `resultCode()`가 두 위치 모두 읽음. INFO-000 파싱·그외 코드/HTTP실패→throw→502(seoul-metro-facilities 정책 동형). ⚠ **`INFO-200`은 '운행 시간 밖'과 '실시간 미제공 역'이 공유하는 코드다**: 미커버로만 읽고 역을 숨기면 심야에 근접역이 전부 사라지므로, 역은 어떤 상태에서도 목록에 남기고 4-state(`ok`/`unavailable`/`closed`+`firstTime`/`unknown`)로 가른다(상세 계약 `INTEGRATIONS.md` §서울 지하철 실시간). `arvlMsg2`(완성 한국어 도착 문장 — 낭독 정본)·`barvlDt`(초)·`bstatnNm`(종착)·`subwayId`→노선명 매핑·`updnLine`·`btrainSttus`(급행). 실시간이라 no-store, 컴포넌트는 BusArrivals 동형(수동 새로고침+조회시각). `canShowSubway` 게이트(키 없으면 버튼 미노출). 역 식별은 A3 seed가 받침대. 실호출 검증(강남 2호선+신분당선·서울역 1·4·경의중앙·공항철도·부산/없는역 null). **+ 내 주변 진입점(2026-06-17)**: `subway-nearby.ts` + `/api/station/subway-arrival/nearby` + `SubwayArrivalsNearby`("내 주변" 허브의 한 패널). 역명 기반이라 좌표를 직접 못 써 A3 seed `findStationsNear`(1km·상위 3역)로 근접역 식별 후 역별 실시간 `Promise.allSettled` 합성. 부분 실패는 역별 `arrivalStatus`(BusStop 동형, "조회 실패"≠"열차 없음"), 전부 실패만 502. 순수 `buildNearbyArrivals`/합성 `fetchNearbySubwayArrivals` 분리·`SubwayArrivalList` 상세 공유. 실호출 검증(강남 좌표→강남 31m·신논현·역삼 실시간, 부산→빈배열, 범위밖→400). 정본 plan `docs/superpowers/plans/2026-06-17-seoul-subway-realtime.md` | **높음** — 역 상세 "다음 열차 N분/현재 위치" 텍스트 + "내 주변" 허브. 도시철도 공백 메움 |
 | **역 첫차·막차 시간표** (TAGO SubwayInfo 15098554 + 특일정보 15012690) | 지하철 | **운영 중**: `tago-subway.ts` + `/api/station/timetable`. 전국 도시철도역의 첫·막차. ⚠ **00시대 심야열차가 배열 앞**이라 03:00 경계로 서비스데이 +24h 보정이 필요하고(요일 타입도 KST-3h 기준), 당역종착·포함검색 오탐은 코드가 거른다. 공휴일 보정은 특일정보 게이트형(미신청·실패 시 요일 폴백 + 기준 라벨 명시) | 중상: "지금 가면 탈 수 있나"를 텍스트로 |
 | **지하철 빠른하차 출입문** (서울교통공사 data.go.kr 15143840, `B553766/inout/getFstExit`) | 접근성/지하철 | **운영 중 (E5, 2026-08-08)** — 정적 seed `src/lib/data/subway-quick-exit.json`(1,806행·276역·542방향) + 판정 `src/lib/quick-exit.ts` + `TransitLeg.quickExit`. 하차역·방향별로 **계단·엘리베이터에 가장 가까운 칸·문**을 승차 전에 알려, 내린 뒤 승강장을 흰지팡이로 훑는 탐색을 없앤다. 별도 라우트 없이 대중교통 경로에 실린다(웹 브리핑·안내 세션 대기·CLI·iOS 4소비자). ⚠ **이 엔드포인트만 `dataType=json`**(다른 provider 9종의 `_type=json`은 무시되고 XML이 오는데 `resultCode 00`에 실데이터가 실려 키 문제로 오진하기 쉽다). ⚠ `crtrYmd` 전 행 `20241231`인 **연 1회 스냅숏**이라 런타임 호출 0(공유 쿼터 소비 없음). 갱신은 `scripts/build-subway-quick-exit.mjs`(가드 11종). 에스컬레이터는 위원장 판정으로 제외(진입 타이밍 판단이 흰지팡이 사용자에게 선택지가 아니다). 방향은 직전역으로 긍정 확정하고 분기·급행·미확정은 침묵. 거리는 **열차 선형 위치**(`(칸−1)×4+문`)로 재고 엘베×계단 **쌍**을 최적화한다(각자 최저면 같은 칸 근처가 55%인데 쌍이면 91%). 설계 `docs/superpowers/specs/2026-08-08-subway-quick-exit-design.md`(codex 적대적 리뷰 24건 + 구현 중 실측 정정 5건 + 독립 리뷰 2종 반영). 실호출 게이트 7종 통과, ⏳ 위원장 실승차 판정 대기(`docs/BACKLOG.md` §2) | **높음** — 시각장애인 1급 정합. dodo도 ODsay 대중교통을 쓰므로 그대로 얹힌다 |
 | **서울 지하철역 교통약자 시설** (서울교통공사 data.go.kr 15143843, `B553766/wksn`) | 접근성/지하철 | **운영 중 (2026-06-17)** — `seoul-metro-facilities.ts` + `/api/station/metro-facilities` + `SeoulMetroFacilities`. 코레일 편의시설의 **서울 1~8호선 공백 보완**. 9 오퍼레이션(엘리베이터·에스컬레이터·휠체어리프트·무빙워크·휠체어급속충전기·안전발판·수어영상전화기·도우미·장애인화장실), 위치·층·가동현황 인스턴스 목록(카운트 아님). 코레일과 동형(공용 봉투 파서 `readItems` 재사용·`DATA_GO_KR_API_KEY` 공유·장애 throw→502). `stnNm` 포함필터+`normalizeStationName` 정확매칭(강동구청 제외), `oprtngSitu` M=정상/그외=점검 보수매핑, `totalCount>300` throw. 실호출 검증(강동 4종·신도림 18·서울역 23·없는역 null). 서울 포털 OA-22xxx(시설별 9종 개별)보다 data.go.kr 단일 통합 API 채택(view 버그 회피). 정본 plan `docs/superpowers/plans/2026-06-17-seoul-metro-facilities.md` | **높음** — 시각장애인 1급 정합. 도시철도 무장애 동선 |
@@ -101,7 +101,7 @@
 
 - **이식 원장은 `~/Mac-Projects/PORTS.md`**(양쪽 repo 공용). 절차 정본은 `cross-port` 스킬.
 - 그래도 **스택·컨벤션은 dodo-planet과 일치**시켜 둔다(next-intl 4 / zod 4 / Vitest 4 / App Router / proxy.ts). 양방향 이식의 비용이 그만큼 낮아진다.
-- **`src/lib/`는 React·Next 비의존으로 유지**한다. 이것이 이식성의 실제 근거다.
+- **`src/lib/`는 React 비의존으로 유지**하고 Next 의존은 캐시 래퍼 `unstable_cache`만 둔다. 이것이 이식성의 실제 근거다.
 - 수용측 코드베이스 지도는 `research/RESEARCH-2026-07-dodo-planet-target-architecture.md`(라인 번호보다 파일 경로·구조를 정본으로).
 
 ## 6. 미해결 항목

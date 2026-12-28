@@ -6,6 +6,7 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.extension.RegisterExtension
 import space.dodoplanet.gildongmu.MainDispatcherExtension
+import space.dodoplanet.gildongmu.kit.EnglishAddressBook
 import space.dodoplanet.gildongmu.kit.Fixtures
 import space.dodoplanet.gildongmu.kit.HttpResponse
 import space.dodoplanet.gildongmu.kit.NearbyCoord
@@ -73,6 +74,41 @@ class NearbyScreenViewModelTest {
         assertNull(vm.groupWindows.value["right"]) // 없는 묶음은 initialVisible
         vm.load(force = true); dispatcher.scheduler.advanceUntilIdle()
         assertTrue(vm.groupWindows.value.isEmpty()) // willCommit 리셋
+    }
+
+    // ── 보이는 줄의 영문 주소(E94, iOS `BarrierFreeNearbyModel`) ──
+
+    /** 주소가 `세종대로 0..24`인 목록. 물은 묶음을 [asked]에 적고 `EN …`으로 답한다. */
+    private fun addressVm(lang: String, asked: MutableList<List<String>>) = NearbyScreenViewModel(
+        NearbyKindSpec<List<String>>(
+            coverage = NearbyCoverage.korea, fetch = { _, _ -> List(25) { "세종대로 $it" } },
+            isEmpty = { it.isEmpty() }, firstKey = { it.firstOrNull() }, loadedNotice = { "n" }, emptyCopy = { "e" },
+            rowAddresses = RowAddresses(EnglishAddressBook { batch -> asked += batch; batch.map { "EN $it" } }) { it },
+        ),
+        gildong, testNearbyStrings(lang = lang, dataLocale = if (lang == "ko") "ko" else "en"), SavedStateHandle(),
+    )
+
+    @Test fun `영문 주소는 보이는 10곳만 묻고 더 보기는 새로 보인 곳만, 새 목록은 다시 묻는다`() = runTest(dispatcher) {
+        val asked = mutableListOf<List<String>>()
+        val vm = addressVm("ja", asked)
+        vm.load(); dispatcher.scheduler.advanceUntilIdle()
+        assertEquals(listOf(List(10) { "세종대로 $it" }), asked)
+        assertEquals("EN 세종대로 0", vm.englishAddresses.value["세종대로 0"]); assertNull(vm.englishAddresses.value["세종대로 10"])
+        val seq = vm.notice.value.seq
+        vm.revealMore(25) { "$it" }; dispatcher.scheduler.advanceUntilIdle()
+        assertEquals(List(10) { "세종대로 ${it + 10}" }, asked.last()); assertEquals(2, asked.size)
+        assertEquals(seq, vm.notice.value.seq) // 주소가 바뀌는 것은 통지하지 않는다
+        vm.load(force = true); dispatcher.scheduler.advanceUntilIdle()
+        assertEquals(List(10) { "세종대로 $it" }, asked.last()); assertEquals(3, asked.size)
+        assertEquals(10, vm.englishAddresses.value.size) // 옛 답은 비운다
+    }
+
+    @Test fun `한국어 화면은 영문 주소를 묻지 않는다`() = runTest(dispatcher) {
+        val asked = mutableListOf<List<String>>()
+        val vm = addressVm("ko", asked)
+        vm.load(); dispatcher.scheduler.advanceUntilIdle()
+        vm.revealMore(25) { "$it" }; dispatcher.scheduler.advanceUntilIdle()
+        assertTrue(asked.isEmpty()); assertTrue(vm.englishAddresses.value.isEmpty())
     }
 
     @Test fun `첫 로드는 Loaded·건수 통지·첫 역 착지`() = runTest(dispatcher) {

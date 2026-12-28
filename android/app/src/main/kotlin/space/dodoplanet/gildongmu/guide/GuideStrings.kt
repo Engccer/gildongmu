@@ -141,14 +141,15 @@ internal fun guideStringId(key: String): Int? = when (key) {
     "guide.reacquiring" -> R.string.guide_reacquiring
     "guide.detailUnavailable" -> R.string.guide_detailUnavailable
     "guide.detailNoLocation" -> R.string.guide_detailNoLocation
-    "guide.progressButton" -> R.string.guide_progressButton
+    "android.guide.whereNow" -> R.string.android_guide_whereNow
+    "android.guide.differentRoute" -> R.string.android_guide_differentRoute
+    "android.guide.differentRouteFailed" -> R.string.android_guide_differentRouteFailed
     "guide.progressOrdinal" -> R.string.guide_progressOrdinal
     "guide.progressCurrent" -> R.string.guide_progressCurrent
     "guide.progressNext" -> R.string.guide_progressNext
     "guide.remainingDistance" -> R.string.guide_remainingDistance
     "guide.remainingTime" -> R.string.guide_remainingTime
     "guide.rerouteButton" -> R.string.guide_rerouteButton
-    "guide.rerouteBusy" -> R.string.guide_rerouteBusy
     "guide.rerouteFailed" -> R.string.guide_rerouteFailed
     "guide.rerouteAutoGaveUp" -> R.string.guide_rerouteAutoGaveUp
     "guide.routeStartsAway" -> R.string.guide_routeStartsAway
@@ -160,7 +161,6 @@ internal fun guideStringId(key: String): Int? = when (key) {
     "whereAmI.direction.sw" -> R.string.whereAmI_direction_sw
     "whereAmI.direction.w" -> R.string.whereAmI_direction_w
     "whereAmI.direction.nw" -> R.string.whereAmI_direction_nw
-    "guide.rerouteDone" -> R.string.guide_rerouteDone
     "guide.autoReroute" -> R.string.guide_autoReroute
     "guide.rerouteHeadStraight" -> R.string.guide_rerouteHeadStraight
     "guide.rerouteHeadBack" -> R.string.guide_rerouteHeadBack

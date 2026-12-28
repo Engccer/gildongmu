@@ -259,6 +259,8 @@ interface SeoulMetroFacilitiesItem {
 interface CarRouteGuideItem {
   guidance: string;
   distanceMeters: number;
+  /** `guidance`에 거리를 넣은 완성 문장(E94, 카카오 폴백의 동작 줄만). */
+  guidanceWithDistance?: string;
 }
 
 /** 경유지 도착 지점(N4) — `via` 요청 응답에만. steps[stepIndex]가 경유지에서 시작하는 첫 단계. */
@@ -835,7 +837,9 @@ function formatRouteCar(body: CarRouteBriefingItem, ctx: FormatContext): string[
     lines.push(
       body.guidanceLang === "en"
         ? `${i + 1}. ${carStepLineEn(g.guidance, g.distanceMeters)}`
-        : joinText(`${i + 1}. ${g.guidance}`, g.distanceMeters > 0 ? m(g.distanceMeters) : undefined),
+        : g.guidanceWithDistance
+          ? `${i + 1}. ${g.guidanceWithDistance}`
+          : joinText(`${i + 1}. ${g.guidance}`, g.distanceMeters > 0 ? m(g.distanceMeters) : undefined),
     );
   });
   return lines;

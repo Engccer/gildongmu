@@ -430,12 +430,13 @@ private struct MessageBubbleView: View {
                 }
                 renderView(render)
             }
-            // 경로 카드의 [안내 시작](E83 R1·R12): 한 답의 `route-start` 렌더를 도착지별로 묶어 카드 하나씩 그린다. 구획 헤딩은 없다.
-            // 도착지가 둘 이상일 때만 카드 첫 줄에 이름을 둔다.
+            // 경로 카드의 [안내 시작](E83 R1·R12): 한 답의 `route-start`·`route-open` 렌더를 출발지와 도착지별로 묶어 카드 하나씩
+            // 그린다(E93). 구획 헤딩은 없다.
+            // 도착지나 출발지가 둘 이상일 때만 카드 첫 줄을 둔다.
             if showsRouteStartCard {
                 let groups = routeStartCardGroups(message.renders)
                 ForEach(groups, id: \.self) { group in
-                    RouteStartChatCardView(group: group, showsDestinationName: groups.count > 1)
+                    RouteStartChatCardView(group: group, line: routeStartCardLine(group, in: groups))
                 }
             }
 
@@ -615,8 +616,8 @@ private struct MessageBubbleView: View {
             if showsJourneyCard {
                 JourneyChatCardView(payload: payload)
             }
-        case .routeStart:
-            // 렌더 하나가 카드 하나가 아니다 — 말풍선이 도착지별로 묶어 한 번에 그린다(`routeStartCardGroups`).
+        case .routeStart, .routeOpen:
+            // 렌더 하나가 카드 하나가 아니다 — 말풍선이 출발지와 도착지별로 묶어 한 번에 그린다(`routeStartCardGroups`).
             EmptyView()
         case .unsupported:
             EmptyView()

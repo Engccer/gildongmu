@@ -4,8 +4,10 @@ import GildongmuKit
 /// 채팅 경로 카드(E83, spec `2026-11-14-e83-chat-route-start-design.md` R3·R6·R7·R8·R10·R12): 한 도착지의 수단별 [안내 시작]과
 /// [길찾기에서 열기]. 채팅 탭의 범용 채팅에서만 그린다(대화 화면의 `showsRouteStartCard`).
 ///
-/// 읽기 순서: (답에 도착지가 둘 이상일 때만) 도착지 이름 → 도보 안내 시작 → 자동차 안내 시작 → 대중교통 안내 시작 → 길찾기에서 열기.
+/// 읽기 순서: (지금 위치를 포함해 출발지가 둘 이상인 답의 말한 출발지 카드)  출발지와 도착지 또는 (도착지가 둘 이상일 때) 도착지 이름 → 도보 안내 시작 → 자동차 안내 시작 → 대중교통 안내 시작 → 길찾기에서 열기.
 /// 줄마다 한 접근성 객체이고 제목·합계·heading은 없다(R12 — 턴 점프는 질문 heading이 맡는다).
+/// - 말한 출발지의 묶음(`group.origin`, E93)에는 수단이 없어 [길찾기에서 열기] 하나만 선다. 출발지가 하나인 답에는 출발지
+///   이름을 보이지 않는다(위원장 판정 2026-12-28) — 다른 곳이 잡혔는지는 답의 글과 길찾기 화면의 출발지 칸이 말한다.
 /// - 수단 버튼은 그 수단의 안내를 시작할 수 있을 때만 선다(R10, 길찾기 화면의 시작 버튼과 같은 판정). 조건이 안 되면 그 버튼만 빠진다.
 /// - 도보·자동차는 측위·신선도 없이 바로 시작한다 — 안내가 시작하며 지금 위치에서 경로를 새로 받는다(R4·R7).
 /// - 대중교통은 여정 카드와 같은 순서다: 점유 확인 → 실측위 → 신선도 → 신선하고 수동 위치가 아니면 추천 첫 경로로 시작,
@@ -13,8 +15,8 @@ import GildongmuKit
 /// - 측위를 기다리는 동안 버튼을 `disabled`로 만들지 않는다 — 포커스가 버튼에 남아야 한다(재진입은 `busy` 가드로 막는다).
 struct RouteStartChatCardView: View {
     let group: RouteStartCardGroup
-    /// 답에 도착지가 둘 이상이라 카드 첫 줄에 이름을 두는가(R12).
-    let showsDestinationName: Bool
+    /// 카드 첫 줄(`routeStartCardLine`, R12·E93).
+    let line: RouteStartCardLine?
 
     /// [대중교통 안내 시작]의 측위 대기 표식. 대기 중 같은 버튼의 재탭은 무시하고, 다른 버튼을 누르면 그 선택이 이긴다(`preemptLocating`).
     @State private var busy = false
@@ -47,9 +49,18 @@ struct RouteStartChatCardView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            if showsDestinationName {
-                let name = bilingualName(lang: AppLanguage.current, ko: group.destLabel, en: nil, roman: group.destRoman)
-                bilingualLine(visible: name.display, accessible: name.primary)
+            let destination = bilingualName(lang: AppLanguage.current, ko: group.destLabel, en: nil, roman: group.destRoman)
+            if line == .route, let origin = group.origin {
+                // 문장 틀에는 1순위 이름만 넣는다(괄호 한글은 줄 가운데 둘 수 없다).
+                let from = bilingualName(lang: AppLanguage.current, ko: origin.label, en: nil, roman: origin.labelRoman)
+                let text = appLocalized("chat.routeFromTo", from.primary, destination.primary)
+                if AppLanguage.current != "ko", hasHangul(text) {
+                    KoreanText(text)
+                } else {
+                    Text(text)
+                }
+            } else if line == .dest {
+                bilingualLine(visible: destination.display, accessible: destination.primary)
             }
             if let walk = group.walk {
                 cardButton(appLocalized("beacon.guideStartWalk")) {
@@ -150,13 +161,14 @@ struct RouteStartChatCardView: View {
         }
     }
 
-    /// [길찾기에서 열기](R8): 길찾기 탭에 도착지와 경유지를 채우고 평소 조회(전 수단)를 돌린다. 착지는 그 화면의 평소 규칙이다.
+    /// [길찾기에서 열기](R8): 길찾기 탭에 도착지와 경유지(말한 출발지가 있으면 출발지도, E93)를 채우고 평소 조회(전 수단)를 돌린다. 착지는 그 화면의 평소 규칙이다.
     private func openInDirections() {
         destination.notePhone()
         preemptLocating()
         DirectionsPrefillStore.shared.pending = DirectionsPrefill(
             role: .to, endpoint: destinationEndpoint,
-            via: group.via.map { .place(label: $0.label, lat: $0.lat, lng: $0.lng) })
+            origin: group.origin.map { .place(label: $0.label, lat: $0.point.lat, lng: $0.point.lng, labelRoman: $0.labelRoman) },
+            via: group.via.map { .place(label: $0.label, lat: $0.lat, lng: $0.lng, labelRoman: $0.labelRoman) })
     }
 
     /// 낡은 카드·수동 위치 카드의 [대중교통 안내 시작](R6): 길찾기 탭에서 **기기 위치**로 다시 조회하고 사유를 조회 시작 때 한 번 말한다.

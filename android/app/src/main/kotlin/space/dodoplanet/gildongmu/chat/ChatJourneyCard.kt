@@ -146,7 +146,7 @@ interface JourneyCardEnv {
 
 /** 카드가 세션에 넘기는 계획 — 첫 변형·첫 출구, 지금 탄 열차 출발은 다루지 않는다(M5 §7-8 `aboard = null`). */
 fun journeyCardPlan(payload: JourneyChatPayload): JourneyPlan? = payload.result.variants.firstOrNull()?.let { v ->
-    JourneyPlan(variant = v, egress = v.egress?.options?.firstOrNull(), destLabel = payload.destLabel, dest = BeaconDest(payload.dest.lat, payload.dest.lng), aboard = null)
+    JourneyPlan(variant = v, egress = v.egress?.options?.firstOrNull(), destLabel = payload.destLabel, destRoman = payload.destRoman, dest = BeaconDest(payload.dest.lat, payload.dest.lng), aboard = null)
 }
 
 /**

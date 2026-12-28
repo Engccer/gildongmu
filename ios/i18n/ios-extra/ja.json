@@ -147,8 +147,8 @@
       "phoneMissing": "駅の電話番号がありません。",
       "phonePending": "駅の電話番号を検索しています。",
       "metaError": "路線情報を取得できませんでした。",
-      "refreshed": "更新しました",
-      "refreshPartlyFailed": "一部の情報を更新できませんでした"
+      "refreshed": "更新しました。",
+      "refreshPartlyFailed": "一部の情報を更新できませんでした。"
     },
     "nearby": {
       "subway": "地下鉄到着",

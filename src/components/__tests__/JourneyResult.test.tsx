@@ -13,10 +13,10 @@ vi.mock("next-intl", async () => {
   return m.stableIntlMock("ko", m.keyOnly);
 });
 vi.mock("../TransitRouteBriefing", () => ({ TransitRouteResult: () => <p>transit-route</p> }));
-const guideProps = vi.hoisted(() => ({ last: null as null | { onFinished: () => void; variantKind: string; egressLabel: string | null } }));
+const guideProps = vi.hoisted(() => ({ last: null as null | { onFinished: () => void; variantKind: string; egressLabel: string | null; destRoman: string | null } }));
 vi.mock("../JourneyGuide", () => ({
-  JourneyGuide: ({ plan, onFinished }: { plan: { variant: { kind: string }; egress: { label: string } | null }; onFinished: () => void }) => {
-    guideProps.last = { onFinished, variantKind: plan.variant.kind, egressLabel: plan.egress?.label ?? null };
+  JourneyGuide: ({ plan, onFinished }: { plan: { variant: { kind: string }; egress: { label: string } | null; destRoman: string | null }; onFinished: () => void }) => {
+    guideProps.last = { onFinished, variantKind: plan.variant.kind, egressLabel: plan.egress?.label ?? null, destRoman: plan.destRoman };
     return <p>journey-guide</p>;
   },
 }));
@@ -62,7 +62,7 @@ function renderView() {
       alight={null}
       dest={{ lat: 37.571, lng: 126.976 }}
       destLabel="광화문"
-      destRoman={null}
+      destRoman="Gwanghwamun"
       locale="ko"
       headingRef={headingRef}
       announce={announce}
@@ -114,7 +114,7 @@ describe("여정 결과 화면(E70-f §5)", () => {
     fireEvent.click(screen.getAllByRole("button", { name: /^egressExit/ })[1]);
     fireEvent.click(screen.getByRole("button", { name: "guideStartTransitAlt" }));
     expect(screen.getByText("journey-guide")).toBeTruthy();
-    expect(guideProps.last).toMatchObject({ variantKind: "recommended", egressLabel: "7" });
+    expect(guideProps.last).toMatchObject({ variantKind: "recommended", egressLabel: "7", destRoman: "Gwanghwamun" });
     expect(screen.queryByRole("button", { name: /Heading$/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /^egressExit/ })).toBeNull();
     expect(screen.queryByRole("button", { name: "guideStartTransitAlt" })).toBeNull();

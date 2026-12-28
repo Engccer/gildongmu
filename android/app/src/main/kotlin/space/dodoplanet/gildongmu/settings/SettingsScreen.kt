@@ -169,50 +169,54 @@ fun SettingsScreen(
     // 바깥 값과 OR — 안내 시트가 떠 있는 동안 `AppRoot`가 참을 공급한다(M4b 후속 ②).
     CompositionLocalProvider(LocalModalOpen provides (dialog != null || LocalModalOpen.current)) {
         AppScreenScaffold(stringResource(R.string.android_settings_title), onBack = onBack, titleFocus = titleFocus) { padding ->
-            Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).semantics { testTagsAsResourceId = true }) {
-                StatusLine(notice, Modifier.padding(vertical = 8.dp)) // 상단 바 바로 아래(§3-1 — 자리를 외워 쓰는 탐색)
-                for ((i, row) in rows.withIndex()) {
-                    val focus = rowFocus.requesterFor(row)
-                    // 묶음이 바뀌는 자리에만 헤딩(E59) — 헤딩 이동으로 묶음 다섯을 차례로 건너뛴다.
-                    if (i == 0 || rows[i - 1].group != row.group) GroupHeading(row.group)
-                    when (row) {
-                        SettingsRow.Theme -> ValueRow(joinText(stringResource(R.string.android_settings_theme), themeValue), "settings-theme", focus) { dialog = row }
-                        SettingsRow.ListenSpeed -> ValueRow(joinText(stringResource(R.string.android_settings_listenSpeed), stringResource(listenSpeedLabelId(listenSpeed))), "settings-listenspeed", focus) { dialog = row }
-                        // 읽는 중(null)엔 그리지 않는다 — "꺼짐"으로 보이고 읽히다 눌리면 이미 동의한 사용자의 뜻과 반대가 된다(3-state, 한 프레임 수준)
-                        SettingsRow.AiConsent -> aiConsent?.let { granted ->
-                            SwitchRow(stringResource(R.string.android_settings_aiConsentToggle), granted, "settings-aiconsent", focus) { on ->
-                                if (on) consent.grant() else consent.revoke()
+            Column(Modifier.fillMaxSize().padding(padding).semantics { testTagsAsResourceId = true }) {
+                // 상태 줄은 상단 바 바로 아래(§3-1 — 자리를 외워 쓰는 탐색), 스크롤 밖에 고정한다(A82): 체중 칸까지 내려가면 줄이 화면 밖이라 한소네가
+                // 「저장하지 않았습니다」를 읽지 않았다.
+                StatusLine(notice, Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+                Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
+                    for ((i, row) in rows.withIndex()) {
+                        val focus = rowFocus.requesterFor(row)
+                        // 묶음이 바뀌는 자리에만 헤딩(E59) — 헤딩 이동으로 묶음 다섯을 차례로 건너뛴다.
+                        if (i == 0 || rows[i - 1].group != row.group) GroupHeading(row.group)
+                        when (row) {
+                            SettingsRow.Theme -> ValueRow(joinText(stringResource(R.string.android_settings_theme), themeValue), "settings-theme", focus) { dialog = row }
+                            SettingsRow.ListenSpeed -> ValueRow(joinText(stringResource(R.string.android_settings_listenSpeed), stringResource(listenSpeedLabelId(listenSpeed))), "settings-listenspeed", focus) { dialog = row }
+                            // 읽는 중(null)엔 그리지 않는다 — "꺼짐"으로 보이고 읽히다 눌리면 이미 동의한 사용자의 뜻과 반대가 된다(3-state, 한 프레임 수준)
+                            SettingsRow.AiConsent -> aiConsent?.let { granted ->
+                                SwitchRow(stringResource(R.string.android_settings_aiConsentToggle), granted, "settings-aiconsent", focus) { on ->
+                                    if (on) consent.grant() else consent.revoke()
+                                }
                             }
-                        }
-                        SettingsRow.Language -> ValueRow(joinText(stringResource(R.string.android_settings_language), languageValue), "settings-language", focus) { dialog = row }
-                        SettingsRow.TabOrder -> ValueRow(stringResource(R.string.android_settings_tabOrder), "settings-taborder", focus, onOpenTabOrder)
-                        SettingsRow.Dictation -> ValueRow(joinText(stringResource(R.string.android_settings_dictationStyle), dictationValue), "settings-dictation", focus) { dialog = row }
-                        // 백그라운드 음성 안내(E53) — 설명은 체중처럼 행 뒤 한 줄(헤딩 묶음 안, 한 줄 = 한 객체).
-                        SettingsRow.BackgroundSpeech -> {
-                            SwitchRow(stringResource(R.string.android_settings_backgroundSpeech), backgroundSpeech, "settings-backgroundspeech", focus) { store.setBackgroundSpeech(it) }
-                            Text(stringResource(R.string.android_settings_backgroundSpeechFooter), Modifier.fillMaxWidth().mergedRow("settings-backgroundspeech-footer").padding(vertical = 8.dp))
-                        }
-                        SettingsRow.ResultHaptics -> {
-                            SwitchRow(stringResource(R.string.android_settings_trendHaptics), haptics, "settings-haptics", focus) { store.setResultHaptics(it) }
-                            Text(stringResource(R.string.android_settings_resultHapticsFooter), Modifier.fillMaxWidth().mergedRow("settings-haptics-footer").padding(vertical = 8.dp))
-                        }
-                        SettingsRow.Weight -> {
-                            OutlinedTextField(
-                                value = weightText,
-                                onValueChange = { weightText = it },
-                                label = { Text(stringResource(R.string.android_settings_weightKg)) },
-                                singleLine = true,
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                                modifier = Modifier.fillMaxWidth().testTag("settings-weight").landingTarget(focus).onFocusChanged { if (!it.isFocused) commitWeight() },
-                            )
-                            Text(appLocalized(res, R.string.android_settings_weightFooter, weightMin, weightMax), Modifier.fillMaxWidth().mergedRow("settings-weight-footer").padding(vertical = 8.dp))
-                        }
-                        SettingsRow.DataSources -> ValueRow(stringResource(R.string.dataSources_title), "settings-datasources", focus, onOpenDataSources)
-                        SettingsRow.PrivacyPolicy -> ValueRow(stringResource(R.string.android_common_privacyPolicy), "settings-privacy", focus) {
-                            open(Intent(Intent.ACTION_VIEW, Uri.parse("${AppConfig.API_BASE_URL}/${AppLocale.current(res)}/privacy")))
-                        }
-                        SettingsRow.ReportProblem -> ValueRow(stringResource(R.string.android_settings_reportProblem), "settings-report", focus) {
-                            open(Intent(Intent.ACTION_SENDTO, Uri.parse(REPORT_MAILTO)))
+                            SettingsRow.Language -> ValueRow(joinText(stringResource(R.string.android_settings_language), languageValue), "settings-language", focus) { dialog = row }
+                            SettingsRow.TabOrder -> ValueRow(stringResource(R.string.android_settings_tabOrder), "settings-taborder", focus, onOpenTabOrder)
+                            SettingsRow.Dictation -> ValueRow(joinText(stringResource(R.string.android_settings_dictationStyle), dictationValue), "settings-dictation", focus) { dialog = row }
+                            // 백그라운드 음성 안내(E53) — 설명은 체중처럼 행 뒤 한 줄(헤딩 묶음 안, 한 줄 = 한 객체).
+                            SettingsRow.BackgroundSpeech -> {
+                                SwitchRow(stringResource(R.string.android_settings_backgroundSpeech), backgroundSpeech, "settings-backgroundspeech", focus) { store.setBackgroundSpeech(it) }
+                                Text(stringResource(R.string.android_settings_backgroundSpeechFooter), Modifier.fillMaxWidth().mergedRow("settings-backgroundspeech-footer").padding(vertical = 8.dp))
+                            }
+                            SettingsRow.ResultHaptics -> {
+                                SwitchRow(stringResource(R.string.android_settings_trendHaptics), haptics, "settings-haptics", focus) { store.setResultHaptics(it) }
+                                Text(stringResource(R.string.android_settings_resultHapticsFooter), Modifier.fillMaxWidth().mergedRow("settings-haptics-footer").padding(vertical = 8.dp))
+                            }
+                            SettingsRow.Weight -> {
+                                OutlinedTextField(
+                                    value = weightText,
+                                    onValueChange = { weightText = it },
+                                    label = { Text(stringResource(R.string.android_settings_weightKg)) },
+                                    singleLine = true,
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                    modifier = Modifier.fillMaxWidth().testTag("settings-weight").landingTarget(focus).onFocusChanged { if (!it.isFocused) commitWeight() },
+                                )
+                                Text(appLocalized(res, R.string.android_settings_weightFooter, weightMin, weightMax), Modifier.fillMaxWidth().mergedRow("settings-weight-footer").padding(vertical = 8.dp))
+                            }
+                            SettingsRow.DataSources -> ValueRow(stringResource(R.string.dataSources_title), "settings-datasources", focus, onOpenDataSources)
+                            SettingsRow.PrivacyPolicy -> ValueRow(stringResource(R.string.android_common_privacyPolicy), "settings-privacy", focus) {
+                                open(Intent(Intent.ACTION_VIEW, Uri.parse("${AppConfig.API_BASE_URL}/${AppLocale.current(res)}/privacy")))
+                            }
+                            SettingsRow.ReportProblem -> ValueRow(stringResource(R.string.android_settings_reportProblem), "settings-report", focus) {
+                                open(Intent(Intent.ACTION_SENDTO, Uri.parse(REPORT_MAILTO)))
+                            }
                         }
                     }
                 }

@@ -5,6 +5,8 @@ import { __resetGeolocationForTest } from "@/lib/geolocation";
 import { __resetManualLocationForTest, setManualLocation } from "@/lib/manual-location-store";
 import { useNearbyFetch } from "../useNearbyFetch";
 
+vi.mock("next-intl", () => ({ useLocale: () => "ko" }));
+
 /** 관문이 어느 좌표로 upstream을 부르는지만 본다 — 도메인 파싱은 이 테스트 밖이다. */
 const fetchAt = vi.fn(async (_coords: { lat: number; lng: number }) =>
   new Response(JSON.stringify({ ok: true }), { status: 200 }),

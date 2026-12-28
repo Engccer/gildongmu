@@ -9,11 +9,15 @@ import GildongmuKit
 final class BarrierFreeNearbyModel {
     private var core: NearbyLoadCore<[BarrierFreePlace]>!   // willCommit이 self 캡처 — IUO 2단 초기화
     private(set) var window = RevealWindow()
+    /// 보이는 줄의 영문 주소(비-ko 화면만 묻는다).
+    private let englishAddresses: EnglishAddressBook
     var phase: NearbyLoadPhase<[BarrierFreePlace]> { core.phase }
     var visibleCount: Int { window.visibleCount }
 
     init() {
-        let service = BarrierFreeService(client: APIClient(baseURL: AppConfig.apiBaseURL))
+        let client = APIClient(baseURL: AppConfig.apiBaseURL)
+        let service = BarrierFreeService(client: client)
+        englishAddresses = EnglishAddressBook(client: client)
         core = NearbyLoadCore(
             coordinate: LocationService.nearbyCoordinateSource(),
             coverage: .korea,
@@ -21,7 +25,11 @@ final class BarrierFreeNearbyModel {
                 guard let coord else { preconditionFailure("current 소스는 좌표 보장") }
                 return try await service.nearby(lat: coord.lat, lng: coord.lng)
             },
-            willCommit: { [weak self] _ in self?.window.reset() },   // 커밋과 원자(스펙 §4)
+            willCommit: { [weak self] places in   // 커밋과 원자(스펙 §4)
+                self?.window.reset()
+                self?.englishAddresses.reset()
+                self?.loadEnglishAddresses(places)
+            },
             onEvent: nearbyAnnouncer(loaded: { places in
                 nearbyLoadedNotice(count: places.count, kind: .places)
             }))
@@ -33,10 +41,25 @@ final class BarrierFreeNearbyModel {
     /// 이 화면이 push한 화면이 나타났다(A64·A66).
     func notePushed() { core.notePushed() }
 
+    /// 줄에 보일 주소. 영문이 왔으면 영문, 아니면 한국어 그대로다.
+    func address(of place: BarrierFreePlace) -> String {
+        let korean = Self.koreanAddress(of: place)
+        return englishAddresses.english(for: korean) ?? korean
+    }
+
+    private static func koreanAddress(of place: BarrierFreePlace) -> String { place.address }
+
+    /// 목록은 이 응답을 기다리지 않는다. 화면의 `.task`에 걸지 않는 이유는 `EnglishAddressBook` 머리말.
+    private func loadEnglishAddresses(_ places: [BarrierFreePlace]) {
+        let visible = places.prefix(visibleCount).map(Self.koreanAddress)
+        Task { await englishAddresses.load(visible: visible, lang: AppLanguage.dataLocale) }
+    }
+
     /// "더 보기": 공개 수를 늘리고 첫 새 항목 id를 반환한다(VO 포커스 이동 대상).
     func revealMore() -> String? {
         guard case .loaded(let places) = phase,
               let firstNewIndex = window.revealMore(totalCount: places.count) else { return nil }
+        loadEnglishAddresses(places)
         return places[firstNewIndex].id
     }
 }
@@ -70,7 +93,7 @@ struct BarrierFreeNearbyView: View {
                             PlaceRow(
                                 place: barrierFreePlaceToPlace(place),
                                 secondaryOverride: joinText(
-                                    place.address,
+                                    model.address(of: place),
                                     appLocalized("place.distance", formatDistance(place.distanceMeters))))
                         }
                         .placeRowSwipeActions(barrierFreePlaceToPlace(place), onAskAbout: { chatPlace = barrierFreePlaceToPlace(place) })

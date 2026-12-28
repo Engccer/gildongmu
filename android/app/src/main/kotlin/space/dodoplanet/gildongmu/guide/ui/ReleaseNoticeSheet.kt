@@ -67,6 +67,7 @@ fun ReleaseNoticeSheet(onConfirm: () -> Unit, onDismiss: () -> Unit) {
         Column(
             Modifier
                 .fillMaxWidth()
+                .keepSheetOnReaderScroll()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 8.dp),
         ) {

@@ -30,6 +30,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -91,7 +92,7 @@ fun SceneAutoSection(
  * 한 줄 = 한 객체(버튼 → 상세). 착지 requester는 clickable의 focusable 앞(소스 가드 규칙).
  */
 @Composable
-private fun SceneGroups(
+internal fun SceneGroups(
     scene: SurroundingsScene,
     windows: Map<String, Int>,
     showPlace: Boolean,
@@ -148,11 +149,13 @@ private fun SceneGroups(
 }
 
 /**
- * 버튼형 "주변 확인"의 상태(iOS `SurroundingsSceneModel`, M4b). 앵커 고정 조회(`:kit NearbyLoadCore` + `Fixed`) — 판정은 코어, 여기는 진행·재조회
+ * 버튼형 "주변 확인"과 안내 조망의 지금 위치 주변(E75)의 상태(iOS `SurroundingsSceneModel`, M4b). 좌표 소스는 호출부가 준다(`:kit NearbyLoadCore`) — 판정은 코어, 여기는 진행·재조회
  * 실패·닫기·묶음 창·착지 세대뿐. **소유자는 화면 밖**(도보 안내 세션)이다: 장소 상세 왕복에 시트 컴포지션이 사라져도 펼친 목록과 착지 자리가
  * 남아야 한다(iOS는 중첩 시트라 시트가 산다). 통지 채널이 없다(감싸는 화면이 단일 통지 채널을 소유한다) — 조회 중은 트리거 상태, 결과는 착지.
  */
-class SceneLookup(val anchor: NearbyCoord, private val scope: CoroutineScope, service: NearbyService) {
+class SceneLookup(private val coordinate: NearbyCoordinateSource, private val scope: CoroutineScope, service: NearbyService) {
+    /** 고정 앵커(없으면 지금 위치 조회). */
+    val anchor: NearbyCoord? get() = (coordinate as? NearbyCoordinateSource.Fixed)?.coord
     private val reveal = mutableMapOf<String, RevealWindow>()
     private val _windows = MutableStateFlow<Map<String, Int>>(emptyMap())
     val windows: StateFlow<Map<String, Int>> = _windows.asStateFlow()
@@ -179,10 +182,10 @@ class SceneLookup(val anchor: NearbyCoord, private val scope: CoroutineScope, se
     var consumedReveal = 0
 
     private val core = NearbyLoadCore<SurroundingsScene>(
-        coordinate = NearbyCoordinateSource.Fixed(anchor),
+        coordinate = coordinate,
         coverage = NearbyCoverage.korea,
         fetch = { coord, _ ->
-            val c = requireNotNull(coord) { "fixed 소스는 좌표를 보장한다" }
+            val c = requireNotNull(coord) { "좌표 소스가 좌표를 보장한다" }
             // data null = 서버 키 미보유 — 빈 결과로 위장하지 않고 오류로 태운다(3-state).
             val scene = service.surroundingsScene(c.lat, c.lng) ?: throw APIError.BadStatus(200, "surroundings scene: data null")
             scene.takeIf { it.total > 0 }   // null → 코어가 Empty로
@@ -195,12 +198,14 @@ class SceneLookup(val anchor: NearbyCoord, private val scope: CoroutineScope, se
     )
     val phase: StateFlow<NearbyLoadPhase<SurroundingsScene>> = core.phase
 
+    private var job: Job? = null
+
     fun load() {
         if (_busy.value) return
         _busy.value = true
         _refreshFailed.value = false
         _closed.value = false
-        scope.launch {
+        job = scope.launch {
             try { core.load() } finally {
                 _busy.value = false
                 _loadSeq.value += 1
@@ -210,6 +215,9 @@ class SceneLookup(val anchor: NearbyCoord, private val scope: CoroutineScope, se
     }
 
     fun close() { _closed.value = true }
+
+    /** 화면이 닫혔다 — 진행 중 측위·조회를 버린다. */
+    fun cancel() { job?.cancel() }
 
     fun revealMore(bucket: String, total: Int) {
         val window = reveal.getOrPut(bucket) { RevealWindow() }

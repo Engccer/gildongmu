@@ -44,14 +44,15 @@ import space.dodoplanet.gildongmu.kit.joinText
 import space.dodoplanet.gildongmu.kit.models.JusoAddress
 import space.dodoplanet.gildongmu.kit.models.Place
 import space.dodoplanet.gildongmu.kit.models.WebSearchResult
+import space.dodoplanet.gildongmu.kit.models.pickAddress
 import space.dodoplanet.gildongmu.kit.pickCategory
 
 // 결과 행·최근 검색 행·칩 축(spec §3-5·§3-7·§3-8). 판정은 :kit, 여기는 시각·시맨틱 조립만.
 
-/** 장소 행 보조 줄: 분류·주소·거리(좌표 가중 검색이면 서버 주석 `distanceMeters`가 있다 — 재정렬 없이 표기만). */
+/** 장소 행 보조 줄: 분류·주소(비-ko는 영문 우선)·거리(좌표 가중 검색이면 서버 주석 `distanceMeters`가 있다 — 재정렬 없이 표기만). */
 fun placeSecondaryLine(place: Place, lang: String, distanceLabel: (String) -> String): String = joinText(
     pickCategory(lang, place.category, place.categoryEn),
-    place.roadAddress.ifEmpty { place.address },
+    pickAddress(lang, place),
     place.distanceMeters?.let { distanceLabel(formatDistance(it.toInt())) },
 )
 

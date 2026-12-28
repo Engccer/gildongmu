@@ -64,7 +64,7 @@ final class TransitGuideModel {
     private(set) var destinationRoman: String?
     /// 통지(시작·목적지 변경)에 실을 목적지 이름(A53 iOS 잔여). 조망 도보 줄과 **같은 판정**이다 — 데이터 언어가 en이면
     /// 라틴 표기만, 없으면 nil(이름 없는 문구로 떨어진다). 한글 라벨이 영어 문장에 섞이지 않게(E27 한 줄 한 언어).
-    private var spokenDestinationName: String? {
+    var spokenDestinationName: String? {
         TransitWalkLegText.destinationName(
             label: destinationLabel, roman: destinationRoman, english: transitGuideIsEn)
     }
@@ -166,6 +166,7 @@ final class TransitGuideModel {
         let labelRoman: String?
         var phase: Phase
         var fetchedAt: Date?
+        var spokenLabel: String { spokenPlaceName(label: label, roman: labelRoman) }
         enum Phase: Equatable { case loading, loaded(TransitRouteResult), empty, failed }
     }
     private(set) var pendingDestChange: PendingDestChange?
@@ -1048,6 +1049,8 @@ final class TransitGuideModel {
     /// `viaStops`에서 역조회해야 하는데, 정규화 후 동명 역이 둘이면 첫 일치를 골라 다른 역의
     /// 영문명이 오류 없이 표시된다. 인덱스는 그 모호함이 구조적으로 없다.
     private(set) var boardOverrideIndex: Int?
+    /// 탄 역의 `viaStops` 순번(A95) — `boardOverrideIndex`는 승차하면 지워지므로 상태 문장의 정거장 수가 따로 든다. nil = 계획한 승차역.
+    private var boardedStopIndex: Int?
     /// 조회 쿼리용 한국어 원문(조인 축) — 인덱스가 가리키는 정류소 이름.
     var boardOverrideName: String? {
         guard let i = boardOverrideIndex, let leg = currentLeg,
@@ -2028,8 +2031,14 @@ final class TransitGuideModel {
                 transitSelectedVehicleLine(isEn: transitGuideIsEn, desc: desc)))
         }
         if !arrival.isEmpty { parts.append(arrival) }
-        // 잔여를 못 받은 승차 중의 어림 정거장 수 — 도착 조각과 겹치지 않는 별도 문장이다.
-        if riding, !unobserved, state.remaining == nil, let count = leg.stationCount {
+        // 잔여를 못 받은 승차 중의 어림 정거장 수 — 도착 조각과 겹치지 않는 별도 문장이다. 구간 전체가 아니라 지금 역(모르면
+        // 탄 역)부터 센다(A95).
+        if riding, !unobserved, state.remaining == nil,
+           let count = transitRidingStops(
+               leg: leg,
+               hereStopIndex: transitViaStopHereIndexWithBusStop(
+                   state: state, leg: leg, position: ridingPosition, busStop: busStopMark, now: now),
+               boardedStopIndex: boardedStopIndex) {
             parts.append(appLocalized("transitGuide.stationCountAbout", count))
         }
         // 근사 주석(`approxNote`)은 지방버스만(대기 중에도 근사 예고). 지하철·서울버스 근사는
@@ -2461,7 +2470,13 @@ final class TransitGuideModel {
         case .board, .boardAboard, .confirmBoarded, .restoreBoarding, .changeBoarding, .declareArrived, .poll,
              .alightPresumed: break
         }
-        if enteredRiding { boardOverrideIndex = nil }
+        if enteredRiding {
+            // 탄 역은 새로 탈 때만 바뀐다 — 탑승 변경 취소와 도착에서 승차로 되돌아온 것은 타고 있던 차 그대로다(A95).
+            var sameRide = state.phase == .arrived
+            if case .restoreBoarding = input { sameRide = true }
+            if !sameRide { boardedStopIndex = boardOverrideIndex }
+            boardOverrideIndex = nil
+        }
         // 탔다(A68 판정 2): riding에 들어섰거나 riding을 거치지 않고 그 뒤로 갔다(대기에서 하차역 선언 → arrived, 추적 불가
         // [다음 구간] → 다음 leg·done). 국면과 leg 순번만 본다. 승차 전 도보가 남긴 길찾기 탭의 실패 줄과 재시작 버튼은 이제
         // 지나온 승차역을 가리킨다.

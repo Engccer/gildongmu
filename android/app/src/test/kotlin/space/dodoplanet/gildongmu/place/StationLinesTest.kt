@@ -122,17 +122,66 @@ class StationLinesTest {
         assertEquals("강남역, Gangnam, 2호선, 신분당선, 환승역, 서울교통공사", stationMetaLine(meta.copy(operatorEn = "Seoul Metro"), "ko", isEn = false, nameSuffixed = { "${it}역" }, transfer = "환승역").visual)
     }
 
-    @Test fun `5조각 로드 — 시간표만 실패를 Error로, null은 Hidden, 나머지 실패는 null(판정 27)`() = runTest {
+    @Test fun `5조각 로드 — 어느 조각이든 실패는 Error, null은 Hidden(E94)`() = runTest {
         val s = StationService(stubbedClient { url -> when (pathOf(url)) {
             "/api/station/meta" -> HttpResponse(200, Fixtures.kit("station-meta.json"))
             "/api/station/timetable" -> HttpResponse(500, "")
             else -> HttpResponse(500, "")
         } })
-        val r = loadStationSections(s, "강남", "ko", 37.5, 127.0)
-        assertNotNull(r.meta); assertNull(r.arrivals); assertNull(r.korail); assertNull(r.metro); assertEquals(TimetableState.Error, r.timetable)
-        val hidden = loadStationSections(StationService(stubbedClient { HttpResponse(200, """{"timetable":null,"meta":null,"facilities":null,"arrivals":null}""") }), "강남", "ko", 37.5, 127.0)
-        assertEquals(TimetableState.Hidden, hidden.timetable); assertNull(hidden.meta)
-        val done = loadStationSections(StationService(stubbedClient { url -> if (pathOf(url) == "/api/station/timetable") HttpResponse(200, Fixtures.kit("station-timetable.json")) else HttpResponse(500, "") }), "강남", "ko", 37.5, 127.0)
-        assertIs<TimetableState.Done>(done.timetable)
+        val r = loadStationSections(s, "강남", "ko", 37.5, 127.0, current = null).sections
+        assertNotNull(r.meta.value)
+        assertEquals(listOf<Any>(StationFetch.Error, StationFetch.Error, StationFetch.Error, StationFetch.Error), listOf(r.arrivals, r.timetable, r.korail, r.metro))
+        val hidden = loadStationSections(StationService(stubbedClient { HttpResponse(200, """{"timetable":null,"meta":null,"facilities":null,"arrivals":null}""") }), "강남", "ko", 37.5, 127.0, current = null)
+        assertEquals(StationSections(StationFetch.Hidden, StationFetch.Hidden, StationFetch.Hidden, StationFetch.Hidden, StationFetch.Hidden), hidden.sections)
+        assertEquals(StationRefresh.Refreshed, hidden.outcome)
+        val done = loadStationSections(StationService(stubbedClient { url -> if (pathOf(url) == "/api/station/timetable") HttpResponse(200, Fixtures.kit("station-timetable.json")) else HttpResponse(500, "") }), "강남", "ko", 37.5, 127.0, current = null).sections
+        assertIs<StationFetch.Done<*>>(done.timetable)
+    }
+
+    // ── 새로고침(E94, iOS `StationSectionsModel.fetchAll`) ──
+
+    private val paths = listOf("/api/station/meta", "/api/station/timetable", "/api/station/subway-arrival", "/api/station/facilities", "/api/station/metro-facilities")
+
+    /** [ok]에 든 경로만 답하고 나머지는 500. 부른 경로를 [asked]에 적는다. */
+    private fun service(ok: Set<String>, asked: MutableList<String> = mutableListOf()) = StationService(stubbedClient { url ->
+        val path = pathOf(url)
+        asked += path
+        when {
+            path !in ok -> HttpResponse(500, "")
+            path == "/api/station/meta" -> HttpResponse(200, Fixtures.kit("station-meta.json"))
+            path == "/api/station/timetable" -> HttpResponse(200, Fixtures.kit("station-timetable.json"))
+            path == "/api/station/subway-arrival" -> HttpResponse(200, Fixtures.kit("station-arrival.json"))
+            path == "/api/station/metro-facilities" -> HttpResponse(200, Fixtures.kit("station-metro-facilities.json"))
+            else -> HttpResponse(200, """{"facilities":null}""")
+        }
+    })
+
+    private suspend fun load(ok: Set<String>, current: StationSections?, asked: MutableList<String> = mutableListOf()) =
+        loadStationSections(service(ok, asked), "강남", "ko", 37.5, 127.0, current = current)
+
+    @Test fun `새로고침은 받은 역 정보와 시간표를 다시 묻지 않고, 실패했던 것만 다시 받는다`() = runTest {
+        val first = load(paths.toSet(), null).sections
+        val asked = mutableListOf<String>()
+        load(paths.toSet(), first, asked)
+        assertEquals(setOf("/api/station/subway-arrival", "/api/station/facilities", "/api/station/metro-facilities"), asked.toSet())
+        val broken = load(emptySet(), null).sections
+        asked.clear()
+        val healed = load(paths.toSet(), broken, asked)
+        assertEquals(paths.toSet(), asked.toSet())
+        assertNotNull(healed.sections.meta.value); assertNotNull(healed.sections.timetable.value)
+        assertEquals(StationRefresh.Refreshed, healed.outcome)
+    }
+
+    @Test fun `새로고침이 실패한 구역은 지금 상태 그대로다 — 받은 내용은 남고 없음은 고장이 되지 않는다`() = runTest {
+        val first = load(paths.toSet(), null).sections
+        assertEquals(StationFetch.Hidden, first.korail)
+        val failed = load(emptySet(), first)
+        assertEquals(first, failed.sections)
+        assertEquals(StationRefresh.Failed(keptContent = true), failed.outcome)
+        val partly = load(setOf("/api/station/subway-arrival"), first)
+        assertEquals(first, partly.sections)
+        assertEquals(StationRefresh.PartlyFailed, partly.outcome)
+        val nothing = load(emptySet(), load(emptySet(), null).sections)
+        assertEquals(StationRefresh.Failed(keptContent = false), nothing.outcome)
     }
 }

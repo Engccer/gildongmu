@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { evaluateRateLimit, type RateLimitEntry, checkChatRateLimit, checkWalkRateLimit, checkCarRateLimit, checkSttRateLimit, clientIpFromHeaders } from "../rate-limit";
+import { evaluateRateLimit, type RateLimitEntry, checkChatRateLimit, checkWalkRateLimit, checkCarRateLimit, checkSttRateLimit, checkEnglishAddressRateLimit, clientIpFromHeaders } from "../rate-limit";
 
 /**
  * 순수 코어 evaluateRateLimit 테스트 — store·now 주입으로 결정적.
@@ -143,5 +143,14 @@ describe("clientIpFromHeaders", () => {
   it("없으면 x-real-ip, 둘 다 없으면 unknown", () => {
     expect(clientIpFromHeaders(new Headers({ "x-real-ip": "198.51.100.2" }))).toBe("198.51.100.2");
     expect(clientIpFromHeaders(new Headers())).toBe("unknown");
+  });
+});
+
+describe("checkEnglishAddressRateLimit", () => {
+  it("60초에 20회까지 허용하고 다른 IP는 따로 센다", () => {
+    for (let i = 0; i < 20; i++) expect(checkEnglishAddressRateLimit("english-a", i)).toBe(true);
+    expect(checkEnglishAddressRateLimit("english-a", 20)).toBe(false);
+    expect(checkEnglishAddressRateLimit("english-b", 20)).toBe(true);
+    expect(checkEnglishAddressRateLimit("english-a", 60_000)).toBe(true);
   });
 });

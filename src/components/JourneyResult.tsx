@@ -46,7 +46,7 @@ export function JourneyResultView({
   destRoman: string | null;
   locale: string;
   headingRef: Ref<HTMLHeadingElement>;
-  announce: (text: string, lang?: "ko") => void;
+  announce: (text: string, lang?: "ko", stays?: boolean) => void;
   /**
    * 마운트하면서 기본 선택(첫 변형·첫 출구)으로 이어 안내를 바로 시작한다 — 채팅 여정 카드의 [안내 시작](E70-b D12)이 이미
    * 그 계획을 보고 눌렀다. **마운트 시점 값만 읽는다.** [안내 시작]을 누른 것과 같은 상태에서 출발하므로 착지도 같다(준비 상태
@@ -68,6 +68,7 @@ export function JourneyResultView({
           alightDesignated: alight !== null,
           dest,
           destLabel,
+          destRoman,
         }
       : null,
   );
@@ -83,7 +84,7 @@ export function JourneyResultView({
 
   function start() {
     // 누른 버튼이 사라진다 — 단계 패널이 자기 트리거로 착지한다(focusTriggerOnMount).
-    setGuide({ variant, egress, alightDesignated: alight !== null, dest, destLabel });
+    setGuide({ variant, egress, alightDesignated: alight !== null, dest, destLabel, destRoman });
   }
 
   return (

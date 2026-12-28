@@ -26,7 +26,7 @@ const WALK_STEPS = [
   { description: "우회전 후 300m 이동", pathCoords: [pt(200), pt(500)] },
 ];
 
-const DEST = { lat: 37.5 + 500 * M, lng: 127.1, name: "목적지" };
+const DEST = { lat: 37.5 + 500 * M, lng: 127.1, name: "목적지", roman: null };
 
 let fetchMock: ReturnType<typeof vi.fn>;
 

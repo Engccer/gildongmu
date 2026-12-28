@@ -5,7 +5,7 @@
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import type { RouteStartMode, RouteStartRenderPayload } from "@/lib/chat/types";
+import type { RouteOpenRenderPayload, RouteStartMode, RouteStartRenderPayload } from "@/lib/chat/types";
 import type { TransitRouteResult } from "@/lib/types";
 
 const intl = vi.hoisted(() => ({ locale: "ko" }));
@@ -54,12 +54,12 @@ const labels = () => screen.getAllByRole("button").map((b) => b.textContent);
 
 describe("RouteStartCard", () => {
   it("세 수단이 다 있으면 버튼은 도보, 자동차, 대중교통, 길찾기에서 열기 순이다(렌더가 온 순서와 무관)", () => {
-    render(<RouteStartCard group={groupOf(start("transit"), start("car"), start("walk"))} showDestLine={false} onAction={() => {}} />);
+    render(<RouteStartCard group={groupOf(start("transit"), start("car"), start("walk"))} line={null} onAction={() => {}} />);
     expect(labels()).toEqual(["guideStartWalk", "guideStartCar", "guideStartTransit", "openInDirections"]);
   });
 
   it("버튼만 있는 카드다: heading도 live region도 없고, 도착지가 하나면 이름 줄도 없다", () => {
-    const { container } = render(<RouteStartCard group={groupOf(start("walk"))} showDestLine={false} onAction={() => {}} />);
+    const { container } = render(<RouteStartCard group={groupOf(start("walk"))} line={null} onAction={() => {}} />);
     expect(screen.queryByRole("heading")).toBeNull();
     expect(container.querySelector("[aria-live], [role=status], [role=alert]")).toBeNull();
     expect(container.querySelector("p")).toBeNull();
@@ -72,7 +72,7 @@ describe("RouteStartCard", () => {
   });
 
   it("도착지가 둘 이상인 답이면 첫 줄에 도착지 이름을 평문 한 줄로 둔다(버튼보다 앞)", () => {
-    const { container } = render(<RouteStartCard group={groupOf(start("walk"))} showDestLine onAction={() => {}} />);
+    const { container } = render(<RouteStartCard group={groupOf(start("walk"))} line="dest" onAction={() => {}} />);
     const line = container.querySelector("p");
     expect(line?.textContent).toBe("강남역");
     expect(line?.children).toHaveLength(0);
@@ -81,24 +81,24 @@ describe("RouteStartCard", () => {
   });
 
   it("통로가 없으면 아무것도 그리지 않는다", () => {
-    const { container } = render(<RouteStartCard group={groupOf(start("walk"), start("car"))} showDestLine onAction={undefined} />);
+    const { container } = render(<RouteStartCard group={groupOf(start("walk"), start("car"))} line="dest" onAction={undefined} />);
     expect(container.innerHTML).toBe("");
   });
 
   it("자동차: 경유지가 있으면 「자동차 안내 시작」을 내지 않는다(R9)", () => {
     const via = { lat: 37.51, lng: 127.0, label: "편의점", labelRoman: null };
-    render(<RouteStartCard group={groupOf(start("car", { via }))} showDestLine={false} onAction={() => {}} />);
+    render(<RouteStartCard group={groupOf(start("car", { via }))} line={null} onAction={() => {}} />);
     expect(labels()).toEqual(["openInDirections"]);
   });
 
   it("자동차: Tmap 경로가 아니면 버튼이 없다(R10)", () => {
-    render(<RouteStartCard group={groupOf(start("car", { carProvider: "kakao" }))} showDestLine={false} onAction={() => {}} />);
+    render(<RouteStartCard group={groupOf(start("car", { carProvider: "kakao" }))} line={null} onAction={() => {}} />);
     expect(labels()).toEqual(["openInDirections"]);
   });
 
   it("영어 데이터 로케일: 자동차 버튼은 없고 도보·대중교통은 있다(R10)", () => {
     intl.locale = "en";
-    render(<RouteStartCard group={groupOf(start("walk"), start("car"), start("transit"))} showDestLine={false} onAction={() => {}} />);
+    render(<RouteStartCard group={groupOf(start("walk"), start("car"), start("transit"))} line={null} onAction={() => {}} />);
     expect(labels()).toEqual(["guideStartWalk", "guideStartTransit", "openInDirections"]);
   });
 
@@ -106,7 +106,7 @@ describe("RouteStartCard", () => {
     render(
       <RouteStartCard
         group={groupOf(start("transit", { transit: transitOf(walkOnlyRoute) }))}
-        showDestLine={false}
+        line={null}
         onAction={() => {}}
       />,
     );
@@ -116,7 +116,7 @@ describe("RouteStartCard", () => {
   it("버튼은 묶음과 그 버튼의 뜻을 통로로 넘긴다", async () => {
     const calls: RouteStartAction[] = [];
     const group = groupOf(start("walk"), start("car"), start("transit"));
-    render(<RouteStartCard group={group} showDestLine={false} onAction={(g, action) => void (g === group && calls.push(action))} />);
+    render(<RouteStartCard group={group} line={null} onAction={(g, action) => void (g === group && calls.push(action))} />);
     for (const name of ["guideStartWalk", "guideStartCar", "guideStartTransit", "openInDirections"]) {
       // 한 누름이 끝난 뒤(통로의 Promise가 풀린 뒤) 다음 버튼을 누른다 — 도는 동안의 누름은 가드가 버린다.
       await act(async () => {
@@ -134,7 +134,7 @@ describe("RouteStartCard", () => {
   it("통로가 기다리는 동안 버튼은 aria-disabled로 잠기고 포커스를 지키며, 그 사이 누름은 무시된다", async () => {
     let release: () => void = () => {};
     const onAction = vi.fn(() => new Promise<void>((resolve) => (release = resolve)));
-    render(<RouteStartCard group={groupOf(start("walk"), start("transit"))} showDestLine={false} onAction={onAction} />);
+    render(<RouteStartCard group={groupOf(start("walk"), start("transit"))} line={null} onAction={onAction} />);
     const transit = screen.getByRole("button", { name: "guideStartTransit" });
     transit.focus();
     await act(async () => {
@@ -181,5 +181,51 @@ describe("MessageBubble — route-start 렌더의 묶음 카드", () => {
     const { container } = bubble([start("walk"), start("car")], undefined);
     expect(screen.queryByRole("button")).toBeNull();
     expect(container.textContent).toBe("");
+  });
+});
+
+describe("말한 출발지의 [길찾기에서 열기] 카드(E93)", () => {
+  const open = (over: Partial<RouteOpenRenderPayload> = {}): RouteOpenRenderPayload => ({
+    type: "route-open",
+    origin: SEOUL_STATION,
+    originLabel: "서울역",
+    originRoman: null,
+    dest: GANGNAM,
+    destLabel: "강남역",
+    destRoman: null,
+    destPhone: null,
+    via: null,
+    ...over,
+  });
+  const bubble = (renders: (RouteStartRenderPayload | RouteOpenRenderPayload)[], onAction?: () => void) =>
+    render(<MessageBubble message={{ id: "m1", role: "assistant", text: "", renders }} onRouteStartAction={onAction} />);
+
+  it("버튼 하나뿐이고 출발지도 도착지도 보이지 않는다(위원장 판정 2026-12-28)", () => {
+    const { container } = bubble([open(), open()], () => {});
+    expect(labels().filter((l) => l !== "chat.copy")).toEqual(["openInDirections"]);
+    expect(container.textContent).toBe("openInDirections");
+    expect(screen.queryByRole("heading")).toBeNull();
+  });
+
+  it("누르면 출발지를 든 묶음을 통로로 넘긴다", async () => {
+    const onAction = vi.fn();
+    bubble([open()], onAction);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "openInDirections" }));
+    });
+    expect(onAction).toHaveBeenCalledTimes(1);
+    expect(onAction.mock.calls[0][0]).toMatchObject({ origin: { ...SEOUL_STATION, label: "서울역" }, destLabel: "강남역" });
+    expect(onAction.mock.calls[0][1]).toEqual({ kind: "open" });
+  });
+
+  it("지금 위치의 카드와 섞이면 따로 서고, 도착지가 같으면 이름 줄이 없다", () => {
+    bubble([start("walk"), open()], () => {});
+    expect(labels()).toEqual(["guideStartWalk", "openInDirections", "openInDirections"]);
+    expect(screen.queryByText("강남역")).toBeNull();
+  });
+
+  it("통로가 없으면 그리지 않는다", () => {
+    const { container } = bubble([open()]);
+    expect(container.querySelector("button")).toBeNull();
   });
 });

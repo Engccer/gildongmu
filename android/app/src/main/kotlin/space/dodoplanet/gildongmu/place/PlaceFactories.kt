@@ -20,6 +20,10 @@ fun placeStrings(res: () -> Resources): PlaceStrings {
         allDay = { res().getString(R.string.placeHours_allDay) },
         closed = { res().getString(R.string.placeHours_closed) },
         nextDay = { appLocalized(res(), R.string.placeHours_nextDay, it) },
+        stationRefreshed = { res().getString(R.string.android_station_refreshed) },
+        stationRefreshPartlyFailed = { res().getString(R.string.android_station_refreshPartlyFailed) },
+        refreshFailed = { res().getString(R.string.android_nearby_refreshFailed) },
+        failedTitle = { res().getString(R.string.android_common_failedTitle) },
     )
 }
 

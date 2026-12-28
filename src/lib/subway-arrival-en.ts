@@ -8,6 +8,7 @@
  * 관측 근거(2026-08-31 강남·천호·홍대입구·서울역 실호출)는 spec §2.2 표.
  */
 import { lineHintMatches, parseStationQuery } from "./station-match";
+import { ARRIVAL_NAME_EN, seedStationName } from "./station-name-alias";
 import { subwayLineNameEn } from "./subway-line-names";
 import type { SubwayArrival, SubwayStation } from "./types";
 
@@ -36,7 +37,8 @@ export function stationNameEn(
   lineKo: string | undefined,
 ): string | null {
   const raw = name.trim();
-  const trimmed = raw === EUNGAM_LOOP && lineKo === "6호선" ? "응암" : raw;
+  if (ARRIVAL_NAME_EN[raw]) return ARRIVAL_NAME_EN[raw];
+  const trimmed = raw === EUNGAM_LOOP && lineKo === "6호선" ? "응암" : seedStationName(raw);
   if (!trimmed) return null;
   // 괄호 노선 힌트(`신촌(경의중앙선)`)는 후행 토큰이 아니라 `parseStationQuery`가 못 본다 — 직접 뽑는다.
   const paren = /\(([^)]+)\)/.exec(trimmed)?.[1];
@@ -92,6 +94,12 @@ const TRAIN_LINE_RE = /^(.+?)행 - (.+?)방면(?: \((급행|ITX)\))?$/;
 // 6호선 응암 순환(서울교통공사 표기 확인 못 함 — 판정 2026-12-03): 행선 자리는 `Eungam Loop`, 그 밖의 자리는
 // 역 `응암`이다. 문자열 전체 일치로만 받는다.
 const EUNGAM_LOOP = "응암순환(상선)";
+// 2호선 지선 열차의 종착은 역이 아니라 지선 이름이다(E94 위원장 판정 2026-12-28). 방면 없이 「…지선행」만 올 수도 있다.
+const BRANCH_DEST_EN: Record<string, string> = {
+  성수지선: "Seongsu Branch",
+  신도림지선: "Sindorim Branch",
+};
+const BRANCH_ONLY_RE = /^(.+?)행$/;
 const STATION_EVENT_RE = /^(.+?) (진입|도착|출발)$/;
 const MINUTES_RE = /^(\d+)분(?: (\d+)초)? 후(?: \((.+)\))?$/;
 const STOPS_AWAY_RE = /^\[(\d+)\]번째 전역(?: \((.+)\))?$/;
@@ -121,6 +129,20 @@ function shapeOf(message: string): string {
     .replace(/[가-힣]+|[A-Za-z][A-Za-z'’.-]*/g, (w) => (SHAPE_KEYWORDS.has(w) ? w : "S"));
 }
 
+/**
+ * 8호선은 열차가 아직 오지 않은 역의 행에 언제나 코드 1을 싣는다(「[5]번째 전역」·「전역 출발」에도 1). 문장이 맞고 코드가 틀리다:
+ * 같은 열차의 당역 행과 문장이 43쌍 모두 같았고, 열차 위치 자료의 역이 같은 행은 상태도 모두 같았다(E94 실측 2026-12-28).
+ * 그래서 문장이 뜻하는 코드로 읽는다(`reconcileArvlCd`와 같은 축, A73). 관측한 모양(8호선·코드 1)만 받는다 — 당역 문장의
+ * 어긋남(「수진 진입」에 1)은 어느 쪽이 맞는지 몰라 종전대로 부재다.
+ */
+function effectiveCode(code: string, msg: string, lineKo: string | undefined): string {
+  if (lineKo !== "8호선" || code !== "1") return code;
+  if (STOPS_AWAY_RE.test(msg)) return "99";
+  return PREV_EVENT_CODE[msg] ?? code;
+}
+
+const PREV_EVENT_CODE: Record<string, string> = { "전역 출발": "3", "전역 진입": "4", "전역 도착": "5" };
+
 interface MessageEn {
   messageEn?: string;
   /** 99 문장의 괄호 현재역(한국어) — `currentLocationEn` 후보 */
@@ -139,7 +161,7 @@ export function arrivalMessageEn(
 ): MessageEn {
   const msg = message.trim();
   if (!code || !msg) return {};
-  switch (code) {
+  switch (effectiveCode(code, msg, lineKo)) {
     case "0":
     case "1":
     case "2": {
@@ -168,6 +190,8 @@ export function arrivalMessageEn(
       if (msg !== "전역 도착") return warnAndEmpty(code, msg);
       return { messageEn: "Arrived at previous station" };
     case "99": {
+      // 앱 줄(`departedStopsBack` 두 정거장)과 같은 문구. 관측 23행 모두 코드 99다(E94).
+      if (msg === "전전역 출발") return { messageEn: "Departed the station 2 stops back" };
       const t = MINUTES_RE.exec(msg);
       if (t) {
         const minutes = Number(t[1]);
@@ -197,21 +221,25 @@ function warnAndEmpty(code: string, msg: string): MessageEn {
 
 /**
  * 종착(행선) 자리의 영문 — 행선 줄(`trainLineNmEn`)과 대중교통 안내(`transit-track` `destinationNameEn`)가 함께 쓴다.
- * 6호선 응암 순환만 역이 아니라 `Eungam Loop`이고(판정 2026-12-03), 그 밖은 역명 그대로다.
+ * 6호선 응암 순환(`Eungam Loop`, 판정 2026-12-03)과 2호선 지선(`BRANCH_DEST_EN`)만 역이 아니고, 그 밖은 역명 그대로다.
  */
 export function destinationNameEn(ctx: ArrivalEnContext, name: string, lineKo: string | undefined): string | null {
   if (name.trim() === EUNGAM_LOOP && lineKo === "6호선") return "Eungam Loop";
+  if (lineKo === "2호선" && BRANCH_DEST_EN[name.trim()]) return BRANCH_DEST_EN[name.trim()];
   return stationNameEn(ctx, name, lineKo);
 }
 
-/** `{종착}행 - {방면}방면` → `To {Dest} via {Via}`. 둘 다 seed 영문이 있을 때만. */
+/** `{종착}행 - {방면}방면` → `To {Dest} via {Via}`. 둘 다 영문이 있을 때만. 방면 없는 지선 행선지는 `To {Branch}`. */
 export function trainLineNmEn(
   ctx: ArrivalEnContext,
   trainLineNm: string,
   lineKo: string | undefined,
 ): string | undefined {
   const m = TRAIN_LINE_RE.exec(trainLineNm.trim());
-  if (!m) return undefined;
+  if (!m) {
+    const only = BRANCH_ONLY_RE.exec(trainLineNm.trim())?.[1];
+    return only && lineKo === "2호선" && BRANCH_DEST_EN[only] ? `To ${BRANCH_DEST_EN[only]}` : undefined;
+  }
   const dest = destinationNameEn(ctx, m[1], lineKo);
   const via = stationNameEn(ctx, m[2], lineKo);
   if (!dest || !via) return undefined;

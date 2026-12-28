@@ -31,7 +31,8 @@ private val CAR_STEP_LEAD_WORDS = setOf("Go", "Turn", "Keep", "Make", "Take", "E
  * 문장 뒤에 붙이면 「돌고 난 뒤의 거리」로 읽힌다 — 「In {거리}, {문장}」으로 앞에 둔다(위원장 판정 2026-12-02 A). 첫 글자는 우리 재작성 낱말로
  * 시작할 때만 내린다(원문 그대로인 줄의 장소 이름은 건드리지 않는다). 한국어는 종전 그대로. 거리 0은 미제공이라 붙이지 않는다.
  */
-fun carStepLine(text: String, distanceMeters: Int, english: Boolean): String {
+fun carStepLine(text: String, distanceMeters: Int, english: Boolean, withDistance: String?): String {
+    if (!withDistance.isNullOrEmpty()) return withDistance
     val distance = if (distanceMeters > 0) formatDistance(distanceMeters) else null
     if (!english || distance == null || text.isEmpty()) return joinText(text, distance)
     val lead = if (text.substringBefore(' ') in CAR_STEP_LEAD_WORDS) text.substring(0, 1).lowercase() + text.substring(1) else text

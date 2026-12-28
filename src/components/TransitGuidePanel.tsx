@@ -12,6 +12,7 @@ import {
 import { useLocale, useTranslations } from "next-intl";
 import { useGuideTrip, type GuideTripStore } from "@/hooks/useGuideTrip";
 import { useTransitGuide } from "@/hooks/useTransitGuide";
+import type { RouteGuideDest } from "@/hooks/useRouteGuide";
 import { useTransitRecovery } from "@/hooks/useTransitRecovery";
 import { joinText } from "@/lib/format";
 import { guideAdvanceVerdict, guideRecoveryOffered, guideRecoveryUsesLastRide } from "@/lib/guide-advance";
@@ -103,7 +104,7 @@ export function TransitGuidePanel({
   route: TransitRoute;
   triggerLabel: string;
   /** 목적지 좌표·라벨 — 말미 도보와 다시 길찾기의 대상. 없으면 둘 다 없다. 복합 경로는 문맥의 목적지를 쓴다. */
-  dest?: { lat: number; lng: number; name: string };
+  dest?: RouteGuideDest;
   /**
    * 계단 회피 — 도보 구간 안내에 그대로 싣는다. 사용자가 길찾기 화면에서
    * 켠 설정이므로 대중교통을 거쳐 도착한 도보 구간에도 적용되는 것이 기대에 맞고,
@@ -114,7 +115,7 @@ export function TransitGuidePanel({
    * 이 화면의 **단일 polite 창구**(A40). 기본값 없음 — 생략이 컴파일을 통과하면
    * 통지가 조용히 사라진다(안전 인자에 기본값 금지). 아래 도보 비콘에도 그대로 내린다.
    */
-  announce: (text: string, lang?: "ko") => void;
+  announce: (text: string, lang?: "ko", stays?: boolean) => void;
   /** 세션 활성 전이 통지. 대안 disclosure 안에 마운트된 패널이 접힘으로
       unmount되면 세션이 조용히 죽으므로, 부모가 이 신호로 강제 펼침을 유지한다. */
   onActiveChange?: (active: boolean) => void;
@@ -220,12 +221,12 @@ export function TransitGuidePanel({
     walkHoldRef.current.until = Date.now() + JOURNEY_BRIDGE_DELAY_MS;
   }, []);
   const announceWalk = useCallback(
-    (text: string, lang?: "ko") => {
+    (text: string, lang?: "ko", stays?: boolean) => {
       const hold = walkHoldRef.current;
       window.clearTimeout(hold.timer);
       const wait = hold.until - Date.now();
-      if (wait <= 0) announce(text, lang);
-      else hold.timer = window.setTimeout(() => announce(text, lang), wait);
+      if (wait <= 0) announce(text, lang, stays);
+      else hold.timer = window.setTimeout(() => announce(text, lang, stays), wait);
     },
     [announce],
   );
@@ -275,7 +276,7 @@ export function TransitGuidePanel({
         legIndex: segment.leg,
         lead: input.lead,
         started: !begunRef.current,
-        destinationLabel: held.transitEnd?.name ?? null,
+        destination: held.transitEnd,
         picked: input.picked,
         walkHalted: input.walkHalted,
       });
@@ -328,7 +329,7 @@ export function TransitGuidePanel({
     if (!journey) {
       const guideRoute = buildTransitGuideRoute(route);
       if (!guideRoute) return;
-      const end = dest ? { name: dest.name, coord: { lat: dest.lat, lng: dest.lng } } : null;
+      const end = dest ? { name: dest.name, roman: dest.roman, coord: { lat: dest.lat, lng: dest.lng } } : null;
       store.set({
         route: guideRoute,
         journey: null,
@@ -1102,6 +1103,7 @@ export function TransitGuidePanel({
             lat: stage.target.lat,
             lng: stage.target.lng,
             name: isEn ? (stage.target.nameEn ?? stage.target.name) : stage.target.name,
+            roman: null,
           }}
           kind="walk"
           accessible={trip?.accessible ?? walkAccessible}
@@ -1122,7 +1124,7 @@ export function TransitGuidePanel({
           trip={trip}
           current={guidedIndex}
           onStartSegment={(index) => go(index, true)}
-          dest={{ ...trip.finalDest.coord, name: trip.finalDest.name }}
+          dest={{ ...trip.finalDest.coord, name: trip.finalDest.name, roman: trip.finalDest.roman }}
           kind="walk"
           accessible={trip.accessible}
           // 내린 뒤 도보는 최단 경로다(E95 ⑤ 위원장 판정 2026-12-05). 계단 회피가 켜져 있으면 그 축이 먼저다.

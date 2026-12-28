@@ -50,7 +50,8 @@ describe("useChat 경로 안내 시작 카드 능력 신고", () => {
   it("신고하면 capabilities와 userLocationManual만 더해진다", async () => {
     const raw = await sentBody({ routeStartCapable: true });
     const body = JSON.parse(raw);
-    expect(body.capabilities).toEqual(["route-start"]);
+    // 말한 출발지의 [길찾기에서 열기] 카드(E93)는 같은 카드라 늘 함께 신고한다.
+    expect(body.capabilities).toEqual(["route-start", "route-open"]);
     expect(body.userLocationManual).toBe(false);
     delete body.capabilities;
     delete body.userLocationManual;
@@ -59,7 +60,7 @@ describe("useChat 경로 안내 시작 카드 능력 신고", () => {
 
   it("여정과 함께 신고하면 두 능력이 여정, 경로 안내 시작 순으로 실린다", async () => {
     const body = JSON.parse(await sentBody({ journeyCapable: true, routeStartCapable: true }));
-    expect(body.capabilities).toEqual(["journey", "route-start"]);
+    expect(body.capabilities).toEqual(["journey", "route-start", "route-open"]);
   });
 
   it("여정만 신고한 요청은 종전 그대로 journey 하나다", async () => {

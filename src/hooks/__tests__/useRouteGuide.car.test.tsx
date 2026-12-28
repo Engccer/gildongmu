@@ -40,7 +40,7 @@ const CAR_BODY = {
   ],
 };
 
-const DEST = { lat: 37.5 + 500 * M, lng: 127.1, name: "목적지" };
+const DEST = { lat: 37.5 + 500 * M, lng: 127.1, name: "목적지", roman: null };
 
 let fetchMock: ReturnType<typeof vi.fn>;
 /** live region에 실제로 쓰인 문장 기록(같은 문장 재게시도 한 줄씩 — 통지 횟수를 센다). */

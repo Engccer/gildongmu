@@ -72,6 +72,26 @@ describe("en 로케일 대중교통 안내 배선", () => {
     expect(decodeURIComponent(url)).toContain("line=수도권 5호선");
   });
 
+  it.each([
+    ["라틴 표기", "Korea Polytechnic", "transitGuide.startedAt:Korea Polytechnic,1"],
+    // 라틴 표기가 없으면 영어 문장에 한글 이름을 넣지 않고 목적지 없는 문장으로 떨어진다(A52, iOS와 같다).
+    ["이름 없는 문장", null, "transitGuide.started:1"],
+  ])("시작 통지의 목적지는 라틴 표기다(E94) — %s", async (_, roman, sentence) => {
+    mockPoll([]);
+    render(
+      <TransitGuidePanelHost
+        route={ROUTE}
+        triggerLabel="start"
+        walkAccessible={false}
+        dest={{ lat: 37.5, lng: 127.0, name: "한국폴리텍대", roman }}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "start" }));
+    await waitFor(() => expect(screen.getByRole("status").textContent).toContain(sentence));
+    expect(screen.getByRole("status").textContent).not.toMatch(/[가-힣]/);
+    expect(screen.getByRole("status").getAttribute("lang")).toBeNull();
+  });
+
   it("상시 표시가 영문 조각으로 조립되고 ko 태그가 붙지 않는다", async () => {
     mockPoll([]);
     await startSession();

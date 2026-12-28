@@ -1,7 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { ENDPOINT_CATALOG } from "../endpoint-catalog-shared.js";
+import { toolResult, toolUrl } from "../tool-contract.js";
 
 describe("MCP 도구 카탈로그 필터·이름 규칙", () => {
   const mcpTools = ENDPOINT_CATALOG.filter((e) => e.mcp);
@@ -74,8 +73,30 @@ describe("route_walk 소비자 쪽 기본값(E42 — 앱 화면 첫 줄)", () =>
     expect(ENDPOINT_CATALOG.filter((e) => e.implicitQuery).map((e) => e.name)).toEqual(["route-walk", "nearby-overview"]);
   });
 
-  it("handler가 호출자 인자 뒤에 기본값을 합쳐 URL을 만든다", () => {
-    const src = readFileSync(join(import.meta.dirname, "..", "index.ts"), "utf8");
-    expect(src).toContain("Object.entries({ ...args, ...spec.implicitQuery?.(args) })");
+  it("호출자 인자 뒤에 기본값을 합쳐 URL을 만들고 빈 인자는 싣지 않는다", () => {
+    const url = toolUrl(walk, { origin: "37.5,127.0", dest: "37.6,127.1", via: undefined }, "https://example.test");
+    expect(url.pathname).toBe("/api/route/walk");
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      origin: "37.5,127.0",
+      dest: "37.6,127.1",
+      variant: "shortest",
+      wording: "2",
+    });
+  });
+});
+
+describe("REST 응답을 도구 결과로 옮기기", () => {
+  const text = async (body: unknown, status = 200) => toolResult(Response.json(body, { status }));
+
+  it("본문은 그대로, 지역 마커 둘은 안내 문장, 오류는 상태 코드와 함께 싣는다", async () => {
+    expect(await text({ air: null })).toEqual({ content: [{ type: "text", text: '{"air":null}' }] });
+    expect((await text({ outOfCoverage: true })).content[0]!.text).toContain("서비스 지역(대한민국) 밖 좌표입니다");
+    expect((await text({ unavailableHere: "seoulOnly" })).content[0]!.text).toBe("서울 지역에서만 제공됩니다.");
+    expect((await text({ unavailableHere: "noBusData" })).content[0]!.text).toBe("이 지역은 정류소 정보가 제공되지 않습니다.");
+    expect((await text({ unavailableHere: "새사유" })).content[0]!.text).toBe('{"unavailableHere":"새사유"}');
+    expect(await text({ error: "x" }, 502)).toEqual({
+      content: [{ type: "text", text: '오류 (HTTP 502): {"error":"x"}' }],
+      isError: true,
+    });
   });
 });

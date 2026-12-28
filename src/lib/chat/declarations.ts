@@ -37,7 +37,7 @@ function buildSearchPlacesDeclaration(): FunctionDeclaration {
     query: { type: "string", description: "검색 키워드" },
   };
   const distance =
-    "\"distance\" — 가까운 순. 사용자가 '가까운'·'근처'·'제일 가까운' 곳을 물으면 쓰고 query에는 지명 없이 업종이나 상호만 넣는다.";
+    "\"distance\" — 가까운 순. 사용자가 '가까운'·'근처'·'제일 가까운' 곳을 물으면 쓰고 이때 query에는 업종이나 상호만, 지명은 place에 넣는다.";
   properties.sort = { type: "string", enum: ["distance"], description: distance };
   if (hasNaverLocalKeys()) {
     properties.sort = {
@@ -50,6 +50,10 @@ function buildSearchPlacesDeclaration(): FunctionDeclaration {
         "⚠ 좌표를 쓰지 않으므로 query에 지역명을 반드시 포함할 것(예: '길동 맛집').",
     };
   }
+  properties.place = {
+    type: "string",
+    description: "사용자가 '역삼역 근처'처럼 지명 근처를 물을 때 sort \"distance\"와 함께 넣는 기준 지명(없으면 현재 위치 또는 보고 있는 장소 기준)",
+  };
   return {
     name: "search_places",
     description:
@@ -108,7 +112,7 @@ function buildPlanJourneyDeclaration(): FunctionDeclaration {
   return {
     name: "plan_journey",
     description:
-      "자동차(택시·가족 차)와 대중교통을 섞어 가는 여정을 조회한다(출발지는 현재 위치). " +
+      "자동차(택시·가족 차)와 대중교통을 섞어 가는 복합 경로를 조회한다(출발지는 현재 위치). " +
       "자동차에서 내려 대중교통을 탈 역은 board_station에, 대중교통에서 내려 자동차를 탈 역은 alight_station에 사용자가 말한 이름 그대로 넣는다. " +
       "둘 다 모르면 비워서 호출하면 실제 대중교통 경로가 지나는 후보 역(candidates)이 온다. " +
       "needStation·ambiguousStation·askUserFirst가 오면 조회하지 않은 것이니 사용자에게 되묻고, journey가 null이면 경로가 없는 것이다. " +

@@ -147,8 +147,8 @@
       "phoneMissing": "No station phone number available.",
       "phonePending": "Looking up the station phone number.",
       "metaError": "Couldn't load line info.",
-      "refreshed": "Refreshed",
-      "refreshPartlyFailed": "Some information couldn't be refreshed"
+      "refreshed": "Refreshed.",
+      "refreshPartlyFailed": "Some information couldn't be refreshed."
     },
     "nearby": {
       "subway": "Subway arrivals",

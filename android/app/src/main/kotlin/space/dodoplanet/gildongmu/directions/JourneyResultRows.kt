@@ -54,15 +54,15 @@ import kotlin.math.roundToInt
 // 제목 아래에 고른 변형의 합계가 이어져 "heading = 뒤따르는 내용의 제목" 약속이 깨진다(접근성 감사 M2).
 
 /** 안내 시작의 도착지(iOS `trackedDestination`) — 도착지가 좌표를 가진 장소일 때만 있다. */
-data class JourneyDestination(val label: String, val dest: BeaconDest)
+data class JourneyDestination(val label: String, val roman: String?, val dest: BeaconDest)
 
 /**
  * 도착지 판정(iOS `trackedDestination`): 승격본(A11)이 있으면 그쪽, 아니면 도착 칸의 장소. 「현재 위치」가 도착이면 null — 버튼이 없다.
  * (`transitGuideStartSlot`·도보·자동차 슬롯과 같은 규칙이다.)
  */
 fun journeyDestinationOf(s: DirectionsUiState): JourneyDestination? =
-    s.promotedDestination?.let { JourneyDestination(it.label, BeaconDest(it.lat, it.lng)) }
-        ?: (s.to as? DirectionsEndpoint.Place)?.let { JourneyDestination(it.label, BeaconDest(it.lat, it.lng)) }
+    s.promotedDestination?.let { JourneyDestination(it.label, roman = null, BeaconDest(it.lat, it.lng)) }
+        ?: (s.to as? DirectionsEndpoint.Place)?.let { JourneyDestination(it.label, it.labelRoman, BeaconDest(it.lat, it.lng)) }
 
 /** 자동차 구간의 표시 분 — 결과 화면과 안내의 구간 줄(E97)이 같은 반올림을 쓴다. */
 internal fun minutesOf(briefing: CarRouteBriefing): Int = (briefing.durationSeconds / 60.0).roundToInt()
@@ -241,7 +241,7 @@ fun journeyRowSpecs(
 /** 「안내 시작」이 세션에 넘기는 계획(iOS `onStart`). 방향이 정해진 지금 탄 열차 출발이면 그 방향을 싣는다(E71). */
 fun journeyPlanFor(variant: JourneyVariant, egress: EgressOption?, destination: JourneyDestination, aboardOrigin: AboardOrigin?): JourneyPlan =
     JourneyPlan(
-        variant = variant, egress = egress, destLabel = destination.label, dest = destination.dest,
+        variant = variant, egress = egress, destLabel = destination.label, destRoman = destination.roman, dest = destination.dest,
         aboard = aboardOrigin?.direction?.let { TransitAboardStart(it.direction) },
     )
 

@@ -97,7 +97,7 @@ class BriefingStationsTest {
         assertTrue(src.contains("): List<CustomAccessibilityAction> = briefingRotorOrder(actions).map {"))
         assertTrue(src.contains("val custom = briefingCustomActions("))
         // 줄에 싣는 것은 정확히 그 목록이다(뒤에서 거르면 상시 노출이 깨진다) — 착지 요청자도 같은 줄에.
-        assertTrue(src.contains("TextRow(text, tag, spoken = spoken, actions = custom, focus = entry.rowFocus(tag))"))
+        assertTrue(src.contains("TextRow(text, tag, spoken = spoken, actions = custom, focus = entry.rowFocus(tag), targets = targets)"))
         assertEquals(1, Regex("""actions = custom""").findAll(src).count())
         assertFalse(Regex("""briefingRotorOrder\(actions\)\s*\.(filter|reversed|asReversed)""").containsMatchIn(src))
         assertFalse(Regex("""\.reversed\(\)|asReversed""").containsMatchIn(src), "안드로이드는 선언 순서 그대로 노출한다")

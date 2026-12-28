@@ -14,8 +14,8 @@ const { marker, metaState } = vi.hoisted(() => ({
   metaState: { shown: true },
   marker:
     (name: string) =>
-    ({ embedded }: { embedded?: boolean }): ReactNode => (
-      <div data-section={embedded ? `${name}:embedded` : name} />
+    ({ embedded, showsFailure }: { embedded?: boolean; showsFailure?: boolean }): ReactNode => (
+      <div data-section={embedded ? `${name}:embedded` : name} data-shows-failure={showsFailure} />
     ),
 }));
 vi.mock("../RouteLinks", () => ({ RouteLinks: marker("RouteLinks") }));
@@ -25,7 +25,7 @@ vi.mock("../StationMeta", async () => {
   const { useEffect } = await import("react");
   const Marker = marker("StationMeta");
   return {
-    StationMeta: (props: { embedded?: boolean; onShownChange?: (shown: boolean) => void }) => {
+    StationMeta: (props: { embedded?: boolean; showsFailure?: boolean; onShownChange?: (shown: boolean) => void }) => {
       const { onShownChange } = props;
       useEffect(() => onShownChange?.(metaState.shown), [onShownChange]);
       return Marker(props);
@@ -194,6 +194,24 @@ describe("역 레이아웃 밖은 개편 전 그대로 (spec §3.1 nil)", () => 
       "BikeStations",
       "LocalConditions",
       "BarrierFreeInfo",
+    ]);
+  });
+
+  it("자동으로 뜨는 두 역 섹션의 조회 실패는 역과 출구에서만 보인다", () => {
+    const failures = (place: Partial<Place>) =>
+      Array.from(renderDetail(place).container.querySelectorAll<HTMLElement>("[data-shows-failure]")).map(
+        (n) => `${n.dataset.section}=${n.dataset.showsFailure}`,
+      );
+    expect(failures({})).toEqual(["StationMeta:embedded=true", "StationTimetable=true"]);
+    cleanup();
+    expect(failures({ name: "천호역 5호선 5번출구", category: "교통,수송 > 지하철,전철 > 지하철출구" })).toEqual([
+      "StationMeta=true",
+      "StationTimetable=true",
+    ]);
+    cleanup();
+    expect(failures({ name: "Gangdong Fire Station", category: "사회,공공기관 > 소방서" })).toEqual([
+      "StationMeta=false",
+      "StationTimetable=false",
     ]);
   });
 

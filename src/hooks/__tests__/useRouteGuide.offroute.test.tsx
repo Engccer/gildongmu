@@ -30,7 +30,7 @@ const REROUTE_STEPS = (a: number) => [
   { description: "천호대로를 따라 300m 이동", pathCoords: [at(a, 0), at(a + 300, 0)] },
 ];
 
-const DEST = { ...at(600, 0), name: "목적지" };
+const DEST = { ...at(600, 0), name: "목적지", roman: null };
 let watchCb: ((pos: GeolocationPosition) => void) | null = null;
 let fetchMock: ReturnType<typeof vi.fn>;
 let pos = { a: 40, l: 0 };

@@ -3,12 +3,17 @@ package space.dodoplanet.gildongmu.nearby
 import androidx.activity.ComponentActivity
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.tryPerformAccessibilityChecks
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewmodel.initializer
@@ -56,6 +61,7 @@ class NearbyScreenA11yTest {
         rule.waitForIdle()
         rule.onNodeWithTag("title").assertTextContains("길동역", substring = true)
         rule.onNodeWithTag("station-길동").assertTextContains("길동", substring = true).assertIsFocused()
+        rule.onNodeWithTag("status").assert(!hasAnyAncestor(hasScrollAction())) // 내려 읽은 뒤 눌러도 결과가 화면에 남는다(A82)
         rule.onRoot().tryPerformAccessibilityChecks()
     }
 
@@ -102,6 +108,28 @@ class NearbyScreenA11yTest {
         for (tag in listOf("audio", "crossing", "tactile")) rule.onNodeWithTag(tag).assertExists()
         rule.onNodeWithTag("audio-status").assertExists() // unsupported 문장 — 헤딩 아래 침묵 없음
         rule.onRoot().tryPerformAccessibilityChecks()
+    }
+
+    /** 「더 보기」가 착지한 줄은 새로고침하면 접혀 사라진다 — 포커스는 새로고침 버튼에 남아야 한다(한소네 커서가 「뒤로」로 튀었다). */
+    @Test
+    fun refreshAfterShowMoreKeepsFocusOnButton() {
+        val rows = (1..25).joinToString(",") { """{"id":"k$it","name":"놀이터 $it","category":"놀이터","kind":"playground","indoorOutdoor":"outdoor","distanceMeters":${it * 10},"address":"서울 중구","lat":37.5,"lng":127.0}""" }
+        val service = NearbyService(stubbedClient { HttpResponse(200, """{"kids":[$rows]}""") })
+        val strings = nearbyStrings { rule.activity.resources }
+        val anchor = PlaceAnchor(37.5, 127.0, "서울시청")
+        val factory = viewModelFactory {
+            initializer { NearbyScreenViewModel(NearbyKinds.kids(service, strings), NearbyCoordinateSource.Fixed(NearbyCoord(anchor.lat, anchor.lng)), strings, SavedStateHandle()) }
+        }
+        rule.setContent { MaterialTheme { NearbyKindScreen(NearbyKindRoute.of(NearbyKind.kids, anchor, directionsEntryAllowed = true), anchor, factory, NearbyNav({}, { _, _, _ -> }, {}), requestPrecise = { false }, isLocationEnabled = { true }) } }
+        rule.waitUntil(5_000) { rule.onAllNodesWithTagPrefix("showMore").fetchSemanticsNodes().isNotEmpty() }
+        val firstPage = rule.onAllNodesWithTagPrefix("place-k").fetchSemanticsNodes().size
+        rule.onNodeWithTag("showMore").performScrollTo().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("place-k${firstPage + 1}").assertIsFocused()
+        rule.onNodeWithTag("refresh").performClick()
+        rule.waitUntil(5_000) { rule.onAllNodesWithTagPrefix("place-k").fetchSemanticsNodes().size == firstPage }
+        rule.waitForIdle()
+        rule.onNodeWithTag("refresh").assertIsFocused()
     }
 }
 

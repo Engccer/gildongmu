@@ -23,8 +23,8 @@ import kotlin.test.assertTrue
  * (포커스 목적지·합산 통지의 근거), 공유 fixture `directions-order-scenarios.json`.
  */
 class DirectionsTest {
-    private fun walkFixture() = WalkRouteBriefing(
-        distanceMeters = 1200, durationSeconds = 900,
+    private fun walkFixture(durationSeconds: Int = 900) = WalkRouteBriefing(
+        distanceMeters = 1200, durationSeconds = durationSeconds,
         steps = listOf(WalkRouteStep(description = "천호대로를 따라 119m 이동")),
     )
 
@@ -193,12 +193,45 @@ class DirectionsTest {
 
     /** 새 조회(생성)는 대중교통 대표 경로 분을 비교에 넘긴다 — 대중교통이 빠르면 맨 위(E64). */
     @Test fun initComparesTransitMinutes() {
-        // 도보 15분(900초) 대 대중교통 30분 → 도보, 대 10분 → 대중교통.
-        val slower = DirectionsResults(mapOf(DirectionsMode.transit to DirectionsModeOutcome.Transit(transitFixture()), DirectionsMode.walk to DirectionsModeOutcome.Walk(walkFixture())))
+        // 도보 20분(1200초) 대 대중교통 30분 → 도보, 대 10분 → 대중교통. 15분 이하는 아래 짧은 도보 규칙이 먼저다.
+        val walk = DirectionsModeOutcome.Walk(walkFixture(durationSeconds = 1200))
+        val slower = DirectionsResults(mapOf(DirectionsMode.transit to DirectionsModeOutcome.Transit(transitFixture()), DirectionsMode.walk to walk))
         assertEquals(listOf(DirectionsMode.walk, DirectionsMode.transit), slower.orderedModes)
-        val faster = DirectionsResults(mapOf(DirectionsMode.transit to DirectionsModeOutcome.Transit(transitFixture(totalMinutes = 10)), DirectionsMode.walk to DirectionsModeOutcome.Walk(walkFixture())))
+        val faster = DirectionsResults(mapOf(DirectionsMode.transit to DirectionsModeOutcome.Transit(transitFixture(totalMinutes = 10)), DirectionsMode.walk to walk))
         assertEquals(listOf(DirectionsMode.transit, DirectionsMode.walk), faster.orderedModes)
         assertEquals(DirectionsMode.transit, faster.firstSuccess)
+    }
+
+    /** 걸어서 15분 이하면 대중교통이 더 빨라도 도보가 맨 앞이다(위원장 판정 2026-12-28, 화면에 보이는 분 값으로 가른다). */
+    @Test fun shortWalkLeadsEvenWhenTransitIsFaster() {
+        fun results(walkSeconds: Int) = DirectionsResults(
+            mapOf(
+                DirectionsMode.transit to DirectionsModeOutcome.Transit(transitFixture(totalMinutes = 5)), DirectionsMode.car to DirectionsModeOutcome.Empty,
+                DirectionsMode.walk to DirectionsModeOutcome.Walk(walkFixture(durationSeconds = walkSeconds)),
+            ),
+        )
+        for (seconds in listOf(15 * 60, 15 * 60 + 29)) {
+            assertEquals(listOf(DirectionsMode.walk, DirectionsMode.transit, DirectionsMode.car), results(seconds).orderedModes)
+            assertEquals(DirectionsMode.walk, results(seconds).firstSuccess)
+        }
+        // 화면에 16분으로 보이는 15분 30초부터는 종전 규칙이다: 더 빠른 대중교통이 앞.
+        for (seconds in listOf(15 * 60 + 30, 16 * 60)) {
+            assertEquals(listOf(DirectionsMode.transit, DirectionsMode.walk, DirectionsMode.car), results(seconds).orderedModes)
+        }
+    }
+
+    @Test fun shortWalkLeadKeepsTheRestInOrder() {
+        val base = listOf(DirectionsMode.transit, DirectionsMode.car, DirectionsMode.walk)
+        assertEquals(
+            listOf(DirectionsMode.walk, DirectionsMode.transit, DirectionsMode.car),
+            DirectionsOrder.leadingShortWalk(base, walkIsSuccess = true, walkDurationSeconds = 600),
+        )
+        // 도보 결과가 없거나 실패면 순서를 건드리지 않는다.
+        assertEquals(base, DirectionsOrder.leadingShortWalk(base, walkIsSuccess = false, walkDurationSeconds = 600))
+        assertEquals(base, DirectionsOrder.leadingShortWalk(base, walkIsSuccess = true, walkDurationSeconds = null))
+        val noWalk = listOf(DirectionsMode.transit, DirectionsMode.car)
+        assertEquals(noWalk, DirectionsOrder.leadingShortWalk(noWalk, walkIsSuccess = true, walkDurationSeconds = 600))
+        assertEquals(15, DirectionsOrder.shortWalkLeadMinutes)
     }
 
     /** 경유지(N4): 대중교통은 호출하지 않고 UnsupportedWaypoint — 성공이 아니지만 섹션은 남아 사유를 말한다. */

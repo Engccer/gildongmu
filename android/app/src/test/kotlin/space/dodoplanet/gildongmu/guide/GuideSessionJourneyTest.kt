@@ -112,7 +112,7 @@ internal fun plan(
         egress = option?.let { JourneyEgress(options = listOf(it), lookupFailed = null) },
         totals = JourneyTotals(minutes = 30, taxiFare = 0, transitFare = 1500),
     )
-    return JourneyPlan(variant = variant, egress = option, destLabel = "가상목적지", dest = DEST, aboard = aboard)
+    return JourneyPlan(variant = variant, egress = option, destLabel = "가상목적지", destRoman = "Gasang Destination", dest = DEST, aboard = aboard)
 }
 
 private fun trackBoth() =
@@ -295,6 +295,7 @@ class GuideSessionJourneyTest {
         assertPhase(j, JourneyPhase.Running(JourneyStage.taxiOut))
         assertTrue(w.model.isTracking)
         assertEquals(GuideSessionKind.car, w.model.ui.value.sessionKind)
+        assertEquals("Gasang Destination", w.model.ui.value.destinationRoman, "목적지로 가는 구간은 라틴 표기를 함께 넘긴다")
 
         // 택시 도착 = 여정 끝
         carToArrival(w)

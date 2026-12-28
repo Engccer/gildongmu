@@ -9,6 +9,7 @@ import { fetchDataGoKrJson, readItems, readTotalCount } from "./datagokr-envelop
 import { findVoiceGuides } from "../voice-guides";
 import { findStationsByName } from "../subway-stations";
 import { isOutsideSeoulSources } from "../station-region";
+import { seedStationName } from "../station-name-alias";
 import { fetchSeoulElevators, composeElevatorItems } from "./seoul-elevator";
 import { joinText } from "../format";
 import { subwayLineNameEn } from "../subway-line-names";
@@ -338,7 +339,12 @@ function metroStationNameEn(name: string, lineHint: string | undefined, ownLine:
     }
     return names.size === 1 ? [...names.values()][0] : null;
   };
-  const all = findStationsByName(name, lineHint);
+  const seedName = seedStationName(name);
+  const hint = lineHint ?? parseStationQuery(seedName).lineHint;
+  const hinted = findStationsByName(seedName, hint);
+  // seed는 1호선의 코레일 구간을 「경부선」·「경인선」으로 적어 힌트(「1호선 구로 방면」)로 거르면 후보가 빈다.
+  // 그때는 노선 없이 보되 같은 이름의 영문이 하나일 때만 답한다(E94).
+  const all = hinted.length > 0 ? hinted : findStationsByName(seedName);
   return (
     pick(all) ??
     (ownLine && !lineHint ? pick(all.filter((s) => lineHintMatches(s.lineName, ownLine))) : null)

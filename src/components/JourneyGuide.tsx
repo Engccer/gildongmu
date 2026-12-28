@@ -43,6 +43,8 @@ export interface JourneyGuidePlan {
   alightDesignated: boolean;
   dest: Coord;
   destLabel: string;
+  /** 위 이름의 라틴 표기(끝점 `labelRoman`). 모르면 null — 단계 안내가 비-ko 화면에서 이 이름을 말한다(E94). */
+  destRoman: string | null;
 }
 
 let journeySeq = 0;
@@ -52,7 +54,7 @@ function journeyTrip(plan: JourneyGuidePlan, shape: JourneyShape): GuideTrip | n
   const { variant, egress } = plan;
   const route = buildTransitGuideRoute(variant.transit);
   if (!route) return null;
-  const dest = { name: plan.destLabel, coord: plan.dest };
+  const dest = { name: plan.destLabel, roman: plan.destRoman, coord: plan.dest };
   const alight = variant.alightStation;
   const minutes = (b: { durationSeconds: number } | undefined) => (b ? Math.round(b.durationSeconds / 60) : null);
   return {
@@ -66,7 +68,11 @@ function journeyTrip(plan: JourneyGuidePlan, shape: JourneyShape): GuideTrip | n
     shape,
     transitEnd:
       plan.alightDesignated && alight
-        ? { name: alightsAtBusStop(variant) ? alight.name : `${displayStationName(alight.name)}역`, coord: alight.coord }
+        ? {
+            name: alightsAtBusStop(variant) ? alight.name : `${displayStationName(alight.name)}역`,
+            roman: null,
+            coord: alight.coord,
+          }
         : dest,
     finalDest: dest,
     accessible: false,
@@ -101,7 +107,7 @@ export function JourneyGuide({
   onFinished,
 }: {
   plan: JourneyGuidePlan;
-  announce: (text: string, lang?: "ko") => void;
+  announce: (text: string, lang?: "ko", stays?: boolean) => void;
   /** 여정이 끝났다(어느 갈래든). */
   onFinished: () => void;
 }) {
@@ -211,7 +217,13 @@ export function JourneyGuide({
   /** 도보·자동차 단계의 수단·대상·도착 문장. */
   function stageBeacon(at: Exclude<JourneyStage, "transit">) {
     const board = plan.variant.boardStation;
-    const boardDest = { lat: board?.coord.lat ?? 0, lng: board?.coord.lng ?? 0, name: journeyBoardLabel(plan.variant) };
+    // 갈아타는 역·출구 이름은 라틴 표기를 받지 못한다(iOS도 nil) — 목적지만 싣는다.
+    const boardDest = {
+      lat: board?.coord.lat ?? 0,
+      lng: board?.coord.lng ?? 0,
+      name: journeyBoardLabel(plan.variant),
+      roman: null,
+    };
     switch (at) {
       case "taxiIn":
         return {
@@ -231,12 +243,16 @@ export function JourneyGuide({
         return (
           plan.egress && {
             kind: "walk" as const,
-            dest: { ...plan.egress.coord, name: plan.egress.placeName },
+            dest: { ...plan.egress.coord, name: plan.egress.placeName, roman: null },
             arrivalText: plan.egress.kind === "exit" ? t("arrivedExit", { exit: plan.egress.label }) : t("arrivedStand"),
           }
         );
       case "taxiOut":
-        return { kind: "car" as const, dest: { ...plan.dest, name: plan.destLabel }, arrivalText: tGuide("arrived") };
+        return {
+          kind: "car" as const,
+          dest: { ...plan.dest, name: plan.destLabel, roman: plan.destRoman },
+          arrivalText: tGuide("arrived"),
+        };
     }
   }
 

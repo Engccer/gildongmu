@@ -25,6 +25,8 @@ public enum ChatRenderPayload: Sendable {
     case journey(JourneyChatPayload)
     /// 경로 카드의 [안내 시작] 재료(E83). 계약에 맞지 않는 `route-start` 렌더는 `.unsupported`로 접는다.
     case routeStart(RouteStartChatPayload)
+    /// 말한 출발지의 [길찾기에서 열기] 카드 재료(E93). 깨진 렌더는 `.unsupported`로 접는다.
+    case routeOpen(RouteOpenChatPayload)
     case unsupported
 }
 
@@ -66,6 +68,8 @@ extension ChatRenderPayload: Decodable {
             self = (try? JourneyChatPayload(from: decoder)).map { .journey($0) } ?? .unsupported
         case "route-start":
             self = RouteStartChatPayload.decodeValid(from: decoder).map { .routeStart($0) } ?? .unsupported
+        case "route-open":
+            self = (try? RouteOpenChatPayload(from: decoder)).map { .routeOpen($0) } ?? .unsupported
         // 웹은 self-fetch 카드(타입만)이고, 서버가 iOS를 위해 같은 렌더에 공통 Place 투영
         // (`nearby-place.ts`)을 `places`로 싣는다(2026-08-17, BACKLOG B9). 있으면 장소
         // 카드로 취급해 카드·산문 장소 언급 → 상세 진입이 다른 장소 답변과 같아진다.
@@ -161,7 +165,7 @@ public struct ChatRequestBody: Encodable, Sendable {
     public let locale: String
     public let placeContext: PlaceContext?
     /// 클라이언트 능력 신고(E70-b D7). nil이면 키 자체를 생략해 종전 요청과 byte-identical이다.
-    /// 채팅 탭에서만 싣고(`"journey"`·`"route-start"`), 장소 채팅은 싣지 않는다.
+    /// 채팅 탭에서만 싣고(`"journey"`·`"route-start"`·`"route-open"`), 장소 채팅은 싣지 않는다.
     public let capabilities: [String]?
     /// `userLocation`이 수동 지정 위치인가(D2). `capabilities`와 함께만 싣는다(웹 `useChat` 미러).
     public let userLocationManual: Bool?

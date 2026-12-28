@@ -25,7 +25,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
+import space.dodoplanet.gildongmu.a11y.InlineTargetText
+import space.dodoplanet.gildongmu.a11y.InlineTargets
 import space.dodoplanet.gildongmu.a11y.headingText
 import space.dodoplanet.gildongmu.a11y.landingTarget
 import space.dodoplanet.gildongmu.a11y.tapTarget
@@ -59,14 +62,14 @@ fun TextRow(
     actions: List<CustomAccessibilityAction> = emptyList(),
     /** 착지 대상이면(역 상세 복귀) — `mergedRow` 안 `focusable()` 앞에 붙는다. */
     focus: FocusRequester? = null,
+    /** 줄 안 이름을 손가락으로 눌러 여는 대상(E72). 시맨틱은 그대로다. */
+    targets: InlineTargets? = null,
 ) {
     // 작업 메뉴는 `mergedRow` 앞(A77 — 낭독 이름이 있는 줄은 자식 글자를 지우는데 그 지우기가 뒤에 붙은 시맨틱도 지운다).
     val base = modifier.fillMaxWidth()
-    Text(
-        text,
-        (if (actions.isEmpty()) base else base.semantics { customActions = actions }).mergedRow(tag, spoken, focus).padding(vertical = 8.dp),
-        style = MaterialTheme.typography.bodyLarge,
-    )
+    val row = (if (actions.isEmpty()) base else base.semantics { customActions = actions }).mergedRow(tag, spoken, focus).padding(vertical = 8.dp)
+    val style = MaterialTheme.typography.bodyLarge
+    if (targets == null) Text(text, row, style = style) else InlineTargetText(AnnotatedString(text), targets, row, style)
 }
 
 @Composable
@@ -270,8 +273,11 @@ private fun StationRow(
     strings: Strings,
 ) {
     val actions = if (entry == null) emptyList() else briefingStationActions(legs, row, dataLocale)
+    // 구간 줄은 노선 이름이 맨 앞이다 — 노선 이름 안의 역 이름(「신림선」 안의 「신림」)은 누르는 자리가 아니다.
+    val leg = legs[row.index]
+    val avoiding = if (row is TransitBriefingRow.Alight) emptyList() else listOfNotNull(leg.lineName, leg.lineNameEn)
     if (entry == null || actions.isEmpty()) TextRow(text, tag, spoken = spoken)
-    else BriefingStationRow(text, tag, spoken, actions, entry, strings)
+    else BriefingStationRow(text, tag, spoken, actions, avoiding, entry, strings)
 }
 
 /**

@@ -17,6 +17,7 @@ const REAL_PATHS: Array<[string, string]> = [
   ["교통,수송 > 지하철,전철 > 수도권5호선", "Transportation > Subway > Line 5"],
   ["의료,건강 > 병원 > 치과", "Health & Medical > Hospital > Dental Clinic"],
   ["가정,생활 > 편의점 > CU", "Home & Living > Convenience Store > CU"],
+  ["스포츠,레저 > 스포츠시설 > 운동장 > 종합운동장", "Sports & Leisure > Sports Facility > Sports Ground > Sports Complex"],
   ["문화,예술 > 문화시설 > 도서관", "Culture & Arts > Cultural Facility > Library"],
   ["여행 > 공원 > 도시근린공원", "Travel > Park > Neighborhood Park"],
   ["교통,수송 > 입출구", "Transportation > Entrance / Exit"],

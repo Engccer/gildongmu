@@ -27,6 +27,11 @@ const JOIN_FIELDS = [
   // 경유역 배열을 직접 인덱싱한 이름(E48 잔여 ⑤ — 조망 "다른 경로" 헤더가 이 모양으로 사각이었다).
   "viaStops\\[[^\\]]*\\]\\.name",
   "prewalkTarget\\.name",
+  // 주변 확인 앵커의 역(`case let .alightStop(s)`)과 목적지 이름표 — 영어 화면에서 한글이 새던 자리(2026-12-28 실기기).
+  "s\\.name",
+  "pending\\.label",
+  "transitEnd\\.label",
+  "finalDest\\.label",
 ];
 
 /**
@@ -37,7 +42,7 @@ const JOIN_FIELDS = [
  * ⚠ `quickExitText`처럼 **문장을 만드는 다른 진입점**도 여기 넣는다 — 빠뜨리면 그 자리만 사각이
  * 된다(리뷰 검출: iOS 빠른하차 줄이 "영어 틀 + 한국어 역명"으로 남아 있었다).
  */
-const RENDER_CALLS = /(appLocalized\(|\bt\(|Text\(|joinText\(|render\(|quickExitText\()/;
+const RENDER_CALLS = /(appLocalized\(|\bt\(|Text\(|joinText\(|render\(|quickExitText\(|guideBandSummary\()/;
 
 /**
  * ⚠ **줄 단위 스캔은 줄바꿈만으로 무력화된다**(리뷰 검출). Swift·TSX는 인자가 많으면 호출이
@@ -57,8 +62,9 @@ function offendingLines(file: string): string[] {
     // 표시 라벨로 승격시키는 정상 경로다. 문구 조회에 **직접** 꽂는 것만 잡는다.
     // `case let .leg(legIndex, _, lineName, …)` 같은 **패턴 바인딩**은 문구 조회가 아니다 —
     // 이름이 같을 뿐이라 창에 섞이면 오탐이 된다.
+    // 패턴만 떼고 콜론 뒤 본문은 본다 — 줄째 버리면 `case let .alightStop(s): appLocalized(…, s.name)`이 빠져나간다.
     const text = window
-      .filter((l) => !/^\s*case\b/.test(l))
+      .map((l) => l.replace(/^\s*case\b[^:]*:?/, ""))
       .join(" ")
       .replace(/\bko:\s*[\w.?[\]]+/g, "");
     if (!JOIN_FIELDS.some((f) => new RegExp(`\\b${f}\\b`).test(text))) continue;
@@ -77,6 +83,10 @@ describe("조인 값이 문구 조회에 들어가지 않는다 (2선 = 소스 �
     expect(offendingLines("ios/Gildongmu/Directions/TransitGuideModel.swift")).toEqual([]);
     expect(offendingLines("ios/Gildongmu/Directions/TransitTrackingSheet.swift")).toEqual([]);
     expect(offendingLines("ios/Gildongmu/Directions/GuideOverviewSheet.swift")).toEqual([]);
+  });
+
+  it("iOS 안내 띠", () => {
+    expect(offendingLines("ios/Gildongmu/GildongmuApp.swift")).toEqual([]);
   });
 
   it("iOS 승차 전 도보 자리 — 역명이 문구 조회에 원문으로 들어가지 않는다", () => {
@@ -183,5 +193,22 @@ describe("대중교통 안내 시작 게이트 (조건으로 본다, 개수로 �
     expect(car).toContain("canStartCarGuide(dataLocale: AppLanguage.dataLocale, provider: briefing.provider)");
     const kit = read("ios/GildongmuKit/Sources/GildongmuKit/GuideStart.swift");
     expect(kit).toContain('dataLocale == "ko" && provider == "tmap"');
+  });
+});
+
+describe("승차 중 상태 문장의 정거장 수는 구간 전체가 아니라 지금 역이나 탄 역부터 센다(A95)", () => {
+  // iOS 모델은 앱 타깃이라 Swift 단위 테스트가 없다 — 조립 함수와 탄 역을 적는 자리를 소스에서 잘라 본다.
+  const src = read("ios/Gildongmu/Directions/TransitGuideModel.swift");
+  it("iOS statusLineText는 Kit 판정만 읽는다", () => {
+    const from = src.indexOf("func statusLineText(");
+    const to = src.indexOf('parts.filter { !$0.isEmpty }.joined(separator: " ")', from);
+    expect(from).toBeGreaterThan(0);
+    expect(to).toBeGreaterThan(from);
+    const body = src.slice(from, to);
+    expect(body).toContain("transitRidingStops(");
+    expect(body).not.toContain("leg.stationCount");
+  });
+  it("iOS는 승차할 때 기준 역을 지우기 전에 탄 역으로 옮긴다", () => {
+    expect(src).toMatch(/if !sameRide \{ boardedStopIndex = boardOverrideIndex \}\s+boardOverrideIndex = nil/);
   });
 });

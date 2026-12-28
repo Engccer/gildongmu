@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import space.dodoplanet.gildongmu.a11y.HapticKind
 import space.dodoplanet.gildongmu.a11y.Notice
+import space.dodoplanet.gildongmu.kit.EnglishAddressBook
 import space.dodoplanet.gildongmu.kit.NearbyCoord
 import space.dodoplanet.gildongmu.kit.NearbyCoordinateSource
 import space.dodoplanet.gildongmu.kit.NearbyCoverage
@@ -39,7 +40,12 @@ class NearbyKindSpec<P : Any>(
     val loadedNotice: (P) -> String,
     /** 0건 본문 — payload를 받는다(지하철은 최근접 역 문장, 통지와 같은 문장). `isEmpty`가 항상 거짓인 kind(walkInfra·conditions)는 null. */
     val emptyCopy: ((P) -> String)? = null,
+    /** 보이는 줄의 주소를 영문으로 묻는 kind(무장애 관광지·아이 놀 곳)만 준다(E94). */
+    val rowAddresses: RowAddresses<P>? = null,
 )
+
+/** 줄의 영문 주소를 묻는 재료. [korean]은 목록 순서대로 줄에 보이는 한국어 주소다 — 본문이 같은 값으로 답을 찾는다. */
+class RowAddresses<P : Any>(val book: EnglishAddressBook, val korean: (P) -> List<String>)
 
 /**
  * 내 주변 화면 공통 껍데기(iOS `SubwayNearbyModel` 규범 패턴 + `nearbyAnnouncer`·`NearbyFocusOnLoad`). 판정은 전부 :kit
@@ -84,11 +90,18 @@ class NearbyScreenViewModel<P : Any>(
     private var previousFirstKey: String? = null
     private var didLand = false
 
+    /** 한국어 주소 → 영문 주소(보이는 줄만, E94). 없는 줄은 본문이 한국어 주소를 그대로 보인다. */
+    val englishAddresses: StateFlow<Map<String, String>> = spec.rowAddresses?.book?.received ?: MutableStateFlow(emptyMap())
+
     private val core = NearbyLoadCore<P>(
         coordinate = coordinate,
         coverage = spec.coverage,
         fetch = { coord, previous -> spec.fetch(coord, previous) },
-        willCommit = { reveal.reset(); _visibleCount.value = reveal.visibleCount; groupReveal.clear(); _groupWindows.value = emptyMap() }, // 커밋과 원자
+        willCommit = { payload -> // 커밋과 원자
+            reveal.reset(); _visibleCount.value = reveal.visibleCount; groupReveal.clear(); _groupWindows.value = emptyMap()
+            spec.rowAddresses?.book?.reset()
+            loadEnglishAddresses(payload)
+        },
         onEvent = ::onEvent,
     )
     val phase: StateFlow<NearbyLoadPhase<P>> = core.phase
@@ -115,7 +128,15 @@ class NearbyScreenViewModel<P : Any>(
     fun revealMore(totalCount: Int, keyAt: (Int) -> String) {
         val firstNew = reveal.revealMore(totalCount) ?: return
         _visibleCount.value = reveal.visibleCount
+        (phase.value as? NearbyLoadPhase.Loaded)?.let { loadEnglishAddresses(it.payload) }
         _landing.value = Landing.Key(keyAt(firstNew), ++landingRev)
+    }
+
+    /** 목록은 이 응답을 기다리지 않는다. 화면이 아니라 여기서 부르는 이유는 [EnglishAddressBook] 머리말. */
+    private fun loadEnglishAddresses(payload: P) {
+        val rows = spec.rowAddresses ?: return
+        val visible = rows.korean(payload).take(reveal.visibleCount)
+        viewModelScope.launch { rows.book.load(visible, strings.dataLocale()) }
     }
 
     /** 묶음별 "더 보기"(없는 묶음은 `RevealWindow.initialVisible`부터). 첫 새 항목에 같은 착지 슬롯으로. */

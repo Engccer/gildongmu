@@ -58,7 +58,7 @@ describe("place-lines == 화면 문장", () => {
       operator: "서울교통공사",
     };
     stubFetch({ meta });
-    const { container } = render(<StationMeta stationName="강동" near={undefined} />);
+    const { container } = render(<StationMeta stationName="강동" near={undefined} showsFailure />);
     await screen.findByText("Gangdong");
     // 헤딩·출처를 제외한 본문 <p> 3줄
     const ps = Array.from(container.querySelectorAll("section p")).slice(0, 3);
@@ -93,7 +93,7 @@ describe("place-lines == 화면 문장", () => {
       ],
     };
     stubFetch({ timetable: tt });
-    const { container } = render(<StationTimetable stationName="홍대입구" lat={37.5568} lng={126.9237} />);
+    const { container } = render(<StationTimetable stationName="홍대입구" lat={37.5568} lng={126.9237} showsFailure />);
     await screen.findByText(/공항철도/);
     const t = tFor("timetable");
     const [header, ...rest] = Array.from(container.querySelectorAll("section p"));

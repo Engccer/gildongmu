@@ -192,7 +192,7 @@ final class ChatModel {
             ?? LocationService.shared.lastCoordinate
         // 여정 능력 신고(E70-b D7): 채팅 탭(범용 채팅)만이다. 장소 채팅은 카드를 못 그려 신고하지 않는다.
         // 신고하지 않으면 두 필드 모두 키가 생략돼 요청 본문은 종전과 같다. `userLocationManual`은 위 유효 위치가 수동 지정인가(D2).
-        // 경로 카드의 [안내 시작] 신고(E83 R2, 3.0 졸업)도 같은 조건이다.
+        // 경로 카드의 [안내 시작] 신고(E83 R2, 3.0 졸업)와 말한 출발지의 [길찾기에서 열기] 카드 신고(E93)도 같은 조건이다.
         let reportsJourney = place == nil
         return ChatRequestBody(
             messages: messages.map { .init(role: $0.role == .user ? "user" : "assistant", text: $0.text) },
@@ -207,7 +207,7 @@ final class ChatModel {
                     isStation: isStation(place)
                 )
             },
-            capabilities: reportsJourney ? ["journey", "route-start"] : nil,
+            capabilities: reportsJourney ? ["journey", "route-start", "route-open"] : nil,
             userLocationManual: reportsJourney ? ManualLocationStore.shared.current != nil : nil
         )
     }

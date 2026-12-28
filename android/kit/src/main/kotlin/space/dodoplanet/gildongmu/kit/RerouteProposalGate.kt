@@ -53,7 +53,7 @@ object RerouteProposalGate {
     fun mayFetch(episodeFetchCount: Int): Boolean = episodeFetchCount < maxFetchesPerSession
 
     /**
-     * E69 ⓒ: 벗어난 채 이만큼 서 있으면 "경로 다시 조회" 버튼이 선다(초, 착수 기본값 — 실보행 판정 대상,
+     * E69 ⓒ: 벗어난 채 이만큼 서 있으면 그 회차의 자동 판정이 손을 든 것으로 래치를 조용히 세운다(초, 착수 기본값 — 실보행 판정 대상,
      * spec `2026-10-17-reroute-button-visibility-design.md` §1.2). Kit `stillButtonSeconds` 미러.
      */
     const val stillButtonSeconds: Double = 30.0

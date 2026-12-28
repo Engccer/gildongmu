@@ -13,6 +13,7 @@ import space.dodoplanet.gildongmu.kit.stubbedClient
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -62,6 +63,10 @@ class NearbyKindsTest {
         val k = kids.fetch(coord, null)
         assertEquals("place-${k.first().id}", kids.firstKey(k)); assertEquals("주변 장소 ${k.size}곳", kids.loadedNotice(k))
         assertEquals("주변에 아이 놀 곳이 없습니다", kids.emptyCopy!!(emptyList()))
+
+        // 영문 주소를 묻는 원문은 줄에 보이는 주소와 같다(E94) — 다르면 답을 받고도 한국어로 남는다.
+        assertEquals(b.map { it.address }, assertNotNull(bf.rowAddresses).korean(b))
+        assertEquals(k.map { it.roadAddress ?: it.address }, assertNotNull(kids.rowAddresses).korean(k))
 
         val ev = NearbyKinds.events(nearby("/api/events/nearby", javaClass.getResource("/events-nearby.json")!!.readText()), strings)
         val e = ev.fetch(coord, null)

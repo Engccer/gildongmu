@@ -51,4 +51,10 @@ class TransitSurroundingsAnchorTest {
         val l = leg(TransitTrackMode.subway, listOf(stop("강동", 37.535, 127.132)))
         assertNull(transitSurroundingsAnchor(state(l, TransitPhase.waiting, TransitSignal.tracking, null), l))
     }
+
+    @Test fun `제목에 쓰는 이름은 영문을 함께 싣는다`() {
+        val withEn = TransitLegStop(name = "여의나루", lat = 37.527, lng = 126.932, nameEn = "Yeouinaru")
+        assertEquals(TransitLabel(ko = "여의나루", en = "Yeouinaru"), TransitSurroundingsAnchor.AlightStop(withEn).label)
+        assertNull(TransitSurroundingsAnchor.CurrentStation(subwayStops[0]).label.en)
+    }
 }

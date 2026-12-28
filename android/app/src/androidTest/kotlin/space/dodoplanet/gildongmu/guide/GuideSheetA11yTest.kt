@@ -178,11 +178,11 @@ class GuideSheetA11yTest {
         rule.runOnIdle { assertEquals(3, ticks.size) }
     }
 
-    /** M4b: 제목 = 헤딩+버튼(메뉴 두 항목, 목적지 바꾸기 → 장소 상세), 주변 확인 트리거는 진행 상황 다음(iOS 읽기 순서). */
+    /** M4b: 제목 = 헤딩+버튼(메뉴 두 항목, 목적지 바꾸기 → 장소 상세). B16: 상세 안내의 제목 줄은 제목 → 경로 새로고침 → 접기, 주변은 「지금 여기는 어디?」 창에만 있다. */
     @Test
-    fun trackingTitleMenuAndSceneTriggerOrder() {
+    fun trackingTitleMenuAndRefreshOrder() {
         setBar()
-        setUi(tracking.copy(dest = dest))
+        setUi(tracking.copy(dest = dest, mode = GuideMode.detail, remainingText = "남은 거리 300m, 약 4분"))
         rule.onNodeWithTag("guide-title").assertIsDisplayed().assertHeightIsAtLeast(48.dp).performClick()
         rule.waitForIdle()
         val detail = rule.onNodeWithTag("guide-menu-detail").getBoundsInRoot()
@@ -190,7 +190,10 @@ class GuideSheetA11yTest {
         assertTrue(change.top < detail.top)
         InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
         rule.waitForIdle()
-        assertTrue(rule.onNodeWithTag("guide-progress").getBoundsInRoot().top < rule.onNodeWithTag("scene-trigger").getBoundsInRoot().top)
+        val refresh = rule.onNodeWithTag("guide-refresh").assertIsDisplayed().assertHeightIsAtLeast(48.dp).getBoundsInRoot()
+        assertTrue(rule.onNodeWithTag("guide-title").getBoundsInRoot().left < refresh.left && refresh.left < rule.onNodeWithTag("guide-minimize").getBoundsInRoot().left)
+        rule.onNodeWithTag("guide-where-now").assertIsDisplayed()
+        rule.onNodeWithTag("scene-trigger").assertDoesNotExist()
         checkAllRoots()
     }
 
@@ -226,10 +229,11 @@ class GuideSheetA11yTest {
     fun backKeyClosesOverviewOnly() {
         setBar()
         setUi(tracking.copy(mode = GuideMode.detail, routeStepDescriptions = listOf("천호대로를 따라 300m 이동", "길동역"), currentStepIndex = 0, remainingText = "남은 거리 300m, 약 4분"))
-        rule.onNodeWithTag("guide-progress").performClick()
+        rule.onNodeWithTag("guide-where-now").performClick()
         rule.waitForIdle()
         rule.onNodeWithTag("guide-overview-header").assertIsDisplayed()
         rule.onNodeWithTag("guide-overview-step-0").assertIsDisplayed()
+        rule.onNodeWithTag("here-heading").assertExists()
         InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
         rule.waitForIdle()
         assertEquals(0, rule.onAllNodes(androidx.compose.ui.test.hasTestTag("guide-overview-header")).fetchSemanticsNodes().size)

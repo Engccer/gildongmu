@@ -257,3 +257,30 @@ describe("fetchSubwayArrivals — 노선마다 upstream 역 이름이 갈리는 
     expect(spy).toHaveBeenCalledTimes(2);
   });
 });
+
+describe("fetchSubwayArrivals — 노선 없이 물어 다른 도시 역과 이름이 갈리는 역(E94)", () => {
+  afterEach(() => vi.restoreAllMocks());
+  const ok = (json: unknown) => ({ ok: true, status: 200, json: async () => json }) as unknown as Response;
+
+  it.each([
+    ["증산역", "증산(명지대앞)"],
+    ["월드컵경기장역", "월드컵경기장(성산)"],
+  ])("%s: 부역명 없는 이름이 INFO-200이어도 %s 도착을 낸다", async (asked, official) => {
+    const { fetchSubwayArrivals } = await import("../providers/seoul-subway-arrival");
+    const spy = vi
+      .spyOn(globalThis, "fetch")
+      .mockImplementation(async (u) => ok(String(u).endsWith(encodeURIComponent(official)) ? fixture : EMPTY));
+    expect((await fetchSubwayArrivals(asked, undefined))!.arrivals.length).toBe(7);
+    expect(spy).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([
+    ["증산역", "부산", { lat: 35.30828, lng: 129.01028 }],
+    ["월드컵경기장역", "대전", { lat: 36.36658, lng: 127.31796 }],
+  ])("좌표가 다른 도시의 %s(%s)이면 종전대로 원천을 부르지 않는다(A88)", async (asked, _city, at) => {
+    const { fetchSubwayArrivals } = await import("../providers/seoul-subway-arrival");
+    const spy = vi.spyOn(globalThis, "fetch").mockResolvedValue(ok(fixture));
+    expect(await fetchSubwayArrivals(asked, at)).toBeNull();
+    expect(spy).not.toHaveBeenCalled();
+  });
+});

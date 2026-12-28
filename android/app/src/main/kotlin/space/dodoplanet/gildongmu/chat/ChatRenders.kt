@@ -27,10 +27,10 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.unit.dp
 import space.dodoplanet.gildongmu.R
+import space.dodoplanet.gildongmu.a11y.InlineTargetText
+import space.dodoplanet.gildongmu.a11y.InlineTargets
 import space.dodoplanet.gildongmu.a11y.headingText
 import space.dodoplanet.gildongmu.a11y.landingTarget
 import space.dodoplanet.gildongmu.a11y.mergedRow
@@ -53,9 +53,9 @@ fun cardPlaces(message: ChatMessage): List<Place> =
     message.renders.filterIsInstance<ChatRenderPayload.Places>().flatMap { it.places }
 
 /**
- * 산문 블록 하나(spec §3-3). 블록은 언제나 **한 접근성 객체**다(iOS E72 위원장 판정 3·4): 언급 0개 = 평문, 1개 이상 = 평문(이름만 강조색) +
- * 장소마다 작업 메뉴 「○○ 상세 보기」(언급 수와 무관하게 같다 — 종전 「1개면 블록 전체가 버튼」 갈래는 iOS가 버렸다, B21 ⑧).
- * 인라인 링크는 노드를 쪼개므로 만들지 않는다. 화면에서 이름을 눌러 여는 길은 iOS E72 실기기 판정 뒤(B21 ⑨와 같은 판정).
+ * 산문 블록 하나(spec §3-3). 블록은 언제나 **한 접근성 객체**다(iOS E72 위원장 판정 3·4): 언급 0개 = 평문, 1개 이상 = 이름을 눌러 여는
+ * 글자([InlineTargetText]) + 장소마다 작업 메뉴 「○○ 상세 보기」(언급 수와 무관하게 같다 — 종전 「1개면 블록 전체가 버튼」 갈래는
+ * iOS가 버렸다, B21 ⑧).
  */
 @Composable
 fun AnswerBlock(
@@ -70,8 +70,7 @@ fun AnswerBlock(
     val res = LocalContext.current.resources
     val inline = chatInlineText(source)
     val mentions = chatPlaceMentions(source, places)
-    val accent = MaterialTheme.colorScheme.primary
-    val text = inline.annotated().withNames(inline.plain, mentions.map { it.name }, SpanStyle(color = accent))
+    val text = inline.annotated()
     val base = Modifier.fillMaxWidth()
     val row = if (mentions.isEmpty()) {
         base.mergedRow(key, focus = targets.row(key))
@@ -82,25 +81,10 @@ fun AnswerBlock(
         }.distinctBy { it.label } // 같은 라벨은 첫 동작만 실행된다(Compose는 라벨로 고른다). `mentionOrder`는 한글 이름으로만 걸러 영어 화면의 같은 로마자는 남는다
         base.mergedRow(key, focus = targets.row(key)).semantics { customActions = actions }
     }
-    Text(
-        text,
-        (if (heading) row.headingText() else row).padding(vertical = 4.dp),
-        style = if (heading) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyLarge,
-    )
-}
-
-/** 평문 안의 장소 이름 구간을 칠한다(시각 전용 — 판정은 `:kit`이 원문 블록으로 한다). */
-private fun AnnotatedString.withNames(plain: String, names: List<String>, style: SpanStyle): AnnotatedString {
-    if (names.isEmpty()) return this
-    val builder = AnnotatedString.Builder(this)
-    for (name in names.filter { it.isNotEmpty() }) {
-        var from = plain.indexOf(name)
-        while (from >= 0) {
-            builder.addStyle(style, from, from + name.length)
-            from = plain.indexOf(name, from + name.length)
-        }
-    }
-    return builder.toAnnotatedString()
+    val block = (if (heading) row.headingText() else row).padding(vertical = 4.dp)
+    val style = if (heading) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyLarge
+    if (mentions.isEmpty()) Text(text, block, style = style)
+    else InlineTargetText(text, InlineTargets(mentions.map { it.name }) { onOpenPlace(mentions[it], key) }, block, style)
 }
 
 /**

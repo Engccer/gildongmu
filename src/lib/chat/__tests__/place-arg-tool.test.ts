@@ -45,6 +45,7 @@ import { findEventsNear } from "@/lib/culture-events";
 import { findCongestionNear } from "@/lib/congestion";
 import { findSurroundingsNear } from "@/lib/providers/surroundings";
 import { getWalkInfrastructure } from "@/lib/walk-infra";
+import { placesNearestFirst } from "@/lib/vergilius/guard";
 
 const mockSearch = vi.mocked(searchPlaces);
 
@@ -194,5 +195,67 @@ describe("get_subway_arrivals stationName 인자 (K3 ②)", () => {
     mockByName.mockResolvedValue(null);
     const r = await executeFunction("get_subway_arrivals", { stationName: "부산역" }, ctx());
     expect(r.data).toEqual({ stationName: "부산역", arrivals: null });
+  });
+});
+
+describe("search_places의 place 인자 (A92)", () => {
+  const GANGNAM = { lat: 37.4979, lng: 127.0276 };
+  // 강남역에서 위도 0.001도 ≈ 111m, 0.002도 ≈ 222m.
+  const NEAR = { name: "가까운약국", roadAddress: "", address: "", category: "약국", lat: 37.4989, lng: 127.0276 };
+  const FAR = { name: "먼약국", roadAddress: "", address: "", category: "약국", lat: 37.4999, lng: 127.0276 };
+
+  beforeEach(() => {
+    mockSearch.mockReset();
+    mockSearch.mockImplementation(async (p) => {
+      if (p.query === "강남역") return { places: [{ name: "강남역 2호선", roadAddress: "서울 강남구 강남대로 396", ...GANGNAM }] } as never;
+      if (p.query === "오사카") return { places: [{ name: "오사카성", address: "오사카", ...OSAKA }] } as never;
+      if (p.query === "없는곳") return { places: [] } as never;
+      // 실제 searchPlaces처럼 검색 기준 좌표에서의 거리를 달아 돌려준다.
+      return { places: [NEAR, FAR].map((x) => ({ ...x, distanceMeters: 1 })) } as never;
+    });
+  });
+
+  it("sort=distance + place: 그 지명의 좌표에서 거리순으로 찾고, 거리는 지명 기준 이름으로 싣는다", async () => {
+    const r = await executeFunction("search_places", { query: "약국", sort: "distance", place: "강남역" }, ctx({ userLocation: GILDONG, placeAnchor: ANCHOR }));
+    expect(mockSearch).toHaveBeenLastCalledWith({ query: "약국", lang: "ko", ...GANGNAM, sort: "distance" });
+    expect(r.data).toEqual({
+      resolvedPlace: "강남역 2호선 (서울 강남구 강남대로 396)",
+      count: 2,
+      places: [
+        { name: "가까운약국", category: "약국", address: "", distanceFromPlaceMeters: 111 },
+        { name: "먼약국", category: "약국", address: "", distanceFromPlaceMeters: 222 },
+      ],
+    });
+    // 베르길리우스의 재정렬(지금 위치 기준)은 이 결과를 건드리지 않는다.
+    expect(placesNearestFirst(r.data)).toBe(r.data);
+  });
+
+  it("카드의 거리는 종전처럼 지금 위치(또는 보고 있는 장소)에서 잰 값이고, 기준이 없으면 싣지 않는다", async () => {
+    const cards = async (over: Partial<ExecutionContext>) =>
+      ((await executeFunction("search_places", { query: "약국", sort: "distance", place: "강남역" }, ctx(over))).render as {
+        places: { name: string; distanceMeters?: number }[];
+      }).places;
+    const here = await cards({ userLocation: GILDONG });
+    expect(here.map((p) => p.name)).toEqual(["가까운약국", "먼약국"]);
+    expect(here[0].distanceMeters).toBeGreaterThan(10_000);
+    for (const p of await cards({})) expect(p.distanceMeters).toBeUndefined();
+  });
+
+  it("지명을 못 풀면 기기 위치로 대신하지 않고, 한국 밖이면 말한 장소의 커버리지 안내를 낸다", async () => {
+    const missing = await executeFunction("search_places", { query: "약국", sort: "distance", place: "없는곳" }, ctx({ userLocation: GILDONG }));
+    expect(missing).toEqual({ data: { error: "'없는곳' 위치를 찾지 못했습니다." } });
+    expect(mockSearch).toHaveBeenCalledTimes(1);
+    const abroad = await executeFunction("search_places", { query: "약국", sort: "distance", place: "오사카" }, ctx({ userLocation: GILDONG }));
+    expect(abroad.data).toMatchObject({ outOfCoverage: true, searchedPlace: "오사카성 (오사카)" });
+    expect(abroad.render).toBeUndefined();
+    expect(mockSearch).toHaveBeenCalledTimes(2);
+  });
+
+  it("거리순이 아닌데 place가 오면 지명을 query에 넣어 종전 검색을 한다(지명을 버리면 기기 근처를 답한다)", async () => {
+    await executeFunction("search_places", { query: "맛집", sort: "review", place: "강남역" }, ctx({ userLocation: GILDONG }));
+    expect(mockSearch).toHaveBeenLastCalledWith({ query: "강남역 맛집", lang: "ko", ...GILDONG, sort: "review" });
+    await executeFunction("search_places", { query: "강남역 맛집", place: "강남역" }, ctx({ userLocation: GILDONG }));
+    expect(mockSearch).toHaveBeenLastCalledWith({ query: "강남역 맛집", lang: "ko", ...GILDONG, sort: undefined });
+    expect(mockSearch).toHaveBeenCalledTimes(2);
   });
 });

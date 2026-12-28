@@ -16,16 +16,23 @@ export function placesToRender(places: Place[], sort?: PlaceSort): RenderPayload
  * `from`(지금 위치)이 있으면 곳마다 그 위치에서의 직선거리 `distanceMeters`를 싣는다 — 없으면 모델이 주소만 받아
  * 「가까운 약국」에 거리를 답하지 못한다. 장소 채팅(앵커)에서는 넘기지 않는다(그 장소에서의 거리를 사용자에게서의 거리로
  * 말하게 된다).
+ * `from`이 말한 지명을 푼 좌표(`resolvedPlace` 있음)면 거리 이름이 `distanceFromPlaceMeters`로 바뀌고 고른 장소를 함께 싣는다(A92).
+ * `distanceMeters`는 언제나 지금 위치에서의 거리다(베르길리우스 지침·`placesNearestFirst`도 그렇게 읽는다).
  */
-export function placesToData(places: Place[], from?: { lat: number; lng: number }): Record<string, unknown> {
+export function placesToData(
+  places: Place[],
+  from?: { lat: number; lng: number; resolvedPlace?: string },
+): Record<string, unknown> {
+  const distanceKey = from?.resolvedPlace ? "distanceFromPlaceMeters" : "distanceMeters";
   return {
+    ...(from?.resolvedPlace ? { resolvedPlace: from.resolvedPlace } : {}),
     count: places.length,
     places: places.slice(0, 8).map((p) => ({
       name: p.name,
       category: p.category,
       address: p.roadAddress || p.address,
       ...(p.phone ? { phone: p.phone } : {}),
-      ...(from ? { distanceMeters: Math.round(haversineMeters(from.lat, from.lng, p.lat, p.lng)) } : {}),
+      ...(from ? { [distanceKey]: Math.round(haversineMeters(from.lat, from.lng, p.lat, p.lng)) } : {}),
     })),
   };
 }
