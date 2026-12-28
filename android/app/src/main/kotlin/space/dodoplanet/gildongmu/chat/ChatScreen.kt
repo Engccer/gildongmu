@@ -79,9 +79,10 @@ fun ChatTabScreen(vm: ChatViewModel = viewModel(factory = chatViewModelFactory(L
     val titleFocus = remember { FocusRequester() }
     val settingsFocus = remember { FocusRequester() }
     // 설정에서 pop 복귀 → 상단 바 설정 버튼(M2 spec §14-1)
+    val awaitPopReturn = rememberPopReturnWait()
     LaunchedEffect(Unit) {
         if (takeSettingsReturn() != SETTINGS_RETURN_KEY) return@LaunchedEffect
-        withFrameNanos { }
+        awaitPopReturn()
         land(settingsFocus, "settings-return")
     }
     val suggestions = listOf(

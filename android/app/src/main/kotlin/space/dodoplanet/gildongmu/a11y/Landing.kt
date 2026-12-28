@@ -30,7 +30,7 @@ fun Modifier.landingTarget(requester: FocusRequester): Modifier = focusRequester
 fun <K> MutableMap<K, FocusRequester>.requesterFor(key: K): FocusRequester = getOrPut(key) { FocusRequester() }
 
 /** 비운 상태가 접근성 이벤트로 한 번 나갈 만큼. */
-private const val POP_RETURN_GAP_MS = 250L
+internal const val POP_RETURN_GAP_MS = 250L
 
 /**
  * pop 복귀 착지 직전에 부르는 대기: 전환이 끝나기를(엔트리 `RESUMED`) 기다려 포커스를 비우고 간격을 둔다. 전환 중에 준 포커스는 한소네 커서가

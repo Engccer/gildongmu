@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -42,6 +44,8 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import space.dodoplanet.gildongmu.AppConfig
 import space.dodoplanet.gildongmu.a11y.landingTarget
+import space.dodoplanet.gildongmu.a11y.rememberPopReturnWait
+import space.dodoplanet.gildongmu.guide.ui.bringFor
 import space.dodoplanet.gildongmu.R
 import space.dodoplanet.gildongmu.a11y.AppScreenScaffold
 import space.dodoplanet.gildongmu.a11y.StatusLine
@@ -105,6 +109,7 @@ fun PlaceDetailScreen(
     val scroll = rememberScrollState()
     val chatFocus = remember { FocusRequester() }
     val anchorFocus = remember { mutableMapOf<NearbyKind, FocusRequester>() }
+    val returnBring = remember { mutableMapOf<String, BringIntoViewRequester>() }
     val title = bilingualName(lang, place.name, en = null, roman = place.nameRoman)
     val displayCategory = pickCategory(lang, place.category, place.categoryEn)
     val layoutKind = remember(place) { stationLayoutKind(place) }
@@ -113,14 +118,17 @@ fun PlaceDetailScreen(
 
     // 진입 착지 = 제목 헤딩("뒤로, 버튼"부터 들리는 것을 막는다, §9-6 판정 뒤 제거 가능). pop 복귀면 눌렀던 앵커 버튼으로.
     // 복귀 키 소비는 효과 안에서 한 번(컴포지션 본문에서 부르면 재구성마다 유실돼 제목으로 덮인다).
+    val awaitPopReturn = rememberPopReturnWait()
     LaunchedEffect(Unit) {
         val key = takeReturnFocus()
-        withFrameNanos { }
+        if (key == null) withFrameNanos { } else awaitPopReturn()
         val kind = key?.removePrefix("anchor-")?.let { k -> NearbyKind.entries.firstOrNull { it.name == k } }
         val target = if (key == CHAT_RETURN_KEY) chatFocus else kind?.let { anchorFocus[it] } ?: titleFocus
         // 제목에 앉힐 땐 본문을 맨 위로(A81): 탭 전환 복원은 스크롤을 중간에 되살리는데, 한소네는 화면 위로 잘린 줄에 「다음」으로 닿지 못해
         // 제목 다음이 이름 없는 「버튼」이나 화면 중간 줄이 되고 그 사이 줄을 건너뛰었다.
         if (target === titleFocus) scroll.scrollTo(0)
+        // 화면 밖 버튼은 커서가 포커스를 따르지 않는다(검색 화면의 첫 결과와 같음).
+        runCatching { returnBring[key]?.bringIntoView() }.onFailure { Log.w("Place", "복귀 스크롤 실패 $key", it) }
         runCatching { target.requestFocus() }.onFailure { Log.w("Place", "진입/복귀 착지 실패 $key", it) }
     }
 
@@ -176,7 +184,7 @@ fun PlaceDetailScreen(
                 // 이 장소에 관해 물어보기(M6 spec §7): 장소 채팅 push, pop 복귀 착지는 이 버튼(`landingTarget` — 터치 모드 착지). 채팅에서 연 상세는 숨긴다.
                 val chatRow: @Composable () -> Unit = {
                     if (showsChatEntry) {
-                        Button(onClick = { nav.onOpenChat(place) }, Modifier.tapTarget().testTag(CHAT_RETURN_KEY).landingTarget(chatFocus)) { Text(stringResource(R.string.placeChat_launch)) }
+                        Button(onClick = { nav.onOpenChat(place) }, Modifier.tapTarget().testTag(CHAT_RETURN_KEY).bringIntoViewRequester(returnBring.bringFor(CHAT_RETURN_KEY)).landingTarget(chatFocus)) { Text(stringResource(R.string.placeChat_launch)) }
                     }
                 }
                 for (block in placeDetailBlocks(layoutKind)) when (block) {
@@ -244,7 +252,7 @@ fun PlaceDetailScreen(
                         for (kind in nearbyAnchorKinds(layoutKind)) {
                             Button(
                                 onClick = { nav.onOpenNearby(kind, anchor) },
-                                Modifier.fillMaxWidth().tapTarget().testTag("anchor-${kind.name}").landingTarget(anchorFocus.requesterFor(kind)),
+                                Modifier.fillMaxWidth().tapTarget().testTag("anchor-${kind.name}").bringIntoViewRequester(returnBring.bringFor("anchor-${kind.name}")).landingTarget(anchorFocus.requesterFor(kind)),
                             ) { Text(stringResource(kindTitle(kind))) }
                         }
                     }
