@@ -210,12 +210,11 @@ class TransitSheetPhaseTest {
         assertTrue(sheet.contains("nav.onOpenPlace(place, false, returnTo, stationLineHint)"))
     }
 
-    @Test fun `국면 버튼 표식과 인계 배선 — 세 버튼 testTag, 인계는 모델 전이가 참일 때만`() {
-        for (button in listOf("boardSelected", "reselect", "advance")) assertTrue(rows.contains("TransitPhaseButton.$button.tag"), button)
-        // 구간을 시작하는 길은 시트의 `startLeg` 하나이고, 말미 도보 인계가 실제로 남았을 때만 세션을 연다(iOS `if model.startLeg(index) { onWalkHandoff?() }`).
-        assertTrue(sheet.contains("if (model.startLeg(index, byUser = true, fresh = null)) GuideSession.acceptWalkHandoff()"))
-        assertEquals(1, Regex("""\bmodel\.startLeg\(""").findAll(sheet + rows).count())
-        assertEquals(1, Regex("""GuideSession\.acceptWalkHandoff\(\)""").findAll(sheet).count())
+    @Test fun `국면 버튼 표식과 인계 배선 — 두 버튼 testTag, 시트는 인계를 직접 열지 않는다`() {
+        for (button in listOf("boardSelected", "reselect")) assertTrue(rows.contains("TransitPhaseButton.$button.tag"), button)
+        // 구간 시작과 말미 도보 인계는 세션 소유자 몫이다(E97).
+        assertFalse((sheet + rows).contains("model.startLeg("))
+        assertFalse(sheet.contains("GuideSession.acceptWalkHandoff()"))
         assertEquals(1, Regex("""GuideSession\.acceptWalkHandoff\(\)""").findAll(rows).count(), "복구 걷기")
         assertFalse(rows.contains("WALK_HANDOFF_AVAILABLE"))
         assertTrue(rows.contains("RecoveryControls(c)"))

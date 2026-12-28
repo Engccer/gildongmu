@@ -646,7 +646,7 @@ class WalkGuideScenarioTest {
     }
 
     @Test fun `⑱ 세션 없이 setForeground·setOutputSuppressed는 예외 없이 돌고 세션을 만들지 않는다`() = guideTest(dispatcher) { h ->
-        GuideSession.attachForTest(h.model, h.coordinator, segmentsEnabled = false)
+        GuideSession.attachForTest(h.model, h.coordinator)
         GuideSession.setForeground(false)
         GuideSession.setForeground(true)
         val owner = Any()

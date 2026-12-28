@@ -37,22 +37,11 @@ class JourneySheetTest {
     private val precise = JourneyFailure("android.common.geoReducedDesc", FailResolution.precise)
     private val none = JourneyFailure("route.transit.error", FailResolution.none)
 
-    private fun buttons(stage: JourneyStage, failure: JourneyFailure?) = journeySheetButtons(JourneyPhase.Failed(stage), failure, hasTrip = false)
+    private fun buttons(stage: JourneyStage, failure: JourneyFailure?) = journeySheetButtons(JourneyPhase.Failed(stage), failure)
 
-    @Test fun `안내 전체의 문맥이 있으면 단계 버튼 대신 구간 보기라 어느 단계든 다시 조회만 남는다(E97)`() {
-        for (stage in JourneyStage.entries) {
-            assertEquals(listOf(JourneySheetButton.retry), journeySheetButtons(JourneyPhase.Failed(stage), null, hasTrip = true), stage.name)
-            assertEquals(listOf(JourneySheetButton.settings, JourneySheetButton.retry), journeySheetButtons(JourneyPhase.Failed(stage), settings, hasTrip = true), stage.name)
-        }
-    }
-
-    @Test fun `버튼 순서 - 해결 수단 다시 조회 단계 버튼`() {
+    @Test fun `버튼 순서 - 해결 수단 다음 다시 조회, 어느 단계든 같다(다음 구간은 구간 보기)`() {
         val retry = JourneySheetButton.retry
-        assertEquals(listOf(retry, JourneySheetButton.taxiDropped), buttons(JourneyStage.taxiIn, null))
-        assertEquals(listOf(JourneySheetButton.settings, retry, JourneySheetButton.taxiDropped), buttons(JourneyStage.taxiIn, settings))
-        assertEquals(listOf(JourneySheetButton.precise, retry, JourneySheetButton.taxiDropped), buttons(JourneyStage.taxiIn, precise))
-        assertEquals(listOf(retry, JourneySheetButton.taxiDropped), buttons(JourneyStage.taxiIn, none))
-        for (stage in listOf(JourneyStage.access, JourneyStage.transit, JourneyStage.taxiOut)) {
+        for (stage in JourneyStage.entries) {
             assertEquals(listOf(retry), buttons(stage, null), stage.name)
             assertEquals(listOf(JourneySheetButton.settings, retry), buttons(stage, settings), stage.name)
             assertEquals(listOf(JourneySheetButton.precise, retry), buttons(stage, precise), stage.name)
@@ -60,16 +49,9 @@ class JourneySheetTest {
         }
     }
 
-    @Test fun `출구 도보 시작 실패는 재시도 없이 자동차에 탔어요만, 끊긴 경우는 재시도도 둔다`() {
-        assertEquals(listOf(JourneySheetButton.taxiBoarded), buttons(JourneyStage.egress, null))
-        assertEquals(listOf(JourneySheetButton.retry, JourneySheetButton.taxiBoarded), buttons(JourneyStage.egress, none))
-        assertEquals(listOf(JourneySheetButton.settings, JourneySheetButton.retry, JourneySheetButton.taxiBoarded), buttons(JourneyStage.egress, settings))
-        assertEquals(listOf(JourneySheetButton.precise, JourneySheetButton.retry, JourneySheetButton.taxiBoarded), buttons(JourneyStage.egress, precise))
-    }
-
     @Test fun `실패가 아니면 버튼이 없다`() {
-        assertEquals(emptyList(), journeySheetButtons(JourneyPhase.Transitioning(JourneyStage.transit), null, hasTrip = false))
-        assertEquals(emptyList(), journeySheetButtons(JourneyPhase.Running(JourneyStage.taxiIn), precise, hasTrip = false))
+        assertEquals(emptyList(), journeySheetButtons(JourneyPhase.Transitioning(JourneyStage.transit), null))
+        assertEquals(emptyList(), journeySheetButtons(JourneyPhase.Running(JourneyStage.taxiIn), precise))
     }
 
     @Test fun `착지는 실패일 때만 상태 문장에`() {

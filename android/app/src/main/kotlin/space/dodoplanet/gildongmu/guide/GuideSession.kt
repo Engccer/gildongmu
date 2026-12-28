@@ -31,7 +31,6 @@ import space.dodoplanet.gildongmu.audio.ResultHaptic
 import space.dodoplanet.gildongmu.audio.TtsGuideSpeaker
 import space.dodoplanet.gildongmu.audio.handlerPostDelayed
 import space.dodoplanet.gildongmu.audio.toneAudioAttributes
-import space.dodoplanet.gildongmu.directions.journeyEgressLine
 import space.dodoplanet.gildongmu.i18n.AppLocale
 import space.dodoplanet.gildongmu.location.LocationException
 import space.dodoplanet.gildongmu.location.toNearbyError
@@ -302,7 +301,7 @@ object GuideSession : GuideTripHost {
     fun attach(app: Context) {
         if (::walk.isInitialized) return
         val context = app.applicationContext
-        val env = AndroidGuideEnvironment(context).also { it.foreground = inForeground }
+        val env = AndroidGuideEnvironment().also { it.foreground = inForeground }
         environment = env
         permissions = GuidePermissionsImpl(context)
         val main = Handler(Looper.getMainLooper())
@@ -349,11 +348,8 @@ object GuideSession : GuideTripHost {
         walk.handingOff = { isHandingOff }
         walk.leadsToNextSegment = { segmentStep(viewed = null).next != null }
         wireWalkHooks(walk)
-        segmentsEnabled = AppConfig.experimentalGuideSegmentsEnabled
-        if (segmentsEnabled) {
-            tones.preloadSegmentView()
-            segmentViewFeedback = tones::playSegmentView
-        }
+        tones.preloadSegmentView()
+        segmentViewFeedback = tones::playSegmentView
         transitModel = TransitGuideModel(
             routes = routes,
             track = TransitTrackService(AppConfig.apiClient),
@@ -368,7 +364,6 @@ object GuideSession : GuideTripHost {
             haptics = haptics,
             env = env,
             coordinator = coordinator,
-            segmentsEnabled = segmentsEnabled,
             isSessionActive = { isActive },
             // 실시간 안내는 실좌표다(수동 위치를 지나지 않는다 — `EffectiveLocation` 머리 주석, iOS `LocationService.currentCoordinate(force:)`).
             currentCoordinate = { force -> AppConfig.locationStore.currentCoordinate(force = force) },
@@ -386,7 +381,17 @@ object GuideSession : GuideTripHost {
     /** 도보·자동차 모델이 안내 전체(E97)에 알리는 두 신호 — 비어 있으면 도착 뒤 서비스가 끊기고 옛 목적지의 구간이 남는다. */
     private fun wireWalkHooks(model: WalkGuideModel) {
         model.onArrivedStop = ::beaconArrived
-        model.onDestinationChanged = { trip = null }
+        model.onDestinationChanged = ::tripDestinationChanged
+    }
+
+    /**
+     * 도보 중에 목적지를 바꿨다(iOS `tripDestinationChanged`) — 앞뒤 구간은 더는 그 여행의 구간이 아니다. 승차역까지 걷던 중이면 대중교통으로 잇던 연결도 끊어 새
+     * 목적지까지의 보통 도보로 만든다. 남겨 두면 새 목적지에서 「승차역에 도착했습니다」라고 말하고 문맥 없는 대중교통 안내가 옛 경로로 시작된다.
+     */
+    private fun tripDestinationChanged() {
+        trip = null
+        cancelPrewalk()
+        prewalkRestart = null
     }
 
     /**
@@ -661,7 +666,7 @@ object GuideSession : GuideTripHost {
         prewalk = null
         walk.onSessionEnd = null
         when (reason) {
-            // 도착 문장은 도착음 뒤로 미뤄져 있어서, 곧장 열면 승차 문장을 뒤늦게 끊는다. 넘기는 중이 아니면 기다리지 않는다(정식 구성은 종전 600ms).
+            // 도착 문장은 도착음 뒤로 미뤄져 있어서, 곧장 열면 승차 문장을 뒤늦게 끊는다. 넘기는 중이 아니면 기다리지 않는다(600ms).
             BeaconEndReason.arrived -> resumeTransitAfterWalkSpeech(
                 context, prewalkCompleted = true, sheetGapMs = HANDOFF_GAP_MS, waitsForSpeech = isHandingOff, logLabel = "arrivedSpeechWait",
             )
@@ -763,7 +768,7 @@ object GuideSession : GuideTripHost {
     }
 
     /**
-     * 대중교통 완료 뒤 도보 인계 수락(E34·E84, iOS `acceptWalkHandoff`) — 마지막 구간 시트의 「남은 도보 안내 시작」과 도착 창에서 `transit.startLeg(구간 수)`가 참일 때
+     * 대중교통 완료 뒤 도보 인계 수락(E34·E84, iOS `acceptWalkHandoff`) — 구간 시작과 자동 넘김에서 `transit.startLeg(구간 수)`가 참일 때
      * 부른다. 한 전이: 출구를 **인계 값에서** 읽고(`stop()`·`clearWalkHandoff()`가 지우기 전) → 대중교통 종료(이미 끝났으면 no-op) → 제안 소거 → 600ms 뒤 공개
      * `startWalk`(대중교통이 이미 끝나 거부 판정을 그대로 지난다). 잘못 내림 복구의 「걸어가기」처럼 인계 값 없이 들어오면 출구가 실리지 않는다(iOS 동형).
      */
@@ -863,7 +868,7 @@ object GuideSession : GuideTripHost {
         advanceJourney(JourneyEvent.Prepared(first), state.token)
     }
 
-    /** 시트 버튼(「자동차에서 내렸어요」·「자동차에 탔어요」·「경로 다시 조회」·「안내 종료」)과 보유자 알림의 입구 — 누른 순간의 token을 싣는다. */
+    /** 시트 버튼(「경로 다시 조회」·「안내 종료」)과 보유자 알림의 입구 — 누른 순간의 token을 싣는다. */
     fun journeyAction(event: JourneyEvent) {
         val state = journey ?: return
         advanceJourney(event, state.token)
@@ -991,7 +996,6 @@ object GuideSession : GuideTripHost {
                 transit.onJourneyIdlePaused = ::releaseJourneyService
                 if (shape.alightDesignated) {
                     transit.onJourneyRideCompleted = { advanceJourney(JourneyEvent.RideCompleted, token) }
-                    transit.journeyNextStepLine = plan.egress?.let { journeyEgressLine(it, plan.variant, walk.strings, lang = "ko") }  // 여정은 ko 전용
                 }
                 // 구간을 골라 여는 길(E97 D3): 계획의 원래 경로가 아니라 문맥의 경로와 고른 구간으로 연다 — 원래 경로로 열면 두 번째 승차를 골랐는데 첫 승차부터 시작하고,
                 // 가는 길에 바꾼 경로도 되돌아간다.
@@ -1084,7 +1088,6 @@ object GuideSession : GuideTripHost {
         if (hasTransit) {
             transit.onJourneyRideCompleted = null
             transit.onJourneyStopped = null
-            transit.journeyNextStepLine = null
             transit.onJourneyIdlePaused = null
         }
         if (!holding) releaseJourneyService()  // 구간을 넘기는 사이면 인계 보유가 이어 든다(E97 D5)
@@ -1122,12 +1125,10 @@ object GuideSession : GuideTripHost {
 
     // ── 안내 전체의 구간(E97, spec 2026-12-26-e97-segment-view-and-auto-advance-design.md) ──
 
-    /** 구간 보기·자동 넘김·다시 길찾기 확대의 게이트. `attach`가 [AppConfig] 값을 한 번 싣는다(JVM 테스트는 주입). */
-    private var segmentsEnabled = false
     private var segmentViewFeedback: ((pressedNext: Boolean) -> Unit)? = null
 
     /**
-     * 안내 전체의 문맥(D2). 실험 변형에서만 선다([setTrip]) — null이면 이 절의 어떤 일도 일어나지 않는다. 사용자가 끝낸 뒤에도 남지만 화면이 없어 쓰이지 않고, 다음 시작이
+     * 안내 전체의 문맥(D2). 대중교통·복합 경로 시작이 세운다([setTrip]) — null이면(도보·자동차 단독 안내, 걷는 중 목적지를 바꾼 뒤) 이 절의 어떤 일도 일어나지 않는다. 사용자가 끝낸 뒤에도 남지만 화면이 없어 쓰이지 않고, 다음 시작이
      * 비우거나 새로 세운다(승차 전 도보를 다시 여는 「정확한 위치 허용」만 같은 문맥을 이어 쓴다). Compose가 관찰한다.
      */
     override var trip by mutableStateOf<GuideTrip?>(null)
@@ -1162,11 +1163,11 @@ object GuideSession : GuideTripHost {
     private const val ADVANCE_POLL_MS = 100L
     private const val HANDOFF_POLL_MS = 200L
 
-    /** 문맥을 세우는 유일한 자리(D2). 정식 변형에서는 언제나 비운다 — 그래서 아래의 모든 일이 정식판에서 일어나지 않는다. */
+    /** 문맥을 세우는 유일한 자리(D2). */
     private fun setTrip(
         route: TransitRoute, plan: JourneyPlan?, startsAboard: Boolean, accessible: Boolean, transitEnd: GuideTripPlace, finalDest: GuideTripPlace,
     ) {
-        trip = if (segmentsEnabled) GuideTrip.of(route, plan, startsAboard, accessible, transitEnd, finalDest) else null
+        trip = GuideTrip.of(route, plan, startsAboard, accessible, transitEnd, finalDest)
     }
 
     /** 바깥에서 새 안내를 시작했다 — 문맥과 그 넘김을 거둔다. 남기면 새 안내가 옛 안내의 구간으로 읽히거나 접힌 채 선다. */
@@ -1251,8 +1252,7 @@ object GuideSession : GuideTripHost {
      * 거두고 마지막에 고른 구간으로 간다(예약은 `prewalkJob`·`journeyJob` 한 칸씩이다).
      */
     fun startSegment(index: Int) {
-        val trip = trip
-        if (!segmentsEnabled || trip == null) return
+        val trip = trip ?: return
         val segments = trip.segments
         val current = guidedIndex
         val target = segments.getOrNull(index)
@@ -1349,7 +1349,7 @@ object GuideSession : GuideTripHost {
      * 직접 넘겼으면 버린다). 시간은 확인 횟수로 센다(`resumeTransitAfterWalkSpeech` 동형). 반환 = 넘김을 걸었는가.
      */
     override fun transitArrived(): Boolean {
-        if (!segmentsEnabled || trip == null || segmentStep(viewed = null).next == null) return false
+        if (trip == null || segmentStep(viewed = null).next == null) return false
         val leg = transit.ui.value.state?.legIndex ?: return false
         val routeGen = transit.ui.value.routeGen
         // 앞 넘김을 지켜보던 일이 이번 도착의 보유를 풀지 않게 먼저 거둔다. 보유 자체는 놓지 않는다(놓으면 서비스가 내려간다).
@@ -1413,13 +1413,13 @@ object GuideSession : GuideTripHost {
      */
     private val advanceCovered: Boolean
         get() = transit.isForeground &&
-            (suppressionOwners.isNotEmpty() || (!isMinimized && screen == GuideScreenKind.transit && transit.ui.value.let { !it.arrivalPromptHostReady || it.pendingDestChange != null }))
+            (suppressionOwners.isNotEmpty() || (!isMinimized && screen == GuideScreenKind.transit && transit.ui.value.let { !it.sheetClearOfModals || it.pendingDestChange != null }))
 
     // ── 넘기는 사이의 보유(D5) ──
 
     /** 도보·자동차 구간이 도착해 다음 구간이 이어진다 — 그 세션이 서비스를 내리기 직전에 부른다. 말미 도보와 마지막 자동차는 이어질 구간이 없다. */
     private fun beaconArrived() {
-        if (!segmentsEnabled || trip == null) return
+        if (trip == null) return
         val lastStage = journey?.phase == JourneyPhase.Running(JourneyStage.taxiOut)
         if (prewalk == null && (journey == null || lastStage)) return
         beginHandoff()
@@ -1597,10 +1597,8 @@ object GuideSession : GuideTripHost {
         model: WalkGuideModel, coordinator: GuideSessionCoordinator, transit: TransitGuideModel? = null, speaker: GuideSpeaker? = null,
         relay: GuideServiceRelay? = null, clockMs: () -> Long = { System.nanoTime() / 1_000_000 },
         coordinate: suspend () -> NearbyCoord = { error("journeyCoordinate 미조립") },
-        segmentsEnabled: Boolean,
     ) {
         walk = model
-        this.segmentsEnabled = segmentsEnabled
         trip = null
         tripEntry = null
         continuingTrip = false

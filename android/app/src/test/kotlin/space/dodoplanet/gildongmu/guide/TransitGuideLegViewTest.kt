@@ -49,7 +49,7 @@ private fun twoLegs() = route(walk(3), FIRST, walk(4), SECOND, walk(5))
 private fun track(code: String, msg: String, vehicleId: String = "v1") =
     """{"mode":"subway","status":"ok","rawCount":1,"items":[{"vehicleId":"$vehicleId","direction":"하행","message":"$msg","remainingStops":null,"destinationName":"방화","express":false,"arrivalCode":"$code"}]}"""
 
-/** A93 모델 계약: 구간을 시작하는 한 길(`startLeg`), 도착 창의 유도와 수명, 창과 통지의 분담, 위치로 본 추정 도착의 배선. */
+/** A93 모델 계약: 구간을 시작하는 한 길(`startLeg`), 도착 통지와 그 상환, 위치로 본 추정 도착의 배선. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class TransitGuideLegViewTest {
     private val dispatcher = StandardTestDispatcher()
@@ -60,18 +60,6 @@ class TransitGuideLegViewTest {
 
     private val TransitGuideHarness.state get() = assertNotNull(model.ui.value.state)
     private fun TransitGuideHarness.begin(r: TransitRoute = twoLegs()) = model.start(r, "강남역", null, dest, accessible = false, aboard = null)
-
-    /** 시트가 펼쳐져 있고 화면 읽기가 켜진 채 첫 구간에서 하차역을 선언한다(확정 도착). */
-    private fun TestScope.arrive(h: TransitGuideHarness, r: TransitRoute = twoLegs()) {
-        h.env.screenReader = true
-        h.model.setArrivalPromptHost(ready = true)
-        h.begin(r)
-        settleTone()
-        h.speaker.spoken.clear()
-        h.model.declareArrived()
-        assertEquals(TransitPhase.arrived, h.state.phase)
-        settleTone()
-    }
 
     // ── startLeg ──
 
@@ -144,136 +132,42 @@ class TransitGuideLegViewTest {
         assertNull(h.model.ui.value.aboardDirection)
     }
 
-    // ── 도착 창 ──
+    // ── 도착 통지 ──
 
-    @Test fun `도착하면 창이 서고 화면 읽기가 켜져 있으면 통지하지 않는다`() = transitTest(dispatcher) { h ->
-        arrive(h)
-        assertTrue(h.model.arrivalPromptPresented)
-        assertEquals(emptyList(), h.speaker.texts.toList(), "창이 읽는다")
-        val text = assertNotNull(h.model.arrivalPromptText)
-        assertEquals("여의도에 도착했습니다.", text.title)
-        assertTrue(text.message.startsWith("다음: "), text.message)
-        assertTrue(text.message.endsWith(h.catalog.get("transitGuide.arrivalAskNext")), text.message)
-    }
-
-    @Test fun `화면 읽기가 꺼져 있으면 창과 함께 종전 통지도 나간다`() = transitTest(dispatcher) { h ->
-        h.begin()
-        h.model.setArrivalPromptHost(ready = true)
-        settleTone()
-        h.speaker.spoken.clear()
-        h.model.declareArrived()
-        settleTone()
-        assertTrue(h.model.arrivalPromptPresented)
-        assertTrue(h.speaker.texts.single().startsWith(h.catalog.get("transitGuide.arrived")), h.speaker.texts.toString())
-    }
-
-    @Test fun `시트가 접혔거나 다른 창이 떠 있으면 창 대신 통지하고 닫히면 창이 선다`() = transitTest(dispatcher) { h ->
-        h.env.screenReader = true
+    @Test fun `도착하면 도착 문장만 말하고 누를 버튼과 다음 구간은 말하지 않는다`() = transitTest(dispatcher) { h ->
         h.begin()
         settleTone()
         h.speaker.spoken.clear()
         h.model.declareArrived()
         settleTone()
-        assertFalse(h.model.arrivalPromptPresented, "시트가 창을 세울 수 없다")
-        assertEquals(1, h.speaker.texts.size)
-        h.model.setArrivalPromptHost(ready = true)
-        assertTrue(h.model.arrivalPromptPresented, "기다렸다가 선다")
-        h.minimized = true
-        assertFalse(h.model.arrivalPromptPresented)
-        assertTrue(h.model.ui.value.arrivalPromptDue, "접힌 것은 답이 아니다")
-    }
-
-    @Test fun `창은 도착 소리가 끝나야 선다`() = transitTest(dispatcher) { h ->
-        h.env.screenReader = true
-        h.model.setArrivalPromptHost(ready = true)
-        h.begin()
-        settleTone()
-        h.tones.toneDurationSeconds = 1.0
-        h.model.declareArrived()
-        settle()
-        assertTrue(h.model.ui.value.arrivalPromptDue)
-        assertFalse(h.model.arrivalPromptPresented)
-        settleTone()
-        assertTrue(h.model.arrivalPromptPresented)
-    }
-
-    @Test fun `백그라운드에서 도착을 듣지 못했으면 돌아올 때 창이 말하고 창이 못 서면 상태 문장이 말한다`() = transitTest(dispatcher) { h ->
-        h.store.putString("backgroundSpeechEnabled", "false")
-        for (hostReady in listOf(true, false)) {
-            h.env.screenReader = true
-            h.model.setArrivalPromptHost(ready = hostReady)
-            h.begin()
-            settleTone()
-            h.env.foreground = false
-            h.model.setForeground(false)
-            h.model.declareArrived()
-            settleTone()
-            assertFalse(h.model.arrivalPromptPresented)
-            h.speaker.spoken.clear()
-            h.env.foreground = true
-            h.model.setForeground(true)
-            assertEquals(hostReady, h.model.arrivalPromptPresented)
-            settleTone()
-            assertEquals(!hostReady, h.speaker.texts.any { it.contains(h.catalog.get("transitGuide.stateArrived")) }, "hostReady=$hostReady ${h.speaker.texts}")
-            h.model.stop(playStopTone = false)
-        }
-    }
-
-    @Test fun `답하면 내려가고 구간을 시작해 다시 도착하면 다시 묻는다`() = transitTest(dispatcher) { h ->
-        arrive(h)
-        h.model.answerArrivalPrompt()
-        assertFalse(h.model.arrivalPromptPresented)
-        assertFalse(h.model.ui.value.arrivalPromptDue)
-        h.model.startLeg(1, byUser = true, fresh = null)
-        settleTone()
-        h.model.declareArrived()
-        settleTone()
-        assertTrue(h.model.arrivalPromptPresented)
-        assertEquals("강남에 도착했습니다.", h.model.arrivalPromptText?.title)
-    }
-
-    @Test fun `억제가 풀릴 때 도착 문장은 창이 말하고 창이 못 서면 되살린다`() = transitTest(dispatcher) { h ->
-        for (minimized in listOf(false, true)) {
-            h.minimized = minimized
-            h.env.screenReader = true
-            h.model.setArrivalPromptHost(ready = false)
-            h.begin()
-            settleTone()
-            h.model.outputSuppressed = true
-            h.model.declareArrived()
-            settleTone()
-            h.speaker.spoken.clear()
-            h.model.outputSuppressed = false
-            settleTone()
-            assertEquals(if (minimized) 1 else 0, h.speaker.texts.size, "minimized=$minimized ${h.speaker.texts}")
-            h.model.setArrivalPromptHost(ready = true)
-            assertEquals(!minimized, h.model.arrivalPromptPresented, "버려진 문장도 창은 세운다")
-            h.model.stop(playStopTone = false)
-        }
-    }
-
-    @Test fun `이어질 안내가 없으면 도착만 말하고 종료를 묻는다`() = transitTest(dispatcher) { h ->
-        h.begin(route(walk(3), FIRST))
-        h.model.setArrivalPromptHost(ready = true)
-        settleTone()
-        h.speaker.spoken.clear()
-        h.model.declareArrived()
-        settleTone()
-        assertNull(h.model.afterRide)
         assertEquals(listOf("여의도에 도착했습니다."), h.speaker.texts.toList())
-        assertEquals(h.catalog.get("transitGuide.arrivalAskStop"), h.model.arrivalPromptText?.message)
     }
 
-    @Test fun `마지막 승차 뒤 도보와 복합 경로의 다음 단계를 창이 싣는다`() = transitTest(dispatcher) { h ->
-        arrive(h, route(walk(3), FIRST, walk(5)))
-        assertEquals(TransitGuideModel.AfterRide.walk, h.model.afterRide)
-        assertEquals("목적지까지 도보 5분. ${h.catalog.get("transitGuide.arrivalAskNext")}", h.model.arrivalPromptText?.message)
-        h.model.stop(playStopTone = false)
-        h.model.onJourneyRideCompleted = {}
-        h.model.journeyNextStepLine = "3번 출구로 나가 자동차로 8분"
-        arrive(h, route(walk(3), FIRST))
-        assertEquals(TransitGuideModel.AfterRide.nextStep, h.model.afterRide)
-        assertEquals("3번 출구로 나가 자동차로 8분. ${h.catalog.get("transitGuide.arrivalAskNext")}", h.model.arrivalPromptText?.message)
+    @Test fun `백그라운드에서 도착을 듣지 못했으면 돌아올 때 상태 문장이 말한다`() = transitTest(dispatcher) { h ->
+        h.store.putString("backgroundSpeechEnabled", "false")
+        h.begin()
+        settleTone()
+        h.env.foreground = false
+        h.model.setForeground(false)
+        h.model.declareArrived()
+        settleTone()
+        h.speaker.spoken.clear()
+        h.env.foreground = true
+        h.model.setForeground(true)
+        settleTone()
+        assertTrue(h.speaker.texts.any { it.contains(h.catalog.get("transitGuide.stateArrived")) }, "${h.speaker.texts}")
+    }
+
+    @Test fun `억제 중 버린 도착 문장은 억제가 풀릴 때 되살린다`() = transitTest(dispatcher) { h ->
+        h.begin()
+        settleTone()
+        h.model.outputSuppressed = true
+        h.model.declareArrived()
+        settleTone()
+        h.speaker.spoken.clear()
+        h.model.outputSuppressed = false
+        settleTone()
+        assertEquals(listOf("여의도에 도착했습니다."), h.speaker.texts.toList())
     }
 
     // ── 위치로 본 추정 도착 ──
@@ -291,7 +185,6 @@ class TransitGuideLegViewTest {
     }
 
     @Test fun `열차가 하차역에 온 것으로 보이면 추정 도착이고 사용자 조작이 아니다`() = transitTest(dispatcher) { h ->
-        h.model.setArrivalPromptHost(ready = true)
         h.queuePath("/api/transit/position", PathReply(200, found("강동", "1")))
         ride(h)
         assertEquals(TransitPhase.riding, h.state.phase)
@@ -302,19 +195,15 @@ class TransitGuideLegViewTest {
         assertEquals(TransitPhase.arrived, h.state.phase)
         assertFalse(h.state.arrivedCertain)
         assertEquals(seq, h.model.ui.value.userTransitionSeq)
-        assertEquals("여의도에 도착한 것 같습니다.", h.model.arrivalPromptText?.title)
-        // 추정이 확정으로 바뀌어도 이미 선 창의 글과 답은 그대로다.
-        h.model.answerArrivalPrompt()
+        assertEquals("여의도에 도착한 것 같습니다.", h.speaker.texts.last())
         h.trackReplies += track("1", "여의도 도착") to 0L
         advanceTimeBy(60_000); runCurrent()
         assertEquals(TransitPhase.arrived, h.state.phase)
         assertTrue(h.state.arrivedCertain)
-        assertFalse(h.model.ui.value.arrivalPromptDue, "새 도착이 아니다")
     }
 
     @Test fun `못 찾은 열차를 위치로 추정 도착했으면 돌아올 때 탑승 변경을 권하지 않는다`() = transitTest(dispatcher) { h ->
         h.store.putString("backgroundSpeechEnabled", "false")
-        h.model.setArrivalPromptHost(ready = false)
         h.queuePath("/api/transit/position", PathReply(200, found("강동", "1")))
         ride(h)
         repeat(12) {

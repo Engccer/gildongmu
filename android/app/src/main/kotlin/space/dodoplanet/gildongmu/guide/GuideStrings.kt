@@ -79,8 +79,6 @@ internal fun guideStringId(key: String): Int? = when (key) {
     "android.journey.egressNone" -> R.string.android_journey_egressNone
     "android.journey.egressStartFailed" -> R.string.android_journey_egressStartFailed
     "android.journey.taxiOutFailed" -> R.string.android_journey_taxiOutFailed
-    "android.journey.taxiDropped" -> R.string.android_journey_taxiDropped
-    "android.journey.taxiBoarded" -> R.string.android_journey_taxiBoarded
     "directions.loading" -> R.string.directions_loading
     "route.transit.error" -> R.string.route_transit_error
     "beacon.stop" -> R.string.beacon_stop
@@ -300,8 +298,6 @@ internal fun guideStringId(key: String): Int? = when (key) {
     "transitGuide.arrivedAtBoardStop" -> R.string.transitGuide_arrivedAtBoardStop
     "transitGuide.arrivedAtBoardStopBus" -> R.string.transitGuide_arrivedAtBoardStopBus
     "transitGuide.arrivedGuess" -> R.string.transitGuide_arrivedGuess
-    "transitGuide.arrivedGuessWalkNext" -> R.string.transitGuide_arrivedGuessWalkNext
-    "transitGuide.arrivedWalkNext" -> R.string.transitGuide_arrivedWalkNext
     "transitGuide.arrivingAtAlightStop" -> R.string.transitGuide_arrivingAtAlightStop
     "transitGuide.arrivingAtAlightStopUnnamed" -> R.string.transitGuide_arrivingAtAlightStopUnnamed
     "transitGuide.arrivingAtBoardStop" -> R.string.transitGuide_arrivingAtBoardStop
@@ -340,7 +336,6 @@ internal fun guideStringId(key: String): Int? = when (key) {
     "transitGuide.idlePaused" -> R.string.transitGuide_idlePaused
     "transitGuide.lastUpdated" -> R.string.transitGuide_lastUpdated
     "transitGuide.neverSeen" -> R.string.transitGuide_neverSeen
-    "transitGuide.nextLeg" -> R.string.transitGuide_nextLeg
     "transitGuide.noArrivalInfo" -> R.string.transitGuide_noArrivalInfo
     "transitGuide.noCandidates" -> R.string.transitGuide_noCandidates
     "transitGuide.noCandidatesFiltered" -> R.string.transitGuide_noCandidatesFiltered
@@ -360,10 +355,6 @@ internal fun guideStringId(key: String): Int? = when (key) {
     "transitGuide.overviewLegUnnamed" -> R.string.transitGuide_overviewLegUnnamed
     "transitGuide.overviewLegUnnamedBus" -> R.string.transitGuide_overviewLegUnnamedBus
     "route.transit.legWalkToDestNoDistance" -> R.string.route_transit_legWalkToDestNoDistance
-    "transitGuide.arrivalAskNext" -> R.string.transitGuide_arrivalAskNext
-    "transitGuide.arrivalAskStop" -> R.string.transitGuide_arrivalAskStop
-    "transitGuide.arrivalLater" -> R.string.transitGuide_arrivalLater
-    "transitGuide.startNextLeg" -> R.string.transitGuide_startNextLeg
     "transitGuide.startThisLeg" -> R.string.transitGuide_startThisLeg
     // 안내 전체의 구간 줄과 다시 길찾기의 목적지 질문(E97)
     "route.transit.legWalkToNoDistance" -> R.string.route_transit_legWalkToNoDistance
@@ -379,8 +370,6 @@ internal fun guideStringId(key: String): Int? = when (key) {
     "transitGuide.segmentPreview" -> R.string.transitGuide_segmentPreview
     "transitGuide.segmentReview" -> R.string.transitGuide_segmentReview
     "transitGuide.overviewOrdinal" -> R.string.transitGuide_overviewOrdinal
-    "transitGuide.overviewLegDone" -> R.string.transitGuide_overviewLegDone
-    "transitGuide.overviewLegUpcoming" -> R.string.transitGuide_overviewLegUpcoming
     "transitGuide.changeBoarding" -> R.string.transitGuide_changeBoarding
     "transitGuide.viewAlternatives" -> R.string.transitGuide_viewAlternatives
     "android.transitGuide.altHeading" -> R.string.android_transitGuide_altHeading
@@ -445,7 +434,6 @@ internal fun guideStringId(key: String): Int? = when (key) {
     "transitGuide.reboardStopPrompt" -> R.string.transitGuide_reboardStopPrompt
     "transitGuide.expressPrompt" -> R.string.transitGuide_expressPrompt
     "android.transitGuide.destChangeNone" -> R.string.android_transitGuide_destChangeNone
-    "transitGuide.walkHandoffStart" -> R.string.transitGuide_walkHandoffStart
     "transitGuide.boardSelected" -> R.string.transitGuide_boardSelected
     "transitGuide.boardSelectedBus" -> R.string.transitGuide_boardSelectedBus
     "transitGuide.reselectVehicle" -> R.string.transitGuide_reselectVehicle

@@ -170,7 +170,7 @@ fun transitAlightPrepText(leg: TransitGuideLeg, display: TransitDisplayLeg, isEn
     exitBound = { strings.get("transitGuide.exitBound", it) },
 )
 
-/** 안내 중인 구간의 하차 준비 줄이 서는 국면 — 대기는 상태 문장이 탈 칸을 말하고(E95 ①) 도착은 도착 창이 출구를 말한다. 넘겨 본 구간엔 국면이 없다(A93 D2). */
+/** 안내 중인 구간의 하차 준비 줄이 서는 국면 — 대기는 상태 문장이 탈 칸을 말하고(E95 ①) 도착은 도착 문장이 출구를 말한다. 넘겨 본 구간엔 국면이 없다(A93 D2). */
 fun transitAlightPrepShown(phase: TransitPhase): Boolean = phase == TransitPhase.boarding || phase == TransitPhase.riding
 
 /** 경유역 행 문장(iOS `viaStopsRows` 안 `transitViaStopLine` 렌더) — 승차·하차 역할, 현재역 표식, 하차역 출구 번호(E25, 정적 표시). */

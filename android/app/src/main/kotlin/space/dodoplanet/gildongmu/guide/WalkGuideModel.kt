@@ -1083,23 +1083,6 @@ class WalkGuideModel(
         journeyChain = JourneyChainMark(arrivalText, bridgesStartFailure)
     }
 
-    /**
-     * 「승차역 도착」 선언(A25 §4.3, iOS `declarePrewalkArrival`) — 도착 판정이 닿지 않는 경우(입구가 멀어 지하로 먼저 진입)의 사용자 행위. 확정 도착과 같은
-     * 모양: 종·`arrived` 사유·stop()·도착 문장(.high, 직접 응답).
-     */
-    fun declarePrewalkArrival() {
-        if (!isTracking) return
-        val station = prewalkTarget ?: return
-        val spoken = transitText.render(transitPrewalkArrivedLine(isEn = transitGuideIsEn(dataLocale()), station = station))
-        playTone(BeaconTone.nearby)
-        pendingEndReason = BeaconEndReason.arrived
-        stop()
-        statusText = spoken
-        lastGuidance = spoken
-        liveTopText = spoken
-        announce(spoken, highPriority = true, speechClass = GuideSpeechClass.actionable)
-    }
-
     /** 위치 제공자 꺼짐(스트림 콜백, §3-3) — 세션을 끝내고 실패 상태를 남긴다. */
     override fun handleProviderDisabled() {
         if (!isTracking) return
@@ -2283,24 +2266,7 @@ class WalkGuideModel(
             return
         }
         if (arrived) {
-            // prewalk(승차 전 도보)는 stop() 앞에서 캡처 — stop()이 지운다(A25 §4.2).
-            val prewalk = prewalkTarget
-            val chained = journeyChain  // 여정 단계(E70) — prewalk처럼 stop() 앞 캡처
-            val spoken = prewalk?.let { transitText.render(transitPrewalkArrivedLine(isEn = transitGuideIsEn(dataLocale()), station = it)) }
-                ?: chained?.arrivalText ?: strings.get("guide.arrived")
-            // 수단은 stop() **앞**에서 캡처한다 — stop()이 수단을 도보로 되돌린다(iOS 설계 리뷰 B10). 자동차는 걸음 요약이 없다.
-            val endedKind = sessionKind
-            val sample = if (endedKind == GuideSessionKind.walk) steps.liveSample else null
-            playTone(BeaconTone.nearby)
-            pendingEndReason = BeaconEndReason.arrived
-            stop()
-            // prewalk는 종료 화면을 남기지 않는다 — 승차역은 여정의 끝이 아니고, 남기면 `screen`의 도보 우선순위가 대중교통 시트를 영구 은폐한다.
-            // 여정 단계(자동차 확정 도착 포함)도 종료 화면과 「여기서 도보 안내 시작」을 만들지 않는다 — 다음 단계가 이으니 `onSessionEnd(arrived)`만 간다.
-            if (prewalk == null && chained == null) presentEndScreen(dest, SessionEndKind.arrived, spoken, sample, endedKind)
-            statusText = spoken
-            lastGuidance = spoken
-            liveTopText = spoken
-            announce(spoken, highPriority = true, speechClass = GuideSpeechClass.actionable)
+            arriveConfirmed(dest)
             return
         }
         if (maybePresumeArrival(now)) return
@@ -2312,6 +2278,34 @@ class WalkGuideModel(
         lastGuidance = spoken
         liveTopText = spoken
         announce(spoken, speechClass = GuideSpeechClass.deferrable)
+    }
+
+    /** 확정 도착: 종·`arrived` 사유·stop()·도착 문장(.high). */
+    private fun arriveConfirmed(dest: BeaconDest) {
+        // prewalk(승차 전 도보)는 stop() 앞에서 캡처 — stop()이 지운다(A25 §4.2).
+        val prewalk = prewalkTarget
+        val chained = journeyChain  // 여정 단계(E70) — prewalk처럼 stop() 앞 캡처
+        val spoken = prewalk?.let { transitText.render(transitPrewalkArrivedLine(isEn = transitGuideIsEn(dataLocale()), station = it)) }
+            ?: chained?.arrivalText ?: strings.get("guide.arrived")
+        // 수단은 stop() **앞**에서 캡처한다 — stop()이 수단을 도보로 되돌린다(iOS 설계 리뷰 B10). 자동차는 걸음 요약이 없다.
+        val endedKind = sessionKind
+        val sample = if (endedKind == GuideSessionKind.walk) steps.liveSample else null
+        playTone(BeaconTone.nearby)
+        pendingEndReason = BeaconEndReason.arrived
+        stop()
+        // prewalk는 종료 화면을 남기지 않는다 — 승차역은 여정의 끝이 아니고, 남기면 `screen`의 도보 우선순위가 대중교통 시트를 영구 은폐한다.
+        // 여정 단계(자동차 확정 도착 포함)도 종료 화면과 「여기서 도보 안내 시작」을 만들지 않는다 — 다음 단계가 이으니 `onSessionEnd(arrived)`만 간다.
+        if (prewalk == null && chained == null) presentEndScreen(dest, SessionEndKind.arrived, spoken, sample, endedKind)
+        statusText = spoken
+        lastGuidance = spoken
+        liveTopText = spoken
+        announce(spoken, highPriority = true, speechClass = GuideSpeechClass.actionable)
+    }
+
+    /** JVM 테스트 전용 — 위치를 흘리지 않고 확정 도착 경로를 그대로 탄다. */
+    internal fun debugArrive() {
+        val dest = dest ?: return
+        if (isTracking) arriveConfirmed(dest)
     }
 
     /** 실시간 상대 방향. 게이트를 통과하지 못하면 null — 소비자는 방향 어절을 통째로 뺀다. `speed` null은 -1.0(Unknown). */
@@ -2330,7 +2324,7 @@ class WalkGuideModel(
 
     /** 국면 무관 안전망(A23). 워치독이 유일한 도달 경로. true = 끝냈다. */
     private fun maybeEndIdleSession(now: Double): Boolean {
-        // 승차 전 도보(prewalk)는 제외 — fix 두절 5분은 대개 지하 역사 진입이고, 그때 끝내면 바로 그 경우를 위한 「승차역 도착」 선언까지 사라진다(A25 spec §2).
+        // 승차 전 도보(prewalk)는 제외 — fix 두절 5분은 대개 지하 역사 진입이라 끝내지 않는다(A25 spec §2).
         if (!isTracking || endsWithoutScreen) return false
         val startedAt = startedAt ?: return false
         // 무이동 축은 도착 추정이 발동할 수 있는 동안(도착 창 ∧ 마지막 확인 거리 ≤ 거리 캡) 늦게 켠다(`sessionIdleStationaryElapsed`,

@@ -45,14 +45,10 @@ import space.dodoplanet.gildongmu.i18n.AppLocale
 import space.dodoplanet.gildongmu.kit.GuideSpeechClass
 import space.dodoplanet.gildongmu.kit.StationPhoneResult
 import space.dodoplanet.gildongmu.kit.TransitGuideLeg
-import space.dodoplanet.gildongmu.kit.TransitLegViewStep
-import space.dodoplanet.gildongmu.kit.TransitPhase
 import space.dodoplanet.gildongmu.kit.TransitTrackMode
-import space.dodoplanet.gildongmu.kit.TransitViewed
 import space.dodoplanet.gildongmu.kit.classifyTransitBoardingCandidates
 import space.dodoplanet.gildongmu.kit.models.TransitLegStop
 import space.dodoplanet.gildongmu.kit.transitDisplayItem
-import space.dodoplanet.gildongmu.kit.transitLegViewStep
 import space.dodoplanet.gildongmu.kit.transitNeedsExpressPrompt
 import space.dodoplanet.gildongmu.place.StationPhoneStore
 import space.dodoplanet.gildongmu.place.callStationPhone
@@ -82,38 +78,27 @@ class TransitRowsCtx(
     val ride: GuideRideRows,
     /** 잘못 내림 복구의 「목록에 없는 역 찾기」 — 시트가 복구 역 검색 페이지를 연다. */
     val openRecoverySearch: () -> Unit,
-    /** 넘겨 본 자리(A93 D1) — null이면 안내 중인 구간. */
-    val viewed: TransitViewed?,
-    /** 보기 버튼 — 화면만 바꾸고 안내·통지는 그대로다. */
-    val view: (TransitViewed) -> Unit,
-    /** 그 구간부터 안내한다(D4) — 도착 창과 같은 길. `index`가 구간 수와 같으면 승차가 끝난 것이다. */
-    val startLeg: (index: Int) -> Unit,
-    /** 안내 전체에서 넘겨 본 순번(E97, 실험 변형). 이것이 있으면 [viewed]는 null이다. */
+    /** 안내 전체에서 넘겨 본 순번(E97) — null이면 안내 중인 구간. */
     val viewedSegment: Int?,
     /** 고른 구간부터 안내한다(E97 D3). */
     val startSegment: (index: Int) -> Unit,
-) {
-    val legCount: Int get() = ui.route?.legs?.size ?: 0
-    val viewStep: TransitLegViewStep
-        get() = transitLegViewStep(viewed = viewed, current = ui.state?.legIndex ?: 0, legCount = legCount, hasAfterRide = model.afterRide != null)
-}
+)
 
 // ─────────────────────────────── 경유역 목록 ───────────────────────────────
 
-/** 경유역 목록([LegViaStopsRows]). 넘겨 본 구간이면(A93 D2) 그 구간의 목록이고 현재 위치 표식이 없다. */
+/** 경유역 목록([LegViaStopsRows]). */
 @Composable
 internal fun ViaStopsRows(c: TransitRowsCtx) {
-    val leg = transitShownLeg(c.ui, c.viewed) ?: return
+    val leg = transitUiLeg(c.ui) ?: return
     if (c.ui.state == null) return
     // 현재역 인덱스(E35): 도착 `arvlMsg3`와 실시간 열차 위치 중 큰 값 — 판정은 모델 한 곳(조인은 한국어 원문).
-    LegViaStopsRows(leg, hereIndex = if (c.viewed == null) c.model.viaStopHereIndex else null, expanded = c.viaExpanded, setExpanded = c.setViaExpanded, rows = c.ride)
+    LegViaStopsRows(leg, hereIndex = c.model.viaStopHereIndex, expanded = c.viaExpanded, setExpanded = c.setViaExpanded, rows = c.ride)
 }
 
 // ─────────────────────────────── 국면 컨트롤 ───────────────────────────────
 
 /**
- * 국면 컨트롤(iOS `phaseControls`) — 국면별 버튼 집합: 추적 불가 / 대기(목록) / 승차 대기 / 승차·도착. 그다음 구간 보기 버튼이 국면과
- * 무관하게 선다(A93 D3). 착지 대상은 아니다(E38) — 단 [다음 구간 안내 시작]·[탑승 선택]·[다시 고르기]는 고정 `testTag`를 달아 관측 전이가 그 버튼을 없앴을 때 커서 소실 복구(A47)가 읽는다.
+ * 국면 컨트롤(iOS `phaseControls`) — 국면별 버튼 집합: 추적 불가 / 대기(목록) / 승차 대기 / 승차·도착. 착지 대상은 아니다(E38) — 단 [탑승 선택]·[다시 고르기]는 고정 `testTag`를 달아 관측 전이가 그 버튼을 없앴을 때 커서 소실 복구(A47)가 읽는다.
  */
 @Composable
 internal fun PhaseControls(c: TransitRowsCtx) {
@@ -157,36 +142,7 @@ internal fun PhaseControls(c: TransitRowsCtx) {
             }
         }
     }
-    CurrentLegViewControls(c)
     RecoveryControls(c)
-}
-
-/**
- * 안내 화면의 앞뒤 버튼(A93 D3, iOS `currentLegViewControls`) — 도착 전에는 「다음 구간 보기」, 도착하면 안내 시작이 같은 자리에 선다. 도착 전에 안내를 옮기는 버튼은 없다.
- * 안내 전체 구간 보기(E97)는 시트 하단의 고정 버튼이 맡는다.
- */
-@Composable
-private fun CurrentLegViewControls(c: TransitRowsCtx) {
-    val state = c.ui.state ?: return
-    if (GuideSession.trip != null) return
-    if (state.phase == TransitPhase.arrived) {
-        transitStartNextKey(c.ui, c.model.afterRide)?.let { key ->
-            SheetButton(c.strings.get(key), Modifier.testTag(TransitPhaseButton.advance.tag)) { c.startLeg(state.legIndex + 1) }
-        }
-    } else {
-        ViewNextButton(c)
-    }
-    ViewPreviousButton(c)
-}
-
-@Composable
-private fun ViewNextButton(c: TransitRowsCtx) {
-    c.viewStep.next?.let { next -> SheetButton(c.strings.get("transitGuide.viewNextLeg"), Modifier.testTag(SEGMENT_NEXT_TAG)) { c.view(next) } }
-}
-
-@Composable
-private fun ViewPreviousButton(c: TransitRowsCtx) {
-    c.viewStep.previous?.let { previous -> SheetButton(c.strings.get("transitGuide.viewPrevLeg"), Modifier.testTag(SEGMENT_PREVIOUS_TAG)) { c.view(previous) } }
 }
 
 /** 안내 전체에서 넘겨 본 화면(E97 D6) — 구간 줄이 착지 대상이다. */
@@ -203,31 +159,8 @@ internal fun ViewedSegmentRows(c: TransitRowsCtx) {
     GuideViewedSegment(GuideSession.trip?.legAt(index), c.viaExpanded, c.setViaExpanded, c.ride) { c.startSegment(index) }
 }
 
-/** 넘겨 본 화면(A93 D2, iOS `viewedRows`) — 이미 받은 경로 정보만 보인다(추가 조회 0건, 실시간 줄 없음). 구간 줄이 착지 대상이다. */
-@Composable
-internal fun ViewedRows(c: TransitRowsCtx) {
-    val viewed = c.viewed ?: return
-    if (c.exists(TransitSheetControl.legLine)) {
-        Text(
-            transitViewedLineText(viewed, c.ui, c.model, c.renderer, c.strings, c.isEn),
-            Modifier.fillMaxWidth().transitLandingRow(c.targets, TransitSheetControl.legLine).padding(vertical = 8.dp),
-            style = MaterialTheme.typography.bodyLarge,
-        )
-    }
-    ViaStopsRows(c)
-    AlightPrepRow(c)
-    when (viewed) {
-        is TransitViewed.Leg -> SheetButton(c.strings.get("transitGuide.startThisLeg"), Modifier.testTag(SEGMENT_START_TAG)) { c.startLeg(viewed.index) }
-        TransitViewed.AfterRide -> transitStartAfterRideKey(c.model.afterRide)?.let { key ->
-            SheetButton(c.strings.get(key), Modifier.testTag(SEGMENT_START_TAG)) { c.startLeg(c.legCount) }
-        }
-    }
-    ViewNextButton(c)
-    ViewPreviousButton(c)
-}
-
 /**
- * 「여기서 다시 길찾기」(E78 spec §3·§8, iOS `recoveryControls`) — 국면 버튼과 구간 보기 버튼 바로 다음. 지하철은 역부터 묻고(버튼 자리를 역 목록이 대신한다), 상태 행은 버튼 아래
+ * 「여기서 다시 길찾기」(E78 spec §3·§8, iOS `recoveryControls`) — 국면 버튼 바로 다음. 지하철은 역부터 묻고(버튼 자리를 역 목록이 대신한다), 상태 행은 버튼 아래
  * 한 줄 + 그 결과의 다음 행동 하나다. 상태 행 문장은 착지 폴백과 같은 키 함수(`transitRecoveryStatusKey`)다.
  */
 @Composable
@@ -482,7 +415,7 @@ internal fun StationPicker(
  */
 @Composable
 internal fun AlightPrepRow(c: TransitRowsCtx) {
-    val leg = transitShownLeg(c.ui, c.viewed) ?: return
-    if (c.viewed == null && c.ui.state?.phase?.let(::transitAlightPrepShown) != true) return
+    val leg = transitUiLeg(c.ui) ?: return
+    if (c.ui.state?.phase?.let(::transitAlightPrepShown) != true) return
     LegAlightPrepRow(leg, c.ride)
 }

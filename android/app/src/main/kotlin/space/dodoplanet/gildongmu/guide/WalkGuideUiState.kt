@@ -111,7 +111,7 @@ data class WalkGuideUiState(
     val lastStartKind: GuideSessionKind? = null,
     /**
      * 승차 전 도보(A25)·환승 도보(E73)의 승차역 라벨(iOS `prewalkTarget`, ko·en 쌍). null이 아니면 이 도보 세션은 대중교통 안내의 앞 구간이다 — 종료
-     * 화면을 남기지 않고 잊힌 세션 안전망이 돌지 않으며, 시트가 「승차역 도착」 선언(`declarePrewalkArrival`)을 보일 자리다.
+     * 화면을 남기지 않고 잊힌 세션 안전망이 돌지 않으며.
      */
     val prewalkTarget: TransitLabel? = null,
     /** 열린 출구 대기 창의 출구 번호(E84, iOS `exitHoldActive`·`exitHoldLine`). null = 창 없음. 시트의 「N번 출구로 나가기」 줄과 「출구로 나왔어요」가 읽을 값. */

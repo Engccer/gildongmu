@@ -66,28 +66,22 @@ enum class JourneySheetButton(val key: String, val tag: String) {
     settings("android.common.openSettings", "journey-settings"),
     precise("android.common.allowPrecise", "journey-precise"),
     retry("guide.rerouteButton", "journey-retry"),
-    taxiDropped("android.journey.taxiDropped", "journey-taxi-dropped"),
-    taxiBoarded("android.journey.taxiBoarded", "journey-taxi-boarded"),
 }
 
 /**
- * 실패일 때 보이는 버튼을 순서대로(iOS `failedControls`) — 해결 수단(권한 철회·정밀 위치 꺼짐으로 끊긴 경우, §6.1) → [경로 다시 조회] → 「자동차에서 내렸어요」 →
- * 「자동차에 탔어요」. 출구 도보 시작 실패는 「자동차에 탔어요」가 곧 다음 단계라 재시도를 두지 않는다(§6.4 표) — 끊긴 경우(`failure != null`)는 둔다.
- * 안내 전체의 문맥이 있으면(`hasTrip`, E97) 단계 버튼 대신 구간 보기로
- * 다음 구간을 시작하므로 두 버튼이 없고, 그 버튼이 없는 출구 도보에도 재시도를 둔다. 실패가 아니면(준비 중) 버튼이 없다 — 상태 문장과 [안내 종료]뿐이다. 순수 함수라 JVM 테스트가 순서를 잠그고, 그려진 시트는 계측 테스트 `JourneySheetA11yTest`가 본다.
+ * 실패일 때 보이는 버튼을 순서대로(iOS `failedControls`) — 해결 수단(권한 철회·정밀 위치 꺼짐으로 끊긴 경우, §6.1) → [경로 다시 조회]. 다음 구간은 구간 보기(E97)에서
+ * 시작한다. 실패가 아니면(준비 중) 버튼이 없다 — 상태 문장과 [안내 종료]뿐이다. 순수 함수라 JVM 테스트가 순서를 잠그고, 그려진 시트는 계측 테스트
+ * `JourneySheetA11yTest`가 본다.
  */
-fun journeySheetButtons(phase: JourneyPhase, failure: JourneyFailure?, hasTrip: Boolean): List<JourneySheetButton> {
-    val stage = (phase as? JourneyPhase.Failed)?.at ?: return emptyList()
+fun journeySheetButtons(phase: JourneyPhase, failure: JourneyFailure?): List<JourneySheetButton> {
+    if (phase !is JourneyPhase.Failed) return emptyList()
     return buildList {
         when (failure?.resolution) {
             FailResolution.settings -> add(JourneySheetButton.settings)
             FailResolution.precise -> add(JourneySheetButton.precise)
             FailResolution.none, null -> Unit
         }
-        if (stage != JourneyStage.egress || failure != null || hasTrip) add(JourneySheetButton.retry)
-        if (hasTrip) return@buildList
-        if (stage == JourneyStage.taxiIn) add(JourneySheetButton.taxiDropped)
-        if (stage == JourneyStage.egress) add(JourneySheetButton.taxiBoarded)
+        add(JourneySheetButton.retry)
     }
 }
 
@@ -98,8 +92,7 @@ fun journeySheetButtons(phase: JourneyPhase, failure: JourneyFailure?, hasTrip: 
 fun journeySheetLandsOnStatus(phase: JourneyPhase): Boolean = phase is JourneyPhase.Failed
 
 /**
- * 여정 시트(B26 §7-5, iOS `JourneySheet`) — 다음 세션 준비 중이거나 실패해 사용자의 결정을 기다리는 동안. 상태 문장 한 줄 + (실패면) 해결 수단·[경로 다시 조회]·
- * 단계 버튼 + 하단 고정 [안내 종료]. 시트를 내리는 제스처는 최소화이고(바깥 탭 닫기는 끈다, 2026-11-21 위원장 판정) 단계 세션이 서면 호스트가 그 세션의 시트로
+ * 여정 시트(B26 §7-5, iOS `JourneySheet`) — 다음 세션 준비 중이거나 실패해 사용자의 결정을 기다리는 동안. 상태 문장 한 줄 + (실패면) 해결 수단·[경로 다시 조회] + 하단 고정 [안내 종료]. 시트를 내리는 제스처는 최소화이고(바깥 탭 닫기는 끈다, 2026-11-21 위원장 판정) 단계 세션이 서면 호스트가 그 세션의 시트로
  * 바꾼다(시트를 더하지 않는다, N1). live region·통지 없음(실패 문장은 그 모델이 이미 냈고, 준비 중은 곧 다음 세션의 시작 통지가 온다).
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -193,7 +186,7 @@ private fun JourneySheetContent(ui: JourneyUiState?, strings: Strings, nav: Guid
                     }
                 }
             } else if (phase != null) {
-                for (button in journeySheetButtons(phase, ui.failure, hasTrip = trip != null)) {
+                for (button in journeySheetButtons(phase, ui.failure)) {
                     Button(
                         onClick = {
                             when (button) {
@@ -205,8 +198,6 @@ private fun JourneySheetContent(ui: JourneyUiState?, strings: Strings, nav: Guid
                                     else GuideSession.walk.announceNow(strings.get("android.common.geoReducedDesc"), highPriority = true)
                                 }
                                 JourneySheetButton.retry -> act(JourneyEvent.Retry)
-                                JourneySheetButton.taxiDropped -> act(JourneyEvent.TaxiDropped)
-                                JourneySheetButton.taxiBoarded -> act(JourneyEvent.TaxiBoarded)
                             }
                         },
                         modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).tapTarget().testTag(button.tag),

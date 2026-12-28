@@ -9,7 +9,7 @@ import kotlin.test.assertTrue
 
 /**
  * E97 구간 보기·자동 넘김의 배선 가드(spec `2026-12-26-e97-segment-view-and-auto-advance-design.md` D2~D9, iOS `guide-segments-ios-guard.test.ts` 대응). 동작은
- * `GuideSegmentsSessionTest`가 밟고, 여기서는 게이트의 자리와 순서가 곧 계약인 줄을 소스로 잠근다.
+ * `GuideSegmentsSessionTest`가 밟고, 여기서는 자리와 순서가 곧 계약인 줄을 소스로 잠근다.
  */
 class GuideSegmentsGuardTest {
     private val pkg = Fixtures.repoRoot.resolve("android/app/src/main/kotlin/space/dodoplanet/gildongmu")
@@ -59,38 +59,34 @@ class GuideSegmentsGuardTest {
 
     private fun count(source: String, pattern: String): Int = Regex(pattern).findAll(source).count()
 
-    // ── 게이트(D9) ──
+    // ── 문맥(D2)·문장 ──
 
-    @Test fun `플래그는 빌드 변형이 가르고, 세션 조립 한 곳만 읽는다`() {
-        assertTrue(Regex("""val experimentalGuideSegmentsEnabled(: Boolean)? = BuildConfig\.EXPERIMENTAL\b""").containsMatchIn(read("AppConfig.kt")))
-        val readers = pkg.walkTopDown().filter { it.extension == "kt" && it.name != "AppConfig.kt" && "experimentalGuideSegmentsEnabled" in code(it.readText()) }.map { it.name }.toList()
-        assertEquals(listOf("GuideSession.kt"), readers)
-        assertEquals(1, count(session, "experimentalGuideSegmentsEnabled"))
-        // 모델은 세션이 읽은 그 값을 받는다 — 둘이 어긋나면 도착 창도 자동 넘김도 없는 안내가 된다.
-        assertTrue("segmentsEnabled = segmentsEnabled," in session)
-        assertFalse(Regex("""segmentsEnabled: Boolean = """).containsMatchIn(transit + session), "기본값 없음")
-    }
-
-    @Test fun `문맥을 세우는 자리는 게이트를 지난 한 함수뿐이다`() {
+    @Test fun `문맥을 세우는 자리는 한 함수뿐이다`() {
         val makers = pkg.walkTopDown().filter { it.extension == "kt" }.sumOf { count(code(it.readText()), """\bGuideTrip\.of\(""") }
         assertEquals(1, makers)
-        assertTrue("trip = if (segmentsEnabled) GuideTrip.of(" in body(session, "setTrip"))
+        assertTrue("trip = GuideTrip.of(" in body(session, "setTrip"))
         assertEquals(1, count(trip, """(?<!class )\bGuideTrip\((?!val)"""), "생성자는 `of` 안 한 번")
         // 그 밖의 대입은 비우기와 있는 문맥을 고친 사본뿐이다.
         val assigns = Regex("""(?m)(?<![\w.])(?<!val )(?<!var )trip = (.*)$""").findAll(session).map { it.groupValues[1].trim() }.toList()
         assertTrue(assigns.size >= 6, "$assigns")
-        assertEquals(emptyList(), assigns.filterNot { it.startsWith("null") || it.startsWith("trip?.") || it.startsWith("if (segmentsEnabled) GuideTrip.of(") })
+        assertEquals(emptyList(), assigns.filterNot { it.startsWith("null") || it.startsWith("trip?.") || it.startsWith("GuideTrip.of(") })
     }
 
-    @Test fun `구간 시작·자동 넘김·도보 도착의 입구는 저마다 게이트가 첫 판정이다`() {
-        for (name in listOf("transitArrived", "beaconArrived")) assertTrue(Regex("""^\{\s*if \(!segmentsEnabled \|\| trip == null""").containsMatchIn(body(session, name)), name)
-        assertTrue(Regex("""^\{\s*val trip = trip\s*if \(!segmentsEnabled \|\| trip == null\) return""").containsMatchIn(body(session, "startSegment")))
+    @Test fun `구간 시작·자동 넘김·도보 도착의 입구는 저마다 문맥 확인이 첫 판정이다`() {
+        for (name in listOf("transitArrived", "beaconArrived")) assertTrue(Regex("""^\{\s*if \(trip == null""").containsMatchIn(body(session, name)), name)
+        assertTrue(Regex("""^\{\s*val trip = trip \?: return""").containsMatchIn(body(session, "startSegment")))
     }
 
-    @Test fun `게이트 안에서는 도착 창이 서지 않고, 도착 문장은 도착 사실과 확정 도착의 출구뿐이다`() {
-        assertTrue(Regex("""val arrivalPromptDue: Boolean\s*get\(\) = !segmentsEnabled && """).containsMatchIn(read("guide/TransitGuideUiState.kt")))
-        inOrder(body(transit, "afterArrivalPieces"), "transitExitBoundLine", "if (segmentsEnabled) return out", "\"transitGuide.nextLeg\"")
-        inOrder(transit.substringAfter("is TransitGuideEvent.Arrived ->"), "if (segmentsEnabled && leg != null) {", "parts += arrivalTitle(leg, certain = event.certain)", "} else if (finalWalk != null)")
+    @Test fun `도착 문장은 도착 사실과 확정 도착의 출구뿐이다`() {
+        val arrived = transit.substringAfter("is TransitGuideEvent.Arrived ->").substringBefore("is TransitGuideEvent.BackOnTrack")
+        inOrder(arrived, "arrivalTitle(leg, certain = event.certain)", "if (event.certain)", "transitExitBoundLine")
+        assertFalse("transitGuide.nextLeg" in arrived || "WalkNext" in arrived)
+    }
+
+    @Test fun `자동 넘김이 기다리는 창 신호는 시트가 열림과 닫힘을 모두 알린다`() {
+        assertTrue("val modalOpen = page != TransitPage.tracking || titleMenuOpen" in transitSheet)
+        assertTrue("DisposableEffect(Unit) { onDispose { model.setSheetClearOfModals(false) } }" in transitSheet)
+        assertTrue("!it.sheetClearOfModals ||" in session)
     }
 
     // ── 자동 넘김(D4)과 보유(D5) ──
@@ -104,7 +100,8 @@ class GuideSegmentsGuardTest {
         inOrder(body(walk, "stop"), "if (pendingEndReason == BeaconEndReason.arrived) onArrivedStop?.invoke()", "controller.stop(it)")
         inOrder(body(session, "transitArrived"), "segmentStep(viewed = null).next == null) return false", "beginHold()", "advanceJob = uiScope.launch")
         assertTrue("walk.onArrivedStop" !in session, "배선은 `wireWalkHooks` 한 곳")
-        inOrder(body(session, "wireWalkHooks"), "onArrivedStop = ::beaconArrived", "onDestinationChanged = { trip = null }")
+        inOrder(body(session, "wireWalkHooks"), "onArrivedStop = ::beaconArrived", "onDestinationChanged = ::tripDestinationChanged")
+        inOrder(body(session, "tripDestinationChanged"), "trip = null", "cancelPrewalk()", "prewalkRestart = null")
         assertEquals(3, count(session, """\bwireWalkHooks\("""), "정의, 앱 조립, 테스트 조립")
         assertTrue("model.tripHost = this" in body(session, "wireTransitHooks"))
     }
@@ -121,8 +118,8 @@ class GuideSegmentsGuardTest {
     @Test fun `넘기는 주체는 세션 소유자이고 사용자 조작이 아니다`() {
         assertTrue("if (transit.startLeg(leg + 1, byUser = false, fresh = null)) acceptWalkHandoff()" in body(session, "advanceNow"))
         assertEquals(1, count(session, "byUser = false"))
-        // 화면이 부르는 시작은 언제나 사용자 조작이다.
-        assertEquals(listOf("model.startLeg(index, byUser = true, fresh = null)"), Regex("""model\.startLeg\([^)]*\)""").findAll(transitSheet + transitRows).map { it.value }.toList())
+        // 화면은 구간 시작(`startSegment`)만 부르고 모델의 `startLeg`를 직접 부르지 않는다.
+        assertFalse("model.startLeg(" in transitSheet + transitRows)
         assertFalse(Regex("""fun startLeg\([^)]* = """).containsMatchIn(transit), "기본값 없음")
     }
 
@@ -193,10 +190,10 @@ class GuideSegmentsGuardTest {
         inOrder(body(journeySheet, "JourneySheetContent"), "GuideSession.segmentLine(it", "GuideViewedSegment(", "GuideSegmentButtons(", "\"journey-stop\"")
     }
 
-    @Test fun `없앤 버튼은 문맥이 없을 때(정식 변형)만 선다`() {
-        inOrder(body(guideSheet, "TrackingContent"), "if (trip != null) {", "GuideSegmentButtons(", "} else {", "declarePrewalkArrival()", "journeyStageButton(", "\"guide-stop\"")
-        inOrder(body(transitRows, "CurrentLegViewControls"), "if (GuideSession.trip != null) return", "if (state.phase == TransitPhase.arrived)")
-        assertTrue("journeySheetButtons(phase, ui.failure, hasTrip = trip != null)" in journeySheet)
+    @Test fun `문맥 없이 서는 선언·보기·시작 버튼은 없다`() {
+        inOrder(body(guideSheet, "TrackingContent"), "if (trip != null) {", "GuideSegmentButtons(", "\"guide-stop\"")
+        assertFalse("prewalk-arrived" in guideSheet)
+        assertFalse("transitLegViewStep" in transitSheet + transitRows)
     }
 
     @Test fun `보기는 화면만 바꾸고, 시작은 세션의 한 입구를 화면마다 한 번 부른다`() {
@@ -222,11 +219,11 @@ class GuideSegmentsGuardTest {
         for (sheet in listOf(guideSheet, journeySheet)) assertTrue("OnChange(guided) { _, _ -> segments.reset() }" in sheet)
         inOrder(
             transitSheet.substringAfter("OnChange(transitViewResetKey(ui))"),
-            "val lost = ui.segmentsEnabled && guideSegmentRowLost(", "legChanged = old.legIndex != new.legIndex, viewing = viewedSegment != null,",
+            "val lost = guideSegmentRowLost(", "legChanged = old.legIndex != new.legIndex, viewing = viewedSegment != null,",
             "stepAfter = GuideSession.segmentStep(viewed = null)",
             "segmentRowLost[0] = if (lost) TransitPhaseKey(ui.state?.phase, ui.userTransitionSeq) else null", "viewedSegment = null",
         )
-        inOrder(transitSheet.substringAfter("OnChange(TransitPhaseKey("), "val lostRow = segmentRowLost[0] == new", "segmentRowLost[0] = null", "landing.landTransition(old, new, ui.segmentsEnabled, lostRow,")
+        inOrder(transitSheet.substringAfter("OnChange(TransitPhaseKey("), "val lostRow = segmentRowLost[0] == new", "segmentRowLost[0] = null", "landing.landTransition(old, new, lostRow,")
         assertTrue("rereadsLegLine = { viewedSegment != null }" in transitSheet, "이어 넘길 때만 비우고 다시 앉는다")
     }
 
@@ -272,8 +269,8 @@ class GuideSegmentsGuardTest {
 
     @Test fun `넓힌 판정은 문맥이 있을 때만 쓰고, 출발점은 문맥이 기억한 구간이다`() {
         val offered = transit.substringAfter("val recoveryOffered: Boolean").substringBefore("val recoveryLeg")
-        inOrder(offered, "tripHost?.trip?.let { return guideRecoveryOffered(", "hasRidden = it.lastRide != null", "return transitRecoveryOffered(")
-        inOrder(transit.substringAfter("val recoveryLeg: TransitGuideLeg?"), "?: return currentLeg", "guideRecoveryUsesLastRide(", "trip.lastRide else currentLeg")
+        inOrder(offered, "val trip = tripHost?.trip ?: return false", "guideRecoveryOffered(", "hasRidden = trip.lastRide != null")
+        inOrder(transit.substringAfter("val recoveryLeg: TransitGuideLeg?"), "?: return null", "guideRecoveryUsesLastRide(", "trip.lastRide else currentLeg")
         assertTrue("val leg = recoveryLeg" in body(transit, "startRecovery"))
         assertTrue("val leg = recoveryLeg" in body(transit, "recoverFrom"))
         inOrder(body(transitRows, "RecoveryControls"), "c.model.recoveryLeg?.let { leg ->", "StationPicker(")

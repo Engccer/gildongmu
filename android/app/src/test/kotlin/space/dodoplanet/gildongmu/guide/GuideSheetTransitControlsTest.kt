@@ -6,7 +6,6 @@ import space.dodoplanet.gildongmu.guide.ui.sheetRowExists
 import space.dodoplanet.gildongmu.guide.ui.statusLine
 import space.dodoplanet.gildongmu.kit.BeaconDest
 import space.dodoplanet.gildongmu.kit.Fixtures
-import space.dodoplanet.gildongmu.kit.TransitLabel
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -37,22 +36,12 @@ class GuideSheetTransitControlsTest {
         assertTrue(SheetRow.exitRelease in SheetRow.lossRecoveryRows)
     }
 
-    @Test fun `시트 배선 — 두 버튼은 모델 함수를 부르고 착지는 조회를 기다리지 않는다`() {
+    @Test fun `시트 배선 — 출구 버튼은 모델 함수를 부르고 착지는 조회를 기다리지 않는다`() {
         assertTrue(src.contains("GuideSession.walk.declareExitedStation(); landing.request(\"exitDeclared\", expectsSystemPlacement = false)"))
-        assertTrue(src.contains("GuideSession.walk.declarePrewalkArrival()"))
-        assertTrue(src.contains("ui.prewalkTarget?.let { station ->"))
         assertTrue(src.contains("it.awaitingRoute && it.exitHoldExit == null"))
         assertTrue(src.contains("ui.mode == GuideMode.brief && ui.exitHoldExit == null && !ui.awaitingRoute) BodyLine(strings.get(\"beacon.straightLineNote\")"), "출구 대기·경로 조회 대기 중 직선거리 주석 숨김")
         // 경로 조회 대기 중엔 그 자리에 기존 문장 「경로를 조회하고 있습니다.」(E94h 위원장 판정 2026-12-03).
         assertTrue(src.contains("ui.mode == GuideMode.brief && ui.exitHoldExit == null && ui.awaitingRoute) BodyLine(strings.get(\"android.guide.destChangedFetching\")"), "경로 조회 대기 줄")
-        // 하단 고정 버튼은 안내 종료 버튼 앞에 선다.
-        assertTrue(src.indexOf("guide-prewalk-arrived") < src.indexOf("guide-stop"))
         assertFalse(src.contains("enabled = false"))
-    }
-
-    @Test fun `승차 전 도보 라벨은 렌더러가 역명을 넣는다`() {
-        val r = TransitGuideTextRenderer(ko) { false }
-        val line = space.dodoplanet.gildongmu.kit.transitPrewalkArrivedButtonLine(isEn = false, station = TransitLabel("강남역"))
-        assertTrue(r.render(line).contains("강남역"), r.render(line))
     }
 }

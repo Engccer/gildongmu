@@ -15,7 +15,6 @@ import space.dodoplanet.gildongmu.kit.TransitGuideLeg
 import space.dodoplanet.gildongmu.kit.TransitPhase
 import space.dodoplanet.gildongmu.kit.TransitSignal
 import space.dodoplanet.gildongmu.kit.TransitTrackMode
-import space.dodoplanet.gildongmu.kit.TransitViewed
 
 /**
  * 대중교통 시트의 착지 대상(iOS `TransitTrackingSheet.SheetControl`). **전이 착지의 대상은 `status` 하나다**(E38 위원장 판정 2026-09-12: 「시트에서 무엇을
@@ -54,8 +53,7 @@ enum class TransitSheetControl(val tag: String) {
  */
 enum class TransitPhaseButton(val tag: String, val phase: TransitPhase) {
     boardSelected("transit-board-selected", TransitPhase.boarding),
-    reselect("transit-reselect", TransitPhase.boarding),
-    advance("transit-advance", TransitPhase.arrived);
+    reselect("transit-reselect", TransitPhase.boarding);
 
     companion object {
         fun forTag(tag: String?): TransitPhaseButton? = entries.firstOrNull { it.tag == tag }
@@ -159,7 +157,7 @@ fun transitDestChangeStatusKey(ui: TransitGuideUiState): String? = when (ui.pend
 
 /**
  * 착지 실패 폴백 문장(iOS `landingFallbackText`) — **그 대상에 착지했다면 스크린 리더가 읽었을 라벨**(같은 키). `statusText`는 화면의 상태 문장 줄 그대로
- * (모델 `statusLineText(…, now = positionClock)`) — 낭독 거리 풀어쓰기는 모델의 음성 게시가 한다. `legLineText`는 넘겨 본 구간 줄(`transitViewedLineText`).
+ * (모델 `statusLineText(…, now = positionClock)`) — 낭독 거리 풀어쓰기는 모델의 음성 게시가 한다. `legLineText`는 넘겨 본 구간 줄(`GuideSession.segmentLine`).
  */
 fun transitLandingFallbackText(control: TransitSheetControl, ui: TransitGuideUiState, strings: Strings, statusText: () -> String, legLineText: () -> String): String = when (control) {
     TransitSheetControl.status -> statusText()
@@ -183,7 +181,7 @@ fun transitLandingFallbackText(control: TransitSheetControl, ui: TransitGuideUiS
  *
  * E97 수동 구간 보기와 복귀는 음성 대기 없이 재대입까지 사용자 이동을 지켜본다. 두 번 모두 실패해 직접 통지할 때만 음성을 기다린다.
  *
- * iOS 계약에서 옮긴 것: 배경·시트 안 페이지(다른 경로·검색)와 도착 창 위에선 대입하지 않고 이월한다(`deferredLanding`, latest-wins) — 전경 복귀·페이지 닫힘이 한 번 소비한다.
+ * iOS 계약에서 옮긴 것: 배경·시트 안 페이지(다른 경로·검색) 위에선 대입하지 않고 이월한다(`deferredLanding`, latest-wins) — 전경 복귀·페이지 닫힘이 한 번 소비한다.
  * 대상이 그 사이 사라졌으면(`vanished`) 폴백 없이 끝난다(새 국면의 착지가 대신한다). 두 번 다 초점을 받지 못하면 그 자리에서 낭독됐을 라벨을 모델 통지로 낸다
  * (`announceLandingFallback` — 착지 못 하면 통지가 유일한 증거, 헌장 §5). 도보 착지(`GuideSheetLanding`)는 대상이 「첫 정보 행」 하나로 정해져 있고 폴백이
  * 없어 클래스를 나눴다(도보 동작·테스트 불변).
@@ -197,7 +195,7 @@ class TransitSheetLanding(
     private val announcementsSettled: () -> Boolean,
     private val isForeground: () -> Boolean,
     private val isTracking: () -> Boolean,
-    /** 시트 안 페이지(다른 경로·목적지 검색·복구 역 검색)가 열려 있거나 도착 창이 서 있는가(곧 서는가) — 그 위에선 대입하지 않는다(커서가 그 안이다). */
+    /** 시트 안 페이지(다른 경로·목적지 검색·복구 역 검색)가 열려 있는가 — 그 위에선 대입하지 않는다(커서가 그 안이다). */
     private val pageOpen: () -> Boolean,
     /** 다른 구간을 넘겨 보는 중인가(A93) — 상태 문장 줄이 없어 그 화면의 첫 줄(구간 줄)이 대신한다. */
     private val viewing: () -> Boolean,
@@ -232,11 +230,6 @@ class TransitSheetLanding(
     /** 다음 착지가 창 복귀를 기다린 뒤 더 기다릴 시간. null = 창이 바뀌지 않았다. */
     private var windowSettleMs: Long? = null
     private var foregroundReturn: ForegroundReturn? = null
-
-    /** 도착 창이 닫힌다 — 다음 착지는 창이 돌아오고 시스템이 커서를 놓은 뒤에 한다(그 전에 준 포커스는 창 제목으로 덮인다, 한소네 실측). */
-    fun onDialogClosing() {
-        windowSettleMs = DIALOG_SETTLE_MS
-    }
 
     /** 스택 화면(장소 상세)에서 돌아와 시트가 새 창으로 섰다 — 다음 착지는 화면 읽기가 창 이름을 낸 뒤에 한다. */
     fun onSheetReopening() {
@@ -297,12 +290,12 @@ class TransitSheetLanding(
     /**
      * 국면 전이의 착지 — 진행 중 착지는 낡은 대상을 좇으므로 먼저 끊고, 이 전이가 앉을 자리가 있으면 새로 건다. `lostRow`: 커서가 있던 구간 줄이 이 전이와 함께 사라졌는가(E97 D6).
      */
-    fun landTransition(old: TransitPhaseKey, new: TransitPhaseKey, segmentsEnabled: Boolean, lostRow: Boolean, waitingLabelExists: Boolean) {
+    fun landTransition(old: TransitPhaseKey, new: TransitPhaseKey, lostRow: Boolean, waitingLabelExists: Boolean) {
         val byUser = new.userSeq != old.userSeq
         // 다른 경로 페이지의 닫힘 착지가 시스템 배치를 기다리는 중이면(경로 전환 확정이 페이지를 먼저 닫았다) 새 착지가 그 기대를 물려받는다 — 페이지 교체의 커서 이동을 사용자 이동으로 세지 않게.
         val inheritsPlacement = awaitingSystemPlacement
         // 자동 넘김(E97)은 도착 문장이 끝나는 대로 넘기므로, 같은 신호를 기다리던 도착 착지가 앉기 전에 끊긴다 — 상태 문장 착지를 이어받는다. 기다리는 동안 사용자가 커서를 옮긴 것은 뺀다.
-        val autoAdvance = segmentsEnabled && !byUser && old.phase == TransitPhase.arrived && new.phase == TransitPhase.waiting
+        val autoAdvance = !byUser && old.phase == TransitPhase.arrived && new.phase == TransitPhase.waiting
         val carried = unfinished?.takeIf { autoAdvance && it.target == TransitSheetControl.status && it.movedAfter == null }
         cancel()
         // 커서를 쥔 국면 버튼이 그 국면과 함께 사라졌는가(A47 소실 복구) — 초점 관찰이 아는 마지막 노드로 가린다.
@@ -442,8 +435,6 @@ class TransitSheetLanding(
         const val SPEECH_WAIT_MS = GuideSheetLanding.SPEECH_WAIT_MS
         const val SYSTEM_PLACEMENT_SECONDS = GuideSheetLanding.SYSTEM_PLACEMENT_SECONDS
         const val SYSTEM_PLACEMENT_BURST_SECONDS = GuideSheetLanding.SYSTEM_PLACEMENT_BURST_SECONDS
-        /** 대화상자가 닫혀 창이 돌아온 뒤 시스템이 커서를 놓기까지(길찾기 확인 질문과 같은 값 — 400ms로는 제목에 남았다). */
-        const val DIALOG_SETTLE_MS = 1_000L
         /** 시트가 새 창으로 다시 선 뒤 화면 읽기가 창 이름(「하단 시트」)을 낼 때까지 — 한소네 13회에서 1.61~1.98초. 그 전에 앉으면 창 이름이 줄 출력을 덮는다. */
         const val SHEET_REOPEN_SETTLE_MS = 2_500L
         const val DIALOG_RETURN_TIMEOUT_MS = 1_500L

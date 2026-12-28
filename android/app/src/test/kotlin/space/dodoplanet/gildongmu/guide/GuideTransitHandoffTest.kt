@@ -73,11 +73,11 @@ class GuideTransitHandoffTest {
         val w = GuideTestHarness(dispatcher)
         val t = TransitGuideHarness(dispatcher, shared = w)
         w.controller.route = GuideSession::serviceStartFailed
-        GuideSession.attachForTest(w.model, w.coordinator, t.model, w.speaker, segmentsEnabled = false)
+        GuideSession.attachForTest(w.model, w.coordinator, t.model, w.speaker)
         try { body(w, t) } finally {
             w.close()
             t.close()
-            GuideSession.attachForTest(w.model, w.coordinator, segmentsEnabled = false)
+            GuideSession.attachForTest(w.model, w.coordinator)
         }
     }
 
@@ -94,7 +94,7 @@ class GuideTransitHandoffTest {
         assertFalse(t.model.isTracking)
         assertTrue(w.speaker.texts.any { it.endsWith(PREWALK_START_TAIL) }, w.speaker.texts.toString())
 
-        w.model.declarePrewalkArrival()
+        w.model.debugArrive()
         settle()
         assertFalse(w.model.isTracking)
         assertNull(w.model.ui.value.arrivalDest, "승차 전 도보는 종료 화면을 남기지 않는다")
@@ -144,7 +144,7 @@ class GuideTransitHandoffTest {
         after(610)
         assertTrue(w.model.isTracking)
         assertNotNull(w.model.ui.value.prewalkTarget, "환승 도보도 같은 연결이다")
-        w.model.declarePrewalkArrival()
+        w.model.debugArrive()
         settle()
         after(610)
         assertTrue(t.model.isTracking)
@@ -269,7 +269,7 @@ class GuideTransitHandoffTest {
         settle()
         assertTrue(w.model.isTracking)
         assertNotNull(w.model.ui.value.prewalkTarget, "재시작이 승차 전 도보 표식을 다시 건다")
-        w.model.declarePrewalkArrival()
+        w.model.debugArrive()
         settle()
         after(610)
         assertTrue(t.model.isTracking, "도착하면 다시 대중교통으로 잇는다")
@@ -340,16 +340,16 @@ class GuideTransitHandoffTest {
         assertFalse(GuideSession.isMinimized, "접힌 띠바로 서지 않는다")
     }
 
-    @Test fun `승차 전 도보 도착 뒤 대중교통은 시트를 펼친 채 선다`() = joint { w, t ->
+    @Test fun `접어 둔 채 승차 전 도보에 도착하면 대중교통도 접힌 채 선다(E97)`() = joint { w, t ->
         GuideSession.startTransit(t.request())
         settle()
         assertTrue(w.model.isTracking)
         GuideSession.isMinimized = true
-        w.model.declarePrewalkArrival()
+        w.model.debugArrive()
         settle()
         after(610)
         assertTrue(t.model.isTracking)
-        assertFalse(GuideSession.isMinimized)
+        assertTrue(GuideSession.isMinimized, "쓰던 화면을 시트가 덮지 않는다")
     }
 
     @Test fun `승차 전 도보 시작 중 서비스 시작 실패는 다리 문장을 낭독한다`() = joint { w, t ->
