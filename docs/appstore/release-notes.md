@@ -12,6 +12,70 @@
 
 ---
 
+## 3.4 (빌드 44)
+
+기준은 3.3 아카이브 커밋 `9b2dccfe`(빌드 43)이며 이후 `ios/` 커밋 65건을 판정했다. 모든 구간 보기와 자동 넘김(E97)이 정식판으로 졸업했다(위원장 판정 2026-12-29). 봉인 플래그는 `experimentalChatModelEnabled` 하나뿐이고 아래 변경과 무관하다.
+
+포함 판정:
+
+| 기능 | 커밋 | 노트 |
+|---|---|---|
+| 도착하면 다음 구간으로 저절로 넘어가고, 모든 구간을 앞뒤로 보고, 고른 구간부터 시작한다(E97, A93) | `4190a7a5`·`f91ec4b7` | ko·en 새로운 기능 세 줄 |
+| 「여기서 다시 길찾기」를 복합 경로와 갈아탈 차 대기 화면까지 넓혔다(E78) | `4190a7a5` | ko·en 새로운 기능 한 줄(복합 경로는 ko 전용이라 en에서는 대기 화면만) |
+| 채팅에서 출발지를 말해 받은 경로를 「길찾기에서 열기」로 연다(E93) | `b7a7130d`·`1e73b1f1`·`abcea0d8` | ko·en 새로운 기능 한 줄 |
+| 둘러보기의 주점(A91, 2026-12-29 「술집」에서 표현 변경) | `3f98cf89`·`77cde349` | ko·en 새로운 기능 한 줄 |
+| 탑승할 열차 후보에서 반대 방향을 뺀다 | `f4037cf0` | ko·en 개선 한 줄 |
+| 승차 중 남은 정거장을 지금 역부터 센다(A95) | `469c1703` | ko·en 개선 한 줄 |
+| 안내 「주변 확인」에서 장소 상세가 열린다(A97) | `254adbe9` | ko·en 개선 한 줄 |
+| 채팅에서 연 장소 상세의 길찾기가 채팅 뒤에 가려지지 않는다(A89) | `3f98cf89`·`96154f75` | ko·en 개선 한 줄 |
+| 비한국어 안내의 목적지 로마자 이름, 무장애 관광지·아이 놀 곳의 영문 주소(E94) | `1c22bff6`·`78155ede`·`d3157cda`·`9af8c10f`·`ef41a4b9` | en 개선 한 줄 |
+
+제외 근거: 도보 중 목적지를 바꿀 때 대중교통 연결을 끊는 수정은 드문 경우라 뺐다. 서버에서만 바뀐 것(9호선 도착, 영어 도착 문장, A92)은 3.3 사용자에게도 이미 닿았다. 실험판 진단 기록, 리팩터, 테스트·문서 커밋은 정식판 체감 변화가 없다.
+
+새 서버 의존: 2026-12-29 프로덕션에서 ko·en으로 실호출해 확인했다. `/api/address/english`는 두 주소의 영문을, `/api/nearby/overview?places=1&bars=1`은 `bar` 목록을, `/api/chat`은 능력 `route-open`을 신고했을 때 `route-open` 카드를 돌려줬다.
+
+심사 노트 판정: **승계한다(`--review-notes` 미사용).** ASC 3.3 실값(2,935자)에 이번 판에서 거짓이 되는 문장이 없고, 새 권한·새 데이터 유형·새 제3자가 없다.
+
+한국어 노트는 사실 목록만 받은 agy가 `tone-polish` 기준(`product_copy`)으로 새로 쓰고, 3.3 코드와 대조한 뒤 위원장이 두 번 고쳐 확정했다(2026-12-29).
+
+### ko
+
+```
+새로운 기능
+- 기존 대중교통 안내의 ‘진행 상황’ 버튼을 없애고 더 직관적인 구간 미리보기 UI를 도입했습니다. 이제 도보, 대중교통, 자동차 중 두 가지 이상이 포함된 경로의 실시간 안내 화면에서 ‘이전 구간 보기’와 ‘다음 구간 보기’를 눌러 전체 경로를 한 구간씩 살펴볼 수 있습니다. 다른 구간을 확인하는 동안에도 현재 안내는 계속됩니다.
+- 다른 구간을 살펴보다가 ‘이 구간 안내 시작’을 누르면 실시간 안내를 그 구간으로 전환할 수 있습니다.
+- 대중교통이 포함된 경로의 실시간 안내에서 내릴 역이나 정류장에 도착하면 다음 구간 안내가 자동으로 시작됩니다.
+- 대중교통 안내 중 ‘여기서 다시 길찾기’ 버튼이 환승을 기다리는 화면에도 나타납니다. 이제 환승을 기다리다가 잘못 내린 것을 알았을 때도 현재 위치에서 경로를 다시 찾을 수 있습니다. 자동차와 대중교통이 함께 포함된 경로 안내에서도 이 버튼을 쓸 수 있습니다.
+- 기존에는 채팅 답변의 ‘길찾기에서 열기’ 버튼은 현재 위치에서 출발하는 경로에만 나왔습니다. 이제 출발지와 도착지를 함께 넣어 경로를 물어도 나옵니다. 이 버튼을 눌러 길찾기 화면에서 그 경로를 바로 확인할 수 있습니다.
+- 내 주변 탭의 ‘둘러보기’에서 주점에 대한 행을 별도로 추가했습니다.
+
+개선
+- 대중교통 안내 중 일부 사례에서 탑승할 열차 목록에 반대 방향 열차가 표시되던 문제를 고쳤습니다.
+- 지하철이나 버스로 이동할 때 남은 정거장 수를 구간 전체가 아니라 현재 역이나 정류장부터 세도록 고쳤습니다.
+- 실시간 안내 화면의 ‘주변 확인’에서 장소를 눌러도 장소 상세 정보가 열리지 않던 문제를 고쳤습니다.
+- 채팅에서 장소 상세 정보를 열고 ‘길찾기’를 눌렀을 때 길찾기 화면이 채팅 뒤에 가려지던 문제를 고쳤습니다.
+```
+
+### en
+
+```
+New
+- We replaced the “Progress” button in transit guidance with a more intuitive way to preview segments. During live guidance on routes that combine walking and public transit, you can now use “View previous segment” and “View next segment” to step through the full route one segment at a time. Your current guidance keeps running while you look at other segments.
+- While viewing another segment, tap “Start guidance for this segment” to switch live guidance to that segment.
+- During live guidance on routes with public transit, guidance for the next segment now starts automatically when you arrive at the station or stop where you get off.
+- During transit guidance, the “Find a route from here” button now also appears while you are waiting to transfer. If you realize then that you got off at the wrong station or stop, you can still find a new route from your current location.
+- Until now, the “Open in Directions” button in Chat replies appeared only for routes from your current location. It now also appears when you ask for a route with both a starting point and a destination. Tap it to open that route on the Directions screen.
+- In the Nearby tab, “Look around” now has a separate line for bars.
+
+Improvements
+- Fixed an issue during transit guidance where, in some cases, trains heading in the opposite direction appeared in the list of trains to board.
+- The number of stops left while you ride a subway or bus is now counted from your current station or stop, not for the whole segment.
+- Fixed an issue on the live guidance screen where tapping a place in “Check surroundings” did not open place details.
+- Fixed an issue where opening place details from Chat and tapping “Directions” left the Directions screen hidden behind Chat.
+- Live guidance now speaks Romanized destination names in more situations.
+- Addresses in the lists of barrier-free attractions and places for kids are now shown in English.
+```
+
 ## 3.3 (빌드 43)
 
 기준은 3.2 아카이브 커밋 `558a49b8`(빌드 42)이며 이후 커밋 34건(`ios/` 5건)을 판정했다. 역 조회 좌표 전송(A87·A88)과 기기 음성 합성기 갇힘 복구(A86)가 담긴다. 봉인 플래그는 `experimentalChatModelEnabled` 하나뿐이고 아래 변경과 무관하다.
