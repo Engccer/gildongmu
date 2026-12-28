@@ -166,6 +166,7 @@ final class TransitGuideModel {
         let labelRoman: String?
         var phase: Phase
         var fetchedAt: Date?
+        var spokenLabel: String { spokenPlaceName(label: label, roman: labelRoman) }
         enum Phase: Equatable { case loading, loaded(TransitRouteResult), empty, failed }
     }
     private(set) var pendingDestChange: PendingDestChange?

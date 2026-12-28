@@ -568,12 +568,13 @@ struct GuideBandView: View {
         let leg = transit.currentLeg
         // 노선을 모르면(E76 후속 ⓕ) 번호 자리가 없는 전용 문장을 쓴다(조각 조립이 아니라 키 하나 — 언어별 어순).
         let lineUnconfirmed = leg.map { transitRideLineUnconfirmed($0, lock: transit.state?.lock) } == true
+        // 재선택한 역이 있으면 시트의 대기 문장처럼 그 역을 말한다.
+        let shown = leg.map { transit.displayLeg($0, useOverride: true) }
         switch guideBandSummary(
-            phase: transit.state?.phase, boardStop: leg?.boardName, line: leg?.lineName,
+            phase: transit.state?.phase, boardStop: shown.map { displayLabelText($0.board) },
+            line: shown.map { displayLabelText($0.line) },
             remaining: transit.state?.remaining, hasWalkHandoff: transit.pendingWalkHandoff != nil,
-            destChangeLabel: transit.pendingDestChange.map {
-                TransitWalkLegText.destinationName(label: $0.label, roman: $0.labelRoman, english: transitGuideIsEn) ?? $0.label
-            },
+            destChangeLabel: transit.pendingDestChange?.spokenLabel,
             destChangeFailed: {
                 switch transit.pendingDestChange?.phase {
                 case .failed, .empty: true

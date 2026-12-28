@@ -333,6 +333,11 @@ func displayLabelText(_ label: TransitLabel) -> String {
     transitGuideIsEn ? (label.en ?? label.ko) : label.ko
 }
 
+/// 띠·제목·버튼의 문장에 넣는 장소 이름 — 영어 화면이면 라틴 표기, 없으면 원문.
+func spokenPlaceName(label: String, roman: String?) -> String {
+    TransitWalkLegText.destinationName(label: label, roman: roman, english: transitGuideIsEn) ?? label
+}
+
 struct TransitAltRoutesSheet: View {
     let model: TransitGuideModel
     /// 새 경로로 바꿨다 — 닫힌 뒤의 착지는 안내 시트가 맡는다.

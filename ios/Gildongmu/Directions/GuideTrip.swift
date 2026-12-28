@@ -11,6 +11,7 @@ struct GuideTrip {
         let label: String
         let roman: String?
         let dest: BeaconDest
+        var spokenLabel: String { spokenPlaceName(label: label, roman: roman) }
     }
 
     /// 앞 도보 분을 지우지 않은 경로.

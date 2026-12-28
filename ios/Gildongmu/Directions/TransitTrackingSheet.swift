@@ -455,9 +455,10 @@ struct TransitTrackingSheet: View {
     }
 
     private func surroundingsHeading(_ anchor: TransitSurroundingsAnchor) -> String {
-        switch anchor {
-        case let .currentStation(s): appLocalized("transitGuide.surroundingsAnchorCurrent", s.name)
-        case let .alightStop(s): appLocalized("transitGuide.surroundingsAnchorAlight", s.name)
+        let name = displayLabelText(anchor.label)
+        return switch anchor {
+        case .currentStation: appLocalized("transitGuide.surroundingsAnchorCurrent", name)
+        case .alightStop: appLocalized("transitGuide.surroundingsAnchorAlight", name)
         }
     }
 
@@ -482,7 +483,8 @@ struct TransitTrackingSheet: View {
                             if model.commitDestinationChange(entry.route) {
                                 onDestinationCommitted(.place(
                                     label: pending.label,
-                                    lat: pending.dest.lat, lng: pending.dest.lng))
+                                    lat: pending.dest.lat, lng: pending.dest.lng,
+                                    labelRoman: pending.labelRoman))
                                 // 넘겨 보던 화면은 새 경로와 함께 사라진다 — 먼저 되돌려야 착지 대상이 상태 문장이다.
                                 viewed = nil
                                 landControlFocus(.status, proxy: proxy)
@@ -500,7 +502,7 @@ struct TransitTrackingSheet: View {
                     landControlFocus(.status, proxy: proxy)
                 }
             } header: {
-                Text(appLocalized("ios.transitGuide.destChangeHeading", pending.label))
+                Text(appLocalized("ios.transitGuide.destChangeHeading", pending.spokenLabel))
                     .accessibilityAddTraits(.isHeader)
             }
         }
@@ -941,8 +943,8 @@ struct TransitTrackingSheet: View {
         if let trip = GuideSession.shared.trip {
             landingTarget(
                 Text(appLocalized("transitGuide.recoveryAskGoal")).accessibilityAddTraits(.isHeader), .recoveryGoal)
-            Button(appLocalized("transitGuide.recoveryGoal", trip.transitEnd.label)) { model.recoverTo(.transitEnd) }
-            Button(appLocalized("transitGuide.recoveryGoal", trip.finalDest.label)) { model.recoverTo(.finalDest) }
+            Button(appLocalized("transitGuide.recoveryGoal", trip.transitEnd.spokenLabel)) { model.recoverTo(.transitEnd) }
+            Button(appLocalized("transitGuide.recoveryGoal", trip.finalDest.spokenLabel)) { model.recoverTo(.finalDest) }
             Button(appLocalized("transitGuide.recoveryCancel")) {
                 model.cancelRecovery()
                 landControlFocus(.status, proxy: proxy)

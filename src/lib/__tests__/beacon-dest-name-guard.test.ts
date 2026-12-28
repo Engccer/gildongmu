@@ -47,7 +47,9 @@ describe("도보 목적지 이름은 통지 언어로 판정한다(A55)", () => 
     const band = app.slice(app.indexOf("private var summaryText: String"));
     expect(band).toContain("let beaconDest = beacon.spokenDestinationName ?? beacon.destinationLabel");
     expect(band).toContain("?? transit.spokenDestinationName ?? transit.destinationLabel)");
-    expect(band).toMatch(/destChangeLabel: transit\.pendingDestChange\.map \{\s+TransitWalkLegText\.destinationName\(/);
+    expect(band).toContain("destChangeLabel: transit.pendingDestChange?.spokenLabel,");
+    const names = readFileSync(join(DIR, "GuideOverviewSheet.swift"), "utf8");
+    expect(names).toContain("TransitWalkLegText.destinationName(label: label, roman: roman, english: transitGuideIsEn) ?? label");
     expect(band).not.toMatch(/appLocalized\([^()]*beacon\.destinationLabel/);
   });
 
