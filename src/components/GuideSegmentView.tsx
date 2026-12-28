@@ -2,6 +2,7 @@
 
 import { useCallback, useLayoutEffect, useRef, useState, type ComponentProps, type RefObject } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { endpointName } from "@/lib/bilingual-name";
 import { prefersEnglish } from "@/lib/data-locale";
 import { joinText } from "@/lib/format";
 import { guideSegmentStep, type GuideSegment } from "@/lib/guide-segments";
@@ -28,7 +29,8 @@ const primaryButton = "min-h-11 rounded-md border border-blue-700 px-3 text-sm t
 export function useSegmentText() {
   const t = useTranslations("transitGuide");
   const tRoute = useTranslations("route.transit");
-  const isEn = prefersEnglish(useLocale());
+  const locale = useLocale();
+  const isEn = prefersEnglish(locale);
 
   /** descriptor → 화면 문자열(조각을 각자 조회해 쉼표로 잇는다, 빈 조각 제거). */
   const render = (d: TransitTextLine): string =>
@@ -78,7 +80,10 @@ export function useSegmentText() {
       case "egressWalk":
         return t("segmentWalk", { name: journey?.egressLabel ?? "" });
       case "taxiOut":
-        return t("segmentCar", { name: trip.finalDest?.name ?? "", minutes: journey?.taxiOutMinutes ?? 0 });
+        return t("segmentCar", {
+          name: trip.finalDest ? endpointName(locale, trip.finalDest.name, trip.finalDest.roman).primary : "",
+          minutes: journey?.taxiOutMinutes ?? 0,
+        });
     }
   };
 

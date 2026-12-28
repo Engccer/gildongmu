@@ -1,8 +1,10 @@
 "use client";
 
 import { useLayoutEffect, useRef } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import type { TransitRecoveryFailure, useTransitRecovery } from "@/hooks/useTransitRecovery";
+import { endpointName } from "@/lib/bilingual-name";
+import { hasHangul } from "@/lib/format";
 import type { GuideTripPlace } from "@/lib/guide-trip";
 import { JourneyStationField } from "./JourneyStationField";
 import { StationPicker } from "./StationPicker";
@@ -35,9 +37,10 @@ export function TransitRecovery({
   walkOffered: (end: GuideTripPlace) => boolean;
   onWalk: () => void;
   onCancel: () => void;
-  announce: (text: string, lang?: "ko") => void;
+  announce: (text: string, lang?: "ko", stays?: boolean) => void;
 }) {
   const t = useTranslations("transitGuide");
+  const locale = useLocale();
   const { step } = recovery;
   const headingRef = useRef<HTMLHeadingElement>(null);
   const lineRef = useRef<HTMLParagraphElement>(null);
@@ -56,17 +59,21 @@ export function TransitRecovery({
             {t("recoveryAskGoal")}
           </h4>
           <div className="mt-1 flex flex-wrap gap-2">
-            {step.ends.map((end) => (
-              <button
-                key={end.name}
-                type="button"
-                onClick={() => recovery.pickGoal(end)}
-                className={secondaryButton}
-                lang={isEn && /[가-힣]/.test(end.name) ? "ko" : undefined}
-              >
-                {t("recoveryGoal", { name: end.name })}
-              </button>
-            ))}
+            {step.ends.map((end) => {
+              // 비-ko 화면은 라틴 표기로 묻는다(E94). 모르면 원명이고 한국어로 읽힌다.
+              const name = endpointName(locale, end.name, end.roman).primary;
+              return (
+                <button
+                  key={end.name}
+                  type="button"
+                  onClick={() => recovery.pickGoal(end)}
+                  className={secondaryButton}
+                  lang={isEn && hasHangul(name) ? "ko" : undefined}
+                >
+                  {t("recoveryGoal", { name })}
+                </button>
+              );
+            })}
           </div>
           <button type="button" onClick={onCancel} className={`mt-2 ${secondaryButton}`}>
             {t("recoveryCancel")}
