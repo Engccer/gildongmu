@@ -1039,7 +1039,7 @@ function formatWhereAmI(body: { data: WhereAmIItem | null }): string[] {
   return lines.length > 0 ? lines : ["현재 위치 정보를 확인할 수 없습니다."];
 }
 
-const OVERVIEW_LABEL_KO = { food: "식당", cafe: "카페", bar: "술집", kids: "아이 놀 곳", events: "문화 행사", barrierFree: "무장애 관광지" } as const;
+const OVERVIEW_LABEL_KO = { food: "식당", cafe: "카페", bar: "주점", kids: "아이 놀 곳", events: "문화 행사", barrierFree: "무장애 관광지" } as const;
 
 /**
  * "가장 가까운 곳은 {첫 곳}이고, {나머지}가 있습니다." — 거리·방위를 이름 앞에 두는 어순
