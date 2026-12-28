@@ -1497,7 +1497,18 @@
     <string name="transitGuide_reboardStopPrompt">今どの停留所にいますか。</string>
     <string name="transitGuide_recoveryAskGoal">どこまでの経路を探しますか？</string>
     <string name="transitGuide_recoveryCancel">経路の再検索を取り消す</string>
+    <string name="transitGuide_recoveryFailed">ルート検索に失敗しました。</string>
+    <string name="transitGuide_recoveryFindStation">一覧にない駅を探す</string>
     <string name="transitGuide_recoveryGoal">%1$sまで</string>
+    <string name="transitGuide_recoveryLoading">新しいルートを検索しています。</string>
+    <string name="transitGuide_recoveryNoGuidable">ここからリアルタイムで案内できる公共交通の経路がありません。</string>
+    <string name="transitGuide_recoveryNoLocation">現在地を確認できず、経路を再検索できませんでした。</string>
+    <string name="transitGuide_recoveryNoRoute">ここから行ける公共交通機関の経路がありません。</string>
+    <string name="transitGuide_recoveryRetry">再試行</string>
+    <string name="transitGuide_recoveryStart">ここから経路を再検索</string>
+    <string name="transitGuide_recoveryStationField">今いる駅</string>
+    <string name="transitGuide_recoveryStationSearch">今いる駅を検索</string>
+    <string name="transitGuide_recoveryWalk">目的地まで歩く</string>
     <string name="transitGuide_refresh">更新</string>
     <string name="transitGuide_remainingArrival">%1$s時%2$s分着予定</string>
     <string name="transitGuide_remainingCount">残り%1$s駅。</string>
@@ -1509,6 +1520,7 @@
     <string name="transitGuide_remainingWalk">残り徒歩約%1$s分</string>
     <string name="transitGuide_reselectVehicle">別の車両を選ぶ</string>
     <string name="transitGuide_resumed">案内を再開します。</string>
+    <string name="transitGuide_routeSwitched">経路を変更しました。</string>
     <string name="transitGuide_segmentCar">%1$sまで自動車で%2$s分</string>
     <string name="transitGuide_segmentPreview">%1$s区間中%2$s番目の区間を先に確認。</string>
     <string name="transitGuide_segmentReview">%1$s区間中%2$s番目の区間を再確認。</string>
@@ -1549,6 +1561,8 @@
     <string name="transitGuide_surroundingsAnchorCurrent">現在駅 %1$s の周辺</string>
     <string name="transitGuide_terminatesEarly">%1$s行き、%2$sまで行きません</string>
     <string name="transitGuide_trackingStarted">追跡を開始します。</string>
+    <string name="transitGuide_transferWalkCancelledWith">%1$s。公共交通案内も終了しました。</string>
+    <string name="transitGuide_transferWalkLostWith">%1$s。徒歩案内を止めて乗車待ちに進みます。</string>
     <string name="transitGuide_untrackable">この区間はリアルタイム情報が提供されていません。</string>
     <string name="transitGuide_upstreamFailed">リアルタイム信号が途切れました。</string>
     <string name="transitGuide_vehiclePassed">選択した車両が%1$sを通過したようです。</string>
@@ -1568,6 +1582,7 @@
     <string name="transitGuide_waitingCount">乗車候補%1$s件。</string>
     <string name="transitGuide_waitingLabel">乗車する車両を選んでください</string>
     <string name="transitGuide_waitingLabelAboard">乗っている車両を選択してください</string>
+    <string name="transitGuide_walkHaltedToWait">徒歩案内が止まったため、乗車待ちに移りました。</string>
     <string name="transitGuide_walkHandoffStart">残りの徒歩案内を開始</string>
     <string name="voice_cancelled">音声入力をキャンセルしました。</string>
     <string name="voice_errors_mic_denied">マイクの許可が必要です。ブラウザの設定で許可してください。</string>

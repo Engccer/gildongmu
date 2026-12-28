@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import {
   useRouteGuide,
@@ -11,6 +11,7 @@ import {
 } from "@/hooks/useRouteGuide";
 import { formatDistance, joinText } from "@/lib/format";
 import { SurroundingsScene } from "@/components/SurroundingsScene";
+import { GuidePanel } from "./GuidePanel";
 
 /** 화면 켜기 힌트 영구 해제(피드백 라운드1 13번, iOS UserDefaults 미러). */
 const SCREEN_HINT_DISMISSED_KEY = "gildongmu:screen-hint-dismissed";
@@ -56,8 +57,11 @@ export function DistanceBeacon({
   via,
   arrivalText,
   exitLead,
+  leadsToNextSegment,
   onUserStop,
   onFailure,
+  viewedContent = null,
+  footer = null,
 }: {
   dest: RouteGuideDest;
   /** 안내 수단(B1 §4.1 봉인 구성 키). 장소 상세는 walk 고정, 길찾기 뷰는 버튼별. */
@@ -89,9 +93,10 @@ export function DistanceBeacon({
   autoStart?: boolean;
   /**
    * 마운트 시 트리거로 포커스 선점(대중교통→도보 핸드오프, §14.2) — 직전 컨트롤
-   * (다음 구간 버튼)이 사라진 전이에서 다음 행동으로 커서를 옮긴다(헌장 §5).
+   * (다음 구간 버튼)이 사라진 전이에서 다음 행동으로 커서를 옮긴다(헌장 §5). `"ifLost"`는 저절로 넘어온 자리(E97 D4)다 —
+   * 사용자가 누른 것이 아니므로 커서가 갈 곳을 잃었을 때만 옮긴다.
    */
-  focusTriggerOnMount?: boolean;
+  focusTriggerOnMount?: boolean | "ifLost";
   triggerLabel?: string;
   /**
    * 트리거로 세션을 시작한 직후 1회(startOnOpen·autoStart 전용). 호출부가 시작 고지를
@@ -128,6 +133,12 @@ export function DistanceBeacon({
   onUserStop?: () => void;
   /** 위치 권한 거부·미지원 1회(E70-f §7.3) — `useRouteGuide` 동명 옵션 그대로(`"start"` = 첫 fix 전). */
   onFailure?: (when: "start" | "running") => void;
+  /** 이 구간 뒤에 이어 안내할 구간이 있는가(E97) — `useRouteGuide` 동명 옵션 그대로. */
+  leadsToNextSegment?: boolean;
+  /** 넘겨 본 다른 구간의 내용(E97 D3). 있으면 이 안내의 정보 줄·버튼 자리에 대신 선다. 안내는 그대로 돈다. */
+  viewedContent?: ReactNode;
+  /** 복합·대중교통 인계 안내의 하단 구간 버튼. 있으면 종료 버튼을 같은 하단에 둔다. */
+  footer?: ReactNode;
 }) {
   const t = useTranslations("beacon");
   const tGuide = useTranslations("guide");
@@ -146,7 +157,7 @@ export function DistanceBeacon({
     dest,
     kind,
     { accessible, variant },
-    { onSessionEnd, via, arrivalText, onFailure, exitLead },
+    { onSessionEnd, via, arrivalText, onFailure, exitLead, leadsToNextSegment },
   );
 
   /** 남은 거리 행의 거리 조각 — 목표(N4 2026-09-24 §5.2)에 따라 라벨이 값과 함께 바뀐다. */
@@ -193,9 +204,23 @@ export function DistanceBeacon({
     }
   }, [guide.showReroute]);
 
+  // 구간 보기에서 돌아오면 정보 줄에 앉는다(E97). 그 줄은 국면에 따라 사라지므로 잃은 포커스를 남은 줄이나 트리거로 되찾는다.
+  const sectionRef = useRef<HTMLElement>(null);
+  const heldLineRef = useRef<Element | null>(null);
+  useLayoutEffect(() => {
+    if (!heldLineRef.current || heldLineRef.current.isConnected) return;
+    heldLineRef.current = null;
+    if (document.activeElement !== document.body && document.activeElement !== null) return;
+    const fallback = footer ? stopToggleRef.current : triggerRef.current;
+    (sectionRef.current?.querySelector<HTMLElement>("[data-guide-line]") ?? fallback)?.focus();
+  });
+
   // 핸드오프 마운트 포커스(§14.2) — 페인트 전 선점(레이아웃 이펙트, 재실행 없음).
   useLayoutEffect(() => {
-    if (focusTriggerOnMount) triggerRef.current?.focus();
+    const lost = document.activeElement === document.body || document.activeElement === null;
+    if (focusTriggerOnMount === true || (focusTriggerOnMount === "ifLost" && lost)) {
+      (stopToggleRef.current ?? triggerRef.current)?.focus();
+    }
     // 마운트 1회 계약 — prop은 마운트 시점에만 의미가 있다.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -223,7 +248,13 @@ export function DistanceBeacon({
   }, [tracking]);
   useEffect(() => () => onActiveChangeRef.current?.(false), []);
 
-  if (!guide.supported) return null;
+  if (!guide.supported && !footer) return null;
+
+  const stopFromFooter = () => {
+    onUserStop?.();
+    if (tracking) guide.stop();
+    else onSessionEnd?.("ended");
+  };
 
   const togglePanel = () => {
     // 시작/중지 겸용 트리거(startOnOpen·autoStart)는 **추적 상태로 동작을 고른다** — 라벨이 이미
@@ -231,6 +262,7 @@ export function DistanceBeacon({
     // 끝내면(웹 claim 규칙 — 도보 줄 바꾸기, E42 접근성 감사 M1) 패널은 열린 채 추적만 멈춘다.
     // 그때 "안내 시작"이라 읽히는 버튼이 접기만 하면 라벨 거짓말이다.
     if ((startOnOpen || autoStart) && !tracking) {
+      if (footer) stopToggleRef.current?.focus();
       guide.start();
       onStart?.();
       setOpen(true);
@@ -249,30 +281,29 @@ export function DistanceBeacon({
   const controlClass =
     "mt-2 inline-flex min-h-11 items-center rounded-md border border-accent px-4 text-sm font-medium text-accent";
 
-  return (
-    <section className="mt-4">
-      {/* disclosure 트리거 — 형제 트리거 버튼과 동급(border-accent). 패널은 조건부
-          렌더라 aria-controls는 닫힘 시 dangling되므로 생략(형제 동형, aria-expanded
-          만으로 disclosure 상태 전달 충분 — First Rule of ARIA). */}
-      <button
-        ref={triggerRef}
-        type="button"
-        onClick={togglePanel}
-        aria-expanded={open}
-        className="min-h-11 rounded-md border border-accent px-4 py-2 text-sm font-medium text-accent"
-      >
-        {/* startOnOpen 트리거는 시작/중지를 겸하므로 추적 중엔 라벨이 곧 상태 신호다
-            — "시작"이라 읽히는데 누르면 세션이 끝나는 라벨 거짓말 금지(a11y 감사). */}
-        {(startOnOpen || autoStart) && tracking ? t("stop") : (triggerLabel ?? t("walkHeading"))}
-      </button>
+  const body = (
+    <>
+      {/* disclosure 트리거는 세션 시작 및 일반 비콘의 열기·닫기를 맡는다. */}
+      {guide.supported && (!footer || !tracking) && (
+        <button
+          ref={triggerRef}
+          type="button"
+          onClick={togglePanel}
+          aria-expanded={open}
+          className="min-h-11 rounded-md border border-accent px-4 py-2 text-sm font-medium text-accent"
+        >
+          {(startOnOpen || autoStart) && tracking ? t("stop") : (triggerLabel ?? t("walkHeading"))}
+        </button>
+      )}
 
-      {open && (
+      {open && viewedContent && <div className="mt-2">{viewedContent}</div>}
+      {open && guide.supported && !viewedContent && (
         <div className="mt-2">
           {/* 강등 사유 상시 표시(E16 축2 §A2). ⚠ 종전 "직선거리 기준입니다."를 대체한다 —
               강등 상태에 **모드 이름을 주지 않는다**(이름을 주면 고를 수 있는 모드로 읽힌다).
               시작 통지는 1회뿐이라 세션 도중 들어온 SR 사용자에게는 이 줄이 유일한 신호다. */}
           {tracking && guide.degradeText && (
-            <p className="text-xs text-muted">
+            <p tabIndex={-1} data-guide-line className="text-xs text-muted">
               {guide.degradeText}
             </p>
           )}
@@ -302,7 +333,7 @@ export function DistanceBeacon({
             {/* 상태 신호는 라벨 교체가 전부다 — aria-pressed 병기는 "안내 중지,
                 선택됨"처럼 모호한 이중 상태를 만든다(W3C APG, a11y 감사).
                 startOnOpen 패널에선 트리거가 시작/중지를 겸해 이 토글이 잉여다. */}
-            {!(startOnOpen || autoStart) && (
+            {!footer && !(startOnOpen || autoStart) && (
               <button
                 ref={stopToggleRef}
                 type="button"
@@ -354,7 +385,7 @@ export function DistanceBeacon({
               값이라 live region 밖 일반 텍스트로만 둔다(polite에 태우면 통지 스팸).
               이탈 중엔 경로 잔여가 거짓이므로 숨긴다(3-state 정직). */}
           {tracking && guide.mode === "detail" && !guide.offRoute && guide.progress && (
-            <p className="mt-2 text-sm">
+            <p tabIndex={-1} data-guide-line className="mt-2 text-sm">
               {/* 횡단 중엔 횡단보도 끝까지의 거리(E62 판정 4 — 말 없이 화면에만). */}
               {guide.liveRows.crossing ??
                 joinText(
@@ -370,7 +401,7 @@ export function DistanceBeacon({
               null이라 행이 없다. walk에선 currentText가 항상 null이라 자동 부재.
               이탈 중엔 경로 밖이라 숨긴다. 표시 줄일 뿐 통지하지 않는다(A40 — 창구는 화면 소유). */}
           {tracking && guide.mode === "detail" && !guide.offRoute && guide.currentText && (
-            <p className="mt-1 text-sm">
+            <p tabIndex={-1} data-guide-line className="mt-1 text-sm">
               {guide.currentText}
             </p>
           )}
@@ -380,7 +411,7 @@ export function DistanceBeacon({
               가리지 않는다 — 리듀서가 윗줄(이탈 문장)·아랫줄(비움)을 소유한다(F2).
               빈 값은 요소 제거(빈 텍스트 낭독 금지). */}
           {tracking && guide.mode === "detail" && guide.liveRows.top && (
-            <p className="mt-1 text-sm">
+            <p tabIndex={-1} data-guide-line className="mt-1 text-sm">
               {guide.liveRows.top}
             </p>
           )}
@@ -398,6 +429,27 @@ export function DistanceBeacon({
             headingLevel={3}
           />
         </div>
+      )}
+    </>
+  );
+
+  return (
+    <section
+      ref={sectionRef}
+      className="mt-4"
+      onFocus={(e) => {
+        heldLineRef.current = e.target.hasAttribute("data-guide-line") ? e.target : null;
+      }}
+      onBlur={(e) => {
+        if (e.target.isConnected) heldLineRef.current = null;
+      }}
+    >
+      {open && footer ? (
+        <GuidePanel buttons={footer} onStop={stopFromFooter} stopRef={stopToggleRef}>
+          {body}
+        </GuidePanel>
+      ) : (
+        body
       )}
     </section>
   );

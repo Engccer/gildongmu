@@ -1684,6 +1684,12 @@
     "dest",
     "stop"
   ],
+  "transitGuide.transferWalkCancelledWith": [
+    "reason"
+  ],
+  "transitGuide.transferWalkLostWith": [
+    "reason"
+  ],
   "transitGuide.vehiclePassed": [
     "stop"
   ],

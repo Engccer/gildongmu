@@ -1497,7 +1497,18 @@
     <string name="transitGuide_reboardStopPrompt">À quel arrêt de bus êtes-vous maintenant ?</string>
     <string name="transitGuide_recoveryAskGoal">Jusqu\'où chercher le nouvel itinéraire ?</string>
     <string name="transitGuide_recoveryCancel">Annuler la recherche d\'itinéraire</string>
+    <string name="transitGuide_recoveryFailed">Échec de la recherche d\'itinéraire.</string>
+    <string name="transitGuide_recoveryFindStation">Chercher une station absente de la liste</string>
     <string name="transitGuide_recoveryGoal">Jusqu\'à %1$s</string>
+    <string name="transitGuide_recoveryLoading">Recherche de nouveaux itinéraires.</string>
+    <string name="transitGuide_recoveryNoGuidable">Aucun itinéraire en transports en commun depuis ici ne peut être guidé en temps réel.</string>
+    <string name="transitGuide_recoveryNoLocation">Impossible d\'obtenir votre position actuelle, l\'itinéraire n\'a pas été recherché.</string>
+    <string name="transitGuide_recoveryNoRoute">Aucun itinéraire en transports en commun depuis ici.</string>
+    <string name="transitGuide_recoveryRetry">Réessayer</string>
+    <string name="transitGuide_recoveryStart">Rechercher un itinéraire d\'ici</string>
+    <string name="transitGuide_recoveryStationField">Station où vous êtes</string>
+    <string name="transitGuide_recoveryStationSearch">Rechercher la station où vous êtes</string>
+    <string name="transitGuide_recoveryWalk">Marcher jusqu\'à la destination</string>
     <string name="transitGuide_refresh">Actualiser</string>
     <string name="transitGuide_remainingArrival">Arrivée prévue à %1$s h %2$s</string>
     <string name="transitGuide_remainingCount">{1, plural, one {%1$s arrêt restant} other {%1$s arrêts restants}}.</string>
@@ -1509,6 +1520,7 @@
     <string name="transitGuide_remainingWalk">Encore environ %1$s min à pied</string>
     <string name="transitGuide_reselectVehicle">Choisir un autre véhicule</string>
     <string name="transitGuide_resumed">Reprise du guidage.</string>
+    <string name="transitGuide_routeSwitched">Itinéraire modifié.</string>
     <string name="transitGuide_segmentCar">%2$s min en voiture jusqu\'à %1$s</string>
     <string name="transitGuide_segmentPreview">Aperçu du segment %2$s sur %1$s.</string>
     <string name="transitGuide_segmentReview">Retour sur le segment %2$s sur %1$s.</string>
@@ -1549,6 +1561,8 @@
     <string name="transitGuide_surroundingsAnchorCurrent">Autour de la station actuelle, %1$s</string>
     <string name="transitGuide_terminatesEarly">Direction %1$s, ne dessert pas %2$s</string>
     <string name="transitGuide_trackingStarted">Suivi démarré.</string>
+    <string name="transitGuide_transferWalkCancelledWith">%1$s. Le guidage des transports est également terminé.</string>
+    <string name="transitGuide_transferWalkLostWith">%1$s. Guidage à pied arrêté ; passage à l\'attente d\'embarquement.</string>
     <string name="transitGuide_untrackable">Pas d\'informations en direct pour ce segment.</string>
     <string name="transitGuide_upstreamFailed">Signal en direct perdu.</string>
     <string name="transitGuide_vehiclePassed">Le véhicule sélectionné semble avoir quitté %1$s.</string>
@@ -1568,6 +1582,7 @@
     <string name="transitGuide_waitingCount">{1, plural, one {%1$s option d\'embarquement} other {%1$s options d\'embarquement}}.</string>
     <string name="transitGuide_waitingLabel">Choisissez votre véhicule</string>
     <string name="transitGuide_waitingLabelAboard">Sélectionnez le véhicule dans lequel vous êtes</string>
+    <string name="transitGuide_walkHaltedToWait">Le guidage à pied s\'est arrêté ; vous êtes maintenant en attente d\'embarquement.</string>
     <string name="transitGuide_walkHandoffStart">Démarrer le guidage à pied restant</string>
     <string name="voice_cancelled">Dictée annulée.</string>
     <string name="voice_errors_mic_denied">L\'autorisation du microphone est requise. Veuillez l\'autoriser dans les paramètres du navigateur.</string>
