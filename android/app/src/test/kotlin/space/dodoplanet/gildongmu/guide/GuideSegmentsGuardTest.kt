@@ -100,7 +100,8 @@ class GuideSegmentsGuardTest {
         inOrder(body(walk, "stop"), "if (pendingEndReason == BeaconEndReason.arrived) onArrivedStop?.invoke()", "controller.stop(it)")
         inOrder(body(session, "transitArrived"), "segmentStep(viewed = null).next == null) return false", "beginHold()", "advanceJob = uiScope.launch")
         assertTrue("walk.onArrivedStop" !in session, "배선은 `wireWalkHooks` 한 곳")
-        inOrder(body(session, "wireWalkHooks"), "onArrivedStop = ::beaconArrived", "onDestinationChanged = { trip = null }")
+        inOrder(body(session, "wireWalkHooks"), "onArrivedStop = ::beaconArrived", "onDestinationChanged = ::tripDestinationChanged")
+        inOrder(body(session, "tripDestinationChanged"), "trip = null", "cancelPrewalk()", "prewalkRestart = null")
         assertEquals(3, count(session, """\bwireWalkHooks\("""), "정의, 앱 조립, 테스트 조립")
         assertTrue("model.tripHost = this" in body(session, "wireTransitHooks"))
     }
@@ -117,8 +118,8 @@ class GuideSegmentsGuardTest {
     @Test fun `넘기는 주체는 세션 소유자이고 사용자 조작이 아니다`() {
         assertTrue("if (transit.startLeg(leg + 1, byUser = false, fresh = null)) acceptWalkHandoff()" in body(session, "advanceNow"))
         assertEquals(1, count(session, "byUser = false"))
-        // 화면이 부르는 시작은 언제나 사용자 조작이다.
-        assertEquals(listOf("model.startLeg(index, byUser = true, fresh = null)"), Regex("""model\.startLeg\([^)]*\)""").findAll(transitSheet + transitRows).map { it.value }.toList())
+        // 화면은 구간 시작(`startSegment`)만 부르고 모델의 `startLeg`를 직접 부르지 않는다.
+        assertFalse("model.startLeg(" in transitSheet + transitRows)
         assertFalse(Regex("""fun startLeg\([^)]* = """).containsMatchIn(transit), "기본값 없음")
     }
 
@@ -189,9 +190,10 @@ class GuideSegmentsGuardTest {
         inOrder(body(journeySheet, "JourneySheetContent"), "GuideSession.segmentLine(it", "GuideViewedSegment(", "GuideSegmentButtons(", "\"journey-stop\"")
     }
 
-    @Test fun `선언 버튼과 대중교통 시트의 보기·시작 버튼은 문맥이 없을 때만 선다`() {
-        inOrder(body(guideSheet, "TrackingContent"), "if (trip != null) {", "GuideSegmentButtons(", "} else {", "declarePrewalkArrival()", "\"guide-stop\"")
-        inOrder(body(transitRows, "CurrentLegViewControls"), "if (GuideSession.trip != null) return", "if (state.phase == TransitPhase.arrived)")
+    @Test fun `문맥 없이 서는 선언·보기·시작 버튼은 없다`() {
+        inOrder(body(guideSheet, "TrackingContent"), "if (trip != null) {", "GuideSegmentButtons(", "\"guide-stop\"")
+        assertFalse("prewalk-arrived" in guideSheet)
+        assertFalse("transitLegViewStep" in transitSheet + transitRows)
     }
 
     @Test fun `보기는 화면만 바꾸고, 시작은 세션의 한 입구를 화면마다 한 번 부른다`() {
@@ -267,8 +269,8 @@ class GuideSegmentsGuardTest {
 
     @Test fun `넓힌 판정은 문맥이 있을 때만 쓰고, 출발점은 문맥이 기억한 구간이다`() {
         val offered = transit.substringAfter("val recoveryOffered: Boolean").substringBefore("val recoveryLeg")
-        inOrder(offered, "tripHost?.trip?.let { return guideRecoveryOffered(", "hasRidden = it.lastRide != null", "return transitRecoveryOffered(")
-        inOrder(transit.substringAfter("val recoveryLeg: TransitGuideLeg?"), "?: return currentLeg", "guideRecoveryUsesLastRide(", "trip.lastRide else currentLeg")
+        inOrder(offered, "val trip = tripHost?.trip ?: return false", "guideRecoveryOffered(", "hasRidden = trip.lastRide != null")
+        inOrder(transit.substringAfter("val recoveryLeg: TransitGuideLeg?"), "?: return null", "guideRecoveryUsesLastRide(", "trip.lastRide else currentLeg")
         assertTrue("val leg = recoveryLeg" in body(transit, "startRecovery"))
         assertTrue("val leg = recoveryLeg" in body(transit, "recoverFrom"))
         inOrder(body(transitRows, "RecoveryControls"), "c.model.recoveryLeg?.let { leg ->", "StationPicker(")

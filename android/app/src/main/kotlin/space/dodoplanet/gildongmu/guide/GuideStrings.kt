@@ -355,7 +355,6 @@ internal fun guideStringId(key: String): Int? = when (key) {
     "transitGuide.overviewLegUnnamed" -> R.string.transitGuide_overviewLegUnnamed
     "transitGuide.overviewLegUnnamedBus" -> R.string.transitGuide_overviewLegUnnamedBus
     "route.transit.legWalkToDestNoDistance" -> R.string.route_transit_legWalkToDestNoDistance
-    "transitGuide.startNextLeg" -> R.string.transitGuide_startNextLeg
     "transitGuide.startThisLeg" -> R.string.transitGuide_startThisLeg
     // 안내 전체의 구간 줄과 다시 길찾기의 목적지 질문(E97)
     "route.transit.legWalkToNoDistance" -> R.string.route_transit_legWalkToNoDistance
@@ -371,8 +370,6 @@ internal fun guideStringId(key: String): Int? = when (key) {
     "transitGuide.segmentPreview" -> R.string.transitGuide_segmentPreview
     "transitGuide.segmentReview" -> R.string.transitGuide_segmentReview
     "transitGuide.overviewOrdinal" -> R.string.transitGuide_overviewOrdinal
-    "transitGuide.overviewLegDone" -> R.string.transitGuide_overviewLegDone
-    "transitGuide.overviewLegUpcoming" -> R.string.transitGuide_overviewLegUpcoming
     "transitGuide.changeBoarding" -> R.string.transitGuide_changeBoarding
     "transitGuide.viewAlternatives" -> R.string.transitGuide_viewAlternatives
     "android.transitGuide.altHeading" -> R.string.android_transitGuide_altHeading
@@ -437,7 +434,6 @@ internal fun guideStringId(key: String): Int? = when (key) {
     "transitGuide.reboardStopPrompt" -> R.string.transitGuide_reboardStopPrompt
     "transitGuide.expressPrompt" -> R.string.transitGuide_expressPrompt
     "android.transitGuide.destChangeNone" -> R.string.android_transitGuide_destChangeNone
-    "transitGuide.walkHandoffStart" -> R.string.transitGuide_walkHandoffStart
     "transitGuide.boardSelected" -> R.string.transitGuide_boardSelected
     "transitGuide.boardSelectedBus" -> R.string.transitGuide_boardSelectedBus
     "transitGuide.reselectVehicle" -> R.string.transitGuide_reselectVehicle

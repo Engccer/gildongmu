@@ -31,7 +31,6 @@ import space.dodoplanet.gildongmu.audio.ResultHaptic
 import space.dodoplanet.gildongmu.audio.TtsGuideSpeaker
 import space.dodoplanet.gildongmu.audio.handlerPostDelayed
 import space.dodoplanet.gildongmu.audio.toneAudioAttributes
-import space.dodoplanet.gildongmu.directions.journeyEgressLine
 import space.dodoplanet.gildongmu.i18n.AppLocale
 import space.dodoplanet.gildongmu.location.LocationException
 import space.dodoplanet.gildongmu.location.toNearbyError
@@ -382,7 +381,17 @@ object GuideSession : GuideTripHost {
     /** 도보·자동차 모델이 안내 전체(E97)에 알리는 두 신호 — 비어 있으면 도착 뒤 서비스가 끊기고 옛 목적지의 구간이 남는다. */
     private fun wireWalkHooks(model: WalkGuideModel) {
         model.onArrivedStop = ::beaconArrived
-        model.onDestinationChanged = { trip = null }
+        model.onDestinationChanged = ::tripDestinationChanged
+    }
+
+    /**
+     * 도보 중에 목적지를 바꿨다(iOS `tripDestinationChanged`) — 앞뒤 구간은 더는 그 여행의 구간이 아니다. 승차역까지 걷던 중이면 대중교통으로 잇던 연결도 끊어 새
+     * 목적지까지의 보통 도보로 만든다. 남겨 두면 새 목적지에서 「승차역에 도착했습니다」라고 말하고 문맥 없는 대중교통 안내가 옛 경로로 시작된다.
+     */
+    private fun tripDestinationChanged() {
+        trip = null
+        cancelPrewalk()
+        prewalkRestart = null
     }
 
     /**
@@ -657,7 +666,7 @@ object GuideSession : GuideTripHost {
         prewalk = null
         walk.onSessionEnd = null
         when (reason) {
-            // 도착 문장은 도착음 뒤로 미뤄져 있어서, 곧장 열면 승차 문장을 뒤늦게 끊는다. 넘기는 중이 아니면 기다리지 않는다(문맥이 없으면 600ms).
+            // 도착 문장은 도착음 뒤로 미뤄져 있어서, 곧장 열면 승차 문장을 뒤늦게 끊는다. 넘기는 중이 아니면 기다리지 않는다(600ms).
             BeaconEndReason.arrived -> resumeTransitAfterWalkSpeech(
                 context, prewalkCompleted = true, sheetGapMs = HANDOFF_GAP_MS, waitsForSpeech = isHandingOff, logLabel = "arrivedSpeechWait",
             )
@@ -759,7 +768,7 @@ object GuideSession : GuideTripHost {
     }
 
     /**
-     * 대중교통 완료 뒤 도보 인계 수락(E34·E84, iOS `acceptWalkHandoff`) — 마지막 구간 시트의 「남은 도보 안내 시작」과 자동 넘김에서 `transit.startLeg(구간 수)`가 참일 때
+     * 대중교통 완료 뒤 도보 인계 수락(E34·E84, iOS `acceptWalkHandoff`) — 구간 시작과 자동 넘김에서 `transit.startLeg(구간 수)`가 참일 때
      * 부른다. 한 전이: 출구를 **인계 값에서** 읽고(`stop()`·`clearWalkHandoff()`가 지우기 전) → 대중교통 종료(이미 끝났으면 no-op) → 제안 소거 → 600ms 뒤 공개
      * `startWalk`(대중교통이 이미 끝나 거부 판정을 그대로 지난다). 잘못 내림 복구의 「걸어가기」처럼 인계 값 없이 들어오면 출구가 실리지 않는다(iOS 동형).
      */
@@ -987,7 +996,6 @@ object GuideSession : GuideTripHost {
                 transit.onJourneyIdlePaused = ::releaseJourneyService
                 if (shape.alightDesignated) {
                     transit.onJourneyRideCompleted = { advanceJourney(JourneyEvent.RideCompleted, token) }
-                    transit.journeyNextStepLine = plan.egress?.let { journeyEgressLine(it, plan.variant, walk.strings, lang = "ko") }  // 여정은 ko 전용
                 }
                 // 구간을 골라 여는 길(E97 D3): 계획의 원래 경로가 아니라 문맥의 경로와 고른 구간으로 연다 — 원래 경로로 열면 두 번째 승차를 골랐는데 첫 승차부터 시작하고,
                 // 가는 길에 바꾼 경로도 되돌아간다.
@@ -1080,7 +1088,6 @@ object GuideSession : GuideTripHost {
         if (hasTransit) {
             transit.onJourneyRideCompleted = null
             transit.onJourneyStopped = null
-            transit.journeyNextStepLine = null
             transit.onJourneyIdlePaused = null
         }
         if (!holding) releaseJourneyService()  // 구간을 넘기는 사이면 인계 보유가 이어 든다(E97 D5)

@@ -54,7 +54,6 @@ import space.dodoplanet.gildongmu.kit.TransitOverview
 import space.dodoplanet.gildongmu.kit.TransitOverviewHere
 import space.dodoplanet.gildongmu.kit.TransitRecoveryOrigin
 import space.dodoplanet.gildongmu.kit.transitPrewalkTarget
-import space.dodoplanet.gildongmu.kit.transitRecoveryOffered
 import space.dodoplanet.gildongmu.kit.transitRecoveryOrigin
 import space.dodoplanet.gildongmu.kit.transitRecoveryRoute
 import space.dodoplanet.gildongmu.kit.models.TransitRouteResult
@@ -331,11 +330,6 @@ class TransitGuideModel(
     var onJourneyRideCompleted: (() -> Unit)? = null
     /** 여정의 대중교통 단계가 `.done` 갈래가 아닌 경로로 끝났을 때(시트 「안내 종료」·그 밖의 `stop()`) 한 번 — 여정 전체 종료(D11). */
     var onJourneyStopped: (() -> Unit)? = null
-    /**
-     * 복합 경로 마지막 승차 뒤의 다음 단계 한 줄(결과 화면의 출구 선택 줄, A93 D2). 그 경로는 하차역에서 잘려 말미 도보 분이 없으므로 보기 화면이 이 줄을
-     * 대신 싣는다. null = 하차 역을 정한 복합 경로가 아님.
-     */
-    var journeyNextStepLine: String? = null
     /** 유휴 정지(`enterIdleIfDue`) 뒤 한 번 — 여정 보유자가 쥔 서비스를 놓게 한다(잊힌 여정이 wake lock·위치 구독을 밤새 쥐지 않게, §7-4). 여정 대중교통 단계에만. */
     var onJourneyIdlePaused: (() -> Unit)? = null
 
@@ -354,15 +348,6 @@ class TransitGuideModel(
     fun setSheetClearOfModals(clear: Boolean) {
         mutate { copy(sheetClearOfModals = clear) }
     }
-
-    /** 마지막 승차 뒤에 이어질 안내(A93 D1). 없으면 null이고 보기 화면에도 그 자리가 없다. */
-    enum class AfterRide { nextStep, walk }
-    val afterRide: AfterRide?
-        get() = when {
-            onJourneyRideCompleted != null -> AfterRide.nextStep
-            route?.walkAfterMinutes != null -> AfterRide.walk
-            else -> null
-        }
 
     /** 톤 뒤로 미룬 문장이 남았는가(E97 D4 — 자동 넘김이 기다리는 세 신호 가운데 둘은 이 모델만 안다). */
     val speechQueued: Boolean get() = deferredAnnouncer.hasPending
@@ -816,7 +801,6 @@ class TransitGuideModel(
         invalidateRecovery()
         outputSuppressed = false
         onJourneyRideCompleted = null
-        journeyNextStepLine = null
         onJourneyIdlePaused = null
         onJourneyStopped?.let {
             onJourneyStopped = null
@@ -825,19 +809,17 @@ class TransitGuideModel(
     }
 
     /**
-     * 환승 도보로 넘기며 세션을 끝낸다(E73 spec D4) — 정지음 없음(곧 도보 시작음이 난다). 여정 훅 셋은 보존한다: `stop()`은 그것을 지우고 `onJourneyStopped`를
+     * 환승 도보로 넘기며 세션을 끝낸다(E73 spec D4) — 정지음 없음(곧 도보 시작음이 난다). 여정 훅은 보존한다: `stop()`은 그것을 지우고 `onJourneyStopped`를
      * 부르므로 그대로 부르면 여정이 끝난다. 걸어서 닿으면 같은 모델이 그 구간부터 다시 시작하며(`startAfterPrewalk`) 훅이 그 세션에 그대로 걸려 있다.
      */
     fun stopForTransferWalk() {
         val stopped = onJourneyStopped
         val rideCompleted = onJourneyRideCompleted
-        val nextStepLine = journeyNextStepLine
         val idlePausedHook = onJourneyIdlePaused
         onJourneyStopped = null
         stop(playStopTone = false)
         onJourneyStopped = stopped
         onJourneyRideCompleted = rideCompleted
-        journeyNextStepLine = nextStepLine
         onJourneyIdlePaused = idlePausedHook
     }
 
@@ -1616,16 +1598,12 @@ class TransitGuideModel(
     /** 결과 행이 말하는 조회의 목적지 — 「다시 시도」와 「목적지까지 걸어가기」가 이어 쓴다. [recoveryOutcome]이 있을 때만 읽는다. */
     private var recoveryGoal = PendingRecovery.Goal.transitEnd
 
-    /**
-     * 「여기서 다시 길찾기」를 세우는가(Kit 판정). 안내 전체의 문맥이 있으면(E97) 복합 경로와 한 번이라도 탄 뒤의 대기 화면까지, 없으면 승차 중·도착 뒤이고 여정 단계
-     * 밖일 때만이다. 여정 중인가는 여정 훅이 배선돼 있는가로 본다(iOS `GuideSession.journey != nil` 자리).
-     */
+    /** 「여기서 다시 길찾기」를 세우는가(Kit 판정) — 복합 경로와 한 번이라도 탄 뒤의 대기 화면까지(E97). */
     val recoveryOffered: Boolean
         get() {
             val s = state ?: return false
-            val untrackable = s.signal == TransitSignal.untrackable
-            tripHost?.trip?.let { return guideRecoveryOffered(phase = s.phase, untrackable = untrackable, hasRidden = it.lastRide != null) }
-            return transitRecoveryOffered(phase = s.phase, untrackable = untrackable, inJourney = onJourneyStopped != null)
+            val trip = tripHost?.trip ?: return false
+            return guideRecoveryOffered(phase = s.phase, untrackable = s.signal == TransitSignal.untrackable, hasRidden = trip.lastRide != null)
         }
 
     /**
@@ -1634,7 +1612,7 @@ class TransitGuideModel(
     val recoveryLeg: TransitGuideLeg?
         get() {
             val s = state ?: return null
-            val trip = tripHost?.trip ?: return currentLeg
+            val trip = tripHost?.trip ?: return null
             return if (guideRecoveryUsesLastRide(phase = s.phase, untrackable = s.signal == TransitSignal.untrackable)) trip.lastRide else currentLeg
         }
 

@@ -260,7 +260,7 @@ class GuideSessionJourneyTest {
         assertNotNull(w.model.ui.value.prewalkTarget, "접근 도보는 승차 전 도보와 같은 표식·선언 버튼을 쓴다")
 
         // 도착 → 대중교통
-        w.model.declarePrewalkArrival()
+        w.model.debugArrive()
         settle()
         assertPhase(j, JourneyPhase.Transitioning(JourneyStage.transit))
         assertFalse(w.model.isTracking)
@@ -399,7 +399,7 @@ class GuideSessionJourneyTest {
         settle()
         after(610)
         val accessEnd = assertNotNull(j.w.model.onSessionEnd, "접근 도보 종료 훅")
-        j.w.model.declarePrewalkArrival()
+        j.w.model.debugArrive()
         settle()
         after(610)
         assertPhase(j, JourneyPhase.Running(JourneyStage.transit))
@@ -619,7 +619,7 @@ class GuideSessionJourneyTest {
         GuideSession.startJourney(plan(taxiIn = false, egress = null, transit = transitRoute(leadingWalk = true)))
         settle()
         assertTrue(j.w.model.isTracking)
-        j.w.model.declarePrewalkArrival()
+        j.w.model.debugArrive()
         settle()
         after(610)
         assertTrue(j.t.model.isTracking)
@@ -698,7 +698,7 @@ class GuideSessionJourneyTest {
         assertTrue(j.w.transport.seenUrls.none { it.contains("/api/route/walk") }, "앞 세대의 fix가 도보 모델에 들어가 경로를 조회하지 않았다")
 
         // 접근 도보 → 대중교통 경계도 같다.
-        j.w.model.declarePrewalkArrival()
+        j.w.model.debugArrive()
         settle()
         rig.runPosts()
         assertEquals(0, rig.shutdowns)
@@ -781,7 +781,7 @@ class GuideSessionJourneyTest {
         settle()
         rig.runPosts()
         after(610)
-        j.w.model.declarePrewalkArrival()
+        j.w.model.debugArrive()
         settle()
         rig.runPosts()
         after(610)

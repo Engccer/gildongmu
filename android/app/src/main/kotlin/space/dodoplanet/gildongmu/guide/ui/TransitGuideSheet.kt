@@ -94,8 +94,6 @@ import space.dodoplanet.gildongmu.kit.SearchService
 import space.dodoplanet.gildongmu.kit.guideDestinationPlace
 import space.dodoplanet.gildongmu.kit.StationLayoutKind
 import space.dodoplanet.gildongmu.kit.TransitPhase
-import space.dodoplanet.gildongmu.kit.TransitViewed
-import space.dodoplanet.gildongmu.kit.transitLegViewStep
 import space.dodoplanet.gildongmu.kit.joinText
 import space.dodoplanet.gildongmu.kit.stationLayoutKind
 import space.dodoplanet.gildongmu.kit.transitSurroundingsAnchor
@@ -174,15 +172,12 @@ private object TransitSheetReturnMemo {
     var keyAtPush: TransitPhaseKey? = null
     /** push 시점에 경유역 목록이 펼쳐져 있던 구간(`legIndex`) — 돌아온 시트가 같은 구간일 때만 목록을 펼친 채 세운다(경유역 행 복귀 착지가 설 자리). */
     var viaExpandedLegAtPush: Int? = null
-    /** push 시점에 넘겨 보던 자리와 그 되돌림 키(A93) — 돌아온 시트의 키가 같을 때만(그 사이 안내 구간·경로가 그대로일 때만) 그 자리를 다시 보인다. */
-    var viewedAtPush: TransitViewed? = null
+    /** push 시점의 되돌림 키 — 돌아온 시트의 키가 같을 때만(그 사이 안내 구간·경로가 그대로일 때만) 넘겨 보던 자리를 다시 보인다. */
     var viewKeyAtPush: TransitViewResetKey? = null
     /** 안내 전체에서 넘겨 보던 순번(E97). */
     var segmentAtPush: Int? = null
 
     fun segment(now: TransitViewResetKey): Int? = segmentAtPush.takeIf { viewKeyAtPush == now }
-
-    fun viewed(now: TransitViewResetKey): TransitViewed? = viewedAtPush.takeIf { viewKeyAtPush == now }
 }
 
 /** iOS `onChange(of:)` — 컴포지션 진입 값은 건너뛰고 값이 바뀔 때만 (이전, 새 값)으로 부른다. */
@@ -213,15 +208,13 @@ private fun TransitTrackingContent(ui: TransitGuideUiState, strings: Strings, na
     var page by remember { mutableStateOf(TransitPage.tracking) }
     // 경유역 목록 펼침(§14.1) — 구간이 바뀌면 접는다(다음 구간의 목록은 다른 목록).
     // 장소 상세 push는 시트 컴포지션을 지우므로, 경유역 행에서 연 상세에서 돌아오면 그 구간의 펼침을 복원한다(첫 컴포지션에 행이 서야 진입 착지가 요청자를 찾는다).
-    // 넘겨 본 자리(A93 D1) — null이면 안내 중인 구간이다.
-    var viewed by remember { mutableStateOf(TransitSheetReturnMemo.viewed(transitViewResetKey(ui))) }
-    // 안내 전체의 순번(E97, 문맥이 있을 때) — 도보·자동차 구간까지 오간다. 이것이 있으면 `viewed`는 null이다.
+    // 안내 전체에서 넘겨 본 순번(E97, 도보·자동차 구간까지) — null이면 안내 중인 구간이다.
     var viewedSegment by remember { mutableStateOf(TransitSheetReturnMemo.segment(transitViewResetKey(ui))) }
-    val viewing = viewed != null || viewedSegment != null
+    val viewing = viewedSegment != null
     var viaExpanded by remember {
         mutableStateOf(
             TransitSheetReturnMemo.viaExpandedLegAtPush.let { it != null && it == ui.state?.legIndex } &&
-                viewed == TransitSheetReturnMemo.viewedAtPush && viewedSegment == TransitSheetReturnMemo.segmentAtPush,
+                viewedSegment == TransitSheetReturnMemo.segmentAtPush,
         )
     }
     // 커서가 있던 구간 줄이 사라진 전이(E97 D6). 같은 커밋의 국면 전이만 읽는다 — 전이 없이 되돌아온 표식이 다음 전이에 쓰이지 않는다.
@@ -235,7 +228,7 @@ private fun TransitTrackingContent(ui: TransitGuideUiState, strings: Strings, na
     val firstRouteBring = remember { BringIntoViewRequester() }
 
     val exists: (TransitSheetControl) -> Boolean = { c ->
-        page == TransitPage.tracking && transitControlExists(model.ui.value, c, expressPromptActive, model.recoveryOffered, viewing = viewed != null || viewedSegment != null)
+        page == TransitPage.tracking && transitControlExists(model.ui.value, c, expressPromptActive, model.recoveryOffered, viewing = viewedSegment != null)
     }
     val scope = rememberCoroutineScope()
     val windowInfo by rememberUpdatedState(LocalWindowInfo.current)
@@ -249,7 +242,7 @@ private fun TransitTrackingContent(ui: TransitGuideUiState, strings: Strings, na
             isForeground = { GuideSession.inForeground },
             isTracking = { model.ui.value.isTracking },
             pageOpen = { page != TransitPage.tracking },
-            viewing = { viewed != null || viewedSegment != null },
+            viewing = { viewedSegment != null },
             rereadsLegLine = { viewedSegment != null },
             exists = exists,
             reveal = { c -> revealRow(targets.bring(c), c.name) },
@@ -260,7 +253,7 @@ private fun TransitTrackingContent(ui: TransitGuideUiState, strings: Strings, na
             clearFocus = { clearSheetFocus(titleBring, focusManager) },
             fallbackText = { c ->
                 val u = model.ui.value
-                transitLandingFallbackText(c, u, strings, legLineText = { viewedSegment?.let { GuideSession.segmentLine(it, strings) } ?: transitViewedLineText(viewed, u, model, renderer, strings, isEn) }, statusText = {
+                transitLandingFallbackText(c, u, strings, legLineText = { viewedSegment?.let { GuideSession.segmentLine(it, strings) }.orEmpty() }, statusText = {
                     val s = u.state
                     val leg = transitUiLeg(u)
                     // 착지했다면 읽었을 라벨 = 화면의 그 줄이라 화면 시계로.
@@ -276,7 +269,6 @@ private fun TransitTrackingContent(ui: TransitGuideUiState, strings: Strings, na
         val now = model.ui.value
         TransitSheetReturnMemo.keyAtPush = TransitPhaseKey(now.state?.phase, now.userTransitionSeq)
         TransitSheetReturnMemo.viaExpandedLegAtPush = if (viaExpanded) now.state?.legIndex else null
-        TransitSheetReturnMemo.viewedAtPush = viewed
         TransitSheetReturnMemo.segmentAtPush = viewedSegment
         TransitSheetReturnMemo.viewKeyAtPush = transitViewResetKey(now)
     }
@@ -302,28 +294,11 @@ private fun TransitTrackingContent(ui: TransitGuideUiState, strings: Strings, na
     }
     // iOS `prefetchViaPhones` — 펼친 경유역 목록의 전화번호 일괄 조회(E44 §6). 지하철 구간만.
     val prefetchViaPhones: () -> Unit = {
-        prefetchStationPhones(viewedSegment.let { if (it == null) transitShownLeg(model.ui.value, viewed) else GuideSession.trip?.legAt(it) })
+        prefetchStationPhones(viewedSegment.let { if (it == null) transitUiLeg(model.ui.value) else GuideSession.trip?.legAt(it) })
     }
 
-    // ── 구간 보기·안내 시작(A93) ──
-    // 넘겨 보기 — 누른 버튼의 뜻이 바뀌므로 구간 줄에 앉는다(통지는 없다). 안내 중인 구간으로 되짚어 오면 상태 문장이다.
-    val view: (TransitViewed) -> Unit = { target ->
-        model.touchUserAction()
-        viaExpanded = false
-        val state = model.ui.value.state
-        val current = state?.legIndex
-        val step = { transitLegViewStep(viewed, current ?: 0, model.ui.value.route?.legs?.size ?: 0, hasAfterRide = model.afterRide != null) }
-        val pressedNext = step().next == target
-        val wasViewing = viewed != null
-        viewed = transitViewedAt(target, current)
-        val after = step()
-        GuideDiag.log("transit legView target=$target current=$current")
-        landing.land(
-            if (viewed == null) TransitSheetControl.status else TransitSheetControl.legLine, "legView",
-            expectsSystemPlacement = wasViewing != (viewed != null) || viewPressRemovesButton(pressedNext, after.next, after.previous),
-        )
-    }
-    // 안내 전체를 넘겨 보기(E97 D6) — 위와 같은 규칙이고 오가는 자리만 도보·자동차 구간까지 넓다.
+    // ── 구간 보기·안내 시작(E97) ──
+    // 넘겨 보기(D6) — 누른 버튼의 뜻이 바뀌므로 구간 줄에 앉는다(통지는 없다). 안내 중인 구간으로 되짚어 오면 상태 문장이다.
     val viewSegment: (Int, Boolean) -> Boolean = { index, pressedNext ->
         GuideSession.viewAdjacentSegment(viewedSegment, index, pressedNext) { viewed, buttonRemoved ->
             model.touchUserAction()
@@ -338,11 +313,6 @@ private fun TransitTrackingContent(ui: TransitGuideUiState, strings: Strings, na
     val startSegment: (Int) -> Unit = { index ->
         viewedSegment = null
         GuideSession.startSegment(index)
-    }
-    // 그 구간부터 안내한다(D4). 말미 도보가 남았을 때만 인계를 부른다 — 복합 경로는 모델의 완주 콜백이 다음 단계를 연다.
-    val startLeg: (Int) -> Unit = { index ->
-        viewed = null
-        if (model.startLeg(index, byUser = true, fresh = null)) GuideSession.acceptWalkHandoff()
     }
     // ── 페이지 닫힘(iOS 자식 시트 onDismiss) ──
     // 다른 경로 — 페이지가 연 조회는 어떤 경로로 닫혀도 폐기한다(늦은 응답이 모델에 남지 않게). 바꿨으면 새 경로의 상태 문장(E38), 아니면 떠 있던 동안 이월된
@@ -388,7 +358,6 @@ private fun TransitTrackingContent(ui: TransitGuideUiState, strings: Strings, na
         val keyAtPush = TransitSheetReturnMemo.keyAtPush
         TransitSheetReturnMemo.keyAtPush = null
         TransitSheetReturnMemo.viaExpandedLegAtPush = null
-        TransitSheetReturnMemo.viewedAtPush = null
         TransitSheetReturnMemo.viewKeyAtPush = null
         TransitSheetReturnMemo.segmentAtPush = null
         if (back != null) {
@@ -433,8 +402,7 @@ private fun TransitTrackingContent(ui: TransitGuideUiState, strings: Strings, na
             stepAfter = GuideSession.segmentStep(viewed = null),
         )
         segmentRowLost[0] = if (lost) TransitPhaseKey(ui.state?.phase, ui.userTransitionSeq) else null
-        if (viewed != null || viewedSegment != null || old.legIndex != new.legIndex) viaExpanded = false
-        viewed = null
+        if (viewedSegment != null || old.legIndex != new.legIndex) viaExpanded = false
         viewedSegment = null
     }
     // 경유역 목록을 펼치는 순간 그 구간 역의 전화번호를 일괄 조회한다(E44 spec §6).
@@ -550,13 +518,10 @@ private fun TransitTrackingContent(ui: TransitGuideUiState, strings: Strings, na
                         openStation = { stop, lineName, returnTo -> openStationDetail(stop, lineName, if (viewing) "viewed" else "via", returnTo) },
                     ),
                     openRecoverySearch = { page = TransitPage.recoverySearch },
-                    viewed = viewed, view = view, startLeg = startLeg,
                     viewedSegment = viewedSegment, startSegment = startSegment,
                 )
                 if (viewedSegment != null) {
                     ViewedSegmentRows(rows)
-                } else if (viewed != null) {
-                    ViewedRows(rows)
                 } else {
                     StatusRows(ui, model, renderer, strings, isEn, targets, onOpenStation = { stop, lineName -> openStationDetail(stop, lineName, "status", TransitSheetControl.status.tag) })
                     RemainingRow(ui, model)

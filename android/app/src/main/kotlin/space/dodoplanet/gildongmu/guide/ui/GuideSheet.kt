@@ -92,8 +92,6 @@ import space.dodoplanet.gildongmu.guide.GuideSessionKind
 import space.dodoplanet.gildongmu.guide.GuideText
 import space.dodoplanet.gildongmu.guide.SessionEndKind
 import space.dodoplanet.gildongmu.guide.WalkGuideUiState
-import space.dodoplanet.gildongmu.kit.TransitLabel
-import space.dodoplanet.gildongmu.kit.transitPrewalkArrivedButtonLine
 import space.dodoplanet.gildongmu.i18n.AppLocale
 import space.dodoplanet.gildongmu.kit.BeaconDest
 import space.dodoplanet.gildongmu.kit.DirectionsEndpoint
@@ -445,21 +443,13 @@ private fun TrackingContent(ui: WalkGuideUiState, strings: Strings, nav: GuideNa
             }
         }
         }
-        // 앞뒤 구간 보기(E97 D6): 도착을 앱이 모르면 다음 구간을 보고 거기서 시작한다. 문맥이 없는 도보(승차 전 도보 중 목적지를 바꾼 뒤)에는 아래 선언 버튼이 선다.
+        // 앞뒤 구간 보기(E97 D6): 도착을 앱이 모르면 다음 구간을 보고 거기서 시작한다.
         if (trip != null) {
             GuideSegmentButtons(GuideSession.segmentStep(segments.viewed), strings) { index, pressedNext ->
                 GuideSession.viewAdjacentSegment(segments.viewed, index, pressedNext) { viewed, buttonRemoved ->
                     segments.view(viewed)
                     landing.request(if (viewed == null) "segmentReturn" else "segmentView", expectsSystemPlacement = buttonRemoved, manualSegment = true)
                 }
-            }
-        } else {
-            // 승차 전 도보(A25 §4.3): 도착 판정이 닿지 않을 때의 사용자 선언. 라벨에 역명을 넣어 무엇을 선언하는지 말한다(오조작 방지의 1선).
-            ui.prewalkTarget?.let { station ->
-                Button(
-                    onClick = { GuideSession.walk.declarePrewalkArrival() },
-                    modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp).tapTarget().testTag("guide-prewalk-arrived"),
-                ) { Text(prewalkArrivedButtonLabel(station)) }
             }
         }
         // 「안내 종료」는 두 배 높이(E81 판정 3·6) — 화면 맨 아래를 짚으면 바로 닿는다.
@@ -474,10 +464,6 @@ private fun TrackingContent(ui: WalkGuideUiState, strings: Strings, nav: GuideNa
 internal fun statusLine(ui: WalkGuideUiState, strings: Strings): String =
     if (ui.exitHoldExit != null) strings.get("android.guide.exitHoldAction", ui.exitHoldExit)
     else if (ui.statusIsNextPreview) strings.get("guide.progressNext", ui.statusText) else ui.statusText
-
-/** 승차 전 도보 「{역} 도착」 버튼 라벨(iOS `transitPrewalkArrivedButtonLine` + 렌더러). */
-private fun prewalkArrivedButtonLabel(station: TransitLabel): String =
-    GuideSession.transit.renderer.render(transitPrewalkArrivedButtonLine(GuideSession.transit.transitGuideIsEn, station))
 
 /** 착지 대상 정보 행 = 정보 띠(E81) 하나 + 착지 requester, 표식은 행의 고정 tag. 낭독은 보이는 글자 그대로(A75). */
 @Composable

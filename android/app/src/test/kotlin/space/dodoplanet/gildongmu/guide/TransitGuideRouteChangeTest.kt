@@ -21,6 +21,8 @@ import space.dodoplanet.gildongmu.kit.models.TransitLegStop
 import space.dodoplanet.gildongmu.kit.models.TransitRoute
 import space.dodoplanet.gildongmu.kit.models.TransitRouteLeg
 import space.dodoplanet.gildongmu.kit.models.TransitRouteSummary
+import space.dodoplanet.gildongmu.kit.TransitGuideLeg
+import space.dodoplanet.gildongmu.kit.TransitGuideRoute
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -79,14 +81,30 @@ class TransitGuideRouteChangeTest {
     private val TransitGuideHarness.phase get() = model.ui.value.state?.phase
     private val TransitGuideHarness.ui get() = model.ui.value
 
+    /** 세션 소유자 대역 — 「다시 길찾기」가 읽는 문맥(E97)을 쥐고 탄 구간을 적는다. */
+    private fun TransitGuideHarness.holdTrip() {
+        model.tripHost = object : GuideTripHost {
+            val end = GuideTripPlace(label = "라 정류장", roman = null, dest = dest)
+            override var trip: GuideTrip? = GuideTrip.of(busRoute(), null, startsAboard = false, accessible = false, transitEnd = end, finalDest = end)
+            override fun transitArrived() = false
+            override fun transitLeftArrival() {}
+            override fun transitRode(leg: TransitGuideLeg) { trip = trip?.copy(lastRide = leg) }
+            override fun tripLegReplaced(leg: TransitGuideLeg, index: Int) { trip = trip?.withLeg(leg, index) }
+            override fun tripRouteReplaced(route: TransitGuideRoute, transitEnd: GuideTripPlace) { trip = trip?.withRoute(route, transitEnd) }
+            override fun leaveJourney() {}
+        }
+    }
+
     /** 서울버스 이미 탔어요로 riding — 복구의 출발점은 새 측위(deviceFix)다. */
     private fun TransitGuideHarness.rideBus() {
+        holdTrip()
         model.start(busRoute(), "라 정류장", null, dest, accessible = false, aboard = null)
         model.boardAlready(express = null)
     }
 
     /** 지하철 v1을 골라 riding — 복구의 출발점은 「지금 어느 역인가」 질문(askStation)이다. */
     private suspend fun TestScope.rideSubway(h: TransitGuideHarness) {
+        h.holdTrip()
         h.trackReplies += TransitGuideHarness.okTrack("v1") to 0L
         h.model.start(fiveLineRoute(), "여의도역", null, h.dest, accessible = false, aboard = null)
         settle()

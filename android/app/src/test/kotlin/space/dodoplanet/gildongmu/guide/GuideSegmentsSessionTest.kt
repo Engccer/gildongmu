@@ -74,7 +74,7 @@ class GuideSegmentsSessionTest {
     private fun TestScope.toFirstRide(j: J, route: TransitRoute = e97TwoRides()) {
         j.start(route)
         settle()
-        j.w.model.declarePrewalkArrival()
+        j.w.model.debugArrive()
         settle()
         after(610)
         assertEquals(0, j.leg)
@@ -89,13 +89,50 @@ class GuideSegmentsSessionTest {
         assertEquals(TransitPhase.arrived, j.transitPhase)
     }
 
+    // ── 도보 중 목적지 변경 ──
+
+    /** 연결이 끊긴 보통 도보: 목적지를 바꾸고 도착하면 도착 화면이 서고 대중교통이 시작되지 않는다. */
+    private fun TestScope.assertPlainWalkAfterDestinationChange(j: J) {
+        assertTrue(j.w.model.changeDestination(j.t.dest, "새 목적지", null))
+        settle()
+        assertNull(GuideSession.trip)
+        assertNull(j.w.model.ui.value.prewalkTarget)
+        assertTrue(j.w.model.isTracking, "걷던 안내는 그대로다")
+        j.w.model.debugArrive()
+        settle()
+        after(10_000)
+        assertNotNull(j.w.model.ui.value.arrivalDest, "보통 도착 화면")
+        assertEquals(j.w.catalog.get("guide.arrived"), j.w.model.ui.value.statusText)
+        assertFalse(j.t.model.isTracking)
+        // 옛 연결로 다시 잇지 않는다(A68).
+        GuideSession.restartBeacon()
+        settle()
+        assertNull(j.w.model.ui.value.prewalkTarget)
+    }
+
+    @Test fun `승차 전 도보 중 목적지를 바꾸면 대중교통 연결이 끊기고 보통 도착이 된다`() = joint { j ->
+        j.start()
+        settle()
+        assertNotNull(j.w.model.ui.value.prewalkTarget)
+        assertPlainWalkAfterDestinationChange(j)
+    }
+
+    @Test fun `환승 도보 중 목적지를 바꿔도 연결이 끊기고 보통 도착이 된다`() = joint { j ->
+        toFirstRide(j)
+        arrive(j)
+        after(110)
+        after(610)
+        assertNotNull(j.w.model.ui.value.prewalkTarget, "환승 도보")
+        assertPlainWalkAfterDestinationChange(j)
+    }
+
     // ── 자동 넘김(D4) ──
 
     @Test fun `도착하면 환승 도보, 다음 승차, 말미 도보까지 저절로 이어지고 안내 중인 구간이 함께 간다`() = joint { j ->
         j.start()
         settle()
         assertEquals(0, GuideSession.guidedIndex)
-        j.w.model.declarePrewalkArrival()
+        j.w.model.debugArrive()
         settle()
         after(610)
         assertEquals(1, GuideSession.guidedIndex)
@@ -106,7 +143,7 @@ class GuideSegmentsSessionTest {
         after(610)
         assertTrue(j.w.model.isTracking, "환승 도보")
         assertEquals(2, GuideSession.guidedIndex)
-        j.w.model.declarePrewalkArrival()
+        j.w.model.debugArrive()
         settle()
         after(610)
         assertEquals(1, j.leg)
@@ -230,7 +267,7 @@ class GuideSegmentsSessionTest {
             val asked = j.asked().zip(before) { a, b -> a - b }
             j.w.env.foreground = true
             if (index == 2) {
-                j.w.model.declarePrewalkArrival()
+                j.w.model.debugArrive()
                 settle()
                 after(610)
             }
@@ -277,7 +314,7 @@ class GuideSegmentsSessionTest {
         arrive(j)
         after(110)
         after(610)
-        j.w.model.declarePrewalkArrival()
+        j.w.model.debugArrive()
         settle()
         after(610)
         assertEquals(1, j.leg)
@@ -351,7 +388,7 @@ class GuideSegmentsSessionTest {
         rig.runPosts()
         assertEquals(listOf(1), rig.launches)
         j.w.speaker.isSpeaking = true
-        j.w.model.declarePrewalkArrival()
+        j.w.model.debugArrive()
         settle()
         rig.runPosts()
         assertEquals(0, rig.shutdowns, "도보가 끝난 순간 보유자가 이어받는다")
@@ -409,7 +446,7 @@ class GuideSegmentsSessionTest {
         val rig = assertNotNull(j.rig)
         j.start()
         settle()
-        j.w.model.declarePrewalkArrival()
+        j.w.model.debugArrive()
         settle()
         GuideSession.serviceStopFromNotification(assertNotNull(rig.relay.current))
         after(2_000)
@@ -520,7 +557,7 @@ class GuideSegmentsSessionTest {
         after(610)
         assertEquals(JourneyPhase.Running(JourneyStage.access), j.phase)
         j.w.speaker.isSpeaking = true
-        j.w.model.declarePrewalkArrival()
+        j.w.model.debugArrive()
         settle()
         after(3_000)
         assertEquals(JourneyPhase.Transitioning(JourneyStage.transit), j.phase, "말하는 동안 열지 않는다")
@@ -549,7 +586,7 @@ class GuideSegmentsSessionTest {
         arrive(j)
         after(110)
         after(610)
-        j.w.model.declarePrewalkArrival()
+        j.w.model.debugArrive()
         settle()
         after(610)
         assertEquals(TransitPhase.waiting, j.transitPhase)

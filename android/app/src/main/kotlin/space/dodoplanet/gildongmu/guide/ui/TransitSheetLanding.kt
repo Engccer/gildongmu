@@ -15,7 +15,6 @@ import space.dodoplanet.gildongmu.kit.TransitGuideLeg
 import space.dodoplanet.gildongmu.kit.TransitPhase
 import space.dodoplanet.gildongmu.kit.TransitSignal
 import space.dodoplanet.gildongmu.kit.TransitTrackMode
-import space.dodoplanet.gildongmu.kit.TransitViewed
 
 /**
  * 대중교통 시트의 착지 대상(iOS `TransitTrackingSheet.SheetControl`). **전이 착지의 대상은 `status` 하나다**(E38 위원장 판정 2026-09-12: 「시트에서 무엇을
@@ -54,8 +53,7 @@ enum class TransitSheetControl(val tag: String) {
  */
 enum class TransitPhaseButton(val tag: String, val phase: TransitPhase) {
     boardSelected("transit-board-selected", TransitPhase.boarding),
-    reselect("transit-reselect", TransitPhase.boarding),
-    advance("transit-advance", TransitPhase.arrived);
+    reselect("transit-reselect", TransitPhase.boarding);
 
     companion object {
         fun forTag(tag: String?): TransitPhaseButton? = entries.firstOrNull { it.tag == tag }
@@ -159,7 +157,7 @@ fun transitDestChangeStatusKey(ui: TransitGuideUiState): String? = when (ui.pend
 
 /**
  * 착지 실패 폴백 문장(iOS `landingFallbackText`) — **그 대상에 착지했다면 스크린 리더가 읽었을 라벨**(같은 키). `statusText`는 화면의 상태 문장 줄 그대로
- * (모델 `statusLineText(…, now = positionClock)`) — 낭독 거리 풀어쓰기는 모델의 음성 게시가 한다. `legLineText`는 넘겨 본 구간 줄(`transitViewedLineText`).
+ * (모델 `statusLineText(…, now = positionClock)`) — 낭독 거리 풀어쓰기는 모델의 음성 게시가 한다. `legLineText`는 넘겨 본 구간 줄(`GuideSession.segmentLine`).
  */
 fun transitLandingFallbackText(control: TransitSheetControl, ui: TransitGuideUiState, strings: Strings, statusText: () -> String, legLineText: () -> String): String = when (control) {
     TransitSheetControl.status -> statusText()

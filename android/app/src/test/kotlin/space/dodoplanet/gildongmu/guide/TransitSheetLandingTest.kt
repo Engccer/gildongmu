@@ -556,7 +556,6 @@ class TransitSheetLandingTest {
         assertNull(transitPhaseTransitionLanding(TransitPhase.arrived, TransitPhase.done, byUser = true, lostFocus = false, waitingLabelExists = true))
         assertNull(transitPhaseTransitionLanding(TransitPhase.riding, null, byUser = false, lostFocus = true, waitingLabelExists = true))
         assertEquals(TransitPhase.boarding, TransitPhaseButton.forTag("transit-reselect")?.phase)
-        assertEquals(TransitPhase.arrived, TransitPhaseButton.forTag("transit-advance")?.phase)
         assertNull(TransitPhaseButton.forTag(TransitSheetControl.status.tag))
     }
 
@@ -652,14 +651,14 @@ class TransitSheetLandingTest {
     private val sheet = guideUi.resolve("TransitGuideSheet.kt").readText()
 
     @Test fun `시트 행 순서와 배선 — 제목, 상태 문장 또는 넘겨 본 구간, 다른 경로 보기, 최하단 안내 종료`() {
-        val order = listOf("GuideTitleMenu(", "ViewedRows(rows)", "StatusRows(ui", "RemainingRow(ui", "ViaStopsRows(rows)", "PhaseControls(rows)", "AlightPrepRow(rows)", "SurroundingsSection(rows", "DestChangeSection(rows", "strings.get(\"transitGuide.viewAlternatives\")", "strings.get(\"beacon.stop\")")
+        val order = listOf("GuideTitleMenu(", "ViewedSegmentRows(rows)", "StatusRows(ui", "RemainingRow(ui", "ViaStopsRows(rows)", "PhaseControls(rows)", "AlightPrepRow(rows)", "SurroundingsSection(rows", "DestChangeSection(rows", "strings.get(\"transitGuide.viewAlternatives\")", "strings.get(\"beacon.stop\")")
         val at = order.map { sheet.indexOf(it) }
         assertTrue(at.all { it >= 0 } && at == at.sorted(), "행 순서 $order → $at")
         // 종료는 대중교통 모델 종료(알림 종료와 같은 톤 재생), 제스처는 최소화.
         assertTrue(sheet.contains("onClick = { model.stop(playStopTone = true) }"))
         assertTrue(sheet.contains("ModalBottomSheet(onDismissRequest = { GuideSession.isMinimized = true }"))
         // 렌더와 착지가 같은 정본을 읽는다.
-        assertTrue(sheet.contains("transitControlExists(model.ui.value, c, expressPromptActive, model.recoveryOffered, viewing = viewed != null || viewedSegment != null)"))
+        assertTrue(sheet.contains("transitControlExists(model.ui.value, c, expressPromptActive, model.recoveryOffered, viewing = viewedSegment != null)"))
         // 장소 상세는 길찾기 진입 버튼을 숨긴다.
         assertTrue(sheet.contains("nav.onOpenPlace(place, false, returnTo, stationLineHint)"))
     }
