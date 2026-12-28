@@ -131,7 +131,7 @@ def seek(pred, first: str = "next", limit: int = 14) -> str | None:
             if line and pred(line):
                 time.sleep(1.2)
                 return line
-            if line and line == seen:
+            if h7.edge or (line and line == seen):
                 break
             seen = line or seen
     return None

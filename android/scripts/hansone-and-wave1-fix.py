@@ -59,7 +59,7 @@ def find(text: str, first: str = "next", limit: int = 14) -> str | None:
             if text in line:
                 time.sleep(1.2)
                 return line
-            if line and line == seen:
+            if h7.edge or (line and line == seen):
                 break
             seen = line or seen
     return None
