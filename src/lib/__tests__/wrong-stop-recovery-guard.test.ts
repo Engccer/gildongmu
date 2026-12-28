@@ -28,15 +28,11 @@ const model = () => read(join(DIR, "TransitGuideModel.swift"));
 const sheet = () => read(join(DIR, "TransitTrackingSheet.swift"));
 
 describe("E78 복구 — 모델", () => {
-  it("버튼 국면은 Kit 판정이고 여정 여부를 기본값 없이 넘긴다(§3.1·§5-3) — 문맥이 있으면(E97) 넓힌 판정이 앞선다", () => {
-    const offered = model().slice(model().indexOf("var recoveryOffered: Bool {"));
-    const wide = offered.indexOf("guideRecoveryOffered(");
-    const narrow = offered.indexOf(
-      "phase: state.phase, untrackable: untrackable, inJourney: GuideSession.shared.journey != nil)",
-    );
-    expect(wide).toBeGreaterThan(-1);
-    expect(narrow).toBeGreaterThan(wide);
-    expect(functionBody(model(), "startRecovery")).toContain("transitRecoveryOrigin(leg)");
+  it("버튼 국면은 Kit 판정이고 탄 적이 있는지를 기본값 없이 넘긴다(E97 D7)", () => {
+    const offered = functionBody(model(), "startRecovery");
+    const getter = model().slice(model().indexOf("var recoveryOffered: Bool {"));
+    expect(getter.indexOf("hasRidden: GuideSession.shared.trip?.lastRide != nil)")).toBeGreaterThan(getter.indexOf("guideRecoveryOffered("));
+    expect(offered).toContain("transitRecoveryOrigin(leg)");
   });
 
   it("버스 출발점은 새 측위다 — 옛 좌표를 쓰지 않는다(§3.2 Q3)", () => {

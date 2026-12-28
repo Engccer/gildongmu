@@ -69,14 +69,13 @@ describe("E73 환승 도보 — 대중교통 모델", () => {
     );
   });
 
-  it("인계 정지는 정지음 없이 여정 훅 셋을 보존한다(D4)", () => {
+  it("인계 정지는 정지음 없이 여정 훅 둘을 보존한다(D4)", () => {
     const body = functionBody(transit(), "stopForTransferWalk");
     expect(body).toMatch(/onJourneyStopped = nil\s*stop\(\)/);
     expect(body).not.toContain("playStopTone");
     for (const restore of [
       "onJourneyStopped = stopped",
       "onJourneyRideCompleted = rideCompleted",
-      "journeyNextStepLine = nextStepLine",
     ]) {
       expect(body.indexOf(restore), restore).toBeGreaterThan(body.indexOf("stop()"));
     }

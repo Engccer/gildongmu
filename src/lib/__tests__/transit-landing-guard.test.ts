@@ -77,7 +77,7 @@ describe("TransitTrackingSheet 착지 계약 (A35)", () => {
     expect(SHEET).not.toContain("defer { if landingInFlight == target");
     // 배경·모달에선 시도하지 않는다(L4·A1) — 진입 게이트 + 배경 전환의 진행 중 착지 이월(M1) + 최소화 취소(M2).
     expect(SHEET).toContain("!model.isForeground ? .background");
-    expect(SHEET).toContain("(modalUp || model.arrivalPromptDue) ? .modal");
+    expect(SHEET).toContain(": modalUp ? .modal : nil");
     expect(SHEET).toContain(".onChange(of: scenePhase)");
     expect(SHEET).toContain("case .background:");
     expect(SHEET).toMatch(/\.onDisappear \{\s*controlFocusTask\?\.cancel\(\)/);
@@ -145,11 +145,10 @@ describe("TransitTrackingSheet 착지 대상 (E38) · boarding 수동 진행 (N3
     for (const bound of [
       '{ model.confirmBoarded() }\n                    .accessibilityFocused($focusedPhaseButton, equals: .boardSelected)',
       '{ model.changeBoarding() }\n                    .accessibilityFocused($focusedPhaseButton, equals: .reselect)',
-      'Button(startNextLabel) { startNext() }\n                        .accessibilityFocused($focusedPhaseButton, equals: .advance)',
     ]) {
       expect(SHEET, bound).toContain(bound);
     }
-    expect(SHEET.match(/\.accessibilityFocused\(\$focusedPhaseButton, equals: /g) ?? []).toHaveLength(3);
+    expect(SHEET.match(/\.accessibilityFocused\(\$focusedPhaseButton, equals: /g) ?? []).toHaveLength(2);
     // 소실 복구 착지는 로그 표식을 단다 — 실기기에서 발화 여부를 가르는 유일한 축.
     // 구간이 저절로 넘어가며 사라진 줄(E97 D6)은 다른 표식으로 남긴다.
     expect(SHEET).toContain('note: byUser ? "" : lostFocus ? "lost=phaseButton" : lostRow ? "lost=segmentRow" : ""');
@@ -215,7 +214,6 @@ describe("TransitTrackingSheet 착지 대상 (E38) · boarding 수동 진행 (N3
     expect([...new Set(called), "legLine"].sort()).toEqual(allowed);
     // ③ 사용자가 누르는 다음 행동 버튼들은 착지 대상이 아니다 — `landingTarget` 부착이 없어야 한다.
     for (const label of [
-      'Button(startNextLabel) { startNext() }',
       'Button(appLocalized("transitGuide.changeBoarding")) { model.beginReboard() }',
     ]) {
       expect(SHEET, label).toContain(label);
@@ -224,7 +222,7 @@ describe("TransitTrackingSheet 착지 대상 (E38) · boarding 수동 진행 (N3
   });
 });
 
-describe("안내 시트 구간 보기와 도착 창 (A93 — 앱 타깃엔 테스트 레인이 없다)", () => {
+describe("안내 시트 구간 보기 (A93 D1·E97 D6 — 앱 타깃엔 테스트 레인이 없다)", () => {
   const MODEL = readFileSync(join(ROOT, "ios/Gildongmu/Directions/TransitGuideModel.swift"), "utf8");
   const at = (source: string, head: string) => {
     const start = source.indexOf(head);
@@ -232,37 +230,16 @@ describe("안내 시트 구간 보기와 도착 창 (A93 — 앱 타깃엔 테�
     return source.slice(start, source.indexOf("\n    }\n", start));
   };
 
-  it("보기는 안내를 건드리지 않고, 앞으로 버튼은 도착에서만 안내 시작이다(D1·D3)", () => {
-    // 승차 구간만 오가는 길(정식 구성)과 안내 전체를 오가는 길(E97)이 같은 `show`를 지난다.
-    expect(at(SHEET, "private func view(_ target: TransitViewed")).toContain("show(target == model.state.map { .leg($0.legIndex) } ? nil : .leg(target), proxy: proxy)");
-    const view = at(SHEET, "private func show(_ target: Viewed?");
+  it("보기는 안내를 건드리지 않고 구간 줄에 앉는다", () => {
+    const view = at(SHEET, "private func show(_ target: Int?");
     expect(view).not.toMatch(/startLeg|dispatch|announce/);
     expect(view).toContain("landControlFocus(viewed == nil ? .status : .legLine, proxy: proxy)");
-    const controls = at(SHEET, "private func currentLegViewControls(");
-    expect(controls).toMatch(/if phase == \.arrived \{[\s\S]*startNext\(\)[\s\S]*\} else \{\s*viewNextButton/);
-    expect(SHEET).toMatch(/currentLegViewControls\(phase: state\.phase, proxy: proxy\)\s*recoveryControls\(/);
     // 되돌리는 키는 착지 처리들보다 먼저 걸린다(뒤면 도착·전환의 착지가 사라질 줄로 간다).
     expect(SHEET.indexOf(".onChange(of: ViewResetKey(")).toBeLessThan(SHEET.indexOf(".onChange(of: PhaseTransitionKey("));
   });
 
-  it("창은 도착 국면에서 유도하고 전경·시트 펼침·모달 없음·도착 소리 끝을 모두 기다린다(D5·D6)", () => {
-    const presented = at(MODEL, "var arrivalPromptPresented: Bool {");
-    for (const term of ["arrivalPromptDue", "arrivalSettled", "arrivalPromptHostReady", "!speechBackgrounded", "presentedScreen == .transit"]) {
-      expect(presented, term).toContain(term);
-    }
-    expect(SHEET).toMatch(/\.task\(id: modalUp\) \{\s*model\.setArrivalPromptHost\(ready: false\)/);
-    expect(SHEET).toMatch(/\.onDisappear \{[^}]*model\.setArrivalPromptHost\(ready: false\)/);
-    // 새로 들어선 도착에서만 다시 묻는다 — 추정이 확정으로 바뀌는 것은 새 도착이 아니다.
-    expect(MODEL).toMatch(/if result\.state\.phase == \.arrived, state\.phase != \.arrived \{\s*resetArrivalPrompt\(\)/);
-  });
-
-  it("도착 문장은 창이 읽을 때만 빠지고, 버려져도 창은 선다(D6)", () => {
-    expect(MODEL).toMatch(/if message == arrivalText \{\s*arrivalSettled = true\s*if channel == \.voiceOver, UIAccessibility\.isVoiceOverRunning, arrivalPromptPresented \{ return true \}/);
-    expect(MODEL).toMatch(/case \.arrived:[\s\S]{0,500}arrivalText = text[\s\S]{0,300}self\?\.arrivalSettled = true/);
-    // 추정 도착엔 `neverSeen` 신호가 남는다 — 돌아올 때 화면에 없는 「탑승 변경」을 권하지 않는다.
+  it("추정 도착엔 「탑승 변경」을 권하지 않는다 — `neverSeen` 신호가 남아 있어도", () => {
     expect(at(MODEL, "private func returnStatusText() -> String {")).toMatch(/if s\.phase == \.riding, s\.signal == \.neverSeen, !unobserved \{/);
-    // 출력 억제가 풀릴 때 되살리지 않는 것도 창이 설 수 있을 때뿐이다(시트를 접어 두면 창이 없다).
-    expect(MODEL).toMatch(/let promptSpeaks = arrivalPromptDue && !speechBackgrounded && GuideSession\.shared\.presentedScreen == \.transit\s*if !\(promptSpeaks && dropped\.text == arrivalText\)/);
   });
 });
 

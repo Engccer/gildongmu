@@ -2,7 +2,7 @@ import SwiftUI
 import GildongmuKit
 
 /// 여정(E70) 단계 사이의 시트 — 다음 세션 준비 중이거나 실패해 사용자의 결정을 기다리는 동안(spec §6.3·§6.4).
-/// 상태 문장 한 줄 + (실패면) 해결 수단·[경로 다시 조회]·단계 버튼 + [안내 종료]. 착지는 상태 문장이다.
+/// 상태 문장 한 줄 + (실패면) 해결 수단·[경로 다시 조회] + 구간 보기 + [안내 종료]. 착지는 상태 문장이다.
 /// 단계 세션이 서면 루트 `.sheet(item:)`이 그 세션의 시트로 바꾼다(시트를 더하지 않는다, N1).
 struct JourneySheet: View {
     let session: GuideSession
@@ -20,7 +20,7 @@ struct JourneySheet: View {
                 // 넘겨 보는 동안은 같은 줄이 구간 줄이 된다 — 줄이 바뀌지 않아 착지할 자리가 늘 있다.
                 Text(segmentLine ?? journeyStatusText(session))
                     .accessibilityFocused($statusFocused)
-                if let failedStage {
+                if failedStage != nil {
                     if let index = segmentView.viewed {
                         GuideViewedSegment(
                             leg: session.trip?.leg(at: index), stopsExpanded: $segmentView.stopsExpanded, focus: nil,
@@ -31,7 +31,7 @@ struct JourneySheet: View {
                                     place: transitStopPlace(stop), lineName: lineName)
                             })
                     } else {
-                        failedControls(failedStage)
+                        failedControls
                     }
                 }
             }
@@ -40,7 +40,7 @@ struct JourneySheet: View {
             }
             .safeAreaInset(edge: .bottom) {
                 VStack(spacing: 0) {
-                    if failedStage != nil, session.trip != nil {
+                    if failedStage != nil {
                         GuideSegmentButtons(
                             step: { session.segmentStep(viewed: segmentView.viewed) }, focus: nil, onView: view)
                     }
@@ -80,7 +80,7 @@ struct JourneySheet: View {
         session.startSegment(index)
     }
 
-    @ViewBuilder private func failedControls(_ stage: JourneyStage) -> some View {
+    @ViewBuilder private var failedControls: some View {
         // 해결 수단(권한 철회·정밀 위치 꺼짐으로 끊긴 경우, §6.1) — 길찾기 탭의 같은 자리와 같은 버튼.
         switch session.journeyFailure?.resolution {
         case .settings?:
@@ -96,19 +96,7 @@ struct JourneySheet: View {
         default:
             EmptyView()
         }
-        // 출구 도보 시작 실패는 「자동차에 탔어요」가 곧 다음 단계라 재시도를 두지 않는다(§6.4 표) — 끊긴 경우는 둔다. 그 버튼이 없는
-        // 안내(E97)에서는 늘 둔다.
-        if stage != .egress || session.journeyFailure != nil || session.trip != nil {
-            Button(appLocalized("guide.rerouteButton")) { act(.retry) }
-        }
-        if session.trip == nil {
-            if stage == .taxiIn {
-                Button(appLocalized("ios.journey.taxiDropped")) { act(.taxiDropped) }
-            }
-            if stage == .egress {
-                Button(appLocalized("ios.journey.taxiBoarded")) { act(.taxiBoarded) }
-            }
-        }
+        Button(appLocalized("guide.rerouteButton")) { act(.retry) }
     }
 
     /// 실패 버튼은 누르면 자기가 사라진다(실패 → 준비 중) — 커서를 남을 상태 문장으로 먼저 옮긴 뒤 전이한다(헌장 §5).

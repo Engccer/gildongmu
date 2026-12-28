@@ -95,12 +95,11 @@ struct TransitTrackingSheet: View {
     /// 다르다 — 같은 값을 두 버튼에 달면 한쪽이 새로 설 때 SwiftUI가 커서를 옮길 여지가 생긴다(증분 리뷰 M1).
     @AccessibilityFocusState private var focusedPhaseButton: PhaseButton?
     private enum PhaseButton: Hashable {
-        case boardSelected, reselect, advance
-        /// 이 버튼이 서는 국면. `advance`는 도착 국면의 [다음 구간 안내 시작]이다.
+        case boardSelected, reselect
+        /// 이 버튼이 서는 국면.
         var phase: TransitPhase {
             switch self {
             case .boardSelected, .reselect: .boarding
-            case .advance: .arrived
             }
         }
     }
@@ -120,23 +119,17 @@ struct TransitTrackingSheet: View {
     @State private var controlFocusTask: Task<Void, Never>?
     /// 경유역 목록 펼침(§14.1) — leg가 바뀌면 접는다(다음 구간의 목록은 다른 목록).
     @State private var viaExpanded = false
-    /// 넘겨 본 자리(A93 D1). nil이면 안내 중인 구간이다. 안내·통지·톤은 이 값을 모른다.
-    @State private var viewed: Viewed?
-    private enum Viewed: Equatable {
-        /// 승차 구간만 오간다(정식 구성).
-        case leg(TransitViewed)
-        /// 도보·자동차까지 안내 전체의 순번(E97, 문맥이 있을 때).
-        case segment(Int)
-    }
+    /// 넘겨 본 구간의 순번(A93 D1·E97, 도보·자동차까지 안내 전체). nil이면 안내 중인 구간이다. 안내·통지·톤은 이 값을 모른다.
+    @State private var viewed: Int?
     /// 커서가 올라탄 구간 보기의 줄(E97). 읽기 전용이다 — 저절로 넘어가 그 줄이 사라질 때만 본다.
     @AccessibilityFocusState private var focusedSegmentRow: GuideSegmentRow?
     /// 구간이 바뀌며 커서가 있던 줄이 사라졌다. 뒤이은 국면 전이가 읽고 지운다.
     @State private var segmentRowLost = false
     /// 다른 경로 시트(E15-1 §5) — 목록 마지막 버튼이 연다.
     @State private var altRoutesPresented = false
-    /// 역 전화 결과를 화면으로 띄우는 알림창(VoiceOver가 꺼져 있을 때만, E72). 도착 창과 동시에 서지 않게 시트가 든다.
+    /// 역 전화 결과를 화면으로 띄우는 알림창(VoiceOver가 꺼져 있을 때만, E72). 떠 있는 동안 자동 넘김이 기다리도록 시트가 든다.
     @State private var phoneNotice: String?
-    /// 도착 창보다 먼저 떠 있는 것이 있는가.
+    /// 시트 위에 떠 있는 창이 있는가. 새 창을 더하면 여기에도 넣는다 — 자동 넘김(E97 D4)이 읽던 창이 닫히기를 기다린다.
     private var modalUp: Bool {
         detailPlace != nil || changeDestPresented || recoverySearchPresented || altRoutesPresented || phoneNotice != nil
     }
@@ -151,46 +144,20 @@ struct TransitTrackingSheet: View {
 
     private var sheetBody: some View {
         ScrollViewReader { proxy in
-            arrivalLayer(searchLayer(guideList(proxy: proxy), proxy: proxy), proxy: proxy)
+            windowLayer(searchLayer(guideList(proxy: proxy), proxy: proxy), proxy: proxy)
         }
     }
 
-    /// 도착 창·역 전화 알림창·다른 경로 시트(A93). 본문의 수식어가 한 식에 다 있으면 컴파일러가 타입을 풀지 못해 갈랐다.
-    private func arrivalLayer(_ content: some View, proxy: ScrollViewProxy) -> some View {
+    /// 역 전화 알림창·다른 경로 시트(A93). 본문의 수식어가 한 식에 다 있으면 컴파일러가 타입을 풀지 못해 갈랐다.
+    private func windowLayer(_ content: some View, proxy: ScrollViewProxy) -> some View {
         content
-            // 도착 창을 세울 수 있는가(A93 D6): 시트가 다 펼쳐진 뒤, 그 위의 모달이 다 닫힌 뒤에만 참이다 — 전환 중에 알림창을 올리면
-            // SwiftUI가 조용히 버린다.
+            // 자동 넘김(E97 D4)이 읽는 값: 시트가 다 펼쳐진 뒤, 그 위의 창이 다 닫힌 뒤에만 참이다.
             .task(id: modalUp) {
-                model.setArrivalPromptHost(ready: false)
+                model.setSheetClearOfModals(false)
                 guard !modalUp else { return }
                 try? await Task.sleep(for: .milliseconds(600))
                 guard !Task.isCancelled else { return }
-                model.setArrivalPromptHost(ready: true)
-            }
-            // 도착 창(A93 D5) — 도착 국면에서 유도한다. 안내 시트에 붙인다(루트에 붙이면 시트 위로 서지 못한다).
-            .alert(
-                model.arrivalPromptText?.title ?? "",
-                isPresented: Binding(
-                    get: { model.arrivalPromptPresented }, set: {
-                        // 앱이 가려지거나 재관측으로 스스로 닫힌 것은 답이 아니다.
-                        if !$0, model.arrivalPromptPresented { model.answerArrivalPrompt() }
-                    })
-            ) {
-                if let startNextLabel {
-                    Button(startNextLabel) { startNext() }
-                } else {
-                    Button(appLocalized("beacon.stop")) { onStop() }
-                }
-                Button(appLocalized("transitGuide.arrivalLater"), role: .cancel) {
-                    model.answerArrivalPrompt()
-                    landControlFocus(.status, proxy: proxy)
-                }
-            } message: {
-                Text(model.arrivalPromptText?.message ?? "")
-            }
-            // 재관측으로 창이 스스로 닫혔다(도착 → 승차 중) — 창에 있던 커서가 갈 곳은 상태 문장이다.
-            .onChange(of: model.arrivalPromptPresented) { _, presented in
-                if !presented, model.state?.phase == .riding { landControlFocus(.status, proxy: proxy) }
+                model.setSheetClearOfModals(true)
             }
             .alert(
                 phoneNotice ?? "",
@@ -274,7 +241,7 @@ struct TransitTrackingSheet: View {
                         remainingRow
                         if let leg = model.currentLeg { viaStopsRows(leg: leg, currentIndex: model.viaStopHereIndex) }
                         phaseControls(proxy: proxy)
-                        // 대기 국면은 상태 문장이 탈 칸을 말하고(E95 ①), 도착 국면은 도착 창이 출구를 말한다.
+                        // 대기 국면은 상태 문장이 탈 칸을 말하고(E95 ①), 도착 국면은 도착 문장이 출구를 말한다.
                         if let state = model.state, state.phase == .boarding || state.phase == .riding,
                            let leg = model.currentLeg {
                             alightPrepRow(leg)
@@ -300,9 +267,7 @@ struct TransitTrackingSheet: View {
         .safeAreaInset(edge: .bottom) {
             if model.state != nil {
                 VStack(spacing: 0) {
-                    if GuideSession.shared.trip != nil {
-                        segmentButtons(proxy: proxy)
-                    }
+                    segmentButtons(proxy: proxy)
                     GuideStopButton(tall: false, action: onStop)
                 }
             }
@@ -317,7 +282,7 @@ struct TransitTrackingSheet: View {
         // 안내 구간·경로가 바뀌거나 도착·복구가 시작되면 안내 중인 구간으로 돌아온다(A93 D1). 아래 착지들보다 먼저다.
         .onChange(of: ViewResetKey(
             legIndex: model.state?.legIndex, routeGen: model.routeGen,
-            arrival: model.arrivalPromptDue || (GuideSession.shared.trip != nil && model.state?.phase == .arrived),
+            arrival: model.state?.phase == .arrived,
             recovery: model.pendingRecovery?.phase, recoveryOutcome: model.recoveryOutcome)) { old, new in
             resetView(legChanged: old.legIndex != new.legIndex)
         }
@@ -347,7 +312,7 @@ struct TransitTrackingSheet: View {
         // 시트 최소화(N1)는 콘텐츠 뷰 파괴다 — `@State` Task 핸들은 사라져도 Task는 돈다(코드 리뷰 M2). 끊는다.
         .onDisappear {
             controlFocusTask?.cancel()
-            model.setArrivalPromptHost(ready: false)
+            model.setSheetClearOfModals(false)
         }
         // 역 선택 화면 착지(A35 §4.1 ③): 트리거는 **화면이 열리는 상태 변화**다. 종전엔 프롬프트 헤딩 자체의
         // `.task`가 불렀는데, 헤딩이 경유역 목록 아래라 실현되지 않으면 시도 자체가 없었다(로그에 남는
@@ -573,7 +538,7 @@ struct TransitTrackingSheet: View {
     /// 정차역 목록(`TransitViaStopsRows`). `currentIndex`는 지금 있는 역의 자리다 — 넘겨 본 구간엔 없다(nil).
     private func viaStopsRows(leg: TransitGuideLeg, currentIndex: Int?) -> some View {
         TransitViaStopsRows(
-            leg: leg, currentIndex: currentIndex, expanded: $viaExpanded, focus: segmentFocus,
+            leg: leg, currentIndex: currentIndex, expanded: $viaExpanded, focus: $focusedSegmentRow,
             onNotice: { phoneNotice = $0 },
             onOpen: { stop, lineName in openStationDetail(stop, lineName: lineName, source: "via") })
     }
@@ -705,39 +670,19 @@ struct TransitTrackingSheet: View {
                     }
                 }
             }
-            currentLegViewControls(phase: state.phase, proxy: proxy)
             recoveryControls(proxy: proxy)
         }
     }
 
-    // MARK: - 구간 보기 (A93 D1~D3)
-
-    private var legCount: Int { model.route?.legs.count ?? 0 }
+    // MARK: - 구간 보기 (A93 D1, E97 D6)
 
     /// 정차역 목록이 지금 보여 주는 구간.
     private var shownLeg: TransitGuideLeg? {
-        switch viewed {
-        case nil: return model.currentLeg
-        case .segment(let index)?: return GuideSession.shared.trip?.leg(at: index)
-        case .leg(.leg(let index))?:
-            guard let legs = model.route?.legs, legs.indices.contains(index) else { return nil }
-            return legs[index]
-        case .leg(.afterRide)?: return nil
-        }
-    }
-
-    private var viewStep: (previous: TransitViewed?, next: TransitViewed?) {
-        let at: TransitViewed? = if case .leg(let target)? = viewed { target } else { nil }
-        return transitLegViewStep(
-            viewed: at, current: model.state?.legIndex ?? 0, legCount: legCount, hasAfterRide: model.afterRide != nil)
-    }
-
-    private func view(_ target: TransitViewed, proxy: ScrollViewProxy) {
-        show(target == model.state.map { .leg($0.legIndex) } ? nil : .leg(target), proxy: proxy)
+        viewed.map { GuideSession.shared.trip?.leg(at: $0) } ?? model.currentLeg
     }
 
     /// 넘겨 보기 — 누른 버튼의 뜻이 바뀌므로 구간 줄에 앉는다(통지는 없다). 안내 중인 구간으로 되짚어 오면 nil이다.
-    private func show(_ target: Viewed?, proxy: ScrollViewProxy) {
+    private func show(_ target: Int?, proxy: ScrollViewProxy) {
         model.touchUserAction()
         viaExpanded = false
         viewed = target
@@ -761,16 +706,12 @@ struct TransitTrackingSheet: View {
         }
     }
 
-    /// 정식 구성에는 붙이지 않는다.
-    private var segmentFocus: GuideSegmentFocus? { GuideSession.shared.trip == nil ? nil : $focusedSegmentRow }
-
     /// 안내 전체를 오가는 앞뒤 버튼(E97).
     private func segmentButtons(proxy: ScrollViewProxy) -> some View {
-        GuideSegmentButtons(step: {
-            let at: Int? = if case .segment(let index)? = viewed { index } else { nil }
-            return GuideSession.shared.segmentStep(viewed: at)
-        }, focus: segmentFocus) { index in
-            show(index == GuideSession.shared.guidedIndex ? nil : .segment(index), proxy: proxy)
+        GuideSegmentButtons(
+            step: { GuideSession.shared.segmentStep(viewed: viewed) }, focus: $focusedSegmentRow
+        ) { index in
+            show(index == GuideSession.shared.guidedIndex ? nil : index, proxy: proxy)
         }
     }
 
@@ -780,120 +721,18 @@ struct TransitTrackingSheet: View {
         GuideSession.shared.startSegment(index)
     }
 
-    /// 그 구간부터 안내한다(D4). 말미 도보가 남았을 때만 인계를 부른다 — 복합 경로는 모델의 완주 콜백이 다음 단계를 연다.
-    private func startLeg(_ index: Int) {
-        viewed = nil
-        if model.startLeg(index, byUser: true, route: nil) { onWalkHandoff?() }
-    }
-
-    /// 도착 국면의 버튼과 도착 창이 함께 부른다.
-    private func startNext() {
-        guard let state = model.state else { return }
-        startLeg(state.legIndex + 1)
-    }
-
-    /// 도착 국면의 버튼과 도착 창의 시작 버튼 이름. 이어질 안내가 없으면 nil이다.
-    private var startNextLabel: String? {
-        guard let state = model.state else { return nil }
-        return state.legIndex + 1 < legCount ? appLocalized("transitGuide.startNextLeg") : startAfterRideLabel
-    }
-
-    /// 마지막 승차 뒤로 넘어가는 버튼 이름 — 말미 도보면 도보 안내, 복합 경로면 다음 구간이다.
-    private var startAfterRideLabel: String? {
-        switch model.afterRide {
-        case .walk: appLocalized("transitGuide.walkHandoffStart")
-        case .nextStep: appLocalized("transitGuide.startNextLeg")
-        case nil: nil
-        }
-    }
-
-    /// 안내 화면의 앞뒤 버튼(D3) — 도착 전에는 보기, 도착하면 안내 시작이 같은 자리에 선다. 도착하면 저절로 넘어가는 안내(E97)에서는
-    /// 도착해도 보기 버튼이다.
-    @ViewBuilder private func currentLegViewControls(phase: TransitPhase, proxy: ScrollViewProxy) -> some View {
-        if GuideSession.shared.trip == nil {
-            if phase == .arrived {
-                if let startNextLabel {
-                    Button(startNextLabel) { startNext() }
-                        .accessibilityFocused($focusedPhaseButton, equals: .advance)
-                }
-            } else {
-                viewNextButton(proxy: proxy)
-            }
-            viewPreviousButton(proxy: proxy)
-        }
-    }
-
-    @ViewBuilder private func viewNextButton(proxy: ScrollViewProxy) -> some View {
-        if let next = viewStep.next {
-            Button(appLocalized("transitGuide.viewNextLeg")) { view(next, proxy: proxy) }
-        }
-    }
-
-    @ViewBuilder private func viewPreviousButton(proxy: ScrollViewProxy) -> some View {
-        if let previous = viewStep.previous {
-            Button(appLocalized("transitGuide.viewPrevLeg")) { view(previous, proxy: proxy) }
-        }
-    }
-
     /// 넘겨 본 화면(D2) — 이미 받은 경로 정보만 보인다(추가 조회 0건, 실시간 줄 없음).
-    @ViewBuilder private func viewedRows(_ viewed: Viewed, proxy: ScrollViewProxy) -> some View {
+    @ViewBuilder private func viewedRows(_ index: Int, proxy: ScrollViewProxy) -> some View {
         landingTarget(Text(viewedLineText), .legLine)
-        switch viewed {
-        case .segment(let index):
-            GuideViewedSegment(
-                leg: shownLeg, stopsExpanded: $viaExpanded, focus: segmentFocus,
-                onStart: { startSegment(index) },
-                onNotice: { phoneNotice = $0 },
-                onOpen: { stop, lineName in openStationDetail(stop, lineName: lineName, source: "viewed") })
-        case .leg(let target):
-            if let leg = shownLeg {
-                viaStopsRows(leg: leg, currentIndex: nil)
-                alightPrepRow(leg)
-            }
-            switch target {
-            case let .leg(index):
-                Button(appLocalized("transitGuide.startThisLeg")) { startLeg(index) }
-            case .afterRide:
-                if let startAfterRideLabel {
-                    Button(startAfterRideLabel) { startLeg(legCount) }
-                }
-            }
-            viewNextButton(proxy: proxy)
-            viewPreviousButton(proxy: proxy)
-        }
+        GuideViewedSegment(
+            leg: shownLeg, stopsExpanded: $viaExpanded, focus: $focusedSegmentRow,
+            onStart: { startSegment(index) },
+            onNotice: { phoneNotice = $0 },
+            onOpen: { stop, lineName in openStationDetail(stop, lineName: lineName, source: "viewed") })
     }
 
     /// 넘겨 본 구간의 줄. 뷰와 착지 폴백이 같은 식을 읽는다.
-    private var viewedLineText: String {
-        switch viewed {
-        case .segment(let index)?:
-            return GuideSession.shared.segmentLine(index)
-        case let .leg(.leg(index))?:
-            guard let leg = shownLeg, let state = model.state else { return "" }
-            let display = model.displayLeg(leg, useOverride: false)
-            let summary = joinText(
-                TransitGuideTextRenderer.render(transitOverviewLegLine(isEn: transitGuideIsEn, leg: display)),
-                index < state.legIndex
-                    ? appLocalized("transitGuide.overviewLegDone") : appLocalized("transitGuide.overviewLegUpcoming"))
-            return [
-                appLocalized("transitGuide.overviewOrdinal", String(legCount), String(index + 1)),
-                "\(summary).",
-                leg.stationCount.map { appLocalized("transitGuide.stationCountAbout", $0) },
-            ].compactMap { $0 }.joined(separator: " ")
-        case .leg(.afterRide)?:
-            if model.afterRide == .nextStep {
-                return model.journeyNextStepLine ?? appLocalized("transitGuide.startNextLeg")
-            }
-            let exit = model.route?.legs.last.flatMap { model.displayLeg($0, useOverride: false).exitAlight }
-            return joinText(
-                model.route?.walkAfterMinutes.map {
-                    appLocalized("route.transit.legWalkToDestNoDistance", String($0))
-                },
-                exit.map { TransitGuideTextRenderer.render(transitExitBoundLine(isEn: transitGuideIsEn, exit: $0, sentence: false)) })
-        case nil:
-            return ""
-        }
-    }
+    private var viewedLineText: String { viewed.map(GuideSession.shared.segmentLine) ?? "" }
 
     /// 「여기서 다시 길찾기」(E78 spec §3·§8) — 국면 버튼과 구간 보기 버튼 바로 다음. 지하철은 역부터
     /// 묻고(버튼 자리를 역 목록이 대신한다), 상태 행은 버튼 아래 한 줄 + 그 결과의 다음 행동 하나다.
@@ -1188,7 +1027,6 @@ struct TransitTrackingSheet: View {
     /// **동기 대입 한 줄은 실패한다**(실기기 확정). 폴백은 그 자리에서 낭독됐을 라벨 — 착지 못 하면 통지가 유일한
     /// 증거(헌장 §5). 국면 전이·새 착지는 이 Task를 즉시 취소한다(latest-wins, 설계 리뷰 M8).
     /// ⚠ 배경에선 시도하지 않는다(L4) — VO 커서가 없어 전부 실패로 기록돼 판정 축을 오염시킨다. 전경 복귀에 한 번 착지.
-    /// 도착 창이 서 있거나 곧 서는 동안(A93 D6)도 이월한다 — 창이 닫힌 뒤의 착지는 「나중에」와 시작 버튼이 맡는다.
     private func landControlFocus(_ requested: SheetControl, proxy: ScrollViewProxy, note: String = "") {
         // 넘겨 보는 동안에는 상태 문장 행이 없다 — 그 화면의 첫 줄이 대신한다.
         let target: SheetControl = requested == .status && viewed != nil ? .legLine : requested
@@ -1197,7 +1035,7 @@ struct TransitTrackingSheet: View {
         // 배경(VO 커서 없음)·모달 위(장소 상세·목적지 검색 — 커서가 모달 안이라 대입이 먹어도 `stolen`으로 끝나고 폴백만
         // 남는다, a11y 감사 A1)에선 시도하지 않고 이월한다.
         let blocker: LandingOutcome? = !model.isForeground ? .background
-            : (modalUp || model.arrivalPromptDue) ? .modal : nil
+            : modalUp ? .modal : nil
         if let blocker {
             deferredLanding = target
             transitGuideLog("controlFocus target=\(target) reason=\(blocker.rawValue) deferred=true"

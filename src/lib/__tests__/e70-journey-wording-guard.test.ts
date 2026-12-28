@@ -126,21 +126,10 @@ describe("E70 여정 문장의 자리", () => {
     expect(prepare.indexOf("waitsForWalkSpeech, UIAccessibility")).toBeLessThan(prepare.indexOf("self.advanceJourney(.prepared(ready)"));
   });
 
-  it("판정 6: 하차 역을 정한 복합 경로의 하차 직후 버튼은 「다음 구간 안내 시작」이다(A93 D3)", () => {
-    const sheet = read("TransitTrackingSheet.swift");
-    // 이어질 안내는 완주 콜백이 정한다 — 말미 도보 분보다 먼저 본다.
-    expect(body(read("TransitGuideModel.swift"), "afterRide")).toMatch(
-      /if onJourneyRideCompleted != nil \{ return \.nextStep \}\s*return route\?\.walkAfterMinutes == nil \? nil : \.walk/,
-    );
-    const label = body(sheet, "startAfterRideLabel");
-    expect(label).toContain('case .walk: appLocalized("transitGuide.walkHandoffStart")');
-    expect(label).toContain('case .nextStep: appLocalized("transitGuide.startNextLeg")');
-    // 하차역에서 잘린 경로엔 말미 도보 분이 없다 — 결과 화면의 출구 줄을 같은 함수로 넘긴다(D2).
-    expect(body(session, "startJourneyStage")).toContain(
-      "transit.journeyNextStepLine = plan.egress.map { journeyEgressLine($0, variant: plan.variant) }",
-    );
-    // 이 시트에서 「택시에 탔어요」는 더 나오지 않는다(출구 도보 단계·여정 시트의 버튼은 그대로)
-    expect(sheet).not.toContain("ios.journey.taxiBoarded");
+  it("승하차 선언 버튼은 어느 시트에도 없다 — 앞뒤 구간을 보고 거기서 시작한다(E97 D6)", () => {
+    for (const name of ["TransitTrackingSheet.swift", "BeaconTrackingSheet.swift", "JourneySheet.swift"]) {
+      expect(read(name), name).not.toMatch(/ios\.journey\.taxi(?:Dropped|Boarded)/);
+    }
   });
 
   it("판정 8: 제목·못 찾음 줄이 동명 이역 노선 머리말을 거친다", () => {

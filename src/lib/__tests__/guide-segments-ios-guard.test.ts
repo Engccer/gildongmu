@@ -3,12 +3,11 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 /**
- * E97 구간 보기·자동 넘김의 iOS 배선 가드(spec `2026-12-26-e97-segment-view-and-auto-advance-design.md` D2~D5·D9).
- * 앱 타깃에는 테스트 타깃이 없어 순서와 게이트를 소스로 잠근다. 판정 자체는 Kit fixture가 잠근다.
+ * E97 구간 보기·자동 넘김의 iOS 배선 가드(spec `2026-12-26-e97-segment-view-and-auto-advance-design.md` D2~D7).
+ * 앱 타깃에는 테스트 타깃이 없어 순서와 조건을 소스로 잠근다. 판정 자체는 Kit fixture가 잠근다.
  */
 const DIR = join(__dirname, "../../../ios/Gildongmu");
 const read = (name: string) => readFileSync(join(DIR, name), "utf8");
-const GATE = "AppConfig.experimentalGuideSegmentsEnabled";
 
 /** 주석과 문자열을 뺀 선언 본문(첫 `{`부터 짝이 맞는 `}`까지). */
 function body(source: string, name: string): string {
@@ -28,42 +27,36 @@ const session = () => read("Directions/GuideSessionCoordinator.swift");
 const transit = () => read("Directions/TransitGuideModel.swift");
 const beacon = () => read("Directions/BeaconModel.swift");
 
-describe("E97 게이트(D9)", () => {
-  it("플래그는 빌드 구성이 가른다", () => {
-    expect(read("AppConfig.swift")).toMatch(
-      /#if EXPERIMENTAL\s*static let experimentalGuideSegmentsEnabled = true\s*#else\s*static let experimentalGuideSegmentsEnabled = false\s*#endif/,
-    );
-  });
-
-  it("문맥을 세우는 자리는 게이트를 지난 한 함수뿐이다 — 정식 구성에서는 늘 비어 있다", () => {
-    const src = session();
-    expect(src.match(/GuideTrip\(/g)).toHaveLength(1);
-    expect(body(src, "setTrip")).toMatch(new RegExp(`trip = ${GATE.replace(".", "\\.")}\\s*\\?\\s*GuideTrip\\(`));
-    // 그 밖의 대입은 비우기뿐이다.
-    const assigns = [...src.matchAll(/^\s+trip = (.*)$/gm)].map((m) => m[1].trim());
-    expect(assigns.filter((v) => !v.startsWith("nil") && !v.startsWith(GATE))).toEqual([]);
-  });
-
-  it("구간 시작·자동 넘김·도보 도착의 입구는 저마다 게이트가 첫 문장이다", () => {
-    for (const name of ["startSegment", "transitArrived", "beaconArrived"]) {
-      expect(body(session(), name), name).toMatch(new RegExp(`^\\{\\s*guard ${GATE.replace(".", "\\.")}, `));
+describe("E97 문맥과 도착 문장", () => {
+  it("졸업했다 — 플래그와 도착 창이 앱 어디에도 없다", () => {
+    for (const name of [
+      "AppConfig.swift", "GildongmuApp.swift", "Directions/GuideSessionCoordinator.swift", "Directions/TransitGuideModel.swift",
+      "Directions/TransitTrackingSheet.swift", "Directions/BeaconTrackingSheet.swift", "Directions/JourneySheet.swift",
+    ]) {
+      expect(read(name), name).not.toMatch(/experimentalGuideSegmentsEnabled|arrivalPrompt|arrivalAnswered|arrivalSettled/);
     }
   });
 
-  it("게이트 안에서는 도착 창이 서지 않는다", () => {
-    expect(body(transit(), "arrivalPromptDue")).toMatch(new RegExp(`^\\{\\s*guard !${GATE.replace(".", "\\.")}, `));
+  it("문맥을 세우는 자리는 한 함수뿐이고, 그 밖의 대입은 비우기다", () => {
+    const src = session();
+    expect(src.match(/GuideTrip\(/g)).toHaveLength(1);
+    expect(body(src, "setTrip")).toMatch(/trip = GuideTrip\(/);
+    const assigns = [...src.matchAll(/^\s+trip = (.*)$/gm)].map((m) => m[1].trim());
+    expect(assigns.filter((v) => !v.startsWith("nil") && !v.startsWith("GuideTrip("))).toEqual([]);
   });
 
-  it("게이트 안의 도착 문장은 도착 사실과 확정 도착의 출구뿐이다(D4 1단계)", () => {
-    const pieces = body(transit(), "afterArrivalPieces");
-    const cut = pieces.indexOf(`if ${GATE} { return out }`);
-    expect(cut).toBeGreaterThan(pieces.indexOf("transitExitBoundLine"));
-    expect(cut).toBeLessThan(pieces.indexOf('"transitGuide.nextLeg"'));
+  it("구간 시작·자동 넘김·도보 도착은 문맥이 있을 때만 일한다 — 도보·자동차 단독 안내에는 없다", () => {
+    expect(body(session(), "startSegment")).toMatch(/^\{\s*guard let trip else \{ return \}/);
+    expect(body(session(), "transitArrived")).toMatch(/^\{\s*guard trip != nil, /);
+    expect(body(session(), "beaconArrived")).toMatch(/^\{\s*guard trip != nil else \{ return \}/);
+  });
+
+  it("도착 문장은 도착 사실과 확정 도착의 출구뿐이다(D4 1단계)", () => {
     const text = body(transit(), "announcementText");
     const arrived = text.slice(text.indexOf("case let .arrived(certain)"), text.indexOf("case let .backOnTrack"));
-    expect(arrived).toMatch(
-      new RegExp(`^case let \\.arrived\\(certain\\):\\s*if ${GATE.replace(".", "\\.")}, let leg \\{\\s*parts\\.append\\(arrivalTitle\\(leg, certain: certain\\)\\)\\s*\\} else if`),
-    );
+    inOrder(arrived, ["parts.append(arrivalTitle(leg, certain: certain))", "if certain, let exit = ", "transitExitBoundLine("]);
+    expect(arrived.match(/parts\.append\(/g)).toHaveLength(2);
+    expect(arrived).not.toContain("appLocalized(");
   });
 });
 
@@ -103,10 +96,14 @@ describe("E97 자동 넘김(D4)", () => {
     // 화면을 껐거나 안내를 접었으면 창도 후보도 기다리지 않는다.
     expect(covered).toMatch(/^\{\s*guard GuideSpeechOutput\.isForeground else \{ return false \}/);
     expect(covered).toContain(
-      "presentedScreen == .transit && (!transit.arrivalPromptHostReady || transit.pendingDestChange != nil)",
+      "presentedScreen == .transit && (!transit.sheetClearOfModals || transit.pendingDestChange != nil)",
     );
+    // 시트가 읽던 창의 유무를 알린다: 창이 열리고 닫힐 때와 시트가 사라질 때.
+    const sheet = read("Directions/TransitTrackingSheet.swift");
+    expect(sheet).toMatch(/\.task\(id: modalUp\) \{\s*model\.setSheetClearOfModals\(false\)\s*guard !modalUp else \{ return \}/);
+    expect(sheet).toMatch(/\.onDisappear \{[^}]*model\.setSheetClearOfModals\(false\)/);
     // 기다림이 풀리는 길: 후보 줄의 취소 버튼은 조회 중·없음·실패에도 있다(분기 밖).
-    const section = body(read("Directions/TransitTrackingSheet.swift"), "destChangeSection");
+    const section = body(sheet, "destChangeSection");
     expect(section.indexOf("model.cancelDestinationChange()")).toBeGreaterThan(section.lastIndexOf("case .loaded"));
   });
 
@@ -114,9 +111,9 @@ describe("E97 자동 넘김(D4)", () => {
     const go = body(session(), "advanceNow");
     expect(go).toMatch(/if transit\.startLeg\(leg \+ 1, byUser: false, route: nil\) \{ acceptWalkHandoff\(\) \}/);
     expect(session().match(/byUser: false/g)).toHaveLength(1);
-    // 화면이 부르는 시작은 언제나 사용자 조작이다.
-    const sheet = read("Directions/TransitTrackingSheet.swift");
-    expect(sheet.match(/model\.startLeg\([^)]*\)/g)).toEqual(["model.startLeg(index, byUser: true, route: nil)"]);
+    // 화면은 구간을 직접 시작하지 않는다 — 사용자 조작은 세션의 `startSegment` 한 입구를 지난다.
+    expect(read("Directions/TransitTrackingSheet.swift")).not.toContain("startLeg(");
+    expect(body(session(), "startSegment")).toContain("transit.startLeg(leg, byUser: true, route: route)");
   });
 
   it("구간 시작 입력은 분류를 밝힌 한 자리에서만 들어간다", () => {
@@ -253,7 +250,7 @@ describe("E97 화면(D6)", () => {
     expect(buttons).toContain("control.hidden().accessibilityHidden(true)");
     inOrder(body(transitSheet(), "viewedRows"), ["landingTarget(Text(viewedLineText), .legLine)", "GuideViewedSegment("]);
     inOrder(body(beaconSheet(), "viewedRows"), [".segmentLine)", "GuideViewedSegment("]);
-    inOrder(body(journeySheet(), "body"), ["Text(segmentLine ?? journeyStatusText(session))", "GuideViewedSegment(", "if failedStage != nil, session.trip != nil", "GuideSegmentButtons("]);
+    inOrder(body(journeySheet(), "body"), ["Text(segmentLine ?? journeyStatusText(session))", "GuideViewedSegment(", "if failedStage != nil {\n                        GuideSegmentButtons("]);
     for (const [source, buttons] of [[beaconSheet(), "GuideSegmentButtons("], [transitSheet(), "segmentButtons(proxy: proxy)"], [journeySheet(), "GuideSegmentButtons("]]) {
       inOrder(source, [".safeAreaInset(edge: .bottom)", buttons, "GuideStopButton(tall:"]);
       expect(source.split(buttons)).toHaveLength(2);
@@ -272,15 +269,12 @@ describe("E97 화면(D6)", () => {
     expect([views(), transitSheet(), beaconSheet(), journeySheet(), session()].join("").match(/\.segmentFeedback\(/g)).toHaveLength(1);
   });
 
-  it("없앤 버튼은 문맥이 없을 때(정식 구성)만 선다", () => {
+  it("보기 버튼이 대신한 선언·승하차 버튼은 없다 — 단독 도보·자동차 안내에는 보기 버튼도 서지 않는다", () => {
     const pinned = beaconSheet().slice(beaconSheet().indexOf(".safeAreaInset(edge: .bottom)"));
-    inOrder(pinned, ["if GuideSession.shared.trip != nil {", "GuideSegmentButtons(", "} else {", "model.declarePrewalkArrival()", "if let journeyButton {", "GuideStopButton("]);
-    expect(body(read("GildongmuApp.swift"), "journeyStageButton")).toMatch(/^\{\s*guard guideSession\.trip == nil else \{ return nil \}/);
-    expect(body(transitSheet(), "currentLegViewControls")).toMatch(
-      /^\{\s*if GuideSession\.shared\.trip == nil \{\s*if phase == \.arrived/,
-    );
-    const failed = body(journeySheet(), "failedControls");
-    inOrder(failed, ["if session.trip == nil {", '"ios.journey.taxiDropped"', '"ios.journey.taxiBoarded"']);
+    inOrder(pinned, ["if GuideSession.shared.trip != nil {", "GuideSegmentButtons(", "GuideStopButton("]);
+    for (const source of [beaconSheet(), transitSheet(), journeySheet(), beacon(), read("GildongmuApp.swift")]) {
+      expect(source).not.toMatch(/declarePrewalkArrival|journeyButton|ios\.journey\.taxi(?:Dropped|Boarded)|transitGuide\.startNextLeg/);
+    }
   });
 
   it("보기는 화면만 바꾸고, 시작은 세션의 한 입구를 부른다", () => {
@@ -307,7 +301,7 @@ describe("E97 화면(D6)", () => {
       expect(source).toMatch(/\.onChange\(of: (?:GuideSession\.shared|session)\.guidedIndex\) \{ segmentView = GuideSegmentViewState\(\) \}/);
     }
     // 대중교통은 종전 키(구간·경로·도착·복구)에 자동 넘김의 도착을 더한다.
-    expect(transitSheet()).toContain("arrival: model.arrivalPromptDue || (GuideSession.shared.trip != nil && model.state?.phase == .arrived)");
+    expect(transitSheet()).toContain("arrival: model.state?.phase == .arrived");
   });
 
   it("자동으로 넘어갈 때는 커서가 사라지는 줄에 있었을 때만 상태 문장으로 옮긴다", () => {
@@ -350,14 +344,8 @@ describe("E97 다시 길찾기(D7)", () => {
     return src.slice(at, src.indexOf(to, at));
   };
 
-  it("넓힌 판정은 문맥이 있을 때만 쓰고, 「탔다」는 문맥이 기억한 구간으로 가른다", () => {
-    const offered = body(transit(), "recoveryOffered");
-    inOrder(offered, [
-      "if let trip = GuideSession.shared.trip",
-      "guideRecoveryOffered(",
-      "hasRidden: trip.lastRide != nil",
-      "transitRecoveryOffered(",
-    ]);
+  it("버튼은 Kit 판정 하나가 가르고, 「탔다」는 문맥이 기억한 구간으로 가른다", () => {
+    inOrder(body(transit(), "recoveryOffered"), ["guideRecoveryOffered(", "hasRidden: GuideSession.shared.trip?.lastRide != nil"]);
   });
 
   it("출발점은 대기·승차 확인이면 마지막으로 탄 구간, 아니면 지금 구간이다 — 역 목록과 고른 순번도 같은 구간을 읽는다", () => {

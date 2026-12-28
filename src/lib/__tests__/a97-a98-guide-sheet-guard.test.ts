@@ -115,15 +115,13 @@ describe("A98 다음 안내로 넘긴 도착 문장", () => {
     expect(body(MODEL, 'private(set) var statusText = ""')).toContain("statusIsHandoffArrival = false");
   });
 
-  it("도착으로 끝내는 자리는 셋이고 모두 문장을 넣은 뒤 표식을 세운다", () => {
+  it("도착으로 끝내는 자리는 둘이고 모두 문장을 넣은 뒤 표식을 세운다", () => {
     // 자리가 늘면 그 도착도 종료 화면이 있는지 판정해야 한다.
-    expect(MODEL.split("pendingEndReason = .arrived\n").length - 1).toBe(3);
-    const declared = body(MODEL, "func declarePrewalkArrival()");
-    expect(declared).toMatch(/stop\(\)\s*statusText = text\s*statusIsHandoffArrival = true/);
+    expect(MODEL.split("pendingEndReason = .arrived\n").length - 1).toBe(2);
     // 단독 도보·자동차 도착은 종료 화면이 있어 문장을 그대로 보인다.
     const conditional = /statusText = text\s*statusIsHandoffArrival = prewalk != nil \|\| chained != nil\n/g;
     expect(MODEL.match(conditional)).toHaveLength(2);
-    expect(MODEL.match(/statusIsHandoffArrival = (?!false)/g)).toHaveLength(3);
+    expect(MODEL.match(/statusIsHandoffArrival = (?!false)/g)).toHaveLength(2);
   });
 
   it("시작 실패는 표식을 세우지 않고, 전경 복귀 상환은 원문을 읽는다", () => {

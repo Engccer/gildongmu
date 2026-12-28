@@ -718,22 +718,6 @@ final class BeaconModel {
         journeyChain = JourneyChainMark(arrivalText: arrivalText, bridgesStartFailure: bridgesStartFailure)
     }
 
-    /// "승차역 도착" 선언(A25 §4.3) — 도착 판정이 닿지 않는 경우(입구가 멀어 지하로 먼저 진입)의
-    /// 사용자 행위. 확정 도착과 같은 모양: 종·`.arrived` 사유·stop()·도착 문장(.high, 직접 응답).
-    func declarePrewalkArrival() {
-        guard isTracking, let station = prewalkTarget else { return }
-        let text = TransitGuideTextRenderer.render(
-            transitPrewalkArrivedLine(isEn: transitGuideIsEn, station: station))
-        playTone(.nearby)
-        pendingEndReason = .arrived
-        stop()
-        statusText = text
-        statusIsHandoffArrival = true
-        lastGuidance = text
-        liveTopText = text
-        announce(text, highPriority: true, speechClass: .actionable)
-    }
-
     private func resetArrivalHealth() {
         arrivalHealthTask?.cancel()
         arrivalHealthTask = nil

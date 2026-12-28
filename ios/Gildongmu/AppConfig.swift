@@ -24,7 +24,8 @@ enum AppConfig {
     /// 안내 시트 제목 행 밀기 동작(E74)은 2026-10-27(E75)에, 나들이(E51)·상단 줄 새로고침 자리(E82 판정 8)·채팅 답의
     /// 수단별 안내 시작(E83)은 2026-11-27(3.0, spec 2026-11-27-e92-release-3.0-design.md §4)에, 탭 순서 설정(E66)과
     /// 받아쓰기 시작 동작(E82 판정 10, 두 손가락 두 번 탭)은 2026-11-28(3.0)에 졸업했다. 나들이 「말로 묻기」 답 줄 동작·웹 검색과
-    /// 아파트 이정표(E82, spec 2026-12-09 두 편)는 2026-12-10 위원장 판정으로 졸업했다(다음 iOS 업데이트에 실린다).
+    /// 아파트 이정표(E82, spec 2026-12-09 두 편)는 2026-12-10(3.2)에, 안내 전체의 구간 보기와 자동 넘김(E97, spec 2026-12-26-e97)은
+    /// 2026-12-29 위원장 판정으로 졸업했다(3.4).
 
     /// 채팅 답변 모델 선택지 확장(E89, 위원장 판정 2026-11-23). 「채팅 답변 모델」 줄 자체는 3.0에서 정식판으로 졸업했고
     /// (정식판 선택지는 Terra·Gemini 둘, E92 A3), 이 플래그는 실험판 선택지 여섯(Luna·Claude 셋 추가)과 그 전송 범위 설명만 켠다.
@@ -33,14 +34,6 @@ enum AppConfig {
     static let experimentalChatModelEnabled = true
     #else
     static let experimentalChatModelEnabled = false
-    #endif
-
-    /// 안내 전체의 구간 보기와 자동 넘김(E97, 위원장 판정 2026-12-26 — 실험판에만 먼저 싣고 써 본 뒤 졸업을 판정한다). 가르는 자리는
-    /// 넷이다(spec 2026-12-26-e97 D9): 보기 버튼과 넘겨 본 화면, 도착 창 대신 자동 넘김, 다시 길찾기를 세우는 때, 없애는 버튼.
-    #if EXPERIMENTAL
-    static let experimentalGuideSegmentsEnabled = true
-    #else
-    static let experimentalGuideSegmentsEnabled = false
     #endif
 
     /// 웹 개인정보 처리방침 URL(현재 앱 언어 로케일). 동의 화면·설정이 공유한다.

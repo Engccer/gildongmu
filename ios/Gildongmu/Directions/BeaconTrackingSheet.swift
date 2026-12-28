@@ -37,9 +37,6 @@ struct BeaconTrackingSheet: View {
     let onWaypointRemoved: (BeaconDest) -> Void
     /// 자동차 도착 종료 화면의 도보 인계(K2 §6.4, 위원장 판정 ④). nil이면 버튼이 없다.
     let onCarWalkHandoff: (() -> Void)?
-    /// 여정(E70 §6.3) 단계 버튼 — 택시 단계 「자동차에서 내렸어요」, 출구 도보 「자동차에 탔어요」. 그 단계 동안 늘 있다.
-    /// 여정이 아니거나 다른 단계면 nil(버튼 없음). 자동 판정과 먼저 오는 쪽이 다음 단계를 연다.
-    let journeyButton: (label: String, action: () -> Void)?
 
     /// 착지 대상(E57, spec 2026-09-30-guide-sheet-info-row-landing). **시트가 열리거나 이어지거나 띠바에서 돌아올 때의
     /// 첫 착지는 첫 정보 행**(위원장 2026-09-30: "최상단 헤딩이 아닌 남은 거리 행", 띠바 복귀 Q1) — 종전 제목·접기 버튼
@@ -255,41 +252,13 @@ struct BeaconTrackingSheet: View {
         .safeAreaInset(edge: .bottom) {
             if model.arrivalDest == nil {
                 VStack(spacing: 0) {
-                    // 앞뒤 구간 보기(E97 D6)가 아래 선언 버튼들을 대신한다: 도착을 앱이 모르면 다음 구간을 보고 거기서 시작한다.
+                    // 앞뒤 구간 보기(E97 D6): 도착을 앱이 모르면 다음 구간을 보고 거기서 시작한다. 구간이 없는 단독 안내에는 서지 않는다.
                     if GuideSession.shared.trip != nil {
                         GuideSegmentButtons(
                             step: { GuideSession.shared.segmentStep(viewed: segmentView.viewed) }, focus: nil,
                             onView: view)
-                    } else {
-                    // 승차 전 도보(A25 §4.3): 도착 판정이 닿지 않을 때의 사용자 선언. 라벨에 역명을
-                    // 넣어 무엇을 선언하는지 말한다(오조작 방지의 1선).
-                    if let station = model.prewalkTarget {
-                        Button {
-                            model.declarePrewalkArrival()
-                        } label: {
-                            Text(TransitGuideTextRenderer.render(
-                                transitPrewalkArrivedButtonLine(
-                                    isEn: transitGuideIsEn, station: station)))
-                                .frame(maxWidth: .infinity)
-                        }
-                        .buttonStyle(.borderedProminent)
-                        .controlSize(.large)
-                        .padding(.horizontal)
-                        .padding(.top, 8)
-                        .background(.bar, ignoresSafeAreaEdges: [])
                     }
-                    if let journeyButton {
-                        Button(action: journeyButton.action) {
-                            Text(journeyButton.label).frame(maxWidth: .infinity)
-                        }
-                        .buttonStyle(.borderedProminent)
-                        .controlSize(.large)
-                        .padding(.horizontal)
-                        .padding(.top, 8)
-                        .background(.bar, ignoresSafeAreaEdges: [])
-                    }
-                    }
-                    // 추가 버튼(승차 전 도보 선언·여정 단계)이 서도 종료만 두 배다(E81 판정 6 — 맨 아래 자리가 흔들리지 않게).
+                    // 구간 보기 버튼이 서도 종료만 두 배다(E81 판정 6 — 맨 아래 자리가 흔들리지 않게).
                     GuideStopButton(tall: true, action: onStop)
                 }
             }

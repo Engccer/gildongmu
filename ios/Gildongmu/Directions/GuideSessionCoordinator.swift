@@ -841,7 +841,6 @@ final class GuideSession {
             transit.onJourneyStopped = { [weak self] in self?.advanceJourney(.transitStopped, token: token) }
             if shape.alightDesignated {
                 transit.onJourneyRideCompleted = { [weak self] in self?.advanceJourney(.rideCompleted, token: token) }
-                transit.journeyNextStepLine = plan.egress.map { journeyEgressLine($0, variant: plan.variant) }
             }
             // 구간을 골라 여는 길(E97 D3): 계획의 원래 경로가 아니라 문맥의 경로와 고른 구간으로 연다 — 원래 경로로 열면 두 번째 승차를
             // 골랐는데 첫 승차부터 시작하고, 가는 길에 바꾼 경로도 되돌아간다.
@@ -921,7 +920,6 @@ final class GuideSession {
         tripEntry = nil
         transit.onJourneyRideCompleted = nil
         transit.onJourneyStopped = nil
-        transit.journeyNextStepLine = nil
         guard stopSessions else { return }
         cancelPrewalk()
         if beacon.isTracking || beacon.starting { beacon.stop(playStopTone: true) }
@@ -930,16 +928,14 @@ final class GuideSession {
 
     // MARK: - 안내 전체의 구간 (E97, spec 2026-12-26-e97-segment-view-and-auto-advance-design.md)
 
-    /// 문맥을 세우는 유일한 자리(D2). 정식 구성에서는 언제나 비운다 — 그래서 아래의 모든 일이 정식판에서 일어나지 않는다.
+    /// 문맥을 세우는 유일한 자리(D2).
     private func setTrip(
         route: TransitRoute, plan: JourneyPlan?, startsAboard: Bool, accessible: Bool, transitEnd: GuideTrip.Place,
         finalDest: GuideTrip.Place
     ) {
-        trip = AppConfig.experimentalGuideSegmentsEnabled
-            ? GuideTrip(
-                route: route, plan: plan, startsAboard: startsAboard, accessible: accessible, transitEnd: transitEnd,
-                finalDest: finalDest)
-            : nil
+        trip = GuideTrip(
+            route: route, plan: plan, startsAboard: startsAboard, accessible: accessible, transitEnd: transitEnd,
+            finalDest: finalDest)
     }
 
     /// 지금 안내 중인 구간(D2). 저장하지 않고 어느 세션이 서 있는지에서 유도한다.
@@ -1004,7 +1000,7 @@ final class GuideSession {
     /// 고른 구간부터 안내한다 — 세 시트의 「이 구간 안내 시작」이 부르는 한 길. 지난 도보·자동차 구간은 지금 위치에서 경로를 새로
     /// 조회한다. 600ms 안에 다시 부르면 앞의 예약을 거두고 마지막에 고른 구간으로 간다(예약은 `prewalkTask`·`journeyTask` 한 칸씩이다).
     func startSegment(_ index: Int) {
-        guard AppConfig.experimentalGuideSegmentsEnabled, let trip else { return }
+        guard let trip else { return }
         let segments = trip.segments
         let current = guidedIndex
         guard segments.indices.contains(index), index != current else { return }
@@ -1115,7 +1111,7 @@ final class GuideSession {
     /// ⚠ 승차 스트림을 끄는 판정(`TransitGuideModel.updateKeepAlive`)보다 먼저 불러야 한다. 반환 = 넘김을 걸었는가.
     @discardableResult
     func transitArrived() -> Bool {
-        guard AppConfig.experimentalGuideSegmentsEnabled, trip != nil, segmentStep(viewed: nil).next != nil,
+        guard trip != nil, segmentStep(viewed: nil).next != nil,
               let leg = transit.state?.legIndex
         else { return false }
         let routeGen = transit.routeGen
@@ -1179,7 +1175,7 @@ final class GuideSession {
     private var advanceCovered: Bool {
         guard GuideSpeechOutput.isForeground else { return false }
         return !dictationOwners.isEmpty
-            || (presentedScreen == .transit && (!transit.arrivalPromptHostReady || transit.pendingDestChange != nil))
+            || (presentedScreen == .transit && (!transit.sheetClearOfModals || transit.pendingDestChange != nil))
     }
 
     // MARK: 넘기는 사이의 보유 (D5)
@@ -1187,7 +1183,7 @@ final class GuideSession {
     /// 도보·자동차 구간이 도착해 다음 구간이 이어진다 — 그 세션이 스트림을 끄기 직전에 `BeaconModel.stop`이 부른다. 말미 도보와
     /// 마지막 자동차는 이어질 구간이 없다.
     func beaconArrived() {
-        guard AppConfig.experimentalGuideSegmentsEnabled, trip != nil else { return }
+        guard trip != nil else { return }
         let lastStage = if case .running(.taxiOut)? = journey?.phase { true } else { false }
         guard prewalk != nil || (journey != nil && !lastStage) else { return }
         beginHandoff()

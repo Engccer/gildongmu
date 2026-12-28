@@ -14,7 +14,7 @@ enum GuideSegmentRow: Hashable {
 typealias GuideSegmentFocus = AccessibilityFocusState<GuideSegmentRow?>.Binding
 
 private struct GuideSegmentRowFocus: ViewModifier {
-    /// nil이면 아무것도 붙이지 않는다(정식 구성, 넘어갈 때 시트가 통째로 바뀌는 화면).
+    /// nil이면 아무것도 붙이지 않는다(넘어갈 때 시트가 통째로 바뀌는 화면).
     let focus: GuideSegmentFocus?
     let row: GuideSegmentRow
 
@@ -236,7 +236,7 @@ struct ViaStopStationRow: View {
     let lineName: String
     let label: Text
     /// 전화 결과 문장을 화면으로 띄울 자리(VoiceOver가 꺼져 있을 때만, E72 — 역 목록 제목과 같은 계약). 알림창은 시트가 든다:
-    /// 행이 따로 들면 도착 창과 동시에 설 수 있다(A93 D6).
+    /// 행이 따로 들면 시트가 떠 있는 창을 몰라 자동 넘김이 읽던 창을 치운다(E97 D4).
     let onNotice: (String) -> Void
     /// 행 전체가 여는 상세. nil이면 행은 글줄 그대로다(하차 준비 줄, E95 ② — 밀기 버튼만 얹는다).
     let onOpen: (() -> Void)?

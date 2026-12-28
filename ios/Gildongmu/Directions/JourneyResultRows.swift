@@ -115,7 +115,7 @@ struct JourneyResultRows: View {
     private var totalsLine: String { journeyTotalsLine(variant, egress: egress, aboard: aboard) }
 }
 
-/// 하차 쪽 출구 선택 줄. 안내 중의 도착 창·통지·남은 구간 보기도 이 줄을 쓴다(A93 D2, `journeyNextStepLine`).
+/// 하차 쪽 출구 선택 줄.
 func journeyEgressLine(_ option: EgressOption, variant: JourneyVariant) -> String {
     let minutes = minutesText(option.taxiOut)
     let fare = wonText(option.taxiOut.taxiFare)

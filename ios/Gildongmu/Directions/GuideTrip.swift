@@ -2,7 +2,7 @@ import Foundation
 import GildongmuKit
 
 /// 안내 전체의 문맥(E97 D2, spec `2026-12-26-e97-segment-view-and-auto-advance-design.md`) — 대중교통 안내 하나를 앞뒤 도보·
-/// 자동차까지 묶은 것이다. `GuideSession`이 들고, 실험 구성에서만 선다(정식 구성에서는 늘 nil).
+/// 자동차까지 묶은 것이다. `GuideSession`이 들고, 도보·자동차 단독 안내에는 없다(nil).
 ///
 /// 세션의 경로는 걸어온 구간의 도보 분을 지우며 가고 말미 도보에 들어가면 사라진다. 여기 있는 경로는 끝까지 처음 모양 그대로라
 /// 구간 수가 줄지 않고 지난 구간도 볼 수 있다.
