@@ -53,6 +53,11 @@ describe("도보 목적지 이름은 통지 언어로 판정한다(A55)", () => 
     expect(band).not.toMatch(/appLocalized\([^()]*beacon\.destinationLabel/);
   });
 
+  it("길찾기 결과 위의 안내 제목도 같은 판정을 지난다", () => {
+    const tab = readFileSync(join(DIR, "DirectionsTabView.swift"), "utf8");
+    expect(tab).toContain('joinText(appLocalized("beacon.heading"), spokenPlaceName(label: tracked.label, roman: destinationPlaceRoman))');
+  });
+
   it("라틴 표기 운반 인자에 기본값이 없다", () => {
     expect(beacon).toMatch(/let labelRoman: String\?\n/);
     expect(beacon).toMatch(/func changeDestination\(dest newDest: BeaconDest, label: String, labelRoman: String\?\)/);

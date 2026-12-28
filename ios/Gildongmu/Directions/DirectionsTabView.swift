@@ -1487,7 +1487,7 @@ struct DirectionsTabView: View {
                     } header: {
                         // 무엇을 추적 중인지가 화면에 있어야 한다. 웹은 장소 상세 안이라
                         // 바로 위 heading이 장소명이었지만 길찾기 결과엔 그 맥락이 없다.
-                        Text(joinText(appLocalized("beacon.heading"), tracked.label))
+                        Text(joinText(appLocalized("beacon.heading"), spokenPlaceName(label: tracked.label, roman: destinationPlaceRoman)))
                             .accessibilityAddTraits(.isHeader)
                     }
                 }

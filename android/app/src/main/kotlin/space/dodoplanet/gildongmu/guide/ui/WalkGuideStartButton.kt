@@ -32,6 +32,8 @@ import space.dodoplanet.gildongmu.guide.WalkStartRequest
 import space.dodoplanet.gildongmu.guide.WalkGuideUiState
 import space.dodoplanet.gildongmu.directions.Strings
 import space.dodoplanet.gildongmu.guide.guideStrings
+import space.dodoplanet.gildongmu.guide.spokenDestName
+import space.dodoplanet.gildongmu.i18n.AppLocale
 import space.dodoplanet.gildongmu.kit.BeaconDest
 import space.dodoplanet.gildongmu.kit.DirectionsEndpoint
 import space.dodoplanet.gildongmu.kit.models.WalkLineKind
@@ -111,7 +113,7 @@ fun GuideHandoffFailureRow(heading: @Composable (destination: String) -> Unit) {
     val ui by GuideSession.walk.ui.collectAsState()
     val started by GuideSession.transitStartRoute.collectAsState()
     if (!handoffStartFailureShown(ui, started) || !(ui.status.isFailure && ui.statusText.isNotEmpty())) return
-    heading(ui.destinationLabel) // iOS 선두 섹션 머리말 「실시간 길 안내, {도착지}」 — 무엇이 실패했는지와 헤딩 이동 자리
+    heading(spokenDestName(ui.destinationLabel, ui.destinationRoman, AppLocale.dataLocale(res) == "en")) // iOS 선두 섹션 머리말 「실시간 길 안내, {도착지}」 — 무엇이 실패했는지와 헤딩 이동 자리
     GuideStartFailureRow(ui, strings)
 }
 

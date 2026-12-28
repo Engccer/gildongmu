@@ -74,6 +74,7 @@ import space.dodoplanet.gildongmu.kit.DirectionsMode
 import space.dodoplanet.gildongmu.kit.DirectionsModeOutcome
 import space.dodoplanet.gildongmu.guide.GuideSession
 import space.dodoplanet.gildongmu.guide.ui.ObserveA11yFocus
+import space.dodoplanet.gildongmu.guide.spokenDestName
 import space.dodoplanet.gildongmu.guide.ui.GuideHandoffFailureRow
 import space.dodoplanet.gildongmu.guide.ui.carGuideStartSlot
 import space.dodoplanet.gildongmu.guide.ui.transitGuideStartSlot
@@ -517,7 +518,7 @@ private fun DirectionsForm(
             // 제목은 세션이 든 목적지(폼 도착지는 안내 중 바뀔 수 있다). 누르면 섹션이 사라지므로 조회 버튼을 먼저 선점한다(헌장 §5).
             val guideUi = if (GuideSession.isAttached) GuideSession.walk.ui.collectAsState().value else null
             if (guideUi?.isTracking == true) {
-                SectionHeading(joinText(strings.get("beacon.heading"), guideUi.destinationLabel))
+                SectionHeading(joinText(strings.get("beacon.heading"), spokenDestName(guideUi.destinationLabel, guideUi.destinationRoman, dataLocale == DataLocale.en)))
                 Button(
                     onClick = { ui.submitFocus.requestFocus(); GuideSession.walk.stopByUser() },
                     modifier = Modifier.tapTarget().testTag("directions-guide-stop"),

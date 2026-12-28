@@ -262,6 +262,12 @@ class GuideSourceGuardTest {
         assertEquals(emptyList(), offenders(files, raw))
     }
 
+    /** 길찾기 결과 위 「실시간 길 안내, {도착지}」 제목(추적 중, 인계 도보의 시작 실패). iOS `beacon-dest-name-guard.test.ts` 동형. */
+    @Test fun `길찾기 화면의 안내 제목은 원명을 직접 싣지 않는다(E94)`() {
+        val files = listOf("../directions/DirectionsScreen.kt", "ui/WalkGuideStartButton.kt").map(guide::resolve)
+        assertEquals(emptyList(), offenders(files, Regex("""(heading\(|"beacon\.heading"\), )(ui|guideUi)\.destinationLabel\)""")))
+    }
+
     /** 제목을 화면이 직접 잇지 않는다 — 원명만 싣거나 낭독 이름을 빠뜨리면 영어 화면이 한글을 읽는다. */
     @Test fun `대중교통 시트 제목은 transitSheetTitleTexts의 시각·낭독 짝을 싣는다(E94)`() {
         val sheet = guide.resolve("ui/TransitGuideSheet.kt").readText()
