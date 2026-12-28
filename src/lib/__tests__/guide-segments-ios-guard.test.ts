@@ -201,6 +201,9 @@ describe("E97 구간 시작(D3)", () => {
     expect(body(session(), "acceptWalkHandoff")).toMatch(/self\.continuingTrip = true\s*self\.startBeacon\(/);
     expect(body(session(), "acceptCarWalkHandoff")).not.toContain("continuingTrip");
     expect(body(beacon(), "changeDestination")).toContain("GuideSession.shared.tripDestinationChanged()");
+    // 승차역까지 걷던 연결도 끊는다. 남으면 새 목적지에서 문맥 없는 대중교통 안내가 옛 경로로 시작된다.
+    const changed = body(session(), "tripDestinationChanged");
+    for (const line of ["trip = nil", "cancelPrewalk()", "retirePrewalkRestart()"]) expect(changed).toContain(line);
   });
 
   it("세션의 경로가 바뀌면 문맥도 바뀐다(노선 재선택·경로 교체·다시 길찾기의 두 갈래)", () => {

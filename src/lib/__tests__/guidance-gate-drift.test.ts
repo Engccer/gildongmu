@@ -806,11 +806,11 @@ describe("8-2. 한 번 탔거나 무관한 안내가 시작되면 승차 전 도
     expect(blankSwiftCommentsAndStrings(session()).match(/\.clearFailure\(/g)).toHaveLength(1);
   });
 
-  it("거두는 자리: 무관한 안내의 시작 넷(비콘·대중교통·나들이·여정)과 대중교통이 그 계획을 지나간 때", () => {
+  it("거두는 자리: 무관한 안내의 시작 넷(비콘·대중교통·나들이·여정), 대중교통이 그 계획을 지나간 때, 도보 중 목적지를 바꾼 때", () => {
     const callers = callersOf(session(), "retirePrewalkRestart(").filter((name) => name !== "retirePrewalkRestart");
     // E97: 고른 구간으로 옮기려고 도는 세션을 끝내는 `endForSegment`도 거둔다 — 지나온 도보의 재시작이 남지 않게.
     expect(callers).toEqual([
-      "beginBeacon", "beginTransit", "endForSegment", "startJourney", "startOuting", "transitPassedPrewalk",
+      "beginBeacon", "beginTransit", "endForSegment", "startJourney", "startOuting", "transitPassedPrewalk", "tripDestinationChanged",
     ]);
     // 대중교통 시작은 거둔 뒤에 새 연결을 세운다(거꾸로면 새 연결을 지운다).
     const transit = declarationBody(session(), "beginTransit");

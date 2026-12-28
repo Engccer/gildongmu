@@ -985,9 +985,13 @@ final class GuideSession {
         trip?.leaveJourney()
     }
 
-    /// 말미 도보 중에 목적지를 바꿨다 — 앞 구간은 더는 그 여행의 구간이 아니다.
+    /// 도보 중에 목적지를 바꿨다 — 앞뒤 구간은 더는 그 여행의 구간이 아니다. 승차역까지 걷던 중이면 대중교통으로 잇던 연결도 끊어
+    /// 새 목적지까지의 보통 도보로 만든다. 남겨 두면 새 목적지에서 「승차역에 도착했습니다」라고 말하고, 문맥이 없어 다음 구간으로 넘어가지 못하는
+    /// 대중교통 안내가 옛 경로로 시작된다.
     func tripDestinationChanged() {
         trip = nil
+        cancelPrewalk()
+        retirePrewalkRestart()
     }
 
     /// 그 구간을 탔다(D7 「한 번이라도 탄 뒤」의 근거).
