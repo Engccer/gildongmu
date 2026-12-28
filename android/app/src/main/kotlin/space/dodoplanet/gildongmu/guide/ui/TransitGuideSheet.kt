@@ -138,7 +138,7 @@ fun TransitGuideSheet(ui: TransitGuideUiState, strings: Strings, nav: GuideNav) 
     // 바깥 탭 접기를 끈다(2026-11-21 위원장 판정: 시트 줄이 「안내 종료」에서 끝난다). 머티리얼 스크림은 바깥 탭 처리와 「시트 닫기」 시맨틱을 한
     // 수식어로 달아(1.5.0) 이 설정이 둘을 함께 없앤다. 남는 접기는 「안내 시트 접기」 버튼, 뒤로 가기, 아래로 끌기(`ReleaseNoticeSheet` 선례).
     ModalBottomSheet(onDismissRequest = { GuideSession.isMinimized = true }, sheetState = sheetState, dragHandle = null, properties = ModalBottomSheetProperties(shouldDismissOnClickOutside = false)) {
-        TransitTrackingContent(ui, strings, nav)
+        Box(Modifier.keepSheetOnReaderScroll()) { TransitTrackingContent(ui, strings, nav) }
     }
 }
 
