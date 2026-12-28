@@ -55,6 +55,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.withStateAtLeast
 import space.dodoplanet.gildongmu.a11y.AppScreenScaffold
 import space.dodoplanet.gildongmu.a11y.landingTarget
+import space.dodoplanet.gildongmu.a11y.rememberPopReturnWait
 import space.dodoplanet.gildongmu.a11y.pinnedMoves
 import space.dodoplanet.gildongmu.a11y.reorderCustomActions
 import space.dodoplanet.gildongmu.a11y.rememberMovedRowLanding
@@ -117,9 +118,10 @@ fun DirectionsScreen(
     // 든다(`FormUiState`). 펼침은 saveable — 역 상세 push로 이 목적지가 컴포지션에서 내려갔다 돌아와도 보던 경로가 펼친 그대로다.
     val formState = rememberFormUiState()
     // pop 복귀 착지: 설정 → 상단 바 설정 버튼(spec §14-1), 역 상세(E45) → 작업 메뉴를 실행한 그 브리핑 줄.
+    val awaitPopReturn = rememberPopReturnWait()
     LaunchedEffect(Unit) {
         val key = takeSettingsReturn() ?: return@LaunchedEffect
-        withFrameNanos { }
+        awaitPopReturn()
         val target = if (key == SETTINGS_RETURN_KEY) settingsFocus else formState.stationRowFocus[key.removePrefix(STATION_RETURN_PREFIX)]
         runCatching { target?.requestFocus() }.onFailure { Log.w("DirectionsScreen", "복귀 착지 실패 $key", it) }
     }

@@ -41,6 +41,7 @@ import android.util.Log
 import kotlinx.coroutines.launch
 import space.dodoplanet.gildongmu.BuildConfig
 import space.dodoplanet.gildongmu.a11y.landingTarget
+import space.dodoplanet.gildongmu.a11y.rememberPopReturnWait
 import space.dodoplanet.gildongmu.R
 import space.dodoplanet.gildongmu.a11y.AppScreenScaffold
 import space.dodoplanet.gildongmu.a11y.StatusLine
@@ -199,9 +200,10 @@ fun <P : Any> NearbyShell(
 
     LaunchedEffect(Unit) { vm.loadOnEnter() }
     // pop 복귀 착지(spec §3-1): 소비는 효과 안에서 한 번.
+    val awaitPopReturn = rememberPopReturnWait()
     LaunchedEffect(Unit) {
         val key = vm.returnFocus.take() ?: return@LaunchedEffect
-        withFrameNanos { }
+        awaitPopReturn()
         land(key, "복귀")
     }
 

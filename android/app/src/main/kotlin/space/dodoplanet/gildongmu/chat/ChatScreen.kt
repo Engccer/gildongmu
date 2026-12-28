@@ -62,6 +62,7 @@ import space.dodoplanet.gildongmu.a11y.StatusLine
 import space.dodoplanet.gildongmu.a11y.WIDE_CONTROLS_WEIGHT
 import space.dodoplanet.gildongmu.a11y.rememberWideLowWindow
 import space.dodoplanet.gildongmu.a11y.landingTarget
+import space.dodoplanet.gildongmu.a11y.rememberPopReturnWait
 import space.dodoplanet.gildongmu.a11y.tapTarget
 import space.dodoplanet.gildongmu.i18n.AppLocale
 import space.dodoplanet.gildongmu.kit.bilingualName
@@ -299,9 +300,10 @@ private fun ChatConversation(
         }
     }
     // pop 복귀: 상세를 연 원점(카드·블록·주소 행)으로. 키는 한 번만 소비된다.
+    val awaitPopReturn = rememberPopReturnWait()
     LaunchedEffect(Unit) {
         val key = vm.takeReturnFocus() ?: return@LaunchedEffect
-        withFrameNanos { }
+        awaitPopReturn()
         land(if (key == LOCATION_BAR_KEY) barFocus else targets.existingRow(key), "return")
     }
 
