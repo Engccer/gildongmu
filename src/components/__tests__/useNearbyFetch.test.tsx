@@ -2,6 +2,8 @@
 import { vi } from "vitest";
 
 vi.mock("@/lib/geolocation", () => ({ awaitGeolocation: vi.fn() }));
+const localeMock = vi.hoisted(() => ({ value: "ko" }));
+vi.mock("next-intl", () => ({ useLocale: () => localeMock.value }));
 
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -364,6 +366,18 @@ describe("useNearbyFetch", () => {
     await flush();
     expect(fetchAt).toHaveBeenCalledTimes(1);
     expect(result.current.status.kind).toBe("done");
+  });
+
+  it.each([
+    ["ko", /^오[전후] /],
+    ["en", / [AP]M$/],
+  ])("조회 시각은 브라우저 언어가 아니라 화면 언어(%s)로 적는다(E94)", async (locale, pattern) => {
+    localeMock.value = locale;
+    geoMock.mockResolvedValue(readyAt(KOREA));
+    const { result } = setup({ source: { kind: "current", autoLoad: true } });
+    await flush();
+    localeMock.value = "ko";
+    expect(result.current.status).toMatchObject({ kind: "done", at: expect.stringMatching(pattern) });
   });
 
   it("ⓗ autoLoad 소스는 마운트 시 1회만 자동 로드한다", async () => {

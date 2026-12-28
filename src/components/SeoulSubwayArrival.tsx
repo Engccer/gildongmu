@@ -78,7 +78,7 @@ export function SeoulSubwayArrival({
           setStatus({ kind: "empty", gen });
           return;
         }
-        const at = new Date().toLocaleTimeString(undefined, {
+        const at = new Date().toLocaleTimeString(locale, {
           hour: "2-digit",
           minute: "2-digit",
         });
