@@ -12,7 +12,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,6 +32,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -47,6 +52,7 @@ import space.dodoplanet.gildongmu.a11y.mergedRow
 import space.dodoplanet.gildongmu.a11y.requesterFor
 import space.dodoplanet.gildongmu.a11y.SourceLine
 import space.dodoplanet.gildongmu.kit.showsSeoulNamesSource
+import space.dodoplanet.gildongmu.kit.showsStationFailures
 import space.dodoplanet.gildongmu.a11y.tapTarget
 import space.dodoplanet.gildongmu.directions.DirectionsPrefill
 import space.dodoplanet.gildongmu.directions.DirectionsPrefillRole
@@ -123,7 +129,20 @@ fun PlaceDetailScreen(
         vm.onCopied()
     }
 
-    AppScreenScaffold(title.primary, nav.onBack, titleFocus) { padding ->
+    // 컴포지션 시점에 읽는다(`NearbyKindScreen`과 같은 이유). 새로고침은 비활성화하지 않는다 — 조회 중 누름은 뷰모델이 넘겨받는다.
+    val isStationLoading by vm.isStationLoading.collectAsState()
+    val refreshState = if (isStationLoading) stringResource(R.string.android_common_checking) else null
+    AppScreenScaffold(
+        title.primary, nav.onBack, titleFocus,
+        actions = {
+            if (vm.showsStationRefresh) {
+                IconButton(
+                    onClick = vm::refreshStation,
+                    modifier = Modifier.testTag("refresh").semantics { refreshState?.let { stateDescription = it } },
+                ) { Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.android_common_refresh)) }
+            }
+        },
+    ) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(scroll).padding(horizontal = 16.dp)
                 .semantics { testTagsAsResourceId = true },
@@ -177,7 +196,7 @@ fun PlaceDetailScreen(
                     // 제목은 역 상세면 항상 선다. 전화 줄이 맨 위("가장 많이 쓸 메뉴", 위원장). 메타 줄은 조용히 나타난다.
                     HeadingLine(stringResource(R.string.stationMeta_heading), "station-info")
                     StationPhoneLine(place, stationLineHint, phoneStore, onDialFailed = vm::onOpenFailed)
-                    station?.meta?.let { StationMetaText(it) }
+                    station?.let { StationMetaRow(it) }
                     // 분류 줄은 기차역만 — `KTX정차역` 같은 정보가 여기뿐이다. 지하철은 합성값이거나 메타 줄 노선과 중복.
                     if (layoutKind == StationLayoutKind.rail) categoryRow()
                     addressRows()
@@ -186,8 +205,8 @@ fun PlaceDetailScreen(
                     chatRow()
                 }
                 // 역 섹션은 역 장소만 로드된다(ViewModel `isStation`). 역 레이아웃이 아닌데 뜨는 것은 출구 POI 등 드문 경우 — 개편 전 자리.
-                PlaceBlock.stationMetaSection -> station?.let { StationMetaSection(it) }
-                PlaceBlock.stationDetail -> station?.let { StationDetailSections(it) }
+                PlaceBlock.stationMetaSection -> station?.let { StationMetaSection(it, showsFailure = showsStationFailures(place)) }
+                PlaceBlock.stationDetail -> station?.let { StationDetailSections(it, showsFailures = showsStationFailures(place)) }
                 // 무장애 편의시설도 자동 등장(조용히 나타남, 역 여부 무관).
                 PlaceBlock.barrierFree -> barrierFree?.let { BarrierFreeSection(it) }
                 PlaceBlock.route -> {

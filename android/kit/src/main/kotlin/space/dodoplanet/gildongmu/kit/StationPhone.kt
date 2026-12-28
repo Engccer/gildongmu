@@ -32,6 +32,14 @@ fun stationLayoutKind(place: Place): StationLayoutKind? {
 }
 
 /**
+ * 역 조회의 실패(실패 문장·새로고침)를 화면에 보일 장소인가(Kit `showsStationFailures` 미러). `isStation`은 이름이 「역」으로 끝나기만 해도 참이라 가게 이름에
+ * 역 실패가 붙는다. 그래서 분류가 비어 역인지 모르는 장소, 역 레이아웃이 서는 장소, 분류에 지하철·기차가 든 장소(네이버 병합 역 POI·출구)만 보인다.
+ */
+fun showsStationFailures(place: Place): Boolean =
+    place.category.isEmpty() || stationLayoutKind(place) != null ||
+        place.category.split('>').any { it.trimSwiftWhitespaces() in setOf("지하철,전철", "기차,철도") }
+
+/**
  * 역 이름 비교 키(spec §5.4-1): 괄호 부기·공백·`.`·`·` 제거 뒤 끝 `역` 한 글자를 뗀다.
  * Swift `out.count > 1`은 문자(Character, grapheme) 수 — 코드포인트 수로 근사한다(입력 NFC 전제: 카카오·ODsay 응답은 NFC 완성형이다).
  */

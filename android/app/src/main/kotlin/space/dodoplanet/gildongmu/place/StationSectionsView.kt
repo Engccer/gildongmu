@@ -1,5 +1,6 @@
 package space.dodoplanet.gildongmu.place
 
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.saveable.listSaver
@@ -68,14 +69,21 @@ internal fun compassResId(code: String) = when (code) {
 
 /**
  * 역 정보 섹션(개편 전 모양, 제목 + 메타 한 줄 — iOS `StationMetaSection`) — 역 레이아웃이 아닌 장소 전용(E44 spec §3.1). 자동 등장 보조
- * 정보라 로딩 표시·통지 없음, 제목이 유일한 발견 경로. 역 레이아웃은 제목이 늘 서고 메타 줄만 [StationMetaText]로 싣는다.
+ * 정보라 로딩 표시·통지 없음, 제목이 유일한 발견 경로. 역 레이아웃은 제목이 늘 서고 메타 줄만 [StationMetaRow]로 싣는다.
+ * `showsFailure`(기본값 없음) — 역이 아닌 장소에서만 끈다(`showsStationFailures`).
  */
 @Composable
-fun StationMetaSection(s: StationSections) {
-    s.meta?.let { m ->
-        HeadingLine(stringResource(R.string.stationMeta_heading), "station-meta")
-        StationMetaText(m)
-    }
+fun StationMetaSection(s: StationSections, showsFailure: Boolean) {
+    if (s.meta is StationFetch.Hidden || (s.meta is StationFetch.Error && !showsFailure)) return
+    HeadingLine(stringResource(R.string.stationMeta_heading), "station-meta")
+    StationMetaRow(s)
+}
+
+/** 역 레이아웃의 메타 한 줄 — 제목은 화면이 늘 세운다. 미커버면 줄 없음, 조회 실패는 실패 문장 한 줄(iOS `StationMetaLine`). */
+@Composable
+fun StationMetaRow(s: StationSections) {
+    if (s.meta is StationFetch.Error) BodyLine(stringResource(R.string.android_station_metaError), "station-meta-error")
+    s.meta.value?.let { StationMetaText(it) }
 }
 
 /** 역 메타 한 줄 — 한 줄=한 객체: 역명·영문명·노선·환승·운영기관. en 계열은 역명 병기(낭독은 영문만, a11y 감사 #3). */
@@ -88,29 +96,30 @@ fun StationMetaText(m: StationMeta) {
 
 /**
  * 역 자동 섹션 — 실시간 도착 → 첫차 막차 → 교통약자 시설(철도) → 교통약자 시설(서울 지하철)(iOS `StationDetailSections`, spec §12-3). 자동 등장
- * 보조 정보라 로딩 표시·통지 없음(조용히 나타남), 각 섹션 헤딩이 유일한 발견 경로. 실패·null은 그 섹션만 없음(시간표 실패만 문장).
+ * 보조 정보라 로딩 표시·통지 없음(조용히 나타남), 각 섹션 헤딩이 유일한 발견 경로. 미커버는 그 섹션만 없고, 조회 실패는 같은 자리에 제목과 실패 문장으로 남는다
+ * (`showsFailures`가 거짓인 장소 — 이름만 역인 곳 — 에서는 실패도 보이지 않는다. 기본값 없음).
  * 서울 지하철 시설은 종류마다 접는다(E44 spec §4 — 천호역 72행이 접힘 행 7개가 된다).
  */
 @Composable
-fun StationDetailSections(s: StationSections) {
+fun StationDetailSections(s: StationSections, showsFailures: Boolean) {
     val res = LocalContext.current.resources
     val isEn = AppLocale.dataLocale(res) == "en"
 
-    s.arrivals?.let { a ->
+    if (showsFailures && s.arrivals is StationFetch.Error) {
+        FailedSection(R.string.android_station_arrivalHeading, R.string.android_nearby_arrivalUnavailable, "station-arrivals")
+    }
+    s.arrivals.value?.let { a ->
         HeadingLine(stringResource(R.string.android_station_arrivalHeading), "station-arrivals")
         if (a.arrivals.isEmpty()) BodyLine(stringResource(R.string.android_station_noArrivals), "station-arrivals-none") // 성공의 0건은 문장으로(3-state)
         else a.arrivals.forEachIndexed { i, arrival -> BodyLine(subwayArrivalText(res, isEn, arrival), "station-arrival-$i") }
     }
 
     when (val t = s.timetable) {
-        TimetableState.Hidden -> Unit
-        TimetableState.Error -> {
+        StationFetch.Hidden -> Unit
+        StationFetch.Error -> if (showsFailures) FailedSection(R.string.timetable_heading, R.string.timetable_error, "timetable")
+        is StationFetch.Done -> {
             HeadingLine(stringResource(R.string.timetable_heading), "timetable")
-            BodyLine(stringResource(R.string.timetable_error), "timetable-error")
-        }
-        is TimetableState.Done -> {
-            HeadingLine(stringResource(R.string.timetable_heading), "timetable")
-            val tt = t.timetable
+            val tt = t.content
             BodyLine(joinText(dailyTypeResId(tt.dailyType)?.let { stringResource(it) } ?: tt.dailyType, if (tt.partial == true) stringResource(R.string.timetable_partial) else null), "timetable-daily")
             val suffixed = { core: String -> appLocalized(res, R.string.timetable_lineSuffixed, core) }
             val first = stringResource(R.string.timetable_first)
@@ -135,7 +144,8 @@ fun StationDetailSections(s: StationSections) {
         }
     }
 
-    s.korail?.let { f ->
+    if (showsFailures && s.korail is StationFetch.Error) FailedSection(R.string.android_station_railFacilities, R.string.station_error, "korail")
+    s.korail.value?.let { f ->
         HeadingLine(stringResource(R.string.android_station_railFacilities), "korail")
         val count = { label: String, n: Int? -> countText(label, n, { appLocalized(res, R.string.android_station_countUnknown, it) }, { appLocalized(res, R.string.android_station_countNone, it) }) { l, c -> appLocalized(res, R.string.android_station_countSome, l, c) } }
         BodyLine(stringResource(if (f.accessibleToilet) R.string.android_station_accessibleToiletYes else R.string.android_station_accessibleToiletNo), "korail-toilet")
@@ -144,7 +154,8 @@ fun StationDetailSections(s: StationSections) {
         BodyLine(count(stringResource(R.string.station_elevators), f.elevators), "korail-elevators")
     }
 
-    s.metro?.let { f ->
+    if (showsFailures && s.metro is StationFetch.Error) FailedSection(R.string.android_station_seoulFacilities, R.string.subway_error, "metro")
+    s.metro.value?.let { f ->
         HeadingLine(stringResource(R.string.android_station_seoulFacilities), "metro")
         // 보강 소스 실패는 은폐하지 않고 문장으로 — 어느 종류를 펼칠지 고르기 전에 알아야 한다(spec §4).
         if (f.supplementFailed == true) BodyLine(stringResource(R.string.subway_supplementFailed), "metro-supplement")
@@ -178,4 +189,11 @@ fun StationDetailSections(s: StationSections) {
             }
         }
     }
+}
+
+/** 조회에 실패한 구역 — 같은 자리에 제목과 실패 문장(iOS `failedSection`). */
+@Composable
+private fun FailedSection(@StringRes heading: Int, @StringRes message: Int, tag: String) {
+    HeadingLine(stringResource(heading), tag)
+    BodyLine(stringResource(message), "$tag-error")
 }

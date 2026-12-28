@@ -16,6 +16,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.tryPerformAccessibilityChecks
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Rule
@@ -69,7 +70,7 @@ class PlaceDetailA11yTest {
     /** spec §12-5: 역이면 자동 섹션이 조용히 나타난다 — 헤딩이 발견 경로, 통지 텍스트 없음. */
     @Test
     fun stationSectionsAppearQuietly() {
-        val place = Place(id = "kakao-2", name = "강남역", category = "교통,수송 > 지하철", address = "서울 강남구", roadAddress = "서울 강남구 강남대로 396", lat = 37.498, lng = 127.028)
+        val place = Place(id = "kakao-2", name = "강남역 2호선 1번출구", category = "교통,수송 > 지하철,전철 > 지하철출구", address = "서울 강남구", roadAddress = "서울 강남구 강남대로 396", lat = 37.498, lng = 127.028)
         val station = StationService(stubbedClient { url ->
             when (pathOf(url)) {
                 "/api/station/meta" -> HttpResponse(200, DeviceFixtures.kit("station-meta.json"))
@@ -85,9 +86,40 @@ class PlaceDetailA11yTest {
         rule.waitForIdle()
         rule.onNodeWithTag("station-meta").assertExists()
         rule.onNodeWithTag("station-arrivals").assertExists()
-        rule.onNodeWithTag("timetable-error").assertExists() // 시간표만 실패를 문장으로(3-state)
+        for (tag in listOf("timetable-error", "korail-error", "metro-error")) rule.onNodeWithTag(tag).assertExists() // 실패한 구역은 제목과 문장으로 남는다(E94)
         rule.onNodeWithTag("status").assertTextEquals("")
         rule.onNodeWithTag("title").assertIsFocused() // 착지는 제목 그대로 — 자동 섹션은 포커스를 옮기지 않는다
+        rule.onRoot().tryPerformAccessibilityChecks()
+    }
+
+    /** E94: 새로고침 뒤 포커스는 버튼에 남고, 실패 문장이 있던 구역이 내용으로 바뀌며, 결과는 통지 한 줄이다. */
+    @Test
+    fun refreshKeepsFocusAndReplacesFailedSections() {
+        val place = Place(id = "kakao-6", name = "강남역 2호선", category = "교통,수송 > 지하철,전철 > 수도권2호선", address = "서울 강남구", roadAddress = "서울 강남구 강남대로 396", lat = 37.498, lng = 127.028)
+        var up = false
+        val station = StationService(stubbedClient { url ->
+            when {
+                !up -> HttpResponse(500, "")
+                pathOf(url) == "/api/station/meta" -> HttpResponse(200, DeviceFixtures.kit("station-meta.json"))
+                pathOf(url) == "/api/station/subway-arrival" -> HttpResponse(200, DeviceFixtures.kit("station-arrival.json"))
+                else -> HttpResponse(200, """{"timetable":null,"facilities":null}""")
+            }
+        })
+        val factory = placeDetailFactory(place, PlaceHoursService(stubbedClient { HttpResponse(404, "") }), placeStrings { rule.activity.resources }, station, BarrierFreeService(stubbedClient { HttpResponse(500, "") })) { "ko" }
+        rule.setContent { MaterialTheme { PlaceDetailScreen(factory, PlaceNav({}, { _, _ -> }, {}, {}), takeReturnFocus = { null }, stationLineHint = null) } }
+        rule.enableAccessibilityChecks()
+        rule.waitUntil(5_000) { rule.onAllNodesWithTag("station-meta-error").fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithTag("station-arrivals-error").assertExists()
+        up = true
+        rule.onNodeWithTag("refresh").requestFocus()
+        rule.onNodeWithTag("refresh").performClick()
+        rule.waitUntil(5_000) { rule.onAllNodesWithTag("station-meta-line").fetchSemanticsNodes().isNotEmpty() }
+        rule.waitForIdle()
+        rule.onNodeWithTag("station-meta-error").assertDoesNotExist()
+        rule.onNodeWithTag("station-arrivals-error").assertDoesNotExist()
+        rule.onNodeWithTag("timetable").assertDoesNotExist() // 없다고 답한 구역은 사라진다
+        rule.onNodeWithTag("status").assertTextContains("새로고침", substring = true)
+        rule.onNodeWithTag("refresh").assertIsFocused()
         rule.onRoot().tryPerformAccessibilityChecks()
     }
 

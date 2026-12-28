@@ -5,6 +5,8 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.extension.RegisterExtension
 import space.dodoplanet.gildongmu.MainDispatcherExtension
+import space.dodoplanet.gildongmu.a11y.HapticKind
+import space.dodoplanet.gildongmu.a11y.Notice
 import space.dodoplanet.gildongmu.kit.HttpResponse
 import space.dodoplanet.gildongmu.kit.PlaceHoursService
 import space.dodoplanet.gildongmu.kit.PlaceHoursToday
@@ -15,7 +17,9 @@ import space.dodoplanet.gildongmu.kit.models.Place
 import space.dodoplanet.gildongmu.kit.stubbedClient
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.test.assertNotNull
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -29,6 +33,7 @@ class PlaceDetailViewModelTest {
     private val strings = PlaceStrings(
         copied = { "주소 복사됨" }, noAppToOpen = { "열 수 있는 앱이 없습니다" },
         hoursLine = { "오늘 영업시간 $it (Google Maps)" }, allDay = { "24시간" }, closed = { "오늘 휴무 (Google Maps)" }, nextDay = { "다음 날 $it" },
+        stationRefreshed = { "새로고침" }, stationRefreshPartlyFailed = { "일부 실패" }, refreshFailed = { "실패, 유지" }, failedTitle = { "가져오지 못함" },
     )
     private val place = Place(id = "kakao-7", name = "카페", category = "카페", address = "서울", roadAddress = "서울 강동구 천호대로 1", lat = 37.5, lng = 127.1)
     private val down = stubbedClient { HttpResponse(500, "") }
@@ -45,7 +50,7 @@ class PlaceDetailViewModelTest {
         }
     }
 
-    @Test fun `역 자동 섹션 — 역 장소만 로드, 시간표 실패는 Error로 남고 나머지 실패는 null(spec 판정 27)`() = runTest(dispatcher) {
+    @Test fun `역 자동 섹션 — 역 장소만 로드, 실패한 구역은 Error로 남는다(E94)`() = runTest(dispatcher) {
         val station = StationService(stubbedClient { url -> when (pathOf(url)) {
             "/api/station/meta" -> HttpResponse(200, """{"meta":{"name":"강남","nameEn":"Gangnam","lines":["2호선"],"isTransfer":false,"operator":"서울교통공사"}}""")
             "/api/station/timetable" -> HttpResponse(500, "")
@@ -56,11 +61,53 @@ class PlaceDetailViewModelTest {
         assertNull(v.station.value)
         dispatcher.scheduler.advanceUntilIdle()
         val s = assertNotNull(v.station.value)
-        assertEquals("강남", s.meta?.name); assertEquals(TimetableState.Error, s.timetable); assertNull(s.arrivals); assertNull(s.korail); assertNull(s.metro)
+        assertEquals("강남", s.meta.value?.name)
+        assertEquals(listOf<Any>(StationFetch.Error, StationFetch.Error, StationFetch.Error, StationFetch.Error), listOf(s.timetable, s.arrivals, s.korail, s.metro))
         assertEquals("", v.notice.value.text) // 조용히 나타난다 — 통지 없음
         val cafe = vm(HttpResponse(404, ""), station = station)
         dispatcher.scheduler.advanceUntilIdle()
         assertNull(cafe.station.value) // 역이 아니면 로드하지 않는다
+    }
+
+    private val subway = place.copy(name = "강남역 2호선", category = "교통,수송 > 지하철,전철 > 수도권2호선")
+
+    @Test fun `새로고침 결과는 한 번 통지하고 실패는 남은 내용이 있는지로 가른다`() = runTest(dispatcher) {
+        var ok = emptySet<String>()
+        val station = StationService(stubbedClient { url -> if (pathOf(url) in ok) HttpResponse(200, """{"meta":{"name":"강남","nameEn":"Gangnam","lines":["2호선"],"isTransfer":false,"operator":"서울교통공사"},"timetable":null,"facilities":null,"arrivals":null}""") else HttpResponse(500, "") })
+        val v = vm(HttpResponse(404, ""), station = station, place = subway)
+        dispatcher.scheduler.advanceUntilIdle()
+        fun refresh(): Notice {
+            val before = v.notice.value.seq
+            v.refreshStation(); assertTrue(v.isStationLoading.value)
+            dispatcher.scheduler.advanceUntilIdle()
+            assertFalse(v.isStationLoading.value); assertEquals(before + 1, v.notice.value.seq)
+            return v.notice.value
+        }
+        refresh().let { assertEquals("가져오지 못함", it.text); assertEquals(HapticKind.failure, it.haptic) }
+        ok = setOf("/api/station/meta")
+        refresh().let { assertEquals("일부 실패", it.text); assertEquals(HapticKind.failure, it.haptic) }
+        ok = emptySet()
+        refresh().let { assertEquals("실패, 유지", it.text); assertEquals(HapticKind.failure, it.haptic) }
+        assertEquals("강남", v.station.value?.meta?.value?.name)
+        ok = setOf("/api/station/timetable", "/api/station/facilities", "/api/station/metro-facilities", "/api/station/subway-arrival")
+        refresh().let { assertEquals("새로고침", it.text); assertEquals(HapticKind.success, it.haptic) }
+    }
+
+    @Test fun `자동 조회 중에 누른 새로고침은 그 결과를 넘겨받아 한 번만 통지하고 다시 묻지 않는다`() = runTest(dispatcher) {
+        var calls = 0
+        val v = vm(HttpResponse(404, ""), station = StationService(stubbedClient { calls++; HttpResponse(500, "") }), place = subway)
+        v.refreshStation(); v.refreshStation()
+        dispatcher.scheduler.advanceUntilIdle()
+        assertEquals(5, calls); assertEquals(1, v.notice.value.seq); assertEquals("가져오지 못함", v.notice.value.text)
+    }
+
+    @Test fun `새로고침은 역 구역이 서는 장소에만 있다`() = runTest(dispatcher) {
+        fun shows(name: String, category: String) = vm(HttpResponse(404, ""), place = place.copy(name = name, category = category)).showsStationRefresh
+        assertTrue(shows("강남역 2호선", "교통,수송 > 지하철,전철 > 수도권2호선"))
+        assertTrue(shows("강남역 2호선 1번출구", "교통,수송 > 지하철,전철 > 지하철출구"))
+        assertTrue(shows("강남역", ""))
+        assertFalse(shows("역전할머니맥주 길동역", "음식점 > 술집 > 호프,요리주점"))
+        assertFalse(shows("카페", ""))
     }
 
     @Test fun `무장애 편의시설 — 시설 1개 이상일 때만, 0건·실패·미매칭은 null(무음 미노출)`() = runTest(dispatcher) {
