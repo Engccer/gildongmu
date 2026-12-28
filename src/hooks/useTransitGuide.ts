@@ -968,7 +968,7 @@ export function useTransitGuide(
       // 흩뿌리지 않는 이유가 그것이다(iOS dispatch 동형).
       // N3: boarding이 재선택 역을 계속 조회해야 하므로 `board`가 아니라 **riding
       // 진입**(선언·관측 어느 길이든)에서 지운다. 국면 기반이라 폴이 일으키는 승격도 잡는다.
-      if (input.kind === "advance" || input.kind === "startLeg") {
+      if (input.kind === "startLeg") {
         setBoardOverride(null);
         setSelectedDescription(null);
       }
