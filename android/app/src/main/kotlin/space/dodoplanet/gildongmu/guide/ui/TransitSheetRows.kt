@@ -86,9 +86,9 @@ class TransitRowsCtx(
     val viewed: TransitViewed?,
     /** 보기 버튼 — 화면만 바꾸고 안내·통지는 그대로다. */
     val view: (TransitViewed) -> Unit,
-    /** 그 구간부터 안내한다(D4) — 도착 창과 같은 길. `index`가 구간 수와 같으면 승차가 끝난 것이다. */
+    /** 그 구간부터 안내한다(D4) — 자동 넘김과 같은 길. `index`가 구간 수와 같으면 승차가 끝난 것이다. */
     val startLeg: (index: Int) -> Unit,
-    /** 안내 전체에서 넘겨 본 순번(E97, 실험 변형). 이것이 있으면 [viewed]는 null이다. */
+    /** 안내 전체에서 넘겨 본 순번(E97). 이것이 있으면 [viewed]는 null이다. */
     val viewedSegment: Int?,
     /** 고른 구간부터 안내한다(E97 D3). */
     val startSegment: (index: Int) -> Unit,

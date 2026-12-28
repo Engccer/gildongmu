@@ -1,7 +1,7 @@
 package space.dodoplanet.gildongmu.kit
 
 /**
- * 보는 구간(A93 D1) — 안내는 그대로 두고 화면만 이웃 구간으로 넘기는 계산과, 도착 창이 설 조건(D5)의 순수 계층.
+ * 보는 구간(A93 D1) — 안내는 그대로 두고 화면만 이웃 구간으로 넘기는 계산의 순수 계층. 앱은 안내 전체의 문맥(E97)이 없을 때 쓴다.
  * 웹 `src/lib/transit-leg-view.ts` ↔ Kit `TransitLegView.swift` 1:1 미러이고 공유 fixture(`transit-leg-view-cases.json`)가
  * 동조를 강제한다.
  *
@@ -34,7 +34,3 @@ fun transitLegViewStep(viewed: TransitViewed?, current: Int, legCount: Int, hasA
     }
     return TransitLegViewStep(previous = at(position - 1), next = at(position + 1))
 }
-
-/** 도착 창이 설 조건 — 저장된 사건이 아니라 상태에서 유도한다(국면이 바뀌면 저절로 내려간다). */
-fun transitArrivalPromptDue(phase: TransitPhase, answered: Boolean, recoveryPending: Boolean): Boolean =
-    phase == TransitPhase.arrived && !answered && !recoveryPending

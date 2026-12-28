@@ -16,7 +16,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -44,14 +43,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
-import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.unit.dp
@@ -128,8 +125,8 @@ import space.dodoplanet.gildongmu.storage.SharedPreferencesStore
  * [transitLandingTarget]·[transitLandingRow]만, 렌더 조건 정본은 [transitControlExists].
  * ⚠ 상태 문장과 국면 컨트롤 사이에는 경유역 목록이 있다(행 순서: 상태 → 경유역 → 컨트롤 — iOS a11y 감사 H2).
  *
- * 다른 구간은 같은 화면에서 넘겨 본다(A93 — 보는 자리는 이 시트의 화면 상태이고 안내는 모른다). 하차역에 도착하면 도착 창([TransitArrivalPromptDialog])이 다음
- * 행동을 묻는다.
+ * 다른 구간은 같은 화면에서 넘겨 본다(A93 — 보는 자리는 이 시트의 화면 상태이고 안내는 모른다). 하차역에 도착하면 도착 문장 뒤에 다음 구간으로 저절로
+ * 넘어간다(E97, `GuideSession.transitArrived`).
  *
  * 다단 화면(다른 경로·목적지 검색·복구 역 검색)은 같은 시트의 **페이지**다(M4b — 시트는 자기 윈도라 그 위에 시트를 또 올리지 않는다). 장소 상세만 스택 화면이다
  * (시트를 접고 push → 그 엔트리가 빠지면 재개, `GuidePlaceNav`).
@@ -251,8 +248,7 @@ private fun TransitTrackingContent(ui: TransitGuideUiState, strings: Strings, na
             announcementsSettled = { model.announcementsSettled() },
             isForeground = { GuideSession.inForeground },
             isTracking = { model.ui.value.isTracking },
-            // 도착 창이 서 있거나 곧 서는 동안에도 이월한다 — 창이 닫힌 뒤의 착지는 「나중에」와 시작 버튼이 맡는다(A93 D6).
-            pageOpen = { page != TransitPage.tracking || model.ui.value.arrivalPromptDue },
+            pageOpen = { page != TransitPage.tracking },
             viewing = { viewed != null || viewedSegment != null },
             rereadsLegLine = { viewedSegment != null },
             exists = exists,
@@ -348,14 +344,6 @@ private fun TransitTrackingContent(ui: TransitGuideUiState, strings: Strings, na
         viewed = null
         if (model.startLeg(index, byUser = true, fresh = null)) GuideSession.acceptWalkHandoff()
     }
-    // 도착 창 — 전경이고 시트가 펼쳐져 있을 때만 그린다(시트가 접히면 이 컴포지션이 없다). 앱이 가려지거나 재관측으로 스스로 닫힌 것은 답이 아니다.
-    val arrivalPromptShown = ui.arrivalPromptReady && GuideSession.inForeground
-    val answerLater: () -> Unit = {
-        model.answerArrivalPrompt()
-        landing.onDialogClosing()
-        landing.land(TransitSheetControl.status, "arrivalLater", expectsSystemPlacement = true)
-    }
-
     // ── 페이지 닫힘(iOS 자식 시트 onDismiss) ──
     // 다른 경로 — 페이지가 연 조회는 어떤 경로로 닫혀도 폐기한다(늦은 응답이 모델에 남지 않게). 바꿨으면 새 경로의 상태 문장(E38), 아니면 떠 있던 동안 이월된
     // 착지, 그도 없으면 연 버튼으로(iOS는 시스템이 표시 직전 요소로 되돌린다).
@@ -429,18 +417,18 @@ private fun TransitTrackingContent(ui: TransitGuideUiState, strings: Strings, na
         seenReturn = GuideSession.sheetReturnSeq
         landing.onForegroundReturn()
     }
-    // 도착 창을 세울 수 있는가(A93 D6): 시트가 다 펼쳐진 뒤, 그 안의 다른 페이지·제목 메뉴가 다 닫힌 뒤에만 참이다.
-    val promptHostBlocked = page != TransitPage.tracking || titleMenuOpen
-    LaunchedEffect(promptHostBlocked) {
-        model.setArrivalPromptHost(ready = false)
-        if (promptHostBlocked) return@LaunchedEffect
-        delay(ARRIVAL_PROMPT_HOST_DELAY_MS)
-        model.setArrivalPromptHost(ready = true)
+    // 시트 위에 다른 창이 없는가(E97 D4의 자동 넘김이 읽는다): 시트가 다 펼쳐진 뒤, 그 안의 다른 페이지·제목 메뉴가 다 닫힌 뒤에만 참이다.
+    val modalOpen = page != TransitPage.tracking || titleMenuOpen
+    LaunchedEffect(modalOpen) {
+        model.setSheetClearOfModals(false)
+        if (modalOpen) return@LaunchedEffect
+        delay(SHEET_CLEAR_DELAY_MS)
+        model.setSheetClearOfModals(true)
     }
-    DisposableEffect(Unit) { onDispose { model.setArrivalPromptHost(ready = false) } }
+    DisposableEffect(Unit) { onDispose { model.setSheetClearOfModals(false) } }
     // 안내 구간·경로가 바뀌거나 도착·복구가 시작되면 안내 중인 구간으로 돌아온다(A93 D1). 아래 착지들보다 먼저다.
     OnChange(transitViewResetKey(ui)) { old, new ->
-        val lost = ui.segmentsEnabled && guideSegmentRowLost(
+        val lost = guideSegmentRowLost(
             landing.cursorTag, legChanged = old.legIndex != new.legIndex, viewing = viewedSegment != null,
             stepAfter = GuideSession.segmentStep(viewed = null),
         )
@@ -479,7 +467,7 @@ private fun TransitTrackingContent(ui: TransitGuideUiState, strings: Strings, na
         expressPromptActive = false
         val lostRow = segmentRowLost[0] == new
         segmentRowLost[0] = null
-        landing.landTransition(old, new, ui.segmentsEnabled, lostRow, waitingLabelExists = exists(TransitSheetControl.waitingLabel))
+        landing.landTransition(old, new, lostRow, waitingLabelExists = exists(TransitSheetControl.waitingLabel))
     }
     // 목적지 전환 후보 조회 결과 — 0건·오류는 조회 중 행이 바뀐 같은 자리 문구 행에 착지(헌장 §5). 조회 중은 검색 닫힘이 이미 착지를 맡았다.
     OnChange(ui.pendingDestChange?.phase) { _, phase ->
@@ -492,13 +480,6 @@ private fun TransitTrackingContent(ui: TransitGuideUiState, strings: Strings, na
             }
             DestChangePhase.Empty, DestChangePhase.Failed -> landing.land(TransitSheetControl.destChangeStatus, "destChangeResult", expectsSystemPlacement = false)
             DestChangePhase.Loading, null -> Unit
-        }
-    }
-    // 재관측으로 창이 스스로 닫혔다(도착 → 승차 중) — 창에 있던 커서가 갈 곳은 상태 문장이다.
-    OnChange(arrivalPromptShown) { _, shown ->
-        if (!shown && model.ui.value.state?.phase == TransitPhase.riding) {
-            landing.onDialogClosing()
-            landing.land(TransitSheetControl.status, "arrivalWithdrawn", expectsSystemPlacement = true)
         }
     }
     LaunchedEffect(landTitleSeq) { if (landTitleSeq > 0) land(titleFocus, "시트 제목") }
@@ -606,62 +587,13 @@ private fun TransitTrackingContent(ui: TransitGuideUiState, strings: Strings, na
             ) { Text(strings.get("beacon.stop")) }
         }
     }
-    if (arrivalPromptShown) model.arrivalPromptText?.let { text ->
-        val startKey = transitStartNextKey(ui, model.afterRide)
-        TransitArrivalPromptDialog(
-            text, actionLabel = strings.get(startKey ?: "beacon.stop"), laterLabel = strings.get("transitGuide.arrivalLater"),
-            onAction = {
-                if (startKey == null) model.stop(playStopTone = true)
-                else {
-                    landing.onDialogClosing()
-                    model.ui.value.state?.let { startLeg(it.legIndex + 1) }
-                }
-            },
-            onLater = answerLater,
-        )
-    }
 }
 
 /** 시트가 펼쳐지고 그 안의 다른 페이지·메뉴가 닫히는 전환이 끝나기를 기다리는 시간(iOS와 같은 값). */
-private const val ARRIVAL_PROMPT_HOST_DELAY_MS = 600L
+private const val SHEET_CLEAR_DELAY_MS = 600L
 
 /** 「다른 경로 보기」 버튼 표식 — 다른 경로 페이지를 닫은 뒤의 착지 키. */
 internal const val ALT_ROUTES_TAG = "transit-view-alternatives"
-
-/**
- * 도착 창(A93 D5, `TransferQuestionDialog` 관용구): 제목 = 도착 문장, 본문 = 출구·다음 구간·질문. **전체 문장을 창 이름(`paneTitle`)으로 싣는다** — 한소네는 창이
- * 열리면 창 이름만 읽고, 첫 버튼 이름만으로는 무엇을 묻는지 모른다. 뒤로·바깥은 「나중에」다. 창 밑은 안내 시트라 앱 통지를 집을 자리가 없다.
- */
-@Composable
-private fun TransitArrivalPromptDialog(text: TransitGuideModel.ArrivalPromptText, actionLabel: String, laterLabel: String, onAction: () -> Unit, onLater: () -> Unit) {
-    val first = remember { FocusRequester() }
-    var firstFocused by remember { mutableStateOf(false) }
-    AlertDialog(
-        onDismissRequest = onLater,
-        modifier = Modifier.semantics { paneTitle = "${text.title} ${text.message}" },
-        title = { Text(text.title, Modifier.testTag("transit-arrival-title")) },
-        text = {
-            // 착지 효과는 창 내용 안에 둔다 — 바깥에 두면 버튼 요청기가 등록되기 전에 끝난다(`ChoiceDialog` 관용구, 검증하고 1회 재시도).
-            LaunchedEffect(Unit) {
-                repeat(2) { attempt ->
-                    withFrameNanos { }
-                    if (firstFocused) return@LaunchedEffect
-                    runCatching { first.requestFocus() }.onFailure { GuideDiag.log("arrivalPrompt focus failed attempt=${attempt + 1} ${it::class.simpleName}") }
-                }
-            }
-            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
-                Text(text.message, Modifier.testTag("transit-arrival-message"))
-                Button(
-                    onClick = onAction,
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).tapTarget().landingTarget(first)
-                        .onFocusChanged { if (it.isFocused) firstFocused = true }.testTag("transit-arrival-start"),
-                ) { Text(actionLabel) }
-                Button(onClick = onLater, modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).tapTarget().testTag("transit-arrival-later")) { Text(laterLabel) }
-            }
-        },
-        confirmButton = {},
-    )
-}
 
 /**
  * 상태 문장 행(iOS `statusRows`) — 상시 표시(통지 채널 밖), 통지와 같은 조립기(`statusLineText`, 화면 시계 `positionClock`). 한 줄 = 한 객체이고 착지 대상

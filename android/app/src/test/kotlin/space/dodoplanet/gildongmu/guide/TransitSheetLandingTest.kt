@@ -147,7 +147,7 @@ class TransitSheetLandingTest {
         assertEquals(listOf(TransitSheetControl.status), h.focused)
         assertFalse(h.logs.any { it.contains("reason=userMoved") }, h.logs.toString())
         assertTrue(Fixtures.repoRoot.resolve("android/app/src/main/kotlin/space/dodoplanet/gildongmu/guide/ui/TransitGuideSheet.kt").readText()
-            .contains("landing.landTransition(old, new, ui.segmentsEnabled, lostRow,"), "시트의 전이 착지가 이 판정을 지난다")
+            .contains("landing.landTransition(old, new, lostRow,"), "시트의 전이 착지가 이 판정을 지난다")
     }
 
     // ── 자동 넘김이 끊은 도착 착지(E97) ──
@@ -155,8 +155,8 @@ class TransitSheetLandingTest {
     private val riding = TransitPhaseKey(TransitPhase.riding, 3)
     private val arrived = TransitPhaseKey(TransitPhase.arrived, 3)
     private val nextWaiting = TransitPhaseKey(TransitPhase.waiting, 3)
-    private fun H.go(old: TransitPhaseKey, new: TransitPhaseKey, segments: Boolean = true, lostRow: Boolean = false) =
-        landing.landTransition(old, new, segmentsEnabled = segments, lostRow = lostRow, waitingLabelExists = true)
+    private fun H.go(old: TransitPhaseKey, new: TransitPhaseKey, lostRow: Boolean = false) =
+        landing.landTransition(old, new, lostRow = lostRow, waitingLabelExists = true)
 
     @Test fun `도착 착지가 기다리는 중이나 400ms 사이에 다음 구간으로 넘어가면 이어받아 상태 문장에 앉는다`() = runTest {
         for (gapMs in listOf(0L, 100L)) {
@@ -217,9 +217,8 @@ class TransitSheetLandingTest {
         }
     }
 
-    @Test fun `이어받기는 자동 넘김에만 있다 - 정식 변형, 이미 앉은 착지, 다른 대상, 다른 전이는 종전 그대로`() = runTest {
+    @Test fun `이어받기는 자동 넘김에만 있다 - 이미 앉은 착지, 다른 대상, 다른 전이는 종전 그대로`() = runTest {
         val cuts = listOf<(H) -> Unit>(
-            { it.go(riding, arrived, segments = false); it.go(arrived, nextWaiting, segments = false) },
             { it.go(riding, arrived); it.go(arrived, riding) },
             { it.landing.land(TransitSheetControl.destChangeStatus, "destChange", expectsSystemPlacement = false); it.go(arrived, nextWaiting) },
         )
@@ -352,24 +351,6 @@ class TransitSheetLandingTest {
         assertEquals(listOf(TransitSheetControl.waitingLabel), h.focused)
     }
 
-    @Test fun `도착 창이 닫힌 뒤에는 창이 돌아오고 커서가 놓인 다음 비우고 앉는다(A93)`() = runTest {
-        // 한소네 실측: 닫는 순간 준 포커스는 landed=true로 끝나고 커서는 창 제목 「길동무」로 덮였다.
-        val h = H(this)
-        h.windowReturnMs = 300
-        h.landing.onDialogClosing()
-        h.landing.land(TransitSheetControl.status, "arrivalLater", expectsSystemPlacement = true)
-        advanceTimeBy(350); h.landing.onA11yFocus(null)
-        advanceTimeBy(500); h.landing.onA11yFocus("guide-title")
-        advanceUntilIdle()
-        assertEquals(listOf(TransitSheetControl.status), h.focused)
-        assertTrue(h.clearedAt.single() >= 300 + TransitSheetLanding.DIALOG_SETTLE_MS, "${h.clearedAt}")
-        assertEquals(h.clearedAt.single() + TransitSheetLanding.REREAD_GAP_MS, h.focusedAt.single())
-        // 다음 착지는 종전 그대로다(비우지 않는다).
-        h.landing.land(TransitSheetControl.status, "transition", expectsSystemPlacement = false)
-        advanceUntilIdle()
-        assertEquals(1, h.clearedAt.size)
-    }
-
     @Test fun `장소 상세에서 돌아온 시트는 화면 읽기가 창 이름을 낸 뒤에 비우고 앉는다`() = runTest {
         // 한소네 실측: 「하단 시트」 출력은 창이 돌아오고 1.61~1.98초 뒤다. 그보다 먼저 앉으면 커서는 와도 줄이 읽히지 않는다.
         val h = H(this)
@@ -413,10 +394,10 @@ class TransitSheetLandingTest {
         }
     }
 
-    @Test fun `도착 창 대기 중 새 착지가 오면 그 대기를 물려받는다(A93)`() = runTest {
+    @Test fun `창 복귀 대기 중 새 착지가 오면 그 대기를 물려받는다`() = runTest {
         val h = H(this)
-        h.landing.onDialogClosing()
-        h.landing.land(TransitSheetControl.status, "arrivalLater", expectsSystemPlacement = true)
+        h.landing.onSheetReopening()
+        h.landing.land(TransitSheetControl.status, "placeReturn", expectsSystemPlacement = true)
         advanceTimeBy(100)
         h.landing.land(TransitSheetControl.waitingLabel, "transition", expectsSystemPlacement = false)
         advanceUntilIdle()
@@ -479,7 +460,7 @@ class TransitSheetLandingTest {
         }
     }
 
-    @Test fun `안내 전체를 이어 넘기면 구간 줄은 비우고 다시 앉는다 - 정식 변형의 넘겨 보기는 종전 그대로(E97)`() = runTest {
+    @Test fun `안내 전체를 이어 넘기면 구간 줄은 비우고 다시 앉는다 - 문맥 없는 넘겨 보기는 종전 그대로(E97)`() = runTest {
         val h = H(this)
         h.present += TransitSheetControl.legLine
         h.viewing = true
@@ -500,7 +481,7 @@ class TransitSheetLandingTest {
         val h = H(this)
         h.holds = TransitSheetControl.status
         h.landing.onA11yFocus("transit-board-already")
-        h.landing.landTransition(TransitPhaseKey(TransitPhase.waiting, 1), TransitPhaseKey(TransitPhase.riding, 2), segmentsEnabled = true, lostRow = false, waitingLabelExists = false)
+        h.landing.landTransition(TransitPhaseKey(TransitPhase.waiting, 1), TransitPhaseKey(TransitPhase.riding, 2), lostRow = false, waitingLabelExists = false)
         advanceTimeBy(47); h.landing.onA11yFocus("guide-title")
         advanceUntilIdle()
         assertEquals(h.clearedAt.single() + TransitSheetLanding.REREAD_GAP_MS, h.focusedAt.single())
@@ -539,7 +520,7 @@ class TransitSheetLandingTest {
         assertEquals(listOf(TransitSheetControl.legLine, TransitSheetControl.status), h.focused)
     }
 
-    @Test fun `재시도를 기다리는 사이 도착 창이 서면 이월한다(A93)`() = runTest {
+    @Test fun `재시도를 기다리는 사이 시트 안 페이지가 열리면 이월한다`() = runTest {
         val h = H(this)
         h.focusOk = false
         h.landing.land(TransitSheetControl.status, "x", expectsSystemPlacement = false)

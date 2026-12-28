@@ -28,7 +28,7 @@ data class TransitViewResetKey(
 )
 
 fun transitViewResetKey(ui: TransitGuideUiState): TransitViewResetKey =
-    TransitViewResetKey(ui.state?.legIndex, ui.routeGen, ui.arrivalPromptDue || (ui.segmentsEnabled && ui.state?.phase == TransitPhase.arrived), ui.pendingRecovery?.phase, ui.recoveryOutcome)
+    TransitViewResetKey(ui.state?.legIndex, ui.routeGen, ui.state?.phase == TransitPhase.arrived, ui.pendingRecovery?.phase, ui.recoveryOutcome)
 
 /** 보기 버튼이 가리키는 자리를 화면 상태로 — 안내 중인 구간으로 되짚어 왔으면 null이다. */
 fun transitViewedAt(target: TransitViewed, currentLegIndex: Int?): TransitViewed? =
@@ -48,7 +48,7 @@ fun transitStartAfterRideKey(afterRide: TransitGuideModel.AfterRide?): String? =
     null -> null
 }
 
-/** 도착 국면의 버튼과 도착 창이 함께 쓰는 시작 버튼의 라벨 키. 이어질 안내가 없으면 null(창의 첫 버튼은 「안내 종료」). */
+/** 도착 국면의 시작 버튼(문맥이 없을 때)의 라벨 키. 이어질 안내가 없으면 null. */
 fun transitStartNextKey(ui: TransitGuideUiState, afterRide: TransitGuideModel.AfterRide?): String? {
     val state = ui.state ?: return null
     return if (state.legIndex + 1 < (ui.route?.legs?.size ?: 0)) "transitGuide.startNextLeg" else transitStartAfterRideKey(afterRide)

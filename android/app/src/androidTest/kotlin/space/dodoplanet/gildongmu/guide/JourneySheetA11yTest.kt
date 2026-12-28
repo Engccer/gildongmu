@@ -95,33 +95,19 @@ class JourneySheetA11yTest {
         rule.onNodeWithTag("journey-status").assertIsDisplayed().assertTextEquals(strings.get("directions.loading"))
         rule.onNodeWithTag("journey-stop").assertIsDisplayed().assertHeightIsAtLeast(48.dp)
         rule.onNodeWithTag("guide-minimize").assertHeightIsAtLeast(48.dp)
-        for (tag in listOf("journey-retry", "journey-settings", "journey-precise", "journey-taxi-dropped", "journey-taxi-boarded")) assertEquals(tag, false, exists(tag))
+        for (tag in listOf("journey-retry", "journey-settings", "journey-precise")) assertEquals(tag, false, exists(tag))
         checkAllRoots()
     }
 
-    /** 택시 앞 구간 실패: 재시도 → 자동차에서 내렸어요 → 종료 순서. */
+    /** 택시 앞 구간 실패: 재시도 → 종료 순서. */
     @Test
     fun failedTaxiInOrder() {
         setBar()
         setJourney(JourneyPhase.Failed(JourneyStage.taxiIn))
         rule.onNodeWithTag("journey-status").assertIsDisplayed().assertTextEquals(strings.get("android.journey.taxiOutFailed"))
         rule.onNodeWithTag("journey-retry").performScrollTo().assertIsDisplayed().assertHeightIsAtLeast(48.dp)
-        rule.onNodeWithTag("journey-taxi-dropped").performScrollTo().assertIsDisplayed().assertHeightIsAtLeast(48.dp)
         assertTrue(top("journey-status") < top("journey-retry"))
-        assertTrue(top("journey-retry") < top("journey-taxi-dropped"))
-        assertTrue(top("journey-taxi-dropped") < top("journey-stop"))
-        checkAllRoots()
-    }
-
-    /** 출구 도보 시작 실패: 재시도 없이 자동차에 탔어요만. */
-    @Test
-    fun failedEgressHasNoRetry() {
-        setBar()
-        setJourney(JourneyPhase.Failed(JourneyStage.egress))
-        rule.onNodeWithTag("journey-status").assertTextEquals(strings.get("android.journey.egressStartFailed"))
-        rule.onNodeWithTag("journey-taxi-boarded").performScrollTo().assertIsDisplayed().assertHeightIsAtLeast(48.dp)
-        assertEquals(false, exists("journey-retry"))
-        assertEquals(false, exists("journey-taxi-dropped"))
+        assertTrue(top("journey-retry") < top("journey-stop"))
         checkAllRoots()
     }
 
@@ -158,25 +144,5 @@ class JourneySheetA11yTest {
         assertEquals(false, exists("journey-status"))
         rule.onNodeWithTag("guide-band").assertContentDescriptionEquals(joinText(strings.get("android.journey.egressStartFailed"), strings.get("guide.band.return")))
         checkAllRoots()
-    }
-
-    /** 도보 시트(묶음 B): 택시 단계 Running이면 「자동차에서 내렸어요」가 안내 종료 바로 앞 버튼이고, 도보 시트가 서 있으면 여정 시트는 서지 않는다. */
-    @Test
-    fun walkSheetShowsTaxiStageButtonRightBeforeStop() {
-        setBar()
-        rule.runOnUiThread { GuideSession.walk.debugSetUi(WalkGuideUiState(status = GuideStatus.tracking, destinationLabel = "가나역", statusText = "목적지까지 약 300m", bandDistanceMeters = 300)) }
-        setJourney(JourneyPhase.Running(JourneyStage.taxiIn))
-        rule.onNodeWithTag("guide-journey-taxi-dropped").assertIsDisplayed().assertHeightIsAtLeast(48.dp).assertTextEquals(strings.get("android.journey.taxiDropped"))
-        rule.onNodeWithTag("guide-stop").assertIsDisplayed()
-        assertTrue(top("guide-journey-taxi-dropped") < top("guide-stop"))
-        assertTrue(rule.onNodeWithTag("guide-journey-taxi-dropped").getBoundsInRoot().bottom <= rule.onNodeWithTag("guide-stop").getBoundsInRoot().top)
-        assertEquals(false, exists("guide-prewalk-arrived"))
-        assertEquals(false, exists("journey-status"))
-        checkAllRoots()
-        setJourney(JourneyPhase.Running(JourneyStage.egress))
-        rule.onNodeWithTag("guide-journey-taxi-boarded").assertIsDisplayed().assertTextEquals(strings.get("android.journey.taxiBoarded"))
-        assertEquals(false, exists("guide-journey-taxi-dropped"))
-        setJourney(JourneyPhase.Running(JourneyStage.access))
-        assertEquals(false, exists("guide-journey-taxi-boarded"))
     }
 }

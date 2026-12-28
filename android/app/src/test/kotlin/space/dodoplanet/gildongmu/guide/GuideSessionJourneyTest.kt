@@ -179,12 +179,11 @@ class GuideSessionJourneyTest {
         GuideSession.attachForTest(
             w.model, w.coordinator, t.model, w.speaker, relay = rig?.relay, clockMs = { j.nowMs },
             coordinate = { j.coordinateCalls++; j.here },
-            segmentsEnabled = false,
         )
         try { body(j) } finally {
             w.close()
             t.close()
-            GuideSession.attachForTest(w.model, w.coordinator, segmentsEnabled = false)  // 다음 테스트가 남은 여정·대중교통 모델을 보지 않게
+            GuideSession.attachForTest(w.model, w.coordinator)  // 다음 테스트가 남은 여정·대중교통 모델을 보지 않게
         }
     }
 

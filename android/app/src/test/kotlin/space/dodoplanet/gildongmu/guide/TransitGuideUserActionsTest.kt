@@ -136,7 +136,6 @@ class TransitGuideUserActionsTest {
         settle()
         h.model.boardAlready(express = null)
         assertEquals(TransitPhase.riding, h.phase)
-        assertEquals(5, h.model.finalLegWalkMinutes)
         val texts = h.speaker.texts.size
         assertTrue(h.startNextLeg())
         settle()

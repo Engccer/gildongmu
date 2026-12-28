@@ -74,10 +74,8 @@ class GuideSegmentViewsTest {
     }
 
     @Test fun `대중교통 시트는 도착하는 순간에도 안내 중인 구간으로 돌아온다`() {
-        val riding = TransitGuideUiState(route = route, state = initTransitGuide(route, now = 0.0).copy(phase = TransitPhase.riding), segmentsEnabled = true)
+        val riding = TransitGuideUiState(route = route, state = initTransitGuide(route, now = 0.0).copy(phase = TransitPhase.riding))
         val arrived = riding.copy(state = riding.state!!.copy(phase = TransitPhase.arrived))
-        assertFalse(arrived.arrivalPromptDue, "도착 창은 서지 않는다")
         assertNotEquals(transitViewResetKey(riding), transitViewResetKey(arrived))
-        assertTrue(arrived.copy(segmentsEnabled = false).arrivalPromptDue, "정식 변형은 도착 창")
     }
 }

@@ -45,22 +45,22 @@ class GuideSegmentsSessionTest {
     @RegisterExtension
     val main = MainDispatcherExtension(dispatcher)
 
-    private fun joint(segments: Boolean = true, relay: Boolean = false, body: suspend TestScope.(J) -> Unit) = runTest(dispatcher) {
+    private fun joint(relay: Boolean = false, body: suspend TestScope.(J) -> Unit) = runTest(dispatcher) {
         val rig = if (relay) RelayRig() else null
         val w = GuideTestHarness(dispatcher, walkResponder = ::respond, controllerOverride = rig?.controller)
-        val t = TransitGuideHarness(dispatcher, shared = w, segmentsEnabled = segments)
+        val t = TransitGuideHarness(dispatcher, shared = w)
         val j = J(w, t, rig)
         w.controller.route = GuideSession::serviceStartFailed
         GuideSession.attachForTest(
-            w.model, w.coordinator, t.model, w.speaker, relay = rig?.relay, clockMs = { j.nowMs }, coordinate = { j.coordinateCalls++; j.here }, segmentsEnabled = segments,
+            w.model, w.coordinator, t.model, w.speaker, relay = rig?.relay, clockMs = { j.nowMs }, coordinate = { j.coordinateCalls++; j.here },
         )
         GuideSession.isMinimized = false
-        t.model.setArrivalPromptHost(ready = true)  // 펼친 시트에 다른 창이 없다
+        t.model.setSheetClearOfModals(true)  // 펼친 시트에 다른 창이 없다
         try { body(j) } finally {
             w.close()
             t.close()
             GuideSession.isMinimized = false
-            GuideSession.attachForTest(w.model, w.coordinator, segmentsEnabled = false)
+            GuideSession.attachForTest(w.model, w.coordinator)
         }
     }
 
@@ -89,34 +89,6 @@ class GuideSegmentsSessionTest {
         assertEquals(TransitPhase.arrived, j.transitPhase)
     }
 
-    // ── 게이트(D9) ──
-
-    @Test fun `정식 변형 - 문맥도 구간도 없고, 도착하면 종전 도착 창이 서며 저절로 넘어가지 않는다`() = joint(segments = false) { j ->
-        toFirstRide(j)
-        assertNull(GuideSession.trip)
-        assertNull(GuideSession.guidedIndex)
-        assertEquals(GuideSegmentStep(null, null), GuideSession.segmentStep(null))
-        GuideSession.startSegment(3)
-        settle()
-        assertEquals(0, j.leg, "구간 시작 입구는 아무 일도 하지 않는다")
-        arrive(j)
-        assertTrue(j.t.model.ui.value.arrivalPromptDue)
-        after(30_000)
-        assertEquals(0, j.leg)
-        assertEquals(TransitPhase.arrived, j.transitPhase)
-        assertFalse(GuideSession.isHandingOff)
-    }
-
-    @Test fun `정식 변형 - 걸어서 승차역에 닿으면 도착 문장을 기다리지 않고 종전 600ms에 연다`() = joint(segments = false) { j ->
-        j.start()
-        settle()
-        j.w.speaker.isSpeaking = true
-        j.w.model.declarePrewalkArrival()
-        settle()
-        after(610)
-        assertEquals(0, j.leg)
-    }
-
     // ── 자동 넘김(D4) ──
 
     @Test fun `도착하면 환승 도보, 다음 승차, 말미 도보까지 저절로 이어지고 안내 중인 구간이 함께 간다`() = joint { j ->
@@ -128,7 +100,6 @@ class GuideSegmentsSessionTest {
         after(610)
         assertEquals(1, GuideSession.guidedIndex)
         arrive(j)
-        assertFalse(j.t.model.ui.value.arrivalPromptDue, "도착 창은 서지 않는다")
         after(110)
         assertFalse(j.t.model.isTracking)
         assertTrue(GuideSession.isHandingOff)
@@ -188,7 +159,7 @@ class GuideSegmentsSessionTest {
 
     @Test fun `펼친 시트 위에 다른 창이 있으면 기다리고, 접으면 창을 기다리지 않는다`() = joint { j ->
         toFirstRide(j)
-        j.t.model.setArrivalPromptHost(ready = false)
+        j.t.model.setSheetClearOfModals(false)
         arrive(j)
         after(30_000)
         assertEquals(TransitPhase.arrived, j.transitPhase)

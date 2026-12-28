@@ -139,22 +139,6 @@ class TransitLegViewTest {
         assertEquals(setOf("model.touchUserAction(", "model.ui", "model.afterRide"), Regex("""model\.\w+\(?""").findAll(view).map { it.value }.toSet())
     }
 
-    @Test fun `도착 창 — 전체 문장이 창 이름이고 저절로 닫히면 답이 아니다`() {
-        val dialog = sheet.substringAfter("private fun TransitArrivalPromptDialog(")
-        assertTrue(dialog.contains("paneTitle = \"\${text.title} \${text.message}\""))
-        assertTrue(dialog.contains("onDismissRequest = onLater"))
-        // 첫 버튼 착지 효과는 창 내용 안이다(바깥이면 요청기 등록 전에 끝난다).
-        assertTrue(dialog.substringBefore("text = {").let { !it.contains("LaunchedEffect") } && dialog.contains("LaunchedEffect(Unit)"))
-        // 창이 닫히는 세 갈래(나중에·시작 버튼·저절로 닫힘)가 모두 창 복귀를 기다린다(장소 상세 복귀는 `onSheetReopening`).
-        assertEquals(3, Regex("""landing\.onDialogClosing\(\)""").findAll(sheet).count())
-        // 답하는 자리는 「나중에」 하나, 그리는 조건은 전경 ∧ 준비됨.
-        assertEquals(1, Regex("""answerArrivalPrompt\(""").findAll(sheet).count())
-        assertTrue(sheet.contains("val arrivalPromptShown = ui.arrivalPromptReady && GuideSession.inForeground"))
-        assertTrue(sheet.contains("val promptHostBlocked = page != TransitPage.tracking || titleMenuOpen"))
-        assertTrue(sheet.contains("DisposableEffect(Unit) { onDispose { model.setArrivalPromptHost(ready = false) } }"))
-        assertTrue(sheet.contains("pageOpen = { page != TransitPage.tracking || model.ui.value.arrivalPromptDue }"))
-    }
-
     @Test fun `위치로 본 추정 도착을 보내는 자리는 refreshPosition 하나다`() {
         val sent = Regex("""TransitGuideInput\.AlightPresumed\(""")
         assertEquals(1, sent.findAll(guide.walkTopDown().filter { it.extension == "kt" }.joinToString("\n") { it.readText() }).count())

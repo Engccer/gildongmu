@@ -97,9 +97,6 @@ import space.dodoplanet.gildongmu.kit.transitPrewalkArrivedButtonLine
 import space.dodoplanet.gildongmu.i18n.AppLocale
 import space.dodoplanet.gildongmu.kit.BeaconDest
 import space.dodoplanet.gildongmu.kit.DirectionsEndpoint
-import space.dodoplanet.gildongmu.kit.JourneyEvent
-import space.dodoplanet.gildongmu.kit.JourneyPhase
-import space.dodoplanet.gildongmu.kit.JourneyStage
 import space.dodoplanet.gildongmu.kit.RecentSearchStore
 import space.dodoplanet.gildongmu.kit.SearchService
 import space.dodoplanet.gildongmu.kit.WalkHealth
@@ -166,19 +163,6 @@ fun guideTitleMenuItems(destinationPhone: String?, inJourney: Boolean): List<Gui
         GuideTitleMenuItem.change.takeIf { !inJourney },
         GuideTitleMenuItem.detail,
     )
-
-/** 여정 단계 버튼(iOS `journeyStageButton`) — 택시 단계 동안만 서는 한 개. 키는 안내 문자열 표, 이벤트는 누르면 보내는 여정 사건. */
-enum class JourneyStageButton(val key: String, val tag: String, val event: JourneyEvent) {
-    taxiDropped("android.journey.taxiDropped", "guide-journey-taxi-dropped", JourneyEvent.TaxiDropped),
-    taxiBoarded("android.journey.taxiBoarded", "guide-journey-taxi-boarded", JourneyEvent.TaxiBoarded),
-}
-
-/** 도보·자동차 시트의 여정 단계 버튼 판정 — `Running(taxiIn)`이면 「자동차에서 내렸어요」, `Running(egress)`이면 「자동차에 탔어요」, 그 밖(준비 중·실패·여정 없음)은 없다. */
-fun journeyStageButton(phase: JourneyPhase?): JourneyStageButton? = when ((phase as? JourneyPhase.Running)?.stage) {
-    JourneyStage.taxiIn -> JourneyStageButton.taxiDropped
-    JourneyStage.egress -> JourneyStageButton.taxiBoarded
-    else -> null
-}
 
 /**
  * 행이 지금 렌더되는가 — 렌더 조건의 **정본**이다(행 렌더와 착지 판정이 같은 함수를 읽는다, iOS `rowExists`의 사본 문제를 구조로 막는다). 종료
@@ -461,7 +445,7 @@ private fun TrackingContent(ui: WalkGuideUiState, strings: Strings, nav: GuideNa
             }
         }
         }
-        // 앞뒤 구간 보기(E97 D6)가 아래 선언 버튼들을 대신한다: 도착을 앱이 모르면 다음 구간을 보고 거기서 시작한다.
+        // 앞뒤 구간 보기(E97 D6): 도착을 앱이 모르면 다음 구간을 보고 거기서 시작한다. 문맥이 없는 도보(승차 전 도보 중 목적지를 바꾼 뒤)에는 아래 선언 버튼이 선다.
         if (trip != null) {
             GuideSegmentButtons(GuideSession.segmentStep(segments.viewed), strings) { index, pressedNext ->
                 GuideSession.viewAdjacentSegment(segments.viewed, index, pressedNext) { viewed, buttonRemoved ->
@@ -470,20 +454,13 @@ private fun TrackingContent(ui: WalkGuideUiState, strings: Strings, nav: GuideNa
                 }
             }
         } else {
-        // 승차 전 도보(A25 §4.3): 도착 판정이 닿지 않을 때의 사용자 선언. 라벨에 역명을 넣어 무엇을 선언하는지 말한다(오조작 방지의 1선).
-        ui.prewalkTarget?.let { station ->
-            Button(
-                onClick = { GuideSession.walk.declarePrewalkArrival() },
-                modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp).tapTarget().testTag("guide-prewalk-arrived"),
-            ) { Text(prewalkArrivedButtonLabel(station)) }
-        }
-        // 여정 단계 버튼(E70 §6.3): 「안내 종료」 바로 위. 누르면 자신이 사라지는 전이지만 iOS처럼 커서를 따로 옮기지 않는다 — 다음 단계 시트가 착지를 맡는다.
-        journeyStageButton(journeyUi?.phase)?.let { stageButton ->
-            Button(
-                onClick = { GuideSession.journeyAction(stageButton.event) },
-                modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp).tapTarget().testTag(stageButton.tag),
-            ) { Text(strings.get(stageButton.key)) }
-        }
+            // 승차 전 도보(A25 §4.3): 도착 판정이 닿지 않을 때의 사용자 선언. 라벨에 역명을 넣어 무엇을 선언하는지 말한다(오조작 방지의 1선).
+            ui.prewalkTarget?.let { station ->
+                Button(
+                    onClick = { GuideSession.walk.declarePrewalkArrival() },
+                    modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp).tapTarget().testTag("guide-prewalk-arrived"),
+                ) { Text(prewalkArrivedButtonLabel(station)) }
+            }
         }
         // 「안내 종료」는 두 배 높이(E81 판정 3·6) — 화면 맨 아래를 짚으면 바로 닿는다.
         Button(
@@ -568,7 +545,7 @@ private fun InfoBandColumn(viewportHeight: Int, modifier: Modifier = Modifier, c
 
 /**
  * 제목 메뉴(iOS `GuideTitleMenu`): 제목 행이 **헤딩 + 버튼** 한 객체(라벨 = 종전 제목, 헤딩 점프 보존)이고 누르면 두 항목 메뉴. 고르지 않고 닫으면 호출부가
- * 제목으로 되돌린다(팝업이 닫힌 뒤 커서가 어디로 갈지 시스템에 맡기지 않는다). `onOpenChange`: 메뉴가 떠 있는가 — 대중교통 시트의 도착 창이 기다린다(A93). 착지 requester는 clickable의 focusable 앞.
+ * 제목으로 되돌린다(팝업이 닫힌 뒤 커서가 어디로 갈지 시스템에 맡기지 않는다). `onOpenChange`: 메뉴가 떠 있는가 — 대중교통 시트의 자동 넘김이 기다린다(E97). 착지 requester는 clickable의 focusable 앞.
  */
 @Composable
 internal fun GuideTitleMenu(title: String, spokenTitle: String? = null, strings: Strings, items: List<GuideTitleMenuItem>, focus: FocusRequester, onSelect: (GuideTitleMenuItem) -> Unit, onDismissWithoutChoice: () -> Unit, onOpenChange: (Boolean) -> Unit) {

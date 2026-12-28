@@ -29,7 +29,7 @@ import space.dodoplanet.gildongmu.kit.transitTransferWalkTarget
 data class GuideTripPlace(val label: String, val roman: String?, val dest: BeaconDest)
 
 /**
- * 대중교통 모델이 안내 전체(E97)에 묻고 알리는 창구 — [GuideSession]이 구현하고 배선한다(iOS는 `GuideSession.shared`를 직접 부른다). 문맥이 없으면(정식 변형) 알림은
+ * 대중교통 모델이 안내 전체(E97)에 묻고 알리는 창구 — [GuideSession]이 구현하고 배선한다(iOS는 `GuideSession.shared`를 직접 부른다). 문맥이 없으면 알림은
  * 모두 아무 일도 하지 않는다.
  */
 interface GuideTripHost {
@@ -50,7 +50,7 @@ interface GuideTripHost {
 
 /**
  * 안내 전체의 문맥(E97 D2, spec `2026-12-26-e97-segment-view-and-auto-advance-design.md`, iOS `GuideTrip` 미러) — 대중교통 안내 하나를 앞뒤 도보·자동차까지
- * 묶은 것이다. [GuideSession]이 들고, 실험 변형에서만 선다(정식 변형에서는 늘 null).
+ * 묶은 것이다. [GuideSession]이 든다.
  *
  * 세션의 경로는 걸어온 구간의 도보 분을 지우며 가고 말미 도보에 들어가면 사라진다. 여기 있는 경로는 끝까지 처음 모양 그대로라 구간 수가 줄지 않고 지난 구간도 볼 수
  * 있다. 값은 불변이고 바뀐 사본을 세션이 갈아 끼운다(화면이 그 대입을 관찰한다).
@@ -151,7 +151,7 @@ data class GuideTrip(
         if (name == null || briefing == null) name ?: "" else strings.get("transitGuide.segmentCar", name, minutesOf(briefing).toString())
 
     companion object {
-        /** 안내할 수 있는 승차 구간이 없는 경로면 null. ⚠ 부르는 자리는 `GuideSession.setTrip` 하나다(실험 게이트가 거기 있다). */
+        /** 안내할 수 있는 승차 구간이 없는 경로면 null. ⚠ 부르는 자리는 `GuideSession.setTrip` 하나다. */
         fun of(
             route: TransitRoute, plan: JourneyPlan?, startsAboard: Boolean, accessible: Boolean, transitEnd: GuideTripPlace, finalDest: GuideTripPlace,
         ): GuideTrip? = buildTransitGuideRoute(route)?.let {

@@ -150,9 +150,7 @@ class FakeSteps : StepCounter {
 }
 
 class FakeEnv(var foreground: Boolean = true) : GuideEnvironment {
-    var screenReader = false
     override fun isForeground() = foreground
-    override fun isScreenReaderOn() = screenReader
 }
 
 class FakeClock(var now: Double = 0.0) {

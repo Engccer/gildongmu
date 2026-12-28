@@ -6,7 +6,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.test.fail
 
-/** A93 보는 구간·도착 창 조건 — 공유 fixture `transit-leg-view-cases.json` 전 케이스를 돈다. */
+/** A93 보는 구간 — 공유 fixture `transit-leg-view-cases.json`의 보기 케이스를 돈다. */
 class TransitLegViewTest {
     @Serializable
     private data class Viewed(val kind: String, val index: Int? = null)
@@ -53,11 +53,7 @@ class TransitLegViewTest {
                     )
                     assertEquals(TransitLegViewStep(viewed(exp.previous), viewed(exp.next)), out, c.name)
                 }
-                "promptDue" -> {
-                    val phase = TransitPhase.entries.firstOrNull { it.name == c.phase } ?: fail("미지 phase ${c.phase}")
-                    val out = transitArrivalPromptDue(phase, c.answered ?: fail("answered"), c.recoveryPending ?: fail("recoveryPending"))
-                    assertEquals(KitJson.decodeFromJsonElement(kotlinx.serialization.serializer<Boolean>(), c.expected), out, c.name)
-                }
+                "promptDue" -> Unit // 도착 창은 E97 졸업으로 안드로이드에 없다
                 else -> fail("unknown fn ${c.fn}")
             }
         }
