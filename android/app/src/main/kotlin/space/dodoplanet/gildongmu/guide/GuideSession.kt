@@ -975,7 +975,7 @@ object GuideSession : GuideTripHost {
                     else walk.strings.get("android.journey.arrivedStation", name),
                     bridgesStartFailure = stage == JourneyStage.access,
                 )
-                // 접근 도보는 승차 전 도보(A25)와 같은 자리다 — 같은 「{역} 도착」 선언 버튼과 도착 문장.
+                // 접근 도보는 승차 전 도보(A25)와 같은 자리다 — 같은 도착 문장.
                 if (stage == JourneyStage.access) walk.markPrewalk(TransitLabel(board.name), transfer = false)
                 val dest = BeaconDest(board.coord.lat, board.coord.lng)
                 val label = if (atStop) board.name else name + "역"

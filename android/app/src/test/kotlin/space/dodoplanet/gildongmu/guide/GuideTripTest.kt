@@ -87,6 +87,13 @@ class GuideTripTest {
         assertEquals("5구간 중 5번째 구간 미리보기. 가상목적지까지 자동차로 2분.", t.line(4, guided = 0))
     }
 
+    @Test fun `목적지로 가는 자동차 구간 줄은 영어 화면에서 라틴 표기를 말한다`() {
+        val t = trip(route = e97Route(e97Ride("가상출발", "가상도착", "수도권 5호선")), plan = plan(taxiIn = true, egress = EgressKind.exit))
+        val line = t.lineText(4, guided = 0, CatalogStrings("en"), isEn = true)
+        assertEquals(true, "Gasang Destination" in line, line)
+        assertEquals(false, "가상목적지" in line, line)
+    }
+
     @Test fun `노선을 다시 골라도 앞 도보는 남고 구간 수가 줄지 않는다`() {
         val t = trip()
         val picked = assertNotNull(buildTransitGuideRoute(e97Route(e97Ride("가상환승", "가상종점", "수도권 2호선")))).legs.first()

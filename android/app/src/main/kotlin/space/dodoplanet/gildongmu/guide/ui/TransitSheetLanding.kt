@@ -49,7 +49,7 @@ enum class TransitSheetControl(val tag: String) {
 
 /**
  * 커서가 올라탄 **국면 전용 버튼**(iOS `PhaseButton`, A47 소실 복구). 착지 대상이 아니라 「관측 전이가 그 버튼의 국면을 끝낼 때 커서를 쥐고 있었는가」를 읽는
- * 자리다 — 버튼은 이 `tag`를 `testTag`로 단다(초점 관찰이 리소스 id로 가린다). `advance`는 도착 국면의 [다음 구간 안내 시작]이다.
+ * 자리다 — 버튼은 이 `tag`를 `testTag`로 단다(초점 관찰이 리소스 id로 가린다).
  */
 enum class TransitPhaseButton(val tag: String, val phase: TransitPhase) {
     boardSelected("transit-board-selected", TransitPhase.boarding),
@@ -80,7 +80,7 @@ fun transitPhaseTransitionLanding(
     if (byUser) {
         return if (phase == TransitPhase.waiting && waitingLabelExists) TransitSheetControl.waitingLabel else TransitSheetControl.status
     }
-    // 관측 도착 — [다음 구간 안내 시작]이 아니라 도착을 말하는 문장이 착지점이다(E38 판정 문언).
+    // 관측 도착 — 버튼이 아니라 도착을 말하는 문장이 착지점이다(E38 판정 문언).
     if (phase == TransitPhase.arrived && previous != TransitPhase.arrived) return TransitSheetControl.status
     if (lostFocus) return TransitSheetControl.status
     return null

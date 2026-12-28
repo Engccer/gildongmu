@@ -143,7 +143,7 @@ data class GuideTrip(
             GuideSegment.TaxiIn -> carSummary(plan?.boardLabel, plan?.variant?.taxiIn, strings)
             GuideSegment.AccessWalk -> plan?.boardLabel?.let { strings.get("transitGuide.segmentWalk", it) } ?: ""
             GuideSegment.EgressWalk -> plan?.egress?.let { strings.get("transitGuide.segmentWalk", it.placeName) } ?: ""
-            GuideSegment.TaxiOut -> carSummary(plan?.destLabel, plan?.egress?.taxiOut, strings)
+            GuideSegment.TaxiOut -> carSummary(plan?.finalDest?.let { spokenDestName(it.label, it.roman, isEn) }, plan?.egress?.taxiOut, strings)
         }
     }
 

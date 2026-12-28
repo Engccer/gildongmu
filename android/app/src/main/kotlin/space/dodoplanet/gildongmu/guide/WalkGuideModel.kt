@@ -310,7 +310,7 @@ class WalkGuideModel(
     // ── 승차 전 도보(prewalk, A25 spec 2026-08-30 §4.2 — iOS `BeaconModel` 같은 절) ──
     /**
      * 승차역 라벨(ko·en 쌍, iOS `prewalkTarget`). null이 아니면 이 도보 세션은 대중교통 안내의 승차 전 구간이다: 종료 화면을 남기지 않고(승차역은 여정의 끝이
-     * 아니다), 시트가 「승차역 도착」 선언 자리를 가지며, 잊힌 세션 안전망이 돌지 않는다(지하 진입 = fix 두절이 곧 그 선언이 필요한 순간). `stop()`이 비운다.
+     * 아니다), 잊힌 세션 안전망이 돌지 않는다(지하 진입 = fix 두절이 정상이다). `stop()`이 비운다.
      * ⚠ 종료 화면 분기는 `stop()` **뒤**에 도는데 `stop()`이 이 값을 지우므로, 확정·추정·`stopLeavingSummary` 세 경로는 `stop()` 앞에서 지역 변수로 캡처한다.
      */
     private var prewalkTarget: TransitLabel?

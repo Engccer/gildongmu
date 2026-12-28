@@ -143,7 +143,7 @@ fun journeyTotalsLine(variant: JourneyVariant, egress: EgressOption?, aboard: Bo
     return strings.get("android.journey.totals", minutes.toString(), wonText(taxiFare, lang), wonText(variant.totals.transitFare, lang))
 }
 
-/** 하차 쪽 출구 선택 줄. 안내 중의 도착 창·통지·남은 구간 보기도 이 줄을 쓴다(A93 D2, `journeyNextStepLine`). 버스로 끝나는 변형은 출구 조회를 하지 않아 실패 갈래가 없다 — 내린 곳이 정류장이라는 문장만 갈린다(판정 23 대칭). */
+/** 하차 쪽 출구 선택 줄. 버스로 끝나는 변형은 출구 조회를 하지 않아 실패 갈래가 없다 — 내린 곳이 정류장이라는 문장만 갈린다(판정 23 대칭). */
 fun journeyEgressLine(option: EgressOption, variant: JourneyVariant, strings: Strings, lang: String): String {
     val minutes = minutesText(option.taxiOut)
     val fare = wonText(option.taxiOut.taxiFare, lang)
