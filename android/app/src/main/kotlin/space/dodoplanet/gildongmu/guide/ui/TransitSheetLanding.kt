@@ -220,7 +220,7 @@ class TransitSheetLanding(
     private val log: (String) -> Unit = { GuideDiag.log(it) },
     private val sleep: suspend (Long) -> Unit = { delay(it) },
 ) {
-    private class Pending(val target: TransitSheetControl, var since: Double, val note: String, val expectsSystemPlacement: Boolean, val windowSettleMs: Long?, val manualSegment: Boolean) {
+    private class Pending(val target: TransitSheetControl, var since: Double, val note: String, val expectsSystemPlacement: Boolean, val windowSettleMs: Long?, val manualSegment: Boolean, val foregroundReturn: ForegroundReturn?) {
         var systemPlacementSeen = !expectsSystemPlacement
         var movedAfter: Double? = null
     }
@@ -231,6 +231,7 @@ class TransitSheetLanding(
     private var job: Job? = null
     /** 다음 착지가 창 복귀를 기다린 뒤 더 기다릴 시간. null = 창이 바뀌지 않았다. */
     private var windowSettleMs: Long? = null
+    private var foregroundReturn: ForegroundReturn? = null
 
     /** 도착 창이 닫힌다 — 다음 착지는 창이 돌아오고 시스템이 커서를 놓은 뒤에 한다(그 전에 준 포커스는 창 제목으로 덮인다, 한소네 실측). */
     fun onDialogClosing() {
@@ -267,6 +268,8 @@ class TransitSheetLanding(
         // 대기를 채우기 전에 대신하는 요청이 오면 그 대기를 물려받는다.
         val settleMs = windowSettleMs ?: pending?.windowSettleMs
         windowSettleMs = null
+        val returning = foregroundReturn ?: pending?.foregroundReturn
+        foregroundReturn = null
         job?.cancel()
         pending = null
         unfinished = null
@@ -281,7 +284,7 @@ class TransitSheetLanding(
             return
         }
         deferred = null
-        val p = Pending(target, clock(), note, expectsSystemPlacement || settleMs != null, settleMs, manualSegment)
+        val p = Pending(target, clock(), note, expectsSystemPlacement || settleMs != null, settleMs, manualSegment, returning)
         pending = p
         unfinished = p
         job = scope.launch {
@@ -393,6 +396,9 @@ class TransitSheetLanding(
 
     /** 전경 복귀 — 모델이 복귀 상환을 낸 뒤에 온다(`GuideSession.sheetReturnSeq`). 이월된 착지가 있을 때만. */
     fun onForegroundReturn() {
+        if (deferred == null) return
+        windowSettleMs = SHEET_REOPEN_SETTLE_MS   // 창 이름이 착지한 줄을 덮는다(A96)
+        foregroundReturn = ForegroundReturn(cursorTag)
         landDeferred("deferred")
     }
 
@@ -418,6 +424,7 @@ class TransitSheetLanding(
             unfinished = null
             return
         }
+        if (p.foregroundReturn != null) { if (!p.foregroundReturn.isSystemPlacement(tag, elapsed) && p.movedAfter == null) p.movedAfter = elapsed; return }
         // 시스템 배치는 이벤트 여러 개로 올 수 있다(한소네 실측: 누른 버튼이 사라진 뒤 47ms·82ms 두 번, 화면이 통째로 바뀌면 둘째가 540ms) — 요청 직후 묶음은 사람이 쓸 수 없는 간격이라 모두 배치로 본다.
         if (p.expectsSystemPlacement && elapsed <= SYSTEM_PLACEMENT_BURST_SECONDS) { p.systemPlacementSeen = true; return }
         if (!p.systemPlacementSeen && elapsed <= SYSTEM_PLACEMENT_SECONDS) p.systemPlacementSeen = true

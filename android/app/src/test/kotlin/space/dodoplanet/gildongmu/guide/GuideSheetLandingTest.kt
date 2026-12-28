@@ -290,6 +290,29 @@ class GuideSheetLandingTest {
         assertEquals(1, h.focused.size)
     }
 
+    @Test fun `전경 복귀 착지는 말할 문장이 없어도 창 이름이 나온 뒤 비우고 준다, 그 사이 옮긴 커서는 두고 간다(A96)`() = runTest {
+        // 시스템은 떠나기 전 줄이나 제목에 커서를 돌려놓는다. 그보다 먼저 다른 줄로 옮겨도 사용자의 이동이다.
+        for ((moves, userMoves) in listOf(listOf(SheetRow.status.tag) to false, listOf("guide-title") to false, listOf(SheetRow.status.tag, "guide-stop") to true, listOf("guide-stop") to true)) for (speaks in listOf(false, true)) {
+            val h = H(this)
+            h.landing.onA11yFocus(SheetRow.status)
+            h.foreground = false
+            h.landing.request("open", expectsSystemPlacement = true); advanceUntilIdle()
+            h.foreground = true
+            val returned = testScheduler.currentTime
+            h.landing.onForegroundReturn()
+            // 복귀 문장을 말하는 동안 시스템이 커서를 늦게(실측 3.8초까지) 돌려놓아도 사용자의 이동이 아니다.
+            if (speaks) { h.settled = false; advanceTimeBy(3_000) }
+            advanceTimeBy(100); if (!speaks) h.landing.onA11yFocus(null, "guide-waypoint")   // 직후에는 엉뚱한 줄에도 둔다
+            for (tag in moves) { advanceTimeBy(1_100); h.landing.onA11yFocus(SheetRow.forTag(tag), tag) }
+            h.settled = true
+            advanceUntilIdle()
+            if (userMoves) { assertEquals(emptyList(), h.focused); assertTrue(h.last.contains("reason=userMoved"), h.last); continue }
+            val spoken = if (speaks) 4_200L else TransitSheetLanding.SHEET_REOPEN_SETTLE_MS   // 문장을 말한 회차는 두 기다림이 겹친다
+            assertEquals(spoken + GuideSheetLanding.LAND_DELAY_MS, h.clearedAt.single() - returned)
+            assertEquals(h.clearedAt.single() + TransitSheetLanding.REREAD_GAP_MS, h.focusedAt.single())
+        }
+    }
+
     @Test fun `시스템 배치를 기대하지 않는 요청(시트 안 버튼 전이·소실 복구)은 첫 이동부터 사용자 이동이다`() = runTest {
         val h = H(this)
         h.settled = false

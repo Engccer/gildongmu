@@ -25,4 +25,9 @@ class ReaderScrollGuardTest {
         val sheet = File("src/main/kotlin/space/dodoplanet/gildongmu/guide/ui/GuideSheet.kt").readText()
         assertTrue("Box(Modifier.keepSheetOnReaderScroll()) {\n            if (ui.arrivalDest != null) EndScreen(ui, strings, nav) else TrackingContent(ui, strings, nav)" in sheet)
     }
+
+    @Test fun `새 소식 시트의 스크롤도 감싼다`() {
+        val sheet = File("src/main/kotlin/space/dodoplanet/gildongmu/guide/ui/ReleaseNoticeSheet.kt").readText()
+        assertTrue(Regex("""\.keepSheetOnReaderScroll\(\)\s+\.verticalScroll\(""").containsMatchIn(sheet))
+    }
 }

@@ -30,6 +30,15 @@ internal fun segmentSystemPlacement(tag: String?, buttonRemoved: Boolean, elapse
             else -> false
         }
 
+/**
+ * 전경 복귀(A96) — 한소네가 커서를 돌려놓는 시각은 3.8초까지 흔들린다. 직후 1초는 어느 줄이든 시스템 배치이고, 그 뒤에는 떠나기 전 줄(`leftTag`)과 제목만
+ * 시스템 배치다(실측). 다른 줄로 간 것은 사용자의 이동이다.
+ */
+internal class ForegroundReturn(private val leftTag: String?) {
+    fun isSystemPlacement(tag: String?, elapsed: Double): Boolean =
+        elapsed <= GuideSheetLanding.SYSTEM_PLACEMENT_BURST_SECONDS || tag == GUIDE_TITLE_RETURN || tag == leftTag
+}
+
 internal sealed interface SheetAssign {
     val attempts: Int
 
