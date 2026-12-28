@@ -85,6 +85,7 @@ import space.dodoplanet.gildongmu.guide.TransitAboardStep
 import space.dodoplanet.gildongmu.guide.TransitGuideModel
 import space.dodoplanet.gildongmu.guide.TransitGuideTextRenderer
 import space.dodoplanet.gildongmu.guide.TransitGuideUiState
+import space.dodoplanet.gildongmu.guide.spokenDestName
 import space.dodoplanet.gildongmu.guide.transitGuideIsEn
 import space.dodoplanet.gildongmu.guide.transitSheetTitleTexts
 import space.dodoplanet.gildongmu.i18n.AppLocale
@@ -817,7 +818,7 @@ private fun SurroundingsSection(c: TransitRowsCtx, openPlace: (Place, String) ->
     val state = c.ui.state ?: return
     val leg = transitUiLeg(c.ui) ?: return
     val anchor = transitSurroundingsAnchor(state, leg) ?: return
-    val (key, name) = transitSurroundingsHeading(anchor)
+    val (key, name) = transitSurroundingsHeading(anchor, c.isEn)
     Text(
         c.strings.get(key, name),
         Modifier.fillMaxWidth().mergedRow("transit-surroundings-heading").headingText().padding(vertical = 8.dp),
@@ -840,7 +841,7 @@ private fun DestChangeSection(c: TransitRowsCtx, routeStrings: Strings, firstRou
     val pending = c.ui.pendingDestChange ?: return
     val lang = AppLocale.current(LocalContext.current.resources)
     Text(
-        c.strings.get("android.transitGuide.destChangeHeading", pending.label),
+        c.strings.get("android.transitGuide.destChangeHeading", spokenDestName(pending.label, pending.labelRoman, c.isEn)),
         Modifier.fillMaxWidth().mergedRow("transit-dest-change-heading").headingText().padding(vertical = 8.dp),
         style = MaterialTheme.typography.titleMedium,
     )

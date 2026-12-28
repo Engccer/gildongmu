@@ -45,9 +45,10 @@ class TransitSheetRecoveryTest {
 
     @Test fun `주변 확인 헤더는 앵커 종류가 가르고 앵커 키는 좌표다`() {
         val cur = TransitSurroundingsAnchor.CurrentStation(TransitLegStop(name = "천호", lat = 37.5, lng = 127.1))
-        val alight = TransitSurroundingsAnchor.AlightStop(TransitLegStop(name = "여의도", lat = 37.52, lng = 126.92))
-        assertEquals("transitGuide.surroundingsAnchorCurrent" to "천호", transitSurroundingsHeading(cur))
-        assertEquals("transitGuide.surroundingsAnchorAlight" to "여의도", transitSurroundingsHeading(alight))
+        val alight = TransitSurroundingsAnchor.AlightStop(TransitLegStop(name = "여의도", lat = 37.52, lng = 126.92, nameEn = "Yeouido"))
+        assertEquals("transitGuide.surroundingsAnchorCurrent" to "천호", transitSurroundingsHeading(cur, isEn = true), "영문 이름이 없으면 원문")
+        assertEquals("transitGuide.surroundingsAnchorAlight" to "여의도", transitSurroundingsHeading(alight, isEn = false))
+        assertEquals("transitGuide.surroundingsAnchorAlight" to "Yeouido", transitSurroundingsHeading(alight, isEn = true))
         assertEquals("현재역 천호 주변", strings.get("transitGuide.surroundingsAnchorCurrent", "천호"))
         assertEquals("내릴 곳 여의도 주변", strings.get("transitGuide.surroundingsAnchorAlight", "여의도"))
         assertNotEquals(transitSurroundingsAnchorKey(cur), transitSurroundingsAnchorKey(alight), "앵커가 바뀌면 지난 역 장면을 버린다")

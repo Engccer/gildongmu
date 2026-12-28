@@ -64,6 +64,9 @@ private fun transitLabel(ko: String?, en: String?): TransitLabel {
 
 private fun stopLabel(stop: TransitLegStop): TransitLabel = transitLabel(stop.name, stop.nameEn)
 
+/** 주변 확인 제목이 말할 역 이름. */
+val TransitSurroundingsAnchor.label: TransitLabel get() = stopLabel(stop)
+
 /**
  * leg → 표시 투영. `boardOverrideIndex`는 세션 경로 `viaStops`의 인덱스다(이름이 아니다 — 정규화 후 동명 역이 둘이면
  * 이름 역조회가 다른 역의 영문명을 고른다, spec §3.6). 범위 밖 인덱스는 override 없음으로 떨어진다.

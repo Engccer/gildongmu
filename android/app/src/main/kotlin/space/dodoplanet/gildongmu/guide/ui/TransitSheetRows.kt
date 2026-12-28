@@ -40,6 +40,7 @@ import space.dodoplanet.gildongmu.guide.TransitAboardStep
 import space.dodoplanet.gildongmu.guide.TransitGuideModel
 import space.dodoplanet.gildongmu.guide.TransitGuideTextRenderer
 import space.dodoplanet.gildongmu.guide.TransitGuideUiState
+import space.dodoplanet.gildongmu.guide.spokenDestName
 import space.dodoplanet.gildongmu.i18n.AppLocale
 import space.dodoplanet.gildongmu.kit.GuideSpeechClass
 import space.dodoplanet.gildongmu.kit.StationPhoneResult
@@ -280,10 +281,10 @@ private fun RecoveryGoalPicker(c: TransitRowsCtx, onCancel: () -> Unit) {
             style = MaterialTheme.typography.titleMedium,
         )
     }
-    SheetButton(c.strings.get("transitGuide.recoveryGoal", trip.transitEnd.label), Modifier.testTag("transit-recovery-goal-end")) {
+    SheetButton(c.strings.get("transitGuide.recoveryGoal", spokenDestName(trip.transitEnd.label, trip.transitEnd.roman, c.isEn)), Modifier.testTag("transit-recovery-goal-end")) {
         c.model.recoverTo(PendingRecovery.Goal.transitEnd)
     }
-    SheetButton(c.strings.get("transitGuide.recoveryGoal", trip.finalDest.label), Modifier.testTag("transit-recovery-goal-final")) {
+    SheetButton(c.strings.get("transitGuide.recoveryGoal", spokenDestName(trip.finalDest.label, trip.finalDest.roman, c.isEn)), Modifier.testTag("transit-recovery-goal-final")) {
         c.model.recoverTo(PendingRecovery.Goal.finalDest)
     }
     SheetButton(c.strings.get("transitGuide.recoveryCancel"), Modifier.testTag("transit-recovery-goal-cancel"), onCancel)

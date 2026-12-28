@@ -22,7 +22,7 @@ import space.dodoplanet.gildongmu.kit.joinText
 // ── 띠바·알림 본문 조립기(순수 — 시트 상태 행·띠바·알림이 같은 문장을 쓴다, spec §4-3·§7-2) ──
 
 /** 문장 틀에 넣는 목적지 이름(E94, iOS `spokenDestinationName ?? destinationLabel`): 비한국어 화면은 라틴 표기만, 없으면 한글 원명. */
-private fun spokenDestName(label: String, roman: String?, isEn: Boolean): String =
+internal fun spokenDestName(label: String, roman: String?, isEn: Boolean): String =
     TransitWalkLegText.destinationName(label = label, roman = roman, english = isEn) ?: label
 
 /** 띠바 요약 한 줄. 추적 중은 거리(10m 양자화 값)·시작 직후는 "안내 중", 종료 화면은 도착/종료. */
@@ -62,8 +62,10 @@ fun transitBandSummaryText(ui: TransitGuideUiState, strings: Strings, isEn: Bool
     val leg = state?.let { s -> ui.route?.legs?.getOrNull(s.legIndex) }
     val lineUnconfirmed = leg?.let { transitRideLineUnconfirmed(it, lock = state?.lock) } == true
     val pending = ui.pendingDestChange
+    // 재선택한 역이 있으면 시트의 대기 문장처럼 그 역을 말한다.
+    val shown = leg?.let { transitDisplayLeg(it, boardOverrideIndex = ui.boardOverrideIndex) }
     val summary = guideBandSummary(
-        phase = state?.phase, boardStop = leg?.boardName, line = leg?.lineName,
+        phase = state?.phase, boardStop = shown?.let { transitDisplayLabelText(it.board, isEn) }, line = shown?.let { transitDisplayLabelText(it.line, isEn) },
         remaining = state?.remaining, hasWalkHandoff = ui.pendingWalkHandoff != null,
         destChangeLabel = pending?.let { spokenDestName(it.label, it.labelRoman, isEn) },
         destChangeFailed = pending?.phase == DestChangePhase.Failed || pending?.phase == DestChangePhase.Empty,

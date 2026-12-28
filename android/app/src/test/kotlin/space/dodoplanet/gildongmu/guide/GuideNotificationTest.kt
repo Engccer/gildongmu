@@ -2,6 +2,12 @@ package space.dodoplanet.gildongmu.guide
 
 import space.dodoplanet.gildongmu.directions.CatalogStrings
 import space.dodoplanet.gildongmu.kit.BeaconDest
+import space.dodoplanet.gildongmu.kit.TransitGuideLeg
+import space.dodoplanet.gildongmu.kit.TransitGuideRoute
+import space.dodoplanet.gildongmu.kit.TransitPhase
+import space.dodoplanet.gildongmu.kit.TransitTrackMode
+import space.dodoplanet.gildongmu.kit.initTransitGuide
+import space.dodoplanet.gildongmu.kit.models.TransitLegStop
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -91,5 +97,22 @@ class GuideNotificationTest {
             assertEquals(en.get(key, "경복궁"), transitBandSummaryText(ui.copy(pendingDestChange = ui.pendingDestChange!!.copy(labelRoman = null)), en, isEn = true))
             assertEquals(ko.get(key, "경복궁"), transitBandSummaryText(ui, ko, isEn = false))
         }
+    }
+
+    @Test fun `대중교통 띠바 — 노선과 승차 역도 영문 이름이고, 다시 고른 역이 있으면 그 역이다(E94)`() {
+        val en = CatalogStrings("en")
+        val stops = listOf(TransitLegStop(name = "강동", lat = 37.535, lng = 127.132, nameEn = "Gangdong"), TransitLegStop(name = "천호", lat = 37.538, lng = 127.123, nameEn = "Cheonho"), TransitLegStop(name = "여의도", lat = 37.52, lng = 126.92, nameEn = "Yeouido"))
+        val leg = TransitGuideLeg(
+            mode = "subway", lineName = "수도권 5호선", trackMode = TransitTrackMode.subway, boardName = "강동", alightName = "여의도",
+            boardStop = stops.first(), alightStop = stops.last(), viaStops = stops, stationCount = 2, routeId = null, wayCode = null, walkBeforeMinutes = null,
+            lineNameEn = "Line 5", boardNameEn = "Gangdong", alightNameEn = "Yeouido",
+        )
+        val route = TransitGuideRoute(listOf(leg), walkAfterMinutes = null)
+        val ui = TransitGuideUiState(destinationLabel = "여의도공원", route = route, state = initTransitGuide(route, 0.0))
+        assertEquals(en.get("guide.band.transitWaiting", "Gangdong", "Line 5"), transitBandSummaryText(ui, en, isEn = true))
+        assertEquals(en.get("guide.band.transitWaiting", "Cheonho", "Line 5"), transitBandSummaryText(ui.copy(boardOverrideIndex = 1), en, isEn = true))
+        assertEquals(ko.get("guide.band.transitWaiting", "강동", "수도권 5호선"), transitBandSummaryText(ui, ko, isEn = false))
+        val riding = ui.copy(state = ui.state!!.copy(phase = TransitPhase.riding, remaining = 1))
+        assertEquals(en.get("guide.band.transitRiding", "Line 5", 1), transitBandSummaryText(riding, en, isEn = true))
     }
 }

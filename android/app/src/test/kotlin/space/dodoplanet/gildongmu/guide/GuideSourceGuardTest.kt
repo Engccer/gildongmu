@@ -255,6 +255,13 @@ class GuideSourceGuardTest {
         assertTrue(model.any { it.contains("route, state, spokenDestinationName") })
     }
 
+    /** 조인용 원문과 목적지 원명을 문장에 바로 싣던 자리들(iOS `transit-display-guard.test.ts` 동형). */
+    @Test fun `대중교통 띠바와 시트 줄은 원문 이름을 직접 싣지 않는다(E94)`() {
+        val raw = Regex("""(strings\.get|guideBandSummary)\([^\n]*(pending|transitEnd|finalDest)\.label\)|(boardStop|line) = leg\?\.|" to anchor\.stop\.name""")
+        val files = listOf("GuideNotification.kt", "ui/TransitGuideSheet.kt", "ui/TransitSheetRows.kt", "ui/TransitSheetRecovery.kt").map(guide::resolve)
+        assertEquals(emptyList(), offenders(files, raw))
+    }
+
     /** 제목을 화면이 직접 잇지 않는다 — 원명만 싣거나 낭독 이름을 빠뜨리면 영어 화면이 한글을 읽는다. */
     @Test fun `대중교통 시트 제목은 transitSheetTitleTexts의 시각·낭독 짝을 싣는다(E94)`() {
         val sheet = guide.resolve("ui/TransitGuideSheet.kt").readText()
