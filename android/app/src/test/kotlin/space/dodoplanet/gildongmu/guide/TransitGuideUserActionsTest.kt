@@ -142,7 +142,7 @@ class TransitGuideUserActionsTest {
         assertFalse(h.model.ui.value.isTracking)
         assertEquals(5, h.model.ui.value.pendingWalkHandoff?.walkMinutes)
         assertEquals("여의도역", h.model.ui.value.pendingWalkHandoff?.destinationLabel)
-        assertFalse(h.speaker.texts.drop(texts).any { it.contains(h.catalog.get("transitGuide.doneWalk", "5")) }, "doneWalk는 침묵")
+        assertEquals(emptyList(), h.speaker.texts.drop(texts), "승차가 끝났다는 문장을 따로 말하지 않는다")
         h.model.clearWalkHandoff()
         assertNull(h.model.ui.value.pendingWalkHandoff)
     }
