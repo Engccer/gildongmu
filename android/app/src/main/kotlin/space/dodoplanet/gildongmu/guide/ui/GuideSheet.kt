@@ -291,7 +291,7 @@ private fun TrackingContent(ui: WalkGuideUiState, strings: Strings, nav: GuideNa
             if (bring != null) landSheetReturn({ windowInfo.isWindowFocused }, { clearSheetFocus(titleBring, focusManager) }, bring, requesterFor(back), "장소 상세 복귀")
             else land(sceneFocus[back] ?: titleFocus, "장소 상세 복귀")
         } else {
-            landing.request("open", expectsSystemPlacement = true)
+            landing.request("open", expectsSystemPlacement = true, newWindow = true)
         }
     }
     // 경로 새로고침 채택(E75): 경로를 바꾸는 제목 줄 동작은 새 경로의 첫 정보 행에 앉는다(채택 통지가 끝난 뒤). 실패는 무이동 — 커서는 버튼에 남는다.

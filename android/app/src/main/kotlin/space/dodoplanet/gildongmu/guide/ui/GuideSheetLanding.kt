@@ -66,7 +66,7 @@ class GuideSheetLanding(
     private val log: (String) -> Unit = { GuideDiag.log(it) },
     private val sleep: suspend (Long) -> Unit = { delay(it) },
 ) {
-    private class Pending(val since: Double, val note: String, val expectsSystemPlacement: Boolean, val manualSegment: Boolean, val foregroundReturn: ForegroundReturn? = null) {
+    private class Pending(val since: Double, val note: String, val expectsSystemPlacement: Boolean, val manualSegment: Boolean, val newWindow: Boolean = false, val foregroundReturn: ForegroundReturn? = null) {
         var systemPlacementSeen = !expectsSystemPlacement
         var movedAfter: Double? = null
     }
@@ -83,9 +83,10 @@ class GuideSheetLanding(
     /**
      * 첫 정보 행 착지 요청 — 시트 열림·띠바 복귀·사용자 전이·소실 복구·전경 복귀의 공통 입구. 새 요청이 앞 요청을 대신한다(latest-wins).
      * `expectsSystemPlacement`(기본값 없음): 시스템이 곧 커서를 둘 요청인가(시트 표시·페이지 닫힘·전경 복귀·누른 버튼이 사라짐) — 참이면 창 안 첫 이동 한 번을 시스템
-     * 배치로 보고 세지 않는다. 시트 안 버튼 전이·소실 복구는 거짓(사용자의 첫 스와이프를 삼키지 않는다).
+     * 배치로 보고 세지 않는다. 시트 안 버튼 전이·소실 복구는 거짓(사용자의 첫 스와이프를 삼키지 않는다). `newWindow`: 시트가 새 창으로 섰는가.
      */
-    fun request(note: String, expectsSystemPlacement: Boolean, manualSegment: Boolean = false) = start(Pending(clock(), note, expectsSystemPlacement, manualSegment))
+    fun request(note: String, expectsSystemPlacement: Boolean, manualSegment: Boolean = false, newWindow: Boolean = false) =
+        start(Pending(clock(), note, expectsSystemPlacement, manualSegment, newWindow))
 
     private fun start(p: Pending) {
         job?.cancel()
@@ -118,7 +119,7 @@ class GuideSheetLanding(
             }
         }
         // 화면 읽기가 늦게 내는 창 이름이 착지한 줄을 덮는다(A96) — 창 이름이 나온 뒤에 앉는다.
-        if (p.foregroundReturn != null) sleep((TransitSheetLanding.SHEET_REOPEN_SETTLE_MS - ((clock() - p.since) * 1000).toLong()).coerceAtLeast(0))
+        if (p.newWindow) sleep((TransitSheetLanding.SHEET_REOPEN_SETTLE_MS - ((clock() - p.since) * 1000).toLong()).coerceAtLeast(0))
         if (pending !== p) return
         if (!p.manualSegment) pending = null
         if (!isTracking()) return
@@ -143,7 +144,7 @@ class GuideSheetLanding(
         }
         // 구간 줄은 늘 비운다: 이어 넘기면 같은 줄의 문장만 바뀐다.
         val result = assignSheetLanding(
-            clears = p.manualSegment || p.foregroundReturn != null || row == SheetRow.segmentLine || (holdsFocus(row) && cursorRow != row),
+            clears = p.manualSegment || p.newWindow || row == SheetRow.segmentLine || (holdsFocus(row) && cursorRow != row),
             blocker = { if (isForeground()) null else "background" }, exists = { rowExists(row) },
             clearFocus = clearFocus, reveal = { reveal(row) }, focus = { focus(row) }, sleep = sleep,
         )
@@ -201,7 +202,7 @@ class GuideSheetLanding(
     fun onForegroundReturn() {
         deferredNote ?: return
         deferredNote = null
-        start(Pending(clock(), "deferred", expectsSystemPlacement = true, manualSegment = false, foregroundReturn = ForegroundReturn(cursorTag)))
+        start(Pending(clock(), "deferred", expectsSystemPlacement = true, manualSegment = false, newWindow = true, foregroundReturn = ForegroundReturn(cursorTag)))
     }
 
     /** 시트 컴포지션이 떠난다(최소화·도착 화면) — 대기를 끊는다. 이월 표식도 버린다(띠바 복귀는 새 요청이다). */

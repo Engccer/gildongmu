@@ -313,6 +313,21 @@ class GuideSheetLandingTest {
         }
     }
 
+    @Test fun `접힌 안내를 펼친 착지도 창 이름이 나온 뒤 비우고 준다, 그 사이 옮긴 커서는 두고 간다(A96)`() = runTest {
+        for (userMoves in listOf(false, true)) {
+            val h = H(this)
+            val opened = testScheduler.currentTime
+            h.landing.request("open", expectsSystemPlacement = true, newWindow = true)
+            advanceTimeBy(300); h.landing.onA11yFocus(null, "guide-title")
+            advanceTimeBy(1_400); if (userMoves) h.landing.onA11yFocus(null, "guide-refresh")
+            advanceUntilIdle()
+            if (userMoves) { assertEquals(emptyList(), h.focused); assertTrue(h.last.contains("reason=userMoved"), h.last); continue }
+            assertEquals(TransitSheetLanding.SHEET_REOPEN_SETTLE_MS + GuideSheetLanding.LAND_DELAY_MS, h.clearedAt.single() - opened)
+        }
+        val ui = java.io.File("src/main/kotlin/space/dodoplanet/gildongmu/guide/ui")
+        assertTrue(Regex("landing\\.onSheetReopening\\(\\)\\s+landing\\.land\\(if \\(aboard\\)").containsMatchIn(ui.resolve("TransitGuideSheet.kt").readText()))
+    }
+
     @Test fun `시스템 배치를 기대하지 않는 요청(시트 안 버튼 전이·소실 복구)은 첫 이동부터 사용자 이동이다`() = runTest {
         val h = H(this)
         h.settled = false
@@ -421,7 +436,7 @@ class GuideSheetLandingGuardTest {
     private val tracking = sheet.substringAfter("private fun TrackingContent(").substringBefore("\n}\n")
 
     @Test fun `열림·띠바 복귀는 첫 정보 행 입구로, 접기 버튼·띠바 표식 착지는 없다`() {
-        assertTrue(tracking.contains("landing.request(\"open\", expectsSystemPlacement = true)"), "진입 착지")
+        assertTrue(tracking.contains("landing.request(\"open\", expectsSystemPlacement = true, newWindow = true)"), "진입 착지")
         assertTrue(pkg.resolve("guide/ui/GuideBand.kt").readText().contains("GuideSession.pendingSheetReturn = null"), "띠바 복귀는 장소 상세 복귀 표식을 지운다")
         assertFalse(sheet.contains("returnedFromBand"))
         assertFalse(pkg.resolve("guide/GuideSession.kt").readText().contains("returnedFromBand"))

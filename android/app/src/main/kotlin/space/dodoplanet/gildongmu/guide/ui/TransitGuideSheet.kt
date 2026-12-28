@@ -415,6 +415,7 @@ private fun TransitTrackingContent(ui: TransitGuideUiState, strings: Strings, na
             else returnFocus[back]?.let { landSheetReturn({ windowInfo.isWindowFocused }, { clearSheetFocus(titleBring, focusManager) }, returnBring.bringFor(back), it, "장소 상세 복귀") } ?: land(titleFocus, "장소 상세 복귀")
         } else {
             val aboard = model.consumeAboardStartLanding() && exists(TransitSheetControl.waitingLabel)
+            landing.onSheetReopening()
             landing.land(if (aboard) TransitSheetControl.waitingLabel else TransitSheetControl.status, "open", expectsSystemPlacement = true)
         }
     }
