@@ -266,7 +266,7 @@ class WalkGuideModel(
 
     /** 알림 (제목, 본문) — 추적 중일 때만 낸다(매 fix 갱신 금지는 서비스의 `distinctUntilChanged`). */
     override fun notificationText(strings: Strings): Pair<String, String>? =
-        if (!isTracking) null else ui.value.let { notificationTitleText(it, dataLocale().name, strings) to notificationBodyText(it, strings) }
+        if (!isTracking) null else ui.value.let { notificationTitleText(it, dataLocale().name, strings) to notificationBodyText(it, strings, transitGuideIsEn(dataLocale())) }
 
     override val notificationChanges: Flow<*> get() = ui
 

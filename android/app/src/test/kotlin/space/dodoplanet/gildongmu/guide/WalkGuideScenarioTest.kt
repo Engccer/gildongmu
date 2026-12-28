@@ -239,7 +239,7 @@ class WalkGuideScenarioTest {
         assertTrue(h.tones.played.contains(BeaconTone.nearby))
         assertFalse(h.coordinator.isActive)
         assertTrue(ui.hasScreen)
-        assertEquals("길동역 도착", bandSummaryText(ui, h.catalog))
+        assertEquals("길동역 도착", bandSummaryText(ui, h.catalog, isEn = false))
     }
 
     @Test fun `⑨ 백그라운드 음성 끔 — 백그라운드 중 도착 → 세션이 끝난 뒤 복귀해도 도착 문장을 갚는다(추적 가드 앞)`() = guideTest(dispatcher, { HttpResponse(200, routeJson(finalSteps, finalApproachJson)) }) { h ->
