@@ -547,16 +547,17 @@ struct GuideBandView: View {
     /// 수단별 요약(spec §2.3 표). 비콘이 우선(핸드오프 600ms 창에서 `screen`과 같은 순서).
     private var summaryText: String {
         let beacon = session.beacon
+        let beaconDest = beacon.spokenDestinationName ?? beacon.destinationLabel
         if beacon.isTracking {
             if let meters = beacon.bandDistanceMeters {
-                return appLocalized("guide.band.remaining", beacon.destinationLabel, formatDistance(meters))
+                return appLocalized("guide.band.remaining", beaconDest, formatDistance(meters))
             }
-            return appLocalized("guide.band.starting", beacon.destinationLabel)
+            return appLocalized("guide.band.starting", beaconDest)
         }
         if beacon.arrivalDest != nil {
             return appLocalized(
                 beacon.endKind == .stopped ? "guide.band.ended" : "guide.band.arrived",
-                beacon.destinationLabel)
+                beaconDest)
         }
         // 나들이(E51) — 비콘 다음·대중교통 앞(`GuideSession.screen`과 같은 순서).
         let outing = session.outing
@@ -570,7 +571,9 @@ struct GuideBandView: View {
         switch guideBandSummary(
             phase: transit.state?.phase, boardStop: leg?.boardName, line: leg?.lineName,
             remaining: transit.state?.remaining, hasWalkHandoff: transit.pendingWalkHandoff != nil,
-            destChangeLabel: transit.pendingDestChange?.label,
+            destChangeLabel: transit.pendingDestChange.map {
+                TransitWalkLegText.destinationName(label: $0.label, roman: $0.labelRoman, english: transitGuideIsEn) ?? $0.label
+            },
             destChangeFailed: {
                 switch transit.pendingDestChange?.phase {
                 case .failed, .empty: true
@@ -593,7 +596,7 @@ struct GuideBandView: View {
             return appLocalized(
                 "guide.band.transitArrived",
                 leg.map { displayLabelText(transit.displayLeg($0, useOverride: false).alight) }
-                    ?? transit.destinationLabel)
+                    ?? transit.spokenDestinationName ?? transit.destinationLabel)
         case .destChangePending(let label):
             return appLocalized("guide.band.transitDestChangePending", label)
         case .destChangeFailed(let label):

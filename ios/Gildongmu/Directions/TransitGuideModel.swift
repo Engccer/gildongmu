@@ -64,7 +64,7 @@ final class TransitGuideModel {
     private(set) var destinationRoman: String?
     /// 통지(시작·목적지 변경)에 실을 목적지 이름(A53 iOS 잔여). 조망 도보 줄과 **같은 판정**이다 — 데이터 언어가 en이면
     /// 라틴 표기만, 없으면 nil(이름 없는 문구로 떨어진다). 한글 라벨이 영어 문장에 섞이지 않게(E27 한 줄 한 언어).
-    private var spokenDestinationName: String? {
+    var spokenDestinationName: String? {
         TransitWalkLegText.destinationName(
             label: destinationLabel, roman: destinationRoman, english: transitGuideIsEn)
     }

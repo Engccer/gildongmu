@@ -42,6 +42,15 @@ describe("도보 목적지 이름은 통지 언어로 판정한다(A55)", () => 
     expect(beacon).not.toMatch(/appLocalized\([^()]*[(,] ?destinationLabel\)/);
   });
 
+  it("안내 띠도 같은 판정을 지난다", () => {
+    const app = readFileSync(join(DIR, "../GildongmuApp.swift"), "utf8");
+    const band = app.slice(app.indexOf("private var summaryText: String"));
+    expect(band).toContain("let beaconDest = beacon.spokenDestinationName ?? beacon.destinationLabel");
+    expect(band).toContain("?? transit.spokenDestinationName ?? transit.destinationLabel)");
+    expect(band).toMatch(/destChangeLabel: transit\.pendingDestChange\.map \{\s+TransitWalkLegText\.destinationName\(/);
+    expect(band).not.toMatch(/appLocalized\([^()]*beacon\.destinationLabel/);
+  });
+
   it("라틴 표기 운반 인자에 기본값이 없다", () => {
     expect(beacon).toMatch(/let labelRoman: String\?\n/);
     expect(beacon).toMatch(/func changeDestination\(dest newDest: BeaconDest, label: String, labelRoman: String\?\)/);

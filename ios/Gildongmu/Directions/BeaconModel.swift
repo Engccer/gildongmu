@@ -55,7 +55,7 @@ final class BeaconModel {
     private(set) var destinationRoman: String?
     /// 통지(시작·목적지 전환)에 실을 목적지 이름(A55). 대중교통 `TransitGuideModel.spokenDestinationName`과 **같은 판정**이다 —
     /// 데이터 언어가 en이면 라틴 표기만, 없으면 nil. 한글 라벨이 영어 문장에 섞이지 않게(E27 한 줄 한 언어).
-    private var spokenDestinationName: String? {
+    var spokenDestinationName: String? {
         TransitWalkLegText.destinationName(label: destinationLabel, roman: destinationRoman, english: transitGuideIsEn)
     }
     /// 화면에 보이는 상태 1줄. 웹에는 눈에 보이는 live region이 있는데 그게 없으면
