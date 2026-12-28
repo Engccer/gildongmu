@@ -11,12 +11,16 @@ import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.tryPerformAccessibilityChecks
 import android.view.KeyEvent
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -124,6 +128,17 @@ class SettingsScreenA11yTest {
         rule.onNodeWithTag("status").assertTextEquals("이동이 감지되어 지정한 위치를 해제했습니다")
         assertNull(AppNotices.pending.value)
         rule.onNodeWithTag("settings-theme").assertIsFocused() // 닫힌 뒤 복귀 착지 = 연 행
+    }
+
+    @Test
+    fun weightRejectionStaysOnScreenWhileScrolledDown() {
+        show()
+        rule.waitForIdle()
+        rule.onNodeWithTag("settings-weight").performScrollTo().performTextInput("999")
+        rule.onNodeWithTag("settings-datasources").performScrollTo().requestFocus() // 칸을 떠나는 순간 거절한다
+        rule.waitForIdle()
+        // 상태 줄은 스크롤 밖이다(A82) — 아래쪽 항목의 결과도 화면에 남아 한소네가 읽는다.
+        rule.onNodeWithTag("status").assertTextEquals("체중은 20~300kg 사이여야 합니다. 저장하지 않았습니다.").assertIsDisplayed().assert(!hasAnyAncestor(hasScrollAction()))
     }
 
     @Test
