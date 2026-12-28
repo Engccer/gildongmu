@@ -254,4 +254,12 @@ class GuideSourceGuardTest {
         assertEquals(emptyList(), model.filter { sentence.containsMatchIn(it) || continued.containsMatchIn(it) })
         assertTrue(model.any { it.contains("route, state, spokenDestinationName") })
     }
+
+    /** 제목을 화면이 직접 잇지 않는다 — 원명만 싣거나 낭독 이름을 빠뜨리면 영어 화면이 한글을 읽는다. */
+    @Test fun `대중교통 시트 제목은 transitSheetTitleTexts의 시각·낭독 짝을 싣는다(E94)`() {
+        val sheet = guide.resolve("ui/TransitGuideSheet.kt").readText()
+        assertFalse(sheet.contains("beacon.transitHeading"))
+        val menu = sheet.substringAfter("transitSheetTitleTexts(ui, ").substringBefore("items = ")
+        assertTrue(menu.contains("title = titleVisual") && menu.contains("spokenTitle = titleSpoken"), menu)
+    }
 }

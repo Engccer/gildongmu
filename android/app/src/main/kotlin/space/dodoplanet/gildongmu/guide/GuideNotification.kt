@@ -81,9 +81,16 @@ fun transitBandSummaryText(ui: TransitGuideUiState, strings: Strings, isEn: Bool
     }
 }
 
-/** 대중교통 알림 제목 = 시트 제목과 같은 문장(iOS `GuideTitleActionsRow(heading: beacon.transitHeading, label:)`). */
-fun transitNotificationTitleText(ui: TransitGuideUiState, strings: Strings): String =
-    joinText(strings.get("beacon.transitHeading"), ui.destinationLabel)
+/** 대중교통 알림 제목 = 시트 제목과 같은 문장(도보·자동차 [notificationTitleText]와 같다). `isEn`은 [transitBandSummaryText]와 같은 데이터 언어 축. */
+fun transitNotificationTitleText(ui: TransitGuideUiState, strings: Strings, isEn: Boolean): String =
+    transitSheetTitleTexts(ui, if (isEn) "en" else "ko", strings).first
+
+/** 대중교통 시트 제목 (시각, 낭독) — 병기 규칙은 [sheetTitleTexts]와 같다(iOS `GuideTitleActionsRow(heading: beacon.transitHeading, label: bilingual(…))`). */
+fun transitSheetTitleTexts(ui: TransitGuideUiState, lang: String, strings: Strings): Pair<String, String> {
+    val heading = strings.get("beacon.transitHeading")
+    val name = bilingualName(lang, ui.destinationLabel, en = null, roman = ui.destinationRoman)
+    return joinText(heading, name.display) to joinText(heading, name.primary)
+}
 
 /**
  * 지속 알림(spec §4-3). 플랫폼 `Notification.Builder`만(androidx 없음). 채널 `IMPORTANCE_LOW` — 소리·진동 없음.

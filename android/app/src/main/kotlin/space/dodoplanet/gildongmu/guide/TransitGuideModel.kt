@@ -440,7 +440,7 @@ class TransitGuideModel(
      * 내려간 서비스 뒤에 알림을 다시 게시해 남기지 않게(단계 4 리뷰 지적).
      */
     override fun notificationText(strings: Strings): Pair<String, String>? =
-        ui.value.takeIf { it.isTracking && keepAliveRunning }?.let { transitNotificationTitleText(it, strings) to transitBandSummaryText(it, strings, transitGuideIsEn) }
+        ui.value.takeIf { it.isTracking && keepAliveRunning }?.let { transitNotificationTitleText(it, strings, transitGuideIsEn) to transitBandSummaryText(it, strings, transitGuideIsEn) }
 
     override val notificationChanges: Flow<*> get() = ui
 

@@ -39,4 +39,19 @@ class GuideNotificationTest {
         assertEquals("$walk, 서울특별시청", sheetTitleTexts(city.copy(destinationRoman = null), "en", en).first)
         assertEquals("도보 안내, 서울특별시청" to "도보 안내, 서울특별시청", sheetTitleTexts(city, "ko", ko))
     }
+
+    @Test fun `대중교통 시트·알림 제목도 같은 병기다(E94)`() {
+        val en = CatalogStrings("en")
+        val city = TransitGuideUiState(destinationLabel = "서울특별시청", destinationRoman = "Seoulteukbyeolsicheong")
+        val transit = en.get("beacon.transitHeading")
+        assertEquals(
+            "$transit, Seoulteukbyeolsicheong (서울특별시청)" to "$transit, Seoulteukbyeolsicheong",
+            transitSheetTitleTexts(city, "en", en),
+        )
+        assertEquals("$transit, Seoulteukbyeolsicheong (서울특별시청)", transitNotificationTitleText(city, en, isEn = true))
+        assertEquals("$transit, 서울특별시청", transitNotificationTitleText(city.copy(destinationRoman = null), en, isEn = true))
+        // 한국어 화면의 글자는 그대로다.
+        assertEquals("대중교통 안내, 서울특별시청" to "대중교통 안내, 서울특별시청", transitSheetTitleTexts(city, "ko", ko))
+        assertEquals("대중교통 안내, 서울특별시청", transitNotificationTitleText(city, ko, isEn = false))
+    }
 }

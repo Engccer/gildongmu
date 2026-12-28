@@ -86,6 +86,7 @@ import space.dodoplanet.gildongmu.guide.TransitGuideModel
 import space.dodoplanet.gildongmu.guide.TransitGuideTextRenderer
 import space.dodoplanet.gildongmu.guide.TransitGuideUiState
 import space.dodoplanet.gildongmu.guide.transitGuideIsEn
+import space.dodoplanet.gildongmu.guide.transitSheetTitleTexts
 import space.dodoplanet.gildongmu.i18n.AppLocale
 import space.dodoplanet.gildongmu.kit.BeaconDest
 import space.dodoplanet.gildongmu.kit.DataLocale
@@ -531,8 +532,10 @@ private fun TransitTrackingContent(ui: TransitGuideUiState, strings: Strings, na
                 // 여정 훅이 걸려 있는가로 본다(`recoveryOffered` 선례).
                 Row(Modifier.fillMaxWidth().bringIntoViewRequester(titleBring), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.weight(1f)) {
+                        val (titleVisual, titleSpoken) = transitSheetTitleTexts(ui, AppLocale.current(context.resources), strings)
                         GuideTitleMenu(
-                            title = joinText(strings.get("beacon.transitHeading"), ui.destinationLabel),
+                            title = titleVisual,
+                            spokenTitle = titleSpoken,
                             strings = strings,
                             items = guideTitleMenuItems(destinationPhone, inJourney = model.onJourneyStopped != null),
                             focus = titleFocus,

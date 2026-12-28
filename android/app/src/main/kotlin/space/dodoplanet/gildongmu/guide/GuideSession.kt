@@ -1499,7 +1499,7 @@ object GuideSession : GuideTripHost {
             val transitModel = GuideSession.transitModel
             val transitUi = transitModel?.ui?.value
             if (transitUi != null && transitUi.isTracking) {
-                return transitNotificationTitleText(transitUi, strings) to transitBandSummaryText(transitUi, strings, transitModel.transitGuideIsEn)
+                return transitNotificationTitleText(transitUi, strings, transitModel.transitGuideIsEn) to transitBandSummaryText(transitUi, strings, transitModel.transitGuideIsEn)
             }
             return strings.get("android.guide.notificationChannel") to journeyStatusText(GuideSession._journeyUi.value, strings)
         }
