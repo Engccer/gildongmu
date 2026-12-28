@@ -71,7 +71,7 @@ public enum DirectionsOrder {
     /// `shortWalkLeadMinutes` 이하이면 대중교통이 더 빨라도 도보를 맨 앞에 둔다(도보, 대중교통, 자동차). 가까운 곳을
     /// 걸어가려는 사람이 대중교통 줄들과 자동차 구역을 지나야 도보 「안내 시작」에 닿던 자리다.
     /// 그보다 길거나 도보 결과가 없으면 `ordered`를 그대로 돌려준다.
-    /// ⚠ 안드로이드에는 아직 이 겹이 없다 — 위 `orderModes`는 공유 fixture로 세 플랫폼이 묶여 있으니 이 규칙을 그 안에 넣지 말 것.
+    /// ⚠ 위 `orderModes`는 공유 fixture로 세 플랫폼이 묶여 있으니 이 규칙을 그 안에 넣지 말 것.
     /// 판정은 화면 표시 분 값으로 한다(초 반올림, `orderModes`의 비교와 같은 값).
     public static func leadingShortWalk(
         _ ordered: [DirectionsMode],

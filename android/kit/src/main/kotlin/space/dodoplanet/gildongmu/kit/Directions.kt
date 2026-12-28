@@ -81,6 +81,21 @@ object DirectionsOrder {
         val orderedSuccesses = if (lead != null) listOf(lead) + successes.filter { it != lead } else successes
         return orderedSuccesses + failures
     }
+
+    /** 짧은 도보의 경계(분). 걷는 시간이 이 값 이하이면 길찾기 결과 화면에서 도보 구역이 맨 앞이다. */
+    const val shortWalkLeadMinutes = 15
+
+    /**
+     * 길찾기 결과 화면의 한 겹(위원장 판정 2026-12-28, Kit `leadingShortWalk` 미러): 도보가 성공이고 걷는 시간이 [shortWalkLeadMinutes] 이하이면 대중교통이 더
+     * 빨라도 도보를 맨 앞에 둔다. 그보다 길거나 도보 결과가 없으면 `ordered`를 그대로 돌려준다.
+     * ⚠ 위 `orderModes`는 공유 fixture로 세 플랫폼이 묶여 있으니 이 규칙을 그 안에 넣지 않는다.
+     * 판정은 화면 표시 분 값으로 한다(초 반올림, `orderModes`의 비교와 같은 값).
+     */
+    fun leadingShortWalk(ordered: List<DirectionsMode>, walkIsSuccess: Boolean, walkDurationSeconds: Int?): List<DirectionsMode> {
+        if (!walkIsSuccess || walkDurationSeconds == null || DirectionsMode.walk !in ordered) return ordered
+        if ((walkDurationSeconds / 60.0).roundToInt() > shortWalkLeadMinutes) return ordered
+        return listOf(DirectionsMode.walk) + ordered.filter { it != DirectionsMode.walk }
+    }
 }
 
 /**
@@ -184,11 +199,14 @@ class DirectionsResults private constructor(
             val walkDuration = (outcomes[DirectionsMode.walk] as? DirectionsModeOutcome.Walk)?.briefing?.durationSeconds
             // 섹션 첫 줄(대표 경로)의 소요 분 — 화면에 표시되는 값 그대로(E64).
             val transitMinutes = (outcomes[DirectionsMode.transit] as? DirectionsModeOutcome.Transit)?.result?.recommended?.summary?.totalMinutes
-            return DirectionsOrder.orderModes(
+            val ordered = DirectionsOrder.orderModes(
                 modes = DirectionsMode.displayOrder.filter { outcomes[it] != null },
                 isSuccess = { outcomes[it]?.isSuccess == true },
                 walkDurationSeconds = walkDuration,
                 transitMinutes = transitMinutes,
+            )
+            return DirectionsOrder.leadingShortWalk(
+                ordered, walkIsSuccess = outcomes[DirectionsMode.walk]?.isSuccess == true, walkDurationSeconds = walkDuration,
             )
         }
     }
