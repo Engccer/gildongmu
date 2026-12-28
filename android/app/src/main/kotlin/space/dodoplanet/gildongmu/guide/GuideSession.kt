@@ -164,6 +164,11 @@ object GuideSession : GuideTripHost {
      */
     var pendingSheetReturn: String? = null
 
+    /** 띠바를 눌러 펼친 화면(A96). 그 시트의 진입 착지가 한 번 소비해 창 이름이 나온 뒤에 앉는다 — 처음 열리는 시트는 기다리지 않는다. */
+    var expandedFromBand: GuideScreenKind? = null
+
+    fun consumeExpandedFromBand(kind: GuideScreenKind): Boolean = (expandedFromBand == kind).also { expandedFromBand = null }
+
     /** 중첩 화면(장소 상세)이 스택에서 빠졌다 — 안내 화면이 남아 있으면 시트를 다시 연다. 없으면(그 사이 종료·소거) 착지 표식도 버린다. */
     fun reopenAfterNestedScreen() {
         // 구간을 넘기는 사이(E97)의 화면 공백도 안내가 이어지는 중이다 — 다음 시트가 펼쳐진 채 선다.
@@ -462,6 +467,7 @@ object GuideSession : GuideTripHost {
         walk.clearFailure()          // 새 시작이 직전 실패 행을 지운다(§7-1)
         pendingSheetReturn = null
         suppressNextBandLanding = false
+        expandedFromBand = null
         closeHereScene()
         sceneLookups.clear()         // 지난 세션의 주변 확인 결과가 같은 목적지의 새 세션으로 새지 않게
         expandForNewSession()
@@ -545,6 +551,7 @@ object GuideSession : GuideTripHost {
         // 시트 표시 초기화와 톤 프리로드(`beginBeacon`과 같은 몫) — 승차 전 도보 없이 곧장 서는 대중교통도 접힌 띠바로 서지 않고, 공유 재생기의 톤이 실린다.
         pendingSheetReturn = null
         suppressNextBandLanding = false
+        expandedFromBand = null
         closeHereScene()
         sceneLookups.clear()
         expandForNewSession()

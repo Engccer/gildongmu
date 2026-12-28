@@ -317,7 +317,7 @@ class GuideSheetLandingTest {
         for (userMoves in listOf(false, true)) {
             val h = H(this)
             val opened = testScheduler.currentTime
-            h.landing.request("open", expectsSystemPlacement = true, newWindow = true)
+            h.landing.request("open", expectsSystemPlacement = true, awaitsWindowName = true)
             advanceTimeBy(300); h.landing.onA11yFocus(null, "guide-title")
             advanceTimeBy(1_400); if (userMoves) h.landing.onA11yFocus(null, "guide-refresh")
             advanceUntilIdle()
@@ -325,7 +325,9 @@ class GuideSheetLandingTest {
             assertEquals(TransitSheetLanding.SHEET_REOPEN_SETTLE_MS + GuideSheetLanding.LAND_DELAY_MS, h.clearedAt.single() - opened)
         }
         val ui = java.io.File("src/main/kotlin/space/dodoplanet/gildongmu/guide/ui")
-        assertTrue(Regex("landing\\.onSheetReopening\\(\\)\\s+landing\\.land\\(if \\(aboard\\)").containsMatchIn(ui.resolve("TransitGuideSheet.kt").readText()))
+        // 처음 열리는 시트는 기다리지 않는다 — 띠바를 누른 자리만 표식을 세우고, 두 시트의 진입 착지가 자기 화면 것만 소비한다.
+        assertTrue("GuideSession.expandedFromBand = GuideSession.screen" in ui.resolve("GuideBand.kt").readText())
+        assertTrue("if (GuideSession.consumeExpandedFromBand(GuideScreenKind.transit)) landing.onSheetReopening()" in ui.resolve("TransitGuideSheet.kt").readText())
     }
 
     @Test fun `시스템 배치를 기대하지 않는 요청(시트 안 버튼 전이·소실 복구)은 첫 이동부터 사용자 이동이다`() = runTest {
@@ -436,7 +438,7 @@ class GuideSheetLandingGuardTest {
     private val tracking = sheet.substringAfter("private fun TrackingContent(").substringBefore("\n}\n")
 
     @Test fun `열림·띠바 복귀는 첫 정보 행 입구로, 접기 버튼·띠바 표식 착지는 없다`() {
-        assertTrue(tracking.contains("landing.request(\"open\", expectsSystemPlacement = true, newWindow = true)"), "진입 착지")
+        assertTrue(tracking.contains("landing.request(\"open\", expectsSystemPlacement = true, awaitsWindowName = GuideSession.consumeExpandedFromBand(GuideScreenKind.beacon))"), "진입 착지")
         assertTrue(pkg.resolve("guide/ui/GuideBand.kt").readText().contains("GuideSession.pendingSheetReturn = null"), "띠바 복귀는 장소 상세 복귀 표식을 지운다")
         assertFalse(sheet.contains("returnedFromBand"))
         assertFalse(pkg.resolve("guide/GuideSession.kt").readText().contains("returnedFromBand"))

@@ -117,4 +117,21 @@ class GuideSessionTest {
             GuideSession.isMinimized = false
         }
     }
+
+    /** 띠바에서 펼친 표식(A96) — 자기 화면의 시트가 한 번만 쓰고, 쓰이지 않은 표식은 새 세션으로 넘어가지 않는다. */
+    @Test fun `띠바에서 펼친 표식은 그 화면의 시트가 한 번 소비하고 새 안내의 첫 시트에는 남지 않는다`() = guideTest(dispatcher) { h ->
+        GuideSession.attachForTest(h.model, h.coordinator, segmentsEnabled = false)
+        try {
+            GuideSession.expandedFromBand = GuideScreenKind.beacon
+            assertTrue(GuideSession.consumeExpandedFromBand(GuideScreenKind.beacon))
+            assertFalse(GuideSession.consumeExpandedFromBand(GuideScreenKind.beacon))
+            GuideSession.expandedFromBand = GuideScreenKind.journey
+            assertFalse(GuideSession.consumeExpandedFromBand(GuideScreenKind.transit))
+            GuideSession.expandedFromBand = GuideScreenKind.beacon
+            GuideSession.startWalk(h.request); settle()
+            assertFalse(GuideSession.consumeExpandedFromBand(GuideScreenKind.beacon))
+        } finally {
+            GuideSession.expandedFromBand = null
+        }
+    }
 }

@@ -78,6 +78,7 @@ import space.dodoplanet.gildongmu.directions.transitSummaryText
 import space.dodoplanet.gildongmu.guide.DestChangePhase
 import space.dodoplanet.gildongmu.guide.GuideDiag
 import space.dodoplanet.gildongmu.guide.GuideFormSync
+import space.dodoplanet.gildongmu.guide.GuideScreenKind
 import space.dodoplanet.gildongmu.guide.GuideSession
 import space.dodoplanet.gildongmu.guide.PendingRecovery
 import space.dodoplanet.gildongmu.guide.TransitAboardStep
@@ -415,7 +416,7 @@ private fun TransitTrackingContent(ui: TransitGuideUiState, strings: Strings, na
             else returnFocus[back]?.let { landSheetReturn({ windowInfo.isWindowFocused }, { clearSheetFocus(titleBring, focusManager) }, returnBring.bringFor(back), it, "장소 상세 복귀") } ?: land(titleFocus, "장소 상세 복귀")
         } else {
             val aboard = model.consumeAboardStartLanding() && exists(TransitSheetControl.waitingLabel)
-            landing.onSheetReopening()
+            if (GuideSession.consumeExpandedFromBand(GuideScreenKind.transit)) landing.onSheetReopening()
             landing.land(if (aboard) TransitSheetControl.waitingLabel else TransitSheetControl.status, "open", expectsSystemPlacement = true)
         }
     }
