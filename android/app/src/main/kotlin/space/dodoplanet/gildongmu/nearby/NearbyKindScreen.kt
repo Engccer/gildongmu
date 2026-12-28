@@ -33,6 +33,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.testTagsAsResourceId
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.ViewModelProvider
@@ -43,6 +44,8 @@ import space.dodoplanet.gildongmu.a11y.landingTarget
 import space.dodoplanet.gildongmu.R
 import space.dodoplanet.gildongmu.a11y.AppScreenScaffold
 import space.dodoplanet.gildongmu.a11y.StatusLine
+import space.dodoplanet.gildongmu.a11y.InlineTargetText
+import space.dodoplanet.gildongmu.a11y.InlineTargets
 import space.dodoplanet.gildongmu.a11y.headingText
 import space.dodoplanet.gildongmu.a11y.mergedRow
 import space.dodoplanet.gildongmu.a11y.tapTarget
@@ -87,6 +90,7 @@ import space.dodoplanet.gildongmu.kit.models.NearbySubwayStation
 import space.dodoplanet.gildongmu.kit.models.TransitLegStop
 import space.dodoplanet.gildongmu.kit.nearbyStationLineHint
 import space.dodoplanet.gildongmu.kit.overviewAnchorPlace
+import space.dodoplanet.gildongmu.kit.OverviewDetailTarget
 import space.dodoplanet.gildongmu.kit.overviewDetailTargets
 import space.dodoplanet.gildongmu.kit.transitStopPlace
 import space.dodoplanet.gildongmu.place.LocalPlaceRowNav
@@ -422,17 +426,18 @@ private fun AroundBody(
         Text("$overviewHeading ${appLocalized(res, R.string.whereAmI_overview_radius, formatDistance(overview.radiusMeters))}", Modifier.fillMaxWidth().mergedRow("overview").headingText().padding(top = 12.dp, bottom = 4.dp), style = MaterialTheme.typography.titleMedium)
         overview.bullets.zip(buildOverviewLines(overview, lang)).forEachIndexed { i, (bullet, line) ->
             // 문장이 부른 장소·역마다 「○○ 상세 보기」(B21 ⑥, iOS E65 — 채팅 산문·브리핑 동형, 문장 등장 순). 문장은 한 객체로 남는다.
-            // 화면에서 이름을 눌러 여는 길은 iOS E72 실기기 판정 뒤(B21 ⑨와 같은 판정).
+            // 같은 대상의 이름은 화면에서 눌러도 열린다(E72). 노선 이름 안의 역 이름(「신림선 신림」의 앞 「신림」)은 누르는 자리가 아니다.
             val key = "overview-$i"
-            val actions = overviewDetailTargets(bullet, lang).map { target ->
+            val targets = overviewDetailTargets(bullet, lang)
+            val open = { target: OverviewDetailTarget -> onOpenDetail(target.place, key, target.event?.let { PlaceDomain.Event(it) }, target.lineHint) }
+            val actions = targets.map { target ->
                 val label = appLocalized(res, if (target.isStation) R.string.transitGuide_openStation else R.string.android_chat_openPlace, target.name)
-                CustomAccessibilityAction(label) { onOpenDetail(target.place, key, target.event?.let { PlaceDomain.Event(it) }, target.lineHint); true }
+                CustomAccessibilityAction(label) { open(target); true }
             }.distinctBy { it.label } // 같은 라벨은 첫 동작만 실행된다(Compose는 라벨로 고른다) — 둘째는 닿지 않는 죽은 항목이라 뺀다(채팅 답변 줄 `AnswerBlock`과 같다)
-            Text(
-                line.display,
-                Modifier.fillMaxWidth().semantics { if (actions.isNotEmpty()) customActions = actions }
-                    .mergedRow(key, line.text.takeIf { it != line.display }, focus = requesterFor(key)).padding(vertical = 8.dp),
-            )
+            val row = Modifier.fillMaxWidth().semantics { if (actions.isNotEmpty()) customActions = actions }
+                .mergedRow(key, line.text.takeIf { it != line.display }, focus = requesterFor(key)).padding(vertical = 8.dp)
+            if (targets.isEmpty()) Text(line.display, row)
+            else InlineTargetText(AnnotatedString(line.display), InlineTargets(targets.map { it.name }, targets.mapNotNull { it.lineHint }) { open(targets[it]) }, row)
         }
     } else if (payload.overviewFailed) {
         Text(overviewHeading, Modifier.fillMaxWidth().mergedRow("overview").headingText().padding(top = 12.dp, bottom = 4.dp), style = MaterialTheme.typography.titleMedium)

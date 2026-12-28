@@ -13,6 +13,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import space.dodoplanet.gildongmu.a11y.HapticKind
+import space.dodoplanet.gildongmu.a11y.InlineTargets
 import space.dodoplanet.gildongmu.i18n.appLocalized
 import space.dodoplanet.gildongmu.kit.DataLocale
 import space.dodoplanet.gildongmu.kit.StationPhoneResult
@@ -26,7 +27,7 @@ import space.dodoplanet.gildongmu.place.callStationPhone
 import space.dodoplanet.gildongmu.place.dial
 
 // 경로 브리핑의 지하철역 상세·전화(E45, spec 2026-09-18-briefing-station-entry-design, iOS `RouteBriefing.swift` `BriefingStationRow` 대응).
-// 줄은 언제나 같은 텍스트 한 객체이고 진입은 접근성 작업 메뉴(사용자 지정 액션)뿐이다 — 역 개수는 액션 수만 정하고 뷰 종류를 정하지 않는다.
+// 줄은 언제나 같은 텍스트 한 객체이고 진입은 접근성 작업 메뉴(사용자 지정 액션)와 역 이름 누르기(E72, 상세만)다 — 역 개수는 그 수만 정하고 뷰 종류를 정하지 않는다.
 
 /**
  * 역 진입점을 켜는 소비자의 동작(옵트인). 길찾기 탭만 넘긴다 — push 경로가 없는 소비자(안내 조망의 "다른 경로" 후보, M5 이식)에서
@@ -101,6 +102,8 @@ fun BriefingStationRow(
     tag: String,
     spoken: String?,
     actions: List<BriefingStationAction>,
+    /** 역 이름을 품었지만 역이 아닌 낱말(노선 이름) — 그 안은 누르는 자리가 아니다. */
+    avoiding: List<String>,
     entry: BriefingStationEntry,
     strings: Strings,
     store: StationPhoneStore = StationPhoneStore.shared,
@@ -118,14 +121,17 @@ fun BriefingStationRow(
             }
         }
     }
+    val open = { a: BriefingStationAction -> entry.onOpen(a.stop, a.lineName, tag) }
     val custom = briefingCustomActions(
         actions,
         lookedUp = { a -> StationPhoneStore.key(a.stop.name, a.stop.lat, a.stop.lng, a.lineName ?: "")?.let { results[it] } },
         strings = strings,
-        onOpen = { a -> entry.onOpen(a.stop, a.lineName, tag) },
+        onOpen = open,
         onCall = { a ->
             callStationPhone(store, a.stop, a.lineName ?: "", context::dial)?.let { entry.announce(appLocalized(context.resources, it.text), it.haptic) }
         },
     )
-    TextRow(text, tag, spoken = spoken, actions = custom, focus = entry.rowFocus(tag))
+    // 이름 누르기는 상세 열기뿐이다 — 전화는 라벨이 상태로 갈려 작업 메뉴에만 둔다(iOS 동형).
+    val targets = InlineTargets(actions.map { it.name }, avoiding) { open(actions[it]) }
+    TextRow(text, tag, spoken = spoken, actions = custom, focus = entry.rowFocus(tag), targets = targets)
 }

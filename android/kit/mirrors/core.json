@@ -160,8 +160,10 @@
     },
     {
       "swift": "InlineTargetSpans.swift",
-      "status": "pending",
-      "note": "E72 줄 안 대상 이름 링크 범위(iOS 먼저, spec 2026-10-17-e72-visible-row-actions-design.md). 안드로이드는 iOS 실기기 판정 뒤 이식한다 — 오프셋은 Character(확장 자소 덩어리) 단위라 Kotlin은 BreakIterator로 센다"
+      "status": "ported",
+      "kotlin": "android/kit/src/main/kotlin/space/dodoplanet/gildongmu/kit/InlineTargetSpans.kt",
+      "test": "android/kit/src/test/kotlin/space/dodoplanet/gildongmu/kit/InlineTargetSpansTest.kt",
+      "note": "오프셋은 Character(확장 자소 덩어리) 단위라 BreakIterator로 세고 문자마다 NFC로 비교한다. 앱이 UTF-16으로 자를 환산 함수 `characterBoundaries`는 Kotlin에만 있다"
     },
     {
       "swift": "NearbyLoadCore.swift",
