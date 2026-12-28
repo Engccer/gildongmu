@@ -197,7 +197,7 @@ class WalkGuideModel(
     private var destinationRoman: String?
         get() = _ui.value.destinationRoman
         set(v) = mutate { copy(destinationRoman = v) }
-    /** 통지(시작·목적지 전환 등 다섯 자리)에 실을 목적지 이름(iOS `spokenDestinationName`, A55). en이고 라틴 표기가 없으면 한글 원명으로 물러난다. */
+    /** 안내 문장에 넣는 목적지 이름은 전부 이것이다(iOS `spokenDestinationName ?? destinationLabel`, A55·E94). en이고 라틴 표기가 없으면 한글 원명으로 물러난다. */
     private val spokenDestinationName: String
         get() = TransitWalkLegText.destinationName(label = destinationLabel, roman = destinationRoman, english = transitGuideIsEn(dataLocale())) ?: destinationLabel
     private var destinationLabel: String
@@ -1460,7 +1460,7 @@ class WalkGuideModel(
         clearLiveRows()
         lastStepFree = null
         pendingStepFreeNotice = null
-        var spoken = if (key == "guide.detailUnavailable") strings.get(key, destinationLabel) else strings.get(key)
+        var spoken = if (key == "guide.detailUnavailable") strings.get(key, spokenDestinationName) else strings.get(key)
         var droppedWaypoint = false
         waypoint?.let { dropped ->
             waypoint = null
@@ -1917,12 +1917,12 @@ class WalkGuideModel(
                 // 낭독 숫자는 실위치 잔여다(위원장 판정 2026-10-03 — 하단 2행과 같은 기준, iOS 동형).
                 // 자동차는 리듀서 잔여 그대로 단문(K2 §6.3 — "{거리} 직진하다가 [지점에서 ]우회전").
                 val spoken = if (sessionKind == GuideSessionKind.car) {
-                    text.periodicCar(route, event.stepIndex, event.remainingMeters, event.accuracy, destinationLabel, dataLocale() == DataLocale.en)
+                    text.periodicCar(route, event.stepIndex, event.remainingMeters, event.accuracy, spokenDestinationName, dataLocale() == DataLocale.en)
                 } else {
                     val meters = guideState?.let {
                         max(0, spokenRemainingMeters(event.remainingMeters.toDouble(), it.d, liveBaselineD).roundToInt())
                     } ?: event.remainingMeters
-                    text.periodicWalk(route, event.stepIndex, meters, event.accuracy, destinationLabel, liveSteps.getOrNull(event.stepIndex)?.target)
+                    text.periodicWalk(route, event.stepIndex, meters, event.accuracy, spokenDestinationName, liveSteps.getOrNull(event.stepIndex)?.target)
                 }
                 lastGuidance = spoken
                 mutate { copy(statusText = spoken, statusIsNextPreview = true) }
@@ -2257,7 +2257,7 @@ class WalkGuideModel(
         if (!finalApproachIntroSpoken && geometry != null) {
             finalApproachIntroSpoken = true
             lastFinalTickAt = now
-            val spoken = text.finalApproachEnter(destinationLabel, geometry, fix.accuracy)
+            val spoken = text.finalApproachEnter(spokenDestinationName, geometry, fix.accuracy)
             // 신호 횡단보도(E95 ⑤): 판정이 signal이고 앱이 보일 때만 진입 서술과 한 통지로 잇는다. 위치에 묶인 문장이라 상환하지 않는다 —
             // `deferrable`이라 백그라운드로 밀리면 버려지고, 버려지면 진입 서술만 상환 칸과 화면 줄에 되살린다.
             val signal = (approachCrossing?.second as? ApproachCrossingLookup.Done)?.verdict == ApproachCrossingVerdict.Signal
@@ -2498,7 +2498,7 @@ class WalkGuideModel(
         if (mode == GuideMode.detail && route != null && state != null) {
             val straight = if (state.phase == GuidePhase.offRoute || state.phase == GuidePhase.finalApproach) freshStraightLineMeters() else null
             val base = text.progress(
-                route, state, destinationLabel, lastGuidance, straight, etaMinutesNow(route, state), liveSteps.getOrNull(state.stepIndex)?.body,
+                route, state, spokenDestinationName, lastGuidance, straight, etaMinutesNow(route, state), liveSteps.getOrNull(state.stepIndex)?.body,
                 walk = sessionKind == GuideSessionKind.walk,
             )
             if (sessionKind != GuideSessionKind.car || !(state.phase == GuidePhase.following || state.phase == GuidePhase.bundle)) return base

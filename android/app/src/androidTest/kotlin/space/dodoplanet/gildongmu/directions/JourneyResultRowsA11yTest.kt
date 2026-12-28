@@ -70,7 +70,7 @@ class JourneyResultRowsA11yTest {
     )
     private val recommended = designated.copy(kind = JourneyVariantKind.recommended, transit = route("자차역", "다라역"))
     private val ga = RecentStation("가나역", 37.55, 126.95, "2호선", null)
-    private val dest = JourneyDestination("라마역", BeaconDest(37.5, 127.0))
+    private val dest = JourneyDestination("라마역", null, BeaconDest(37.5, 127.0))
 
     private fun set(result: JourneyResult, variantIndex: Int, egressIndex: Int, destination: JourneyDestination?, aboard: AboardOrigin? = null, onVariant: (Int) -> Unit = {}, onEgress: (Int) -> Unit = {}) {
         rule.setContent {

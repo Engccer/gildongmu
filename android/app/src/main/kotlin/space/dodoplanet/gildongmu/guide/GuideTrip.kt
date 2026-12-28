@@ -177,8 +177,7 @@ val JourneyPlan.transitEnd: GuideTripPlace
         )
     }
 
-/** 복합 경로는 ko 전용이라 라틴 표기 축이 없다([JourneyPlan] §2-2). */
-val JourneyPlan.finalDest: GuideTripPlace get() = GuideTripPlace(label = destLabel, roman = null, dest = dest)
+val JourneyPlan.finalDest: GuideTripPlace get() = GuideTripPlace(label = destLabel, roman = destRoman, dest = dest)
 
 /** 복합 경로에서 이 구간이 속한 단계. 말미 도보는 복합 경로가 끝난 뒤의 일이라 null이다. */
 val GuideSegment.journeyStage: JourneyStage?

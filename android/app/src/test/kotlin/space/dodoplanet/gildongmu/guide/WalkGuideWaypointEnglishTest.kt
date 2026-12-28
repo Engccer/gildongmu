@@ -82,7 +82,7 @@ class WalkGuideWaypointEnglishTest {
         assertEquals("장미공원", h.model.ui.value.waypointLabel)
     }
 
-    // ── 목적지 이름(E94): 시작 통지·경유지 도착 뒤 「목적지까지」·목적지 변경 통지가 영어에서 라틴 표기를 쓴다(iOS `spokenDestinationName`) ──
+    // ── 목적지 이름(E94): 안내가 말하는 모든 문장이 영어에서 라틴 표기를 쓴다(iOS `spokenDestinationName`) ──
 
     private val startRoman = "Seoul City Hall"
 
@@ -145,6 +145,56 @@ class WalkGuideWaypointEnglishTest {
         for (m in 1..240) { h.clock.now += 1; h.model.handleFix(h.fix(m.toDouble())); settle() }
         val spoken = h.speaker.spoken.map { it.first }
         assertTrue(spoken.any { it == h.catalog.get("directions.viaArrivedContinue", "Jangmi Park", "Seoul Station") }, spoken.toString())
-        // 주기 안내는 iOS도 원명 그대로라 여기서 판정하지 않는다.
+        assertNoKorean(h, "서울역")
+    }
+
+    // ── 나머지 다섯 자리: 간략 전환·주기 안내(도보·자동차)·최종 접근 진입·진행 상황 ──
+
+    private fun assertNoKorean(h: GuideTestHarness, label: String) {
+        val spoken = h.speaker.spoken.map { it.first }
+        assertFalse(spoken.any { it.contains(label) }, spoken.toString())
+    }
+
+    private fun oneStep(finalApproach: String? = null) =
+        HttpResponse(200, walkBriefingJson(listOf(TestStep("Go", listOf(north(0.0), north(300.0)), target = "A")), finalApproach = finalApproach))
+
+    @Test fun `영어에서 간략 전환 문장은 목적지 로마자이고 로마자가 없으면 원명이다`() = guideTest(dispatcher, { HttpResponse(200, "{\"result\":null}") }, locale = DataLocale.en) { h ->
+        h.model.requestStart(h.request.copy(label = "서울시청", labelRoman = startRoman))
+        settle()
+        h.walkTo(0.0); settle()
+        assertEquals(h.catalog.get("guide.detailUnavailable", startRoman), h.model.ui.value.statusText)
+        assertNoKorean(h, "서울시청")
+        h.model.stopByUser()
+        h.model.requestStart(h.request.copy(label = "서울시청", labelRoman = null))
+        settle()
+        h.walkTo(0.0); settle()
+        assertEquals(h.catalog.get("guide.detailUnavailable", "서울시청"), h.model.ui.value.statusText)
+    }
+
+    @Test fun `영어에서 주기 안내·진행 상황·최종 접근 진입은 목적지 로마자다`() =
+        guideTest(dispatcher, { oneStep("{\"offsetMeters\":20,\"relativeBearing\":0,\"bearingUnavailable\":null}") }, locale = DataLocale.en) { h ->
+            h.model.requestStart(h.request.copy(dest = BeaconDest(north(320.0).lat, lng0), label = "서울시청", labelRoman = startRoman))
+            settle()
+            h.model.handleFix(h.fix(0.0)); settle()
+            for (m in 1..150) { h.clock.now += 1; h.model.handleFix(h.fix(m.toDouble())); settle() }
+            val destinationFrame = h.catalog.get("guide.nextDestination", startRoman, "").trim()
+            assertTrue(h.speaker.spoken.any { it.first.contains(destinationFrame) }, h.speaker.spoken.toString())
+            val progress = h.model.progressText()
+            assertTrue(progress.contains(startRoman), progress)
+            assertFalse(progress.contains("서울시청"), progress)
+            for (m in 151..300) { h.clock.now += 1; h.model.handleFix(h.fix(m.toDouble())); settle() }
+            val intro = h.speaker.spoken.map { it.first }.single { it.startsWith(h.catalog.get("guide.finalApproachRouteEnd")) }
+            assertTrue(intro.contains(startRoman), intro)
+            assertNoKorean(h, "서울시청")
+        }
+
+    @Test fun `영어 자동차 주기 안내의 마지막 구간은 목적지 로마자다`() = guideTest(dispatcher, walkResponder = { HttpResponse(200, carJsonEn()) }, locale = DataLocale.en) { h ->
+        h.model.requestStart(CarStartRequest(BeaconDest(north(1000.0).lat, lng0), "서울시청", labelRoman = startRoman, waypoint = null))
+        settle()
+        h.model.handleFix(h.fix(0.0, speed = 8.0)); settle()
+        h.speaker.spoken.clear()
+        for (m in 1..90) { h.clock.now += 1; h.model.handleFix(h.fix(m * 8.0, speed = 8.0)); settle() }
+        assertTrue(h.speaker.spoken.any { it.first.contains(startRoman) }, h.speaker.spoken.toString())
+        assertNoKorean(h, "서울시청")
     }
 }

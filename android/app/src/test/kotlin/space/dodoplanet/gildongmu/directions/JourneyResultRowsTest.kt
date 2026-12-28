@@ -223,10 +223,10 @@ class JourneyResultRowsTest {
 
     // ── 도착지·계획 ──
     @Test fun `도착지 판정 — 승격본이 먼저, 장소면 그 좌표, 현재 위치면 없음`() {
-        val place = space.dodoplanet.gildongmu.kit.DirectionsEndpoint.Place("라마역", 37.5, 127.0)
-        assertEquals(JourneyDestination("라마역", BeaconDest(37.5, 127.0)), journeyDestinationOf(DirectionsUiState(to = place)))
+        val place = space.dodoplanet.gildongmu.kit.DirectionsEndpoint.Place("라마역", 37.5, 127.0, labelRoman = "Rama Station")
+        assertEquals(JourneyDestination("라마역", "Rama Station", BeaconDest(37.5, 127.0)), journeyDestinationOf(DirectionsUiState(to = place)))
         assertEquals(
-            JourneyDestination("승격", BeaconDest(37.6, 127.1)),
+            JourneyDestination("승격", roman = null, BeaconDest(37.6, 127.1)),
             journeyDestinationOf(DirectionsUiState(to = place, promotedDestination = PromotedDestination("승격", 37.6, 127.1))),
         )
         assertNull(journeyDestinationOf(DirectionsUiState(to = space.dodoplanet.gildongmu.kit.DirectionsEndpoint.Current)))
@@ -234,12 +234,13 @@ class JourneyResultRowsTest {
     }
 
     @Test fun `계획 인자 — 변형·출구·도착지·지금 탄 열차 방향`() {
-        val dest = JourneyDestination("라마역", BeaconDest(37.5, 127.0))
+        val dest = JourneyDestination("라마역", "Rama Station", BeaconDest(37.5, 127.0))
         val egress = withExits.egress!!.options[1]
         val plain = journeyPlanFor(withExits, egress, dest, aboardOrigin = null)
         assertEquals(withExits, plain.variant)
         assertEquals(egress, plain.egress)
         assertEquals("라마역", plain.destLabel)
+        assertEquals("Rama Station", plain.destRoman)
         assertEquals(BeaconDest(37.5, 127.0), plain.dest)
         assertNull(plain.aboard)
         assertNull(journeyPlanFor(withExits, null, dest, null).egress)

@@ -245,4 +245,13 @@ class GuideSourceGuardTest {
         // E79 백그라운드 톤 허용은 Kit 한 판정 — 리터럴 true로 우회하지 않는다(iOS `transit-background-guards.test.ts`의 안드로이드 판).
         assertEquals(0, Regex("""allowedInBackground\s*=\s*true""").findAll(transit).count())
     }
+
+    /** iOS `beacon-dest-name-guard.test.ts` 동형: 문장 함수와 문자열 조회에 원명을 그대로 넘기는 자리가 없다(영어 화면이 한글 이름을 말하게 된다). */
+    @Test fun `도보·자동차 안내 문장은 destinationLabel을 직접 싣지 않는다(E94)`() {
+        val model = guide.resolve("WalkGuideModel.kt").readLines()
+        val sentence = Regex("""(strings\.get|text\.\w+)\([^\n]*(?<![=.] )\bdestinationLabel\b""")
+        val continued = Regex("""^\s+route, state, destinationLabel\b""")
+        assertEquals(emptyList(), model.filter { sentence.containsMatchIn(it) || continued.containsMatchIn(it) })
+        assertTrue(model.any { it.contains("route, state, spokenDestinationName") })
+    }
 }

@@ -1043,7 +1043,7 @@ object GuideSession : GuideTripHost {
                 )
             }
             // 여정의 마지막 세션 — chained가 아니다(일반 자동차 종료 화면을 남긴다). 청취자는 늘 동승자다(안드로이드에 운전자 모드가 없다).
-            JourneyStage.taxiOut -> launchJourneyBeacon(CarStartRequest(dest = plan.dest, label = plan.destLabel, labelRoman = null, waypoint = null), token)
+            JourneyStage.taxiOut -> launchJourneyBeacon(CarStartRequest(dest = plan.dest, label = plan.destLabel, labelRoman = plan.destRoman, waypoint = null), token)
         }
     }
 

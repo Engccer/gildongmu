@@ -102,6 +102,7 @@ class GuideTripTest {
         val designated = trip(route = e97Route(e97Ride("가상출발", "가상도착", "수도권 5호선")), plan = plan(taxiIn = true, egress = EgressKind.exit)).withRoute(fresh, end)
         assertEquals(listOf(GuideSegment.Ride(0), GuideSegment.EgressWalk, GuideSegment.TaxiOut), designated.segments)
         assertEquals("가상목적지", designated.finalDest.label)
+        assertEquals("Gasang Destination", designated.finalDest.roman)
         assertEquals("새끝", designated.transitEnd.label)
         val plain = trip().withRoute(fresh, end)
         assertEquals("새끝", plain.finalDest.label, "하차 역 지정이 없으면 대중교통의 끝이 목적지다")
