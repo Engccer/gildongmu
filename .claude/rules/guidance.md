@@ -105,6 +105,6 @@ Claude Code는 위 `paths`에 맞는 파일을 읽을 때 이 파일을 자동�
 - **여정 「지금 탄 열차」(E71) 출발은 옵트인 `boardKind=aboard`·`boardDir`이고 맞지 않으면 대체 경로를 내지 않는다**: 방향 대응은 `directionMatchesWayCode`, Tmap 0회라 IP는 `chargeJourneyIp`로 따로 세며, 안내 쪽 열차 목록은 고른 방면에 잠긴다(`journeyAboardTrainItems`·`boardAboard` 재확인). → INTEGRATIONS §여정 조립과 출구 수집
 - **경유지(`via`)는 응답 `waypoint{stepIndex,coord}` 하나로만 드러나고 스텝 문장은 불변이다**: 표지를 못 찾으면 throw, 대중교통은 `unsupported:"waypoint"`, iOS 안내의 `via`·`waypoint`는 기본값 없는 필수 인자, 경유지 이름은 `labelRoman`(기본값 없음)을 싣고 화면·통지는 `spokenName`만 읽는다(E94, 채팅 카드 렌더 `via.labelRoman`·결과 줄 `viaBriefingName`도 같은 판정). → INTEGRATIONS
 - **웹 안내의 목적지·경유지 이름은 훅 입구에서 한 번 바꾼다**(E94, `useRouteGuide`의 `spokenDest`·`spokenVia`): 훅 안에서 원시 `dest`·`options.via`의 이름을 읽지 않는다. `roman`·`labelRoman`은 기본값 없는 필수 칸이고 모르면 null. → INTEGRATIONS §영문 원천 없는 이름의 병기
-- **iOS `BeaconModel`과 안내 띠(`GildongmuApp` `summaryText`)가 문장에 넣는 목적지는 `spokenDestinationName ?? destinationLabel`이다**(E94, 가드 `beacon-dest-name-guard.test.ts`).
-- **15분 도보 규칙은 `orderDirectionsModes`(세 플랫폼 공유 fixture) 안이 아니라 그 결과에 씌우는 `leadingShortWalk`에 있다**(웹·Kit, 안드로이드에는 아직 없다).
+- **iOS `BeaconModel`과 안내 띠(`GildongmuApp` `summaryText`)가 문장에 넣는 목적지는 `spokenDestinationName ?? destinationLabel`이다**(E94, 가드 `beacon-dest-name-guard.test.ts`). 안드로이드 `WalkGuideModel`은 물러남까지 품은 `spokenDestinationName` 하나이고 가드는 `GuideSourceGuardTest`다.
+- **15분 도보 규칙은 `orderDirectionsModes`(세 플랫폼 공유 fixture) 안이 아니라 그 결과에 씌우는 `leadingShortWalk`에 있다**(웹·Kit·`:kit`).
 - **길찾기를 채워 여는 진입은 `GuideFormSyncStore.discard()`를 먼저 부른다**(A100, 앱 루트 `consumeDirectionsPrefill` 한 곳): 화면의 `.task`에서 비우면 채운 뒤 안내가 보낸 값까지 버린다.
