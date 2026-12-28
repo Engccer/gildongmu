@@ -78,7 +78,7 @@ Claude Code는 위 `paths`에 맞는 파일을 읽을 때 이 파일을 자동�
 - ⚠ **안내 기기 음성의 합성기 갇힘(A86)은 「말하는 중」으로 보여 대기 칸을 막는다**: `TtsPlayer`가 3초 안에 진행 신호가 없으면 새 합성기로 같은 세대를 다시 말하므로 칸 쪽에 따로 시간 상한을 더하지 않는다. → PATTERNS §iOS 기기 음성 합성기는 엔진 프로세스가 끝나면 갇히고, 무음은 시작 신호가 아니라 진행 신호로 가른다
 - **전경 전용 문장(E95 ⑤ 최종 접근 신호 횡단보도)은 진입 서술과 `.deferrable` 한 통지로 합치고 상환 장부에 넣지 않는다**: 상환 묶음은 `.actionable`이라 기기 음성으로 새고, 위치에 묶인 문장은 늦게 갚으면 거짓이다. 버려지면 진입 서술만 되살린다. → INTEGRATIONS §백그라운드 음성 안내
 - **도착 추정의 국면 게이트는 "도착 창"이고 간략 창의 자격은 Kit 리듀서 `briefArrivalWindowStep`이다**(A31 — `nearby` 래치를 창 근거로 읽지 말 것). 창 에피소드 상태는 `resetArrivalWindow()` 한 곳이 지운다. 종료 화면 30분 만료는 백그라운드를 거친 복귀에서만. → INTEGRATIONS
-- **이탈 확정은 재조회가 아니라 돌아가기 국면의 시작이다**(E63): 새 경로는 `rerouteNeeded`(멀어짐·나란히·`far`)에서만 조회하고, 자동 채택은 새 경로 첫 점도 `rerouteMaxDriftM` 안이어야 한다. 방위 축은 "이탈 판정 방위 축" 절. 재조회 버튼은 웹·안드로이드에서 자동 판정이 손을 든 회차에만(E69, iOS는 제목 행 새로고침). → INTEGRATIONS §이탈은 돌아가기 국면의 시작이다
+- **이탈 확정은 재조회가 아니라 돌아가기 국면의 시작이다**(E63): 새 경로는 `rerouteNeeded`(멀어짐·나란히·`far`)에서만 조회하고, 자동 채택은 새 경로 첫 점도 `rerouteMaxDriftM` 안이어야 한다. 방위 축은 "이탈 판정 방위 축" 절. 재조회 버튼은 웹에서 자동 판정이 손을 든 회차에만(E69, iOS·안드로이드는 제목 행 새로고침). → INTEGRATIONS §이탈은 돌아가기 국면의 시작이다
 - **띠바는 탭 콘텐츠 안에 두지, TabView 자체에 걸지 않는다**(K1: 26.1+ `tabViewBottomAccessory`, 18~25 `withGuideBand`). 착지 바인딩 `bandFocusedTab: AppTab?`. → INTEGRATIONS
 - **`outputSuppressed`는 공유 Bool이라 받아쓰기 억제의 종료는 `이전 값 ∧ 현재 값`이다**(`GuideSession.setDictationActive(_, owner:)` 소유자 집합; 취소된 세대는 풀지 않는다). → INTEGRATIONS
 - **안내 조망은 수단별 시트가 아니라 능력 단위로 공유한다**(E15-1 `GuideOverviewSheet`+`GuideOverviewCapability`). 대중교통 조망(「진행 상황」)은 A93으로 없앴다: 구간은 「다음 구간 보기」로 보고 「다른 경로 보기」는 시트 목록 끝이다. → INTEGRATIONS
