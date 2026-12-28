@@ -190,6 +190,7 @@ fun <P : Any> NearbyShell(
     val requesterFor: (String) -> FocusRequester = { key -> requesters.getOrPut(key) { FocusRequester() } }
     fun land(key: String, what: String) = runCatching { requesters[key]?.requestFocus() }.onFailure { Log.w("Nearby", "$what 착지 실패 $key", it) }
     val causeFocus = remember { FocusRequester() }
+    val refreshFocus = remember { FocusRequester() }
     val checking = stringResource(R.string.android_common_checking)
 
     LaunchedEffect(Unit) { vm.loadOnEnter() }
@@ -222,8 +223,12 @@ fun <P : Any> NearbyShell(
         onBack = onBack,
         actions = {
             IconButton(
-                onClick = { vm.load(force = true) },
-                modifier = Modifier.testTag("refresh").semantics { refreshState?.let { stateDescription = it } },
+                onClick = {
+                    // 「더 보기」가 착지한 줄은 다시 불러오면 접혀 사라진다. 그 줄이 쥔 포커스를 먼저 이 버튼으로 옮겨야 한소네 커서가 「뒤로」로 튀지 않는다.
+                    runCatching { refreshFocus.requestFocus() }
+                    vm.load(force = true)
+                },
+                modifier = Modifier.testTag("refresh").landingTarget(refreshFocus).semantics { refreshState?.let { stateDescription = it } },
             ) { Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.android_common_refresh)) }
         },
     ) { padding ->
