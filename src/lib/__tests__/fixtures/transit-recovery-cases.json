@@ -1,16 +1,6 @@
 {
   "description": "E78 다시 길찾기 판정 공유 fixture(웹 transit-recovery, Kit·:kit TransitWrongStopRecovery). 좌표 없음, 이름은 합성.",
   "cases": [
-    {"name": "승차 중이면 선다", "fn": "offered", "phase": "riding", "untrackable": false, "inJourney": false, "expected": true},
-    {"name": "도착 뒤에도 선다", "fn": "offered", "phase": "arrived", "untrackable": false, "inJourney": false, "expected": true},
-    {"name": "대기 중에는 서지 않는다", "fn": "offered", "phase": "waiting", "untrackable": false, "inJourney": false, "expected": false},
-    {"name": "승차 전 추적 중에는 서지 않는다", "fn": "offered", "phase": "boarding", "untrackable": false, "inJourney": false, "expected": false},
-    {"name": "끝난 뒤에는 서지 않는다", "fn": "offered", "phase": "done", "untrackable": false, "inJourney": false, "expected": false},
-    {"name": "복합 경로 단계에서는 승차 중이어도 서지 않는다", "fn": "offered", "phase": "riding", "untrackable": false, "inJourney": true, "expected": false},
-    {"name": "복합 경로 단계에서는 도착 뒤에도 서지 않는다", "fn": "offered", "phase": "arrived", "untrackable": false, "inJourney": true, "expected": false},
-    {"name": "추적 불가 구간은 대기 국면에 머물러도 선다", "fn": "offered", "phase": "waiting", "untrackable": true, "inJourney": false, "expected": true},
-    {"name": "추적 불가여도 끝난 뒤에는 서지 않는다", "fn": "offered", "phase": "done", "untrackable": true, "inJourney": false, "expected": false},
-    {"name": "추적 불가여도 복합 경로 단계에서는 서지 않는다", "fn": "offered", "phase": "waiting", "untrackable": true, "inJourney": true, "expected": false},
     {"name": "지하철은 역을 묻는다", "fn": "origin", "legs": [{"mode": "subway", "trackMode": "subway"}], "expected": "askStation"},
     {"name": "추적 불가 지하철도 땅속이라 역을 묻는다", "fn": "origin", "legs": [{"mode": "subway", "trackMode": null}], "expected": "askStation"},
     {"name": "서울 버스는 새 측위", "fn": "origin", "legs": [{"mode": "bus", "trackMode": "seoulBus"}], "expected": "deviceFix"},

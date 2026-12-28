@@ -1,9 +1,8 @@
 import { describe, expect, it } from "vitest";
 import fixture from "./fixtures/transit-recovery-cases.json";
-import type { TransitGuideLeg, TransitGuideRoute, TransitPhase, TransitTrackMode } from "../transit-guide";
+import type { TransitGuideLeg, TransitGuideRoute, TransitTrackMode } from "../transit-guide";
 import type { TransitRoute, TransitRouteResult } from "../types";
 import {
-  transitRecoveryOffered,
   transitRecoveryOrigin,
   transitRecoveryPickIndex,
   transitRecoveryRoute,
@@ -45,16 +44,11 @@ const transitRoute = (r: RouteCase): TransitRoute =>
   }) as unknown as TransitRoute;
 
 describe("다시 길찾기 판정 공유 fixture", () => {
-  it("케이스가 비지 않는다", () => expect(fixture.cases.length).toBeGreaterThanOrEqual(27));
+  it("케이스가 비지 않는다", () => expect(fixture.cases.length).toBeGreaterThanOrEqual(17));
 
   it.each(fixture.cases.map((c) => [`${c.fn}: ${c.name}`, c] as const))("%s", (_, raw) => {
     const c = raw as unknown as Record<string, unknown>;
     switch (c.fn) {
-      case "offered":
-        expect(
-          transitRecoveryOffered(c.phase as TransitPhase, c.untrackable as boolean, c.inJourney as boolean),
-        ).toBe(c.expected);
-        return;
       case "origin":
         expect(transitRecoveryOrigin(guideRoute(c.legs as LegCase[]).legs[0])).toBe(c.expected);
         return;

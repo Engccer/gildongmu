@@ -895,10 +895,6 @@ object GuideSession : GuideTripHost {
                     is JourneyPhase.Transitioning -> {
                         journeyFailure = null
                         publishJourney()
-                        // 버튼 사건은 아직 도는 단계 세션을 멈춘다 — 그 종료 콜백은 낡은 token이라 버려진다.
-                        if ((event == JourneyEvent.TaxiDropped || event == JourneyEvent.TaxiBoarded) && (walk.isTracking || walk.ui.value.starting)) {
-                            walk.stop()
-                        }
                         prepareJourneyStage(phase.to, next.token, delayed = event != JourneyEvent.Retry, waitsForWalkSpeech = accessBridged)
                     }
                     is JourneyPhase.Running -> {

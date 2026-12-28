@@ -141,7 +141,7 @@ final class GuideSession {
 
     // MARK: 안내 전체의 구간(E97) 상태 — spec 2026-12-26-e97-segment-view-and-auto-advance-design.md
 
-    /// 안내 전체의 문맥(D2). 실험 구성에서만 선다(`setTrip`) — nil이면 이 절의 어떤 일도 일어나지 않는다. 사용자가 끝낸 뒤에도 남지만
+    /// 안내 전체의 문맥(D2). 대중교통이 낀 안내에 선다(`setTrip`) — nil이면(도보·자동차 단독 안내) 이 절의 어떤 일도 일어나지 않는다. 사용자가 끝낸 뒤에도 남지만
     /// 화면이 없어 쓰이지 않고, 다음 시작이 비우거나 새로 세운다(승차 전 도보를 다시 여는 「정확한 위치 허용」만 같은 문맥을 이어 쓴다).
     private(set) var trip: GuideTrip?
     /// 말미 도보로 이어지는 시작이 `startBeacon`을 부르는 동안 true — 그 시작이 자기 문맥을 비우지 않게(`launchingPrewalk` 동형).
@@ -737,8 +737,6 @@ final class GuideSession {
             switch next.phase {
             case .transitioning(let stage):
                 journeyFailure = nil
-                // 버튼 사건은 아직 도는 단계 세션을 멈춘다 — 그 종료 콜백은 낡은 token이라 버려진다.
-                if event == .taxiDropped || event == .taxiBoarded, beacon.isTracking || beacon.starting { beacon.stop() }
                 prepareJourneyStage(
                     stage, token: next.token, delayed: event != .retry, waitsForWalkSpeech: accessBridged)
             case .running(let stage):

@@ -2929,8 +2929,6 @@ class TransitGuideModel(
                     // 서버가 역 밖 하차에만 실은 값.
                     val exit = if (event.certain) displayLeg(leg, useOverride = false).exitAlight else null
                     if (exit != null) parts += renderer.render(transitExitBoundLine(isEn = transitGuideIsEn, exit = exit, sentence = true))
-                } else {
-                    parts += strings.get(if (event.certain) "transitGuide.arrived" else "transitGuide.arrivedGuess")
                 }
             }
             is TransitGuideEvent.BackOnTrack -> {

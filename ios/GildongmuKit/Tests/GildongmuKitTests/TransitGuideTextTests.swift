@@ -84,8 +84,6 @@ private func run(_ c: TextFixture.Case) -> TransitTextLine {
     case "prewalkStart":
         return transitPrewalkStartLine(isEn: e, station: c.station!, minutes: c.minutes!)
     case "prewalkArrived": return transitPrewalkArrivedLine(isEn: e, station: c.station!)
-    case "prewalkArrivedButton":
-        return transitPrewalkArrivedButtonLine(isEn: e, station: c.station!)
     case "openStation": return transitOpenStationLine(isEn: e, station: c.station!)
     default:
         Issue.record("미지 fn: \(c.fn)")

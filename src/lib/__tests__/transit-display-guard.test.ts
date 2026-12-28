@@ -104,7 +104,7 @@ describe("조인 값이 문구 조회에 들어가지 않는다 (2선 = 소스 �
         // **역명을 인자로 받는 키만** 본다 — `prewalkUnavailable`·`prewalkCancelled`는 인자가
         // 없는 순수 UI 문구라 언어 선택 축이 아니다(넓게 잡으면 잡음이 allowlist를 키운다).
         .filter(({ l }) =>
-          /appLocalized\("transitGuide\.(prewalkStart|prewalkArrived|prewalkArrivedButton)"/.test(l),
+          /appLocalized\("transitGuide\.(prewalkStart|prewalkArrived)"/.test(l),
         )
         .map(({ l, i }) => `${file}:${i + 1} ${l.trim()}`);
       // 이 키들은 전부 descriptor(`transitPrewalk*Line`)를 지나야 한다.

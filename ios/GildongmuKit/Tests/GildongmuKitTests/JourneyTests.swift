@@ -53,7 +53,6 @@ private let allStages: [JourneyStage] = [.taxiIn, .access, .transit, .egress, .t
 private let rows: [JourneyRow] = [
     // running(taxiIn)
     JourneyRow(phase: .running(.taxiIn), event: .stageEnded(.arrived), expect: .next(.transitioning(to: .access))),
-    JourneyRow(phase: .running(.taxiIn), event: .taxiDropped, expect: .next(.transitioning(to: .access))),
     JourneyRow(phase: .running(.taxiIn), event: .stageEnded(.userStopped), expect: .end),
     JourneyRow(phase: .running(.taxiIn), event: .stageEnded(.startFailed), expect: .next(.failed(at: .taxiIn))),
     JourneyRow(phase: .running(.taxiIn), event: .stageEnded(.ended), expect: .next(.failed(at: .taxiIn))),
@@ -68,7 +67,6 @@ private let rows: [JourneyRow] = [
     JourneyRow(phase: .running(.transit), event: .stageEnded(.startFailed), expect: .next(.failed(at: .transit))),
     // running(egress)
     JourneyRow(phase: .running(.egress), event: .stageEnded(.arrived), expect: .next(.transitioning(to: .taxiOut))),
-    JourneyRow(phase: .running(.egress), event: .taxiBoarded, expect: .next(.transitioning(to: .taxiOut))),
     JourneyRow(phase: .running(.egress), event: .stageEnded(.userStopped), expect: .end),
     JourneyRow(phase: .running(.egress), event: .stageEnded(.startFailed), expect: .next(.failed(at: .egress))),
     JourneyRow(phase: .running(.egress), event: .stageEnded(.ended), expect: .next(.failed(at: .egress))),
@@ -77,9 +75,6 @@ private let rows: [JourneyRow] = [
     JourneyRow(phase: .running(.taxiOut), event: .stageEnded(.arrived), expect: .end),
     JourneyRow(phase: .running(.taxiOut), event: .stageEnded(.userStopped), expect: .end),
     JourneyRow(phase: .running(.taxiOut), event: .stageEnded(.ended), expect: .end),
-    // failed
-    JourneyRow(phase: .failed(at: .taxiIn), event: .taxiDropped, expect: .next(.transitioning(to: .access))),
-    JourneyRow(phase: .failed(at: .egress), event: .taxiBoarded, expect: .next(.transitioning(to: .taxiOut))),
 ] + allStages.flatMap { stage -> [JourneyRow] in
     [
         // transitioning(s)
@@ -102,7 +97,7 @@ private let allPhases: [JourneyPhase] =
 
 private let allEvents: [JourneyEvent] =
     stageEnds.map { .stageEnded($0) }
-    + [.taxiDropped, .taxiBoarded, .rideCompleted, .transitStopped]
+    + [.rideCompleted, .transitStopped]
     + allStages.map { .prepared($0) }
     + [.prepFailed, .retry, .staleTimeout]
 
@@ -176,13 +171,13 @@ private let allEvents: [JourneyEvent] =
             s = n
         }
         advance(.prepared(.taxiIn), expect: .running(.taxiIn))
-        advance(.taxiDropped, expect: .transitioning(to: .access))
+        advance(.stageEnded(.arrived), expect: .transitioning(to: .access))
         advance(.prepared(.access), expect: .running(.access))
         advance(.stageEnded(.arrived), expect: .transitioning(to: .transit))
         advance(.prepared(.transit), expect: .running(.transit))
         advance(.rideCompleted, expect: .transitioning(to: .egress))
         advance(.prepared(.egress), expect: .running(.egress))
-        advance(.taxiBoarded, expect: .transitioning(to: .taxiOut))
+        advance(.stageEnded(.arrived), expect: .transitioning(to: .taxiOut))
         advance(.prepared(.taxiOut), expect: .running(.taxiOut))
         #expect(step(s, .stageEnded(.arrived)) == .end)
         #expect(s.seq == 9 + 1)   // 전이 아홉 번 + 시작 seq 1
@@ -196,29 +191,21 @@ private let allEvents: [JourneyEvent] =
         let future = JourneyToken(journeyId: journeyId, seq: 6)
         let other = JourneyToken(journeyId: UUID(), seq: 5)
         for t in [old, future, other] {
-            #expect(step(s, .taxiDropped, token: t) == .ignore)
+            #expect(step(s, .stageEnded(.arrived), token: t) == .ignore)
             #expect(step(s, .userEnded, token: t) == .ignore)
         }
-        #expect(step(s, .taxiDropped, token: s.token) != .ignore)
+        #expect(step(s, .stageEnded(.arrived), token: s.token) != .ignore)
     }
 
-    /// 사용자가 「자동차에서 내렸어요」를 누른 직후 자동 도착 판정이 같은 seq로 도착하는 경쟁(Review Focus 4).
-    @Test func taxiDroppedThenAutoArrivalWithSameTokenTransitionsOnce() {
+    /// 같은 seq로 도착이 두 번 오면(자동 판정이 겹친 때) 첫 사건만 전이한다.
+    @Test func arrivalTwiceWithSameTokenTransitionsOnce() {
         let s = state(.running(.taxiIn))
-        let token = s.token
-        guard case .next(let after) = journeyStep(s, .taxiDropped, token: token) else {
+        guard case .next(let after) = journeyStep(s, .stageEnded(.arrived), token: s.token) else {
             Issue.record("첫 사건이 전이하지 않았다")
             return
         }
         #expect(after.phase == .transitioning(to: .access))
-        // 두 번째 사건은 같은 (낡은) token을 들고 오므로 새 상태에서 무시된다.
-        #expect(journeyStep(after, .stageEnded(.arrived), token: token) == .ignore)
-        // 반대 순서도 같다.
-        guard case .next(let after2) = journeyStep(s, .stageEnded(.arrived), token: token) else {
-            Issue.record("도착이 전이하지 않았다")
-            return
-        }
-        #expect(journeyStep(after2, .taxiDropped, token: token) == .ignore)
+        #expect(journeyStep(after, .stageEnded(.arrived), token: s.token) == .ignore)
     }
 
     // MARK: 접근 도보 문턱

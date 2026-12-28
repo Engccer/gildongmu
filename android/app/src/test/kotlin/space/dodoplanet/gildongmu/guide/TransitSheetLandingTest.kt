@@ -20,7 +20,6 @@ import space.dodoplanet.gildongmu.kit.BeaconDest
 import space.dodoplanet.gildongmu.kit.Fixtures
 import space.dodoplanet.gildongmu.kit.TransitPhase
 import space.dodoplanet.gildongmu.kit.TransitSignal
-import space.dodoplanet.gildongmu.kit.TransitViewed
 import space.dodoplanet.gildongmu.kit.buildTransitGuideRoute
 import space.dodoplanet.gildongmu.kit.initTransitGuide
 import space.dodoplanet.gildongmu.kit.models.TransitRoute
@@ -580,7 +579,7 @@ class TransitSheetLandingTest {
 
     @Test fun `렌더 조건 정본 — transitControlExists`() {
         val ui = waiting()
-        fun has(u: TransitGuideUiState, c: TransitSheetControl, express: Boolean = false, recovery: Boolean = false, viewed: TransitViewed? = null) = transitControlExists(u, c, express, recovery, viewing = viewed != null)
+        fun has(u: TransitGuideUiState, c: TransitSheetControl, express: Boolean = false, recovery: Boolean = false, viewing: Boolean = false) = transitControlExists(u, c, express, recovery, viewing = viewing)
         assertTrue(has(ui, TransitSheetControl.status))
         assertFalse(has(TransitGuideUiState(), TransitSheetControl.status), "세션이 없으면 상태 문장도 없다")
         assertTrue(has(ui, TransitSheetControl.waitingLabel))
@@ -605,7 +604,7 @@ class TransitSheetLandingTest {
         // 넘겨 보는 동안(A93): 구간 줄이 상태 문장 자리를 대신하고, 안내 중인 구간의 줄·질문은 하나도 없다. 목적지 전환 상태 행은 남는다.
         assertFalse(has(ui, TransitSheetControl.legLine))
         val all = ui.copy(expressBlockedNote = "급행은 서지 않아요", pendingDestChange = dest, recoveryOutcome = RecoveryOutcome.noRoute)
-        val shown = TransitSheetControl.entries.filter { has(all, it, express = true, recovery = true, viewed = TransitViewed.AfterRide) }
+        val shown = TransitSheetControl.entries.filter { has(all, it, express = true, recovery = true, viewing = true) }
         assertEquals(setOf(TransitSheetControl.legLine, TransitSheetControl.destChangeStatus), shown.toSet())
     }
 

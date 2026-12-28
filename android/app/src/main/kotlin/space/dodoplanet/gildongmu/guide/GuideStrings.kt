@@ -294,10 +294,8 @@ internal fun guideStringId(key: String): Int? = when (key) {
     "transitGuide.approxNote" -> R.string.transitGuide_approxNote
     "transitGuide.approxNoteLanes" -> R.string.transitGuide_approxNoteLanes
     "transitGuide.approxVehicleChanged" -> R.string.transitGuide_approxVehicleChanged
-    "transitGuide.arrived" -> R.string.transitGuide_arrived
     "transitGuide.arrivedAtBoardStop" -> R.string.transitGuide_arrivedAtBoardStop
     "transitGuide.arrivedAtBoardStopBus" -> R.string.transitGuide_arrivedAtBoardStopBus
-    "transitGuide.arrivedGuess" -> R.string.transitGuide_arrivedGuess
     "transitGuide.arrivingAtAlightStop" -> R.string.transitGuide_arrivingAtAlightStop
     "transitGuide.arrivingAtAlightStopUnnamed" -> R.string.transitGuide_arrivingAtAlightStopUnnamed
     "transitGuide.arrivingAtBoardStop" -> R.string.transitGuide_arrivingAtBoardStop
@@ -327,7 +325,6 @@ internal fun guideStringId(key: String): Int? = when (key) {
     "transitGuide.dataAge" -> R.string.transitGuide_dataAge
     "transitGuide.departed" -> R.string.transitGuide_departed
     "transitGuide.done" -> R.string.transitGuide_done
-    "transitGuide.doneWalk" -> R.string.transitGuide_doneWalk
     "transitGuide.exitBound" -> R.string.transitGuide_exitBound
     "transitGuide.exitBoundSentence" -> R.string.transitGuide_exitBoundSentence
     "transitGuide.expressCheck" -> R.string.transitGuide_expressCheck
@@ -380,7 +377,6 @@ internal fun guideStringId(key: String): Int? = when (key) {
     "android.transitGuide.altInvalid" -> R.string.android_transitGuide_altInvalid
     "android.transitGuide.adoptRoute" -> R.string.android_transitGuide_adoptRoute
     "transitGuide.prewalkArrived" -> R.string.transitGuide_prewalkArrived
-    "transitGuide.prewalkArrivedButton" -> R.string.transitGuide_prewalkArrivedButton
     "transitGuide.prewalkStart" -> R.string.transitGuide_prewalkStart
     "transitGuide.remainingCount" -> R.string.transitGuide_remainingCount
     "transitGuide.remainingCountJoin" -> R.string.transitGuide_remainingCountJoin

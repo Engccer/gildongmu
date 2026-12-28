@@ -79,12 +79,6 @@ enum class JourneyStageEnd { arrived, userStopped, startFailed, ended }
 sealed class JourneyEvent {
     data class StageEnded(val end: JourneyStageEnd) : JourneyEvent()
 
-    /** 「자동차에서 내렸어요」 */
-    object TaxiDropped : JourneyEvent()
-
-    /** 「자동차에 탔어요」 */
-    object TaxiBoarded : JourneyEvent()
-
     /** 대중교통 마지막 탈것을 내렸다(말미 도보 유무와 무관). */
     object RideCompleted : JourneyEvent()
 
@@ -148,7 +142,7 @@ fun journeyStep(state: JourneyState, event: JourneyEvent, token: JourneyToken): 
     val ended = JourneyEvent.StageEnded(JourneyStageEnd.ended)
 
     return when {
-        p == JourneyPhase.Running(taxiIn) && (e == arrived || e == JourneyEvent.TaxiDropped) ->
+        p == JourneyPhase.Running(taxiIn) && e == arrived ->
             go(JourneyPhase.Transitioning(access))
         p == JourneyPhase.Running(taxiIn) && (e == startFailed || e == ended) ->
             go(JourneyPhase.Failed(taxiIn))
@@ -164,7 +158,7 @@ fun journeyStep(state: JourneyState, event: JourneyEvent, token: JourneyToken): 
         // 대중교통 세션이 서지 않았다(경로 변환 실패·불변식 위반) — 세션 없는 running에 남지 않게 실패 시트로(재시도 가능).
         p == JourneyPhase.Running(transit) && e == startFailed -> go(JourneyPhase.Failed(transit))
 
-        p == JourneyPhase.Running(egress) && (e == arrived || e == JourneyEvent.TaxiBoarded) ->
+        p == JourneyPhase.Running(egress) && e == arrived ->
             go(JourneyPhase.Transitioning(taxiOut))
         p == JourneyPhase.Running(egress) && (e == startFailed || e == ended) ->
             go(JourneyPhase.Failed(egress))
@@ -187,8 +181,6 @@ fun journeyStep(state: JourneyState, event: JourneyEvent, token: JourneyToken): 
             go(JourneyPhase.Failed(p.to))
 
         p is JourneyPhase.Failed && e == JourneyEvent.Retry -> go(JourneyPhase.Transitioning(p.at))
-        p == JourneyPhase.Failed(taxiIn) && e == JourneyEvent.TaxiDropped -> go(JourneyPhase.Transitioning(access))
-        p == JourneyPhase.Failed(egress) && e == JourneyEvent.TaxiBoarded -> go(JourneyPhase.Transitioning(taxiOut))
 
         else -> JourneyStepResult.Ignore
     }

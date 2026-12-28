@@ -18,7 +18,7 @@ import SwiftUI
 struct TransitTrackingSheet: View {
     let model: TransitGuideModel
     let onStop: () -> Void
-    /// "남은 도보 안내 시작"(E34, spec 2026-09-11 §4.3)이 leg 종료 뒤 부르는 인계(`GuideSession.acceptWalkHandoff`).
+    /// 복구 화면의 「목적지까지 걸어가기」가 부르는 인계(`GuideSession.acceptWalkHandoff`).
     let onWalkHandoff: (() -> Void)?
     /// 장소 상세 앵커(스펙 2026-08-12 §2) — 모델은 라벨만 알므로 탭의
     /// trackedDestination 좌표를 받는다. nil이면 상세 시트는 열리지 않는다.

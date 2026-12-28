@@ -1373,26 +1373,6 @@
       }
     },
     {
-      "name": "prewalkArrivedButton en",
-      "fn": "prewalkArrivedButton",
-      "isEn": true,
-      "station": {
-        "ko": "승차ᛥ",
-        "en": "Cheonho"
-      },
-      "expect": {
-        "parts": [
-          {
-            "key": "prewalkArrivedButton",
-            "args": [
-              "Cheonho"
-            ]
-          }
-        ],
-        "lang": "en"
-      }
-    },
-    {
       "name": "openStation en",
       "fn": "openStation",
       "isEn": true,

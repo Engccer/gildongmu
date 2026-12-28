@@ -44,10 +44,6 @@ export type JourneyStageEnd = "arrived" | "userStopped" | "startFailed" | "ended
 
 export type JourneyEvent =
   | { kind: "stageEnded"; reason: JourneyStageEnd }
-  /** 「자동차에서 내렸어요」 */
-  | { kind: "taxiDropped" }
-  /** 「자동차에 탔어요」 */
-  | { kind: "taxiBoarded" }
   /** 대중교통 마지막 탈것을 내렸다(말미 도보 유무와 무관). */
   | { kind: "rideCompleted" }
   /** 대중교통 세션이 완주 말고 끝났다. */
@@ -102,7 +98,7 @@ export function journeyStep(state: JourneyState, event: JourneyEvent, token: Jou
   if (phase.kind === "running") {
     switch (phase.stage) {
       case "taxiIn":
-        if (ended("arrived") || event.kind === "taxiDropped") return transitioning("access");
+        if (ended("arrived")) return transitioning("access");
         if (ended("startFailed") || ended("ended")) return failed("taxiIn");
         if (ended("userStopped")) return { kind: "end" };
         return { kind: "ignore" };
@@ -120,7 +116,7 @@ export function journeyStep(state: JourneyState, event: JourneyEvent, token: Jou
         if (ended("startFailed")) return failed("transit");
         return { kind: "ignore" };
       case "egress":
-        if (ended("arrived") || event.kind === "taxiBoarded") return transitioning("taxiOut");
+        if (ended("arrived")) return transitioning("taxiOut");
         if (ended("startFailed") || ended("ended")) return failed("egress");
         if (ended("userStopped")) return { kind: "end" };
         return { kind: "ignore" };
@@ -147,7 +143,5 @@ export function journeyStep(state: JourneyState, event: JourneyEvent, token: Jou
 
   // failed
   if (event.kind === "retry") return transitioning(phase.stage);
-  if (phase.stage === "taxiIn" && event.kind === "taxiDropped") return transitioning("access");
-  if (phase.stage === "egress" && event.kind === "taxiBoarded") return transitioning("taxiOut");
   return { kind: "ignore" };
 }

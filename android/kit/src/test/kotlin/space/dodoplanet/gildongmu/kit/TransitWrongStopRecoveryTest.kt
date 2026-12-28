@@ -35,9 +35,6 @@ class TransitWrongStopRecoveryTest {
             val name: String,
             val fn: String,
             val expected: JsonElement = JsonNull,
-            val phase: String? = null,
-            val untrackable: Boolean? = null,
-            val inJourney: Boolean? = null,
             val legs: List<Leg>? = null,
             val candidates: List<List<Leg>?>? = null,
             val recommended: Route? = null,
@@ -77,11 +74,6 @@ class TransitWrongStopRecoveryTest {
         val label = "${c.fn}: ${c.name}"
         val value = if (c.expected is JsonNull) null else c.expected.jsonPrimitive
         when (c.fn) {
-            "offered" -> assertEquals(
-                value!!.boolean,
-                transitRecoveryOffered(TransitPhase.valueOf(c.phase!!), untrackable = c.untrackable!!, inJourney = c.inJourney!!),
-                label,
-            )
             "origin" -> assertEquals(value!!.content, transitRecoveryOrigin(guideLeg(c.legs!!.first())).name, label)
             "guidable" -> assertEquals(value!!.boolean, transitRouteGuidable(guideRoute(c.legs!!)), label)
             "pick" -> assertEquals(
@@ -102,7 +94,7 @@ class TransitWrongStopRecoveryTest {
 
     @Test fun `공유 fixture 전부`() {
         val cases = Fixtures.sharedJson("transit-recovery-cases.json", RecoveryFile.serializer()).cases
-        assertTrue(cases.size >= 27, "케이스가 ${cases.size}개뿐이다")
+        assertTrue(cases.size >= 17, "케이스가 ${cases.size}개뿐이다")
         for (c in cases) run(c)
     }
 }

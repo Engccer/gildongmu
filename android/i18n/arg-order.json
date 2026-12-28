@@ -991,12 +991,6 @@
   "transitGuide.arrivedAtBoardStopBus": [
     "line"
   ],
-  "transitGuide.arrivedGuessWalkNext": [
-    "minutes"
-  ],
-  "transitGuide.arrivedWalkNext": [
-    "minutes"
-  ],
   "transitGuide.arrivingAtAlightStop": [
     "stop"
   ],
@@ -1062,9 +1056,6 @@
   "transitGuide.departed": [
     "minutes"
   ],
-  "transitGuide.doneWalk": [
-    "minutes"
-  ],
   "transitGuide.exitBound": [
     "exit"
   ],
@@ -1082,9 +1073,6 @@
   ],
   "transitGuide.lastUpdated": [
     "time"
-  ],
-  "transitGuide.nextLeg": [
-    "context"
   ],
   "transitGuide.openStation": [
     "station"
@@ -1112,9 +1100,6 @@
     "n"
   ],
   "transitGuide.prewalkArrived": [
-    "station"
-  ],
-  "transitGuide.prewalkArrivedButton": [
     "station"
   ],
   "transitGuide.prewalkStart": [

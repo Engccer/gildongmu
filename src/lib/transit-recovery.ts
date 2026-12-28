@@ -5,17 +5,8 @@
  * 리듀서(`transitGuideStep`)는 이 기능을 모른다. 여기 있는 것은 출발점을 어떻게 정할지와 다시 조회한 후보 중 무엇으로 바꿀지의
  * 판정뿐이다. 버튼을 세울지는 E97부터 `guideRecoveryOffered`(`guide-advance.ts`)가 정한다.
  */
-import { buildTransitGuideRoute, type TransitGuideLeg, type TransitGuideRoute, type TransitPhase } from "./transit-guide";
+import { buildTransitGuideRoute, type TransitGuideLeg, type TransitGuideRoute } from "./transit-guide";
 import type { TransitRoute, TransitRouteResult } from "./types";
-
-/**
- * E78 모양의 버튼 국면: 승차 중·도착 뒤, 추적 불가 구간은 끝나기 전 언제나, 복합 경로 안에서는 없음. 인자에 기본값이 없다 —
- * 복합 경로 여부를 빠뜨리면 그 안에 버튼이 선다.
- */
-export function transitRecoveryOffered(phase: TransitPhase, untrackable: boolean, inJourney: boolean): boolean {
-  if (inJourney || phase === "done") return false;
-  return untrackable || phase === "riding" || phase === "arrived";
-}
 
 /** 출발점을 정하는 방법: `deviceFix` = 새 측위, `askStation` = 「지금 어느 역에 계신가요?」로 묻기. */
 export type TransitRecoveryOrigin = "deviceFix" | "askStation";

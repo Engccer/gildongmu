@@ -15,7 +15,6 @@ import {
   currentStationLine,
   arrivalTitleLine,
   overviewLegLine,
-  prewalkArrivedButtonLine,
   openStationLine,
   remainingLine,
   prewalkArrivedLine,
@@ -265,11 +264,6 @@ const CASES: {
     en: { parts: [{ key: "prewalkArrived", args: ["Cheonho"] }], lang: "en" },
   },
   {
-    fn: prewalkArrivedButtonLine, name: "prewalkArrivedButtonLine",
-    run: (e) => prewalkArrivedButtonLine(e, LEG.board),
-    en: { parts: [{ key: "prewalkArrivedButton", args: ["Cheonho"] }], lang: "en" },
-  },
-  {
     fn: openStationLine, name: "openStationLine",
     run: (e) => openStationLine(e, LEG.board),
     en: { parts: [{ key: "openStation", args: ["Cheonho"] }], lang: "en" },
@@ -468,7 +462,6 @@ function runFixtureCase(c: FixtureCase): TransitTextLine {
     case "arrivalTitle": return arrivalTitleLine(e, c.station!, c.certain!);
     case "prewalkStart": return prewalkStartLine(e, c.station!, c.minutes!);
     case "prewalkArrived": return prewalkArrivedLine(e, c.station!);
-    case "prewalkArrivedButton": return prewalkArrivedButtonLine(e, c.station!);
     case "openStation": return openStationLine(e, c.station!);
     default: throw new Error(`미지 fn: ${c.fn}`);
   }

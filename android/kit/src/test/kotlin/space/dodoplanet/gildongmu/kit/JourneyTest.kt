@@ -61,7 +61,6 @@ class JourneyTest {
         val fixed = listOf(
             // running(taxiIn)
             Row(running(t), ended(JourneyStageEnd.arrived), next(trans(a))),
-            Row(running(t), JourneyEvent.TaxiDropped, next(trans(a))),
             Row(running(t), ended(JourneyStageEnd.startFailed), next(failed(t))),
             Row(running(t), ended(JourneyStageEnd.ended), next(failed(t))),
             Row(running(t), ended(JourneyStageEnd.userStopped), Expect.End),
@@ -76,7 +75,6 @@ class JourneyTest {
             Row(running(tr), ended(JourneyStageEnd.startFailed), next(failed(tr))),
             // running(egress)
             Row(running(e), ended(JourneyStageEnd.arrived), next(trans(o))),
-            Row(running(e), JourneyEvent.TaxiBoarded, next(trans(o))),
             Row(running(e), ended(JourneyStageEnd.userStopped), Expect.End),
             Row(running(e), ended(JourneyStageEnd.startFailed), next(failed(e))),
             Row(running(e), ended(JourneyStageEnd.ended), next(failed(e))),
@@ -86,8 +84,6 @@ class JourneyTest {
             Row(running(o), ended(JourneyStageEnd.userStopped), Expect.End),
             Row(running(o), ended(JourneyStageEnd.ended), Expect.End),
             // failed
-            Row(failed(t), JourneyEvent.TaxiDropped, next(trans(a))),
-            Row(failed(e), JourneyEvent.TaxiBoarded, next(trans(o))),
         )
         val perStage = allStages.flatMap { stage ->
             listOf(
@@ -109,7 +105,7 @@ class JourneyTest {
 
     private val allEvents: List<JourneyEvent> =
         stageEnds.map { JourneyEvent.StageEnded(it) } +
-            listOf(JourneyEvent.TaxiDropped, JourneyEvent.TaxiBoarded, JourneyEvent.RideCompleted, JourneyEvent.TransitStopped) +
+            listOf(JourneyEvent.RideCompleted, JourneyEvent.TransitStopped) +
             allStages.map { JourneyEvent.Prepared(it) } +
             listOf(JourneyEvent.PrepFailed, JourneyEvent.Retry, JourneyEvent.StaleTimeout)
 
@@ -179,13 +175,13 @@ class JourneyTest {
             s = r.state
         }
         advance(JourneyEvent.Prepared(JourneyStage.taxiIn), running(JourneyStage.taxiIn))
-        advance(JourneyEvent.TaxiDropped, trans(JourneyStage.access))
+        advance(ended(JourneyStageEnd.arrived), trans(JourneyStage.access))
         advance(JourneyEvent.Prepared(JourneyStage.access), running(JourneyStage.access))
         advance(ended(JourneyStageEnd.arrived), trans(JourneyStage.transit))
         advance(JourneyEvent.Prepared(JourneyStage.transit), running(JourneyStage.transit))
         advance(JourneyEvent.RideCompleted, trans(JourneyStage.egress))
         advance(JourneyEvent.Prepared(JourneyStage.egress), running(JourneyStage.egress))
-        advance(JourneyEvent.TaxiBoarded, trans(JourneyStage.taxiOut))
+        advance(ended(JourneyStageEnd.arrived), trans(JourneyStage.taxiOut))
         advance(JourneyEvent.Prepared(JourneyStage.taxiOut), running(JourneyStage.taxiOut))
         assertEquals(JourneyStepResult.End, step(s, ended(JourneyStageEnd.arrived)))
         assertEquals(9 + 1, s.seq) // 전이 아홉 번 + 시작 seq 1
@@ -199,25 +195,19 @@ class JourneyTest {
         val future = JourneyToken(journeyId, 6)
         val other = JourneyToken(UUID.randomUUID(), 5)
         for (t in listOf(old, future, other)) {
-            assertEquals(JourneyStepResult.Ignore, step(s, JourneyEvent.TaxiDropped, t))
+            assertEquals(JourneyStepResult.Ignore, step(s, ended(JourneyStageEnd.arrived), t))
             assertEquals(JourneyStepResult.Ignore, step(s, JourneyEvent.UserEnded, t))
         }
-        assertNotEquals(JourneyStepResult.Ignore, step(s, JourneyEvent.TaxiDropped, s.token))
+        assertNotEquals(JourneyStepResult.Ignore, step(s, ended(JourneyStageEnd.arrived), s.token))
     }
 
-    /** 사용자가 「자동차에서 내렸어요」를 누른 직후 자동 도착 판정이 같은 seq로 도착하는 경쟁(Review Focus 4). */
-    @Test fun taxiDroppedThenAutoArrivalWithSameTokenTransitionsOnce() {
+    /** 같은 seq로 도착이 두 번 오면(자동 판정이 겹친 때) 첫 사건만 전이한다. */
+    @Test fun arrivalTwiceWithSameTokenTransitionsOnce() {
         val s = state(running(JourneyStage.taxiIn))
-        val token = s.token
-        val first = journeyStep(s, JourneyEvent.TaxiDropped, token)
+        val first = journeyStep(s, ended(JourneyStageEnd.arrived), s.token)
         if (first !is JourneyStepResult.Next) { fail("첫 사건이 전이하지 않았다"); return }
         assertEquals(trans(JourneyStage.access), first.state.phase)
-        // 두 번째 사건은 같은 (낡은) token을 들고 오므로 새 상태에서 무시된다.
-        assertEquals(JourneyStepResult.Ignore, journeyStep(first.state, ended(JourneyStageEnd.arrived), token))
-        // 반대 순서도 같다.
-        val second = journeyStep(s, ended(JourneyStageEnd.arrived), token)
-        if (second !is JourneyStepResult.Next) { fail("도착이 전이하지 않았다"); return }
-        assertEquals(JourneyStepResult.Ignore, journeyStep(second.state, JourneyEvent.TaxiDropped, token))
+        assertEquals(JourneyStepResult.Ignore, journeyStep(first.state, ended(JourneyStageEnd.arrived), s.token))
     }
 
     // MARK: 접근 도보 문턱

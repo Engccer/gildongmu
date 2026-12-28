@@ -81,10 +81,6 @@ public enum JourneyStageEnd: Sendable, Hashable {
 
 public enum JourneyEvent: Equatable, Sendable {
     case stageEnded(JourneyStageEnd)
-    /// 「자동차에서 내렸어요」
-    case taxiDropped
-    /// 「자동차에 탔어요」
-    case taxiBoarded
     /// 대중교통 마지막 탈것을 내렸다(말미 도보 유무와 무관).
     case rideCompleted
     /// 대중교통 세션이 완주 말고 끝났다.
@@ -126,7 +122,7 @@ public func journeyStep(_ state: JourneyState, _ event: JourneyEvent, token: Jou
     }
 
     switch (state.phase, event) {
-    case (.running(.taxiIn), .stageEnded(.arrived)), (.running(.taxiIn), .taxiDropped):
+    case (.running(.taxiIn), .stageEnded(.arrived)):
         return go(.transitioning(to: .access))
     case (.running(.taxiIn), .stageEnded(.startFailed)), (.running(.taxiIn), .stageEnded(.ended)):
         return go(.failed(at: .taxiIn))
@@ -145,7 +141,7 @@ public func journeyStep(_ state: JourneyState, _ event: JourneyEvent, token: Jou
     case (.running(.transit), .stageEnded(.startFailed)):
         return go(.failed(at: .transit))
 
-    case (.running(.egress), .stageEnded(.arrived)), (.running(.egress), .taxiBoarded):
+    case (.running(.egress), .stageEnded(.arrived)):
         return go(.transitioning(to: .taxiOut))
     case (.running(.egress), .stageEnded(.startFailed)), (.running(.egress), .stageEnded(.ended)):
         return go(.failed(at: .egress))
@@ -172,10 +168,6 @@ public func journeyStep(_ state: JourneyState, _ event: JourneyEvent, token: Jou
 
     case (.failed(let stage), .retry):
         return go(.transitioning(to: stage))
-    case (.failed(at: .taxiIn), .taxiDropped):
-        return go(.transitioning(to: .access))
-    case (.failed(at: .egress), .taxiBoarded):
-        return go(.transitioning(to: .taxiOut))
 
     default:
         return .ignore

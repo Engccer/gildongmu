@@ -88,7 +88,6 @@ enum TransitGuideTextRenderer {
         case "overviewLegUnnamedBus": return appLocalized("transitGuide.overviewLegUnnamedBus", arguments: args)
         case "prewalkStart": return appLocalized("transitGuide.prewalkStart", arguments: args)
         case "prewalkArrived": return appLocalized("transitGuide.prewalkArrived", arguments: args)
-        case "prewalkArrivedButton": return appLocalized("transitGuide.prewalkArrivedButton", arguments: args)
         case "openStation": return appLocalized("transitGuide.openStation", arguments: args)
         case "remainingStops": return appLocalized("transitGuide.remainingStops", arguments: args)
         case "remainingTransfers": return appLocalized("transitGuide.remainingTransfers", arguments: args)

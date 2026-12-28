@@ -45,20 +45,20 @@ describe("journeyStep 공유 fixture", () => {
 describe("journeyStep token", () => {
   it("낡은 seq·다른 여정의 사건은 무시한다", () => {
     const s: JourneyState = { journeyId: "j", shape: SHAPE, phase: { kind: "running", stage: "taxiIn" }, seq: 2 };
-    expect(journeyStep(s, { kind: "taxiDropped" }, { journeyId: "j", seq: 1 })).toEqual({ kind: "ignore" });
-    expect(journeyStep(s, { kind: "taxiDropped" }, { journeyId: "k", seq: 2 })).toEqual({ kind: "ignore" });
+    expect(journeyStep(s, { kind: "stageEnded", reason: "arrived" }, { journeyId: "j", seq: 1 })).toEqual({ kind: "ignore" });
+    expect(journeyStep(s, { kind: "stageEnded", reason: "arrived" }, { journeyId: "k", seq: 2 })).toEqual({ kind: "ignore" });
     // 「안내 종료」도 token이 맞아야 한다(늦은 버튼이 다음 여정을 끝내지 않게).
     expect(journeyStep(s, { kind: "userEnded" }, { journeyId: "k", seq: 2 })).toEqual({ kind: "ignore" });
   });
 
-  it("자동 도착과 버튼이 같은 token으로 둘 다 오면 첫 사건만 전이한다", () => {
+  it("같은 token으로 도착이 두 번 오면 첫 사건만 전이한다", () => {
     const s: JourneyState = { journeyId: "j", shape: SHAPE, phase: { kind: "running", stage: "taxiIn" }, seq: 2 };
     const token = journeyToken(s);
     const first = journeyStep(s, { kind: "stageEnded", reason: "arrived" }, token);
     expect(first.kind).toBe("next");
     if (first.kind !== "next") return;
     expect(first.state.phase).toEqual({ kind: "transitioning", stage: "access" });
-    expect(journeyStep(first.state, { kind: "taxiDropped" }, token)).toEqual({ kind: "ignore" });
+    expect(journeyStep(first.state, { kind: "stageEnded", reason: "arrived" }, token)).toEqual({ kind: "ignore" });
   });
 
   it("한 여정을 끝까지 걷는다(택시 → 접근 생략 → 대중교통 → 출구 → 택시)", () => {
@@ -75,7 +75,7 @@ describe("journeyStep token", () => {
     step({ kind: "rideCompleted" });
     expect(s.phase).toEqual({ kind: "transitioning", stage: "egress" });
     step({ kind: "prepared", stage: "egress" });
-    step({ kind: "taxiBoarded" });
+    step({ kind: "stageEnded", reason: "arrived" });
     step({ kind: "prepared", stage: "taxiOut" });
     expect(journeyStep(s, { kind: "stageEnded", reason: "arrived" }, journeyToken(s))).toEqual({ kind: "end" });
   });

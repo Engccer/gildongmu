@@ -245,11 +245,11 @@ class GuideSessionJourneyTest {
         assertTrue(w.model.isTracking)
         assertFalse(t.model.isTracking)
 
-        // 「자동차에서 내렸어요」 → 접근 도보(600ms 지연 뒤)
-        GuideSession.journeyAction(JourneyEvent.TaxiDropped)
+        // 택시 도착 → 접근 도보(600ms 지연 뒤)
+        j.w.model.debugArrive()
         settle()
         assertPhase(j, JourneyPhase.Transitioning(JourneyStage.access))
-        assertFalse(w.model.isTracking, "버튼 사건은 아직 도는 택시 세션을 멈춘다")
+        assertFalse(w.model.isTracking, "도착한 택시 세션은 끝나 있다")
         after(580)
         assertPhase(j, JourneyPhase.Transitioning(JourneyStage.access), "600ms 전에는 서지 않는다")
         assertFalse(w.model.isTracking)
@@ -309,7 +309,7 @@ class GuideSessionJourneyTest {
         j.here = NearbyCoord(north(305.0).lat, lng0)  // 승차 지점(북 315m)에서 약 10m
         GuideSession.startJourney(plan(taxiIn = true, egress = EgressKind.exit))
         settle()
-        GuideSession.journeyAction(JourneyEvent.TaxiDropped)
+        j.w.model.debugArrive()
         settle()
         after(610)
         assertEquals(1, j.coordinateCalls, "인계 시점에 캐시 위치를 한 번 본다")
@@ -322,7 +322,7 @@ class GuideSessionJourneyTest {
     @Test fun `대조 — 30m 밖이면 접근 도보가 선다`() = joint { j ->
         GuideSession.startJourney(plan(taxiIn = true, egress = EgressKind.exit))
         settle()
-        GuideSession.journeyAction(JourneyEvent.TaxiDropped)
+        j.w.model.debugArrive()
         settle()
         after(610)
         assertPhase(j, JourneyPhase.Running(JourneyStage.access))
@@ -358,27 +358,13 @@ class GuideSessionJourneyTest {
         assertNull(GuideSession.journeyUi.value)
     }
 
-    // ── 사례 4: 버튼 사건과 자동 도착 경쟁 ──
+    // ── 사례 4: 겹친 도착 ──
 
-    @Test fun `택시 확정 도착이 먼저 오면 늦은 자동차에서 내렸어요는 효과가 없다`() = joint { j ->
-        GuideSession.startJourney(plan(taxiIn = true, egress = EgressKind.exit))
-        settle()
-        carToArrival(j.w) { j.phase != JourneyPhase.Running(JourneyStage.taxiIn) }
-        assertPhase(j, JourneyPhase.Transitioning(JourneyStage.access))
-        GuideSession.journeyAction(JourneyEvent.TaxiDropped)
-        settle()
-        assertPhase(j, JourneyPhase.Transitioning(JourneyStage.access), "늦은 버튼은 두 번째 전이를 만들지 않는다")
-        after(610)
-        assertPhase(j, JourneyPhase.Running(JourneyStage.access))
-        assertEquals(2, j.w.controller.starts, "택시 한 번 + 접근 도보 한 번뿐이다")
-        assertEquals(1, j.coordinateCalls, "인계 준비도 한 번뿐이다")
-    }
-
-    @Test fun `버튼이 먼저면 같은 택시 세션의 늦은 도착 콜백은 token 불일치로 버려진다`() = joint { j ->
+    @Test fun `같은 택시 세션의 도착 콜백이 두 번 와도 token 불일치로 한 번만 넘어간다`() = joint { j ->
         GuideSession.startJourney(plan(taxiIn = true, egress = EgressKind.exit))
         settle()
         val lateArrival = assertNotNull(j.w.model.onSessionEnd, "택시 단계 종료 훅")
-        GuideSession.journeyAction(JourneyEvent.TaxiDropped)
+        j.w.model.debugArrive()
         settle()
         assertPhase(j, JourneyPhase.Transitioning(JourneyStage.access))
         lateArrival(BeaconEndReason.arrived)
@@ -395,7 +381,7 @@ class GuideSessionJourneyTest {
     @Test fun `앞 단계의 늦은 종료 콜백은 다음 단계 시작 뒤에 와도 무시된다`() = joint { j ->
         GuideSession.startJourney(plan(taxiIn = true, egress = EgressKind.exit))
         settle()
-        GuideSession.journeyAction(JourneyEvent.TaxiDropped)
+        j.w.model.debugArrive()
         settle()
         after(610)
         val accessEnd = assertNotNull(j.w.model.onSessionEnd, "접근 도보 종료 훅")
@@ -449,10 +435,10 @@ class GuideSessionJourneyTest {
         settle()
         j.w.perms.location = LocationPermission.None
         j.w.perms.requestResult = LocationPermission.None
-        GuideSession.journeyAction(JourneyEvent.TaxiDropped)
+        j.w.model.debugArrive()
         settle()
-        j.w.speaker.isSpeaking = true  // 도보 모델의 원인·다리 통지가 아직 낭독 중
         after(610)
+        j.w.speaker.isSpeaking = true  // 도보 모델의 원인·다리 통지가 아직 낭독 중(앞 도착 문장이 끝난 뒤에 켠다)
         val reason = j.w.catalog.get("beacon.denied")
         assertTrue(
             j.w.speaker.spoken.contains(j.w.catalog.get("android.journey.accessFailedWith", reason) to true),
@@ -557,7 +543,7 @@ class GuideSessionJourneyTest {
     @Test fun `안내 종료는 도는 도보 세션을 정지음과 함께 멈추고 여정을 끝낸다`() = joint { j ->
         GuideSession.startJourney(plan(taxiIn = true, egress = EgressKind.exit))
         settle()
-        GuideSession.journeyAction(JourneyEvent.TaxiDropped)
+        j.w.model.debugArrive()
         settle()
         after(610)
         assertPhase(j, JourneyPhase.Running(JourneyStage.access))
@@ -671,7 +657,7 @@ class GuideSessionJourneyTest {
         assertEquals(0, rig.shutdowns)
 
         // 택시 → 접근 도보 경계: 보유자가 새 세대(2)로 서비스를 이어받는다.
-        GuideSession.journeyAction(JourneyEvent.TaxiDropped)
+        j.w.model.debugArrive()
         settle()
         rig.runPosts()
         assertEquals(0, rig.shutdowns, "경계에서 서비스를 내리지 않는다")
@@ -724,7 +710,7 @@ class GuideSessionJourneyTest {
         val rig = assertNotNull(j.rig)
         GuideSession.startJourney(plan(taxiIn = true, egress = EgressKind.exit))
         settle()
-        GuideSession.journeyAction(JourneyEvent.TaxiDropped)
+        j.w.model.debugArrive()
         settle()
         rig.runPosts()
         assertPhase(j, JourneyPhase.Transitioning(JourneyStage.access))
@@ -777,7 +763,7 @@ class GuideSessionJourneyTest {
         val rig = assertNotNull(j.rig)
         GuideSession.startJourney(plan(taxiIn = true, egress = EgressKind.exit))
         settle()
-        GuideSession.journeyAction(JourneyEvent.TaxiDropped)
+        j.w.model.debugArrive()
         settle()
         rig.runPosts()
         after(610)

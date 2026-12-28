@@ -66,8 +66,6 @@ private func event(_ e: StepFile.Event) -> JourneyEvent {
         case "startFailed": .stageEnded(.startFailed)
         default: .stageEnded(.ended)
         }
-    case "taxiDropped": .taxiDropped
-    case "taxiBoarded": .taxiBoarded
     case "rideCompleted": .rideCompleted
     case "transitStopped": .transitStopped
     case "prepared": .prepared(stage(e.stage ?? ""))

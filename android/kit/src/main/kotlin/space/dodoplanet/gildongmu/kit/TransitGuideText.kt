@@ -399,9 +399,6 @@ fun transitPrewalkStartLine(isEn: Boolean, station: TransitLabel, minutes: Int):
 fun transitPrewalkArrivedLine(isEn: Boolean, station: TransitLabel): TransitTextLine =
     makeLine(isEn, "prewalkArrived", listOf(station)) { it }
 
-fun transitPrewalkArrivedButtonLine(isEn: Boolean, station: TransitLabel): TransitTextLine =
-    makeLine(isEn, "prewalkArrivedButton", listOf(station)) { it }
-
 // MARK: - 역 상세 열기(E33)
 
 /** 상태 문장 로터 액션 "{역} 상세 보기". 판정은 다른 descriptor와 같다 — 영문이 없으면 `lang: "ko"`. */
@@ -444,7 +441,7 @@ val transitTextKeys: List<String> = listOf(
     "currentStation",
     "bound", "expressCheck", "expressStopsAt", "expressSkipsAlight", "exitBound", "exitBoundSentence", "departed", "terminatesEarly",
     "viaBoard", "viaAlight", "viaCurrent", "overviewLeg", "overviewLegBus", "overviewLegUnnamed", "overviewLegUnnamedBus", "arrivalTitle", "arrivalTitleGuess", "stateArrived",
-    "prewalkStart", "prewalkArrived", "prewalkArrivedButton",
+    "prewalkStart", "prewalkArrived",
     "openStation",
     "remainingStops", "remainingTransfers", "remainingNoTransfers", "remainingMinutes",
     "remainingArrival", "remainingWalk",

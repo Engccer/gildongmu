@@ -502,10 +502,6 @@ export function prewalkArrivedLine(isEn: boolean, station: TransitLabel): Transi
   return line(isEn, "prewalkArrived", [station], (v) => v);
 }
 
-export function prewalkArrivedButtonLine(isEn: boolean, station: TransitLabel): TransitTextLine {
-  return line(isEn, "prewalkArrivedButton", [station], (v) => v);
-}
-
 /**
  * 역 상세 열기 액션 라벨 "{역} 상세 보기"(E33, iOS 상태 문장 로터 액션). 판정은 다른 descriptor와 같다(영문이
  * 없으면 `lang: "ko"`). 웹 소비자는 아직 없다(웹 세션이 뷰 수명이라 미연결, spec
@@ -605,7 +601,6 @@ export const TRANSIT_TEXT_KEYS = [
   "stateArrived",
   "prewalkStart",
   "prewalkArrived",
-  "prewalkArrivedButton",
   "openStation",
   "remainingStops",
   "remainingTransfers",

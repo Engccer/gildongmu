@@ -23691,26 +23691,6 @@
         }
       }
     },
-    "ios.journey.taxiBoarded": {
-      "localizations": {
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "자동차에 탔어요"
-          }
-        }
-      }
-    },
-    "ios.journey.taxiDropped": {
-      "localizations": {
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "자동차에서 내렸어요"
-          }
-        }
-      }
-    },
     "ios.journey.taxiIn": {
       "localizations": {
         "ko": {
@@ -39847,86 +39827,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "停留所名をもう少し長く入力してください。"
-          }
-        }
-      }
-    },
-    "journey.taxiBoarded": {
-      "localizations": {
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "자동차에 탔어요"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "I got in the car"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ya subí al coche"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Je suis monté en voiture"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sono salito in auto"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "車に乗りました"
-          }
-        }
-      }
-    },
-    "journey.taxiDropped": {
-      "localizations": {
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "자동차에서 내렸어요"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "I got out of the car"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ya bajé del coche"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Je suis descendu de la voiture"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sono sceso dall’auto"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "車を降りました"
           }
         }
       }
@@ -56451,126 +56351,6 @@
         }
       }
     },
-    "transitGuide.arrivalAskNext": {
-      "localizations": {
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "다음 구간으로 넘어갈까요?"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Move on to the next segment?"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "¿Pasar al tramo siguiente?"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Passer au segment suivant ?"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Passare alla tratta successiva?"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "次の区間に進みますか？"
-          }
-        }
-      }
-    },
-    "transitGuide.arrivalAskStop": {
-      "localizations": {
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "안내를 종료할까요?"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "End guidance?"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "¿Detener la guía?"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Arrêter le guidage ?"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fermare la guida?"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "案内を停止しますか？"
-          }
-        }
-      }
-    },
-    "transitGuide.arrivalLater": {
-      "localizations": {
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "나중에"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Later"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Más tarde"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Plus tard"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Più tardi"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "後で"
-          }
-        }
-      }
-    },
     "transitGuide.arrivalTitle": {
       "localizations": {
         "ko": {
@@ -56651,46 +56431,6 @@
         }
       }
     },
-    "transitGuide.arrived": {
-      "localizations": {
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "내리신 뒤 다음 구간 안내 시작 버튼을 눌러 주세요."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "After getting off, press Start next segment guidance."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Al bajar, pulse Iniciar guía del tramo siguiente."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Une fois descendu, appuyez sur Démarrer le guidage du segment suivant."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dopo essere sceso, premi Avvia la guida della tratta successiva."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "降りたら「次の区間の案内を開始」を押してください。"
-          }
-        }
-      }
-    },
     "transitGuide.arrivedAtBoardStop": {
       "localizations": {
         "ko": {
@@ -56767,126 +56507,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@番バスが到着。乗車してください。"
-          }
-        }
-      }
-    },
-    "transitGuide.arrivedGuess": {
-      "localizations": {
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "내리셨으면 다음 구간 안내 시작 버튼을 눌러 주세요."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "If you got off, press Start next segment guidance."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Si ha bajado, pulse Iniciar guía del tramo siguiente."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Si vous êtes descendu, appuyez sur Démarrer le guidage du segment suivant."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Se sei sceso, premi Avvia la guida della tratta successiva."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "降りていれば「次の区間の案内を開始」を押してください。"
-          }
-        }
-      }
-    },
-    "transitGuide.arrivedGuessWalkNext": {
-      "localizations": {
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "내리셨으면 남은 도보 안내 시작 버튼을 눌러 주세요. 목적지까지 도보 %1$@분."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "If you got off, press Start remaining walk guidance. %1$@ min walk to your destination."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Si ha bajado, pulse Iniciar guía a pie restante. %1$@ min a pie hasta su destino."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Si vous êtes descendu, appuyez sur Démarrer le guidage à pied restant. %1$@ min à pied jusqu'à destination."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Se sei sceso, premi Avvia guida a piedi restante. %1$@ min a piedi fino a destinazione."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "降りていれば「残りの徒歩案内を開始」を押してください。目的地まで徒歩%1$@分。"
-          }
-        }
-      }
-    },
-    "transitGuide.arrivedWalkNext": {
-      "localizations": {
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "내리신 뒤 남은 도보 안내 시작 버튼을 눌러 주세요. 목적지까지 도보 %1$@분."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "After getting off, press Start remaining walk guidance. %1$@ min walk to your destination."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Al bajar, pulse Iniciar guía a pie restante. %1$@ min a pie hasta su destino."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Une fois descendu, appuyez sur Démarrer le guidage à pied restant. %1$@ min à pied jusqu'à destination."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dopo essere sceso, premi Avvia guida a piedi restante. %1$@ min a piedi fino a destinazione."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "降りたら「残りの徒歩案内を開始」を押してください。目的地まで徒歩%1$@分。"
           }
         }
       }
@@ -58451,46 +58071,6 @@
         }
       }
     },
-    "transitGuide.doneWalk": {
-      "localizations": {
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "대중교통 구간이 끝났습니다. 목적지까지 도보 %1$@분."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Transit portion complete. %1$@ min walk to your destination."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tramo de transporte completado. %1$@ min a pie hasta tu destino."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Partie transport terminée. %1$@ min à pied jusqu'à destination."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Parte in mezzi completata. %1$@ min a piedi fino a destinazione."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "公共交通区間が終わりました。目的地まで徒歩%1$@分。"
-          }
-        }
-      }
-    },
     "transitGuide.exitBound": {
       "localizations": {
         "ko": {
@@ -58931,46 +58511,6 @@
         }
       }
     },
-    "transitGuide.nextLeg": {
-      "localizations": {
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "다음: %1$@"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Next: %1$@"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Siguiente: %1$@"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Suivant : %1$@"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Prossima: %1$@"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "次: %1$@"
-          }
-        }
-      }
-    },
     "transitGuide.noArrivalInfo": {
       "localizations": {
         "ko": {
@@ -59291,46 +58831,6 @@
         }
       }
     },
-    "transitGuide.overviewLegDone": {
-      "localizations": {
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "완료"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "done"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "completado"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "terminé"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "completata"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "完了"
-          }
-        }
-      }
-    },
     "transitGuide.overviewLegUnnamed": {
       "localizations": {
         "ko": {
@@ -59407,46 +58907,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "バス、%1$@から%2$@まで"
-          }
-        }
-      }
-    },
-    "transitGuide.overviewLegUpcoming": {
-      "localizations": {
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "예정"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "upcoming"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "pendiente"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "à venir"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "successiva"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "予定"
           }
         }
       }
@@ -59567,46 +59027,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "乗車駅 %1$@ に到着しました。"
-          }
-        }
-      }
-    },
-    "transitGuide.prewalkArrivedButton": {
-      "localizations": {
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ 도착"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Arrived at %1$@"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Llegada a %1$@"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Arrivé à %1$@"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Arrivato a %1$@"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ 到着"
           }
         }
       }
@@ -61327,46 +60747,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "リアルタイム信号が回復しました。"
-          }
-        }
-      }
-    },
-    "transitGuide.startNextLeg": {
-      "localizations": {
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "다음 구간 안내 시작"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Start next segment guidance"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Iniciar guía del tramo siguiente"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Démarrer le guidage du segment suivant"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Avvia la guida della tratta successiva"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "次の区間の案内を開始"
           }
         }
       }

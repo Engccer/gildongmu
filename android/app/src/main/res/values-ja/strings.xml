@@ -994,8 +994,6 @@
     <string name="journey_stopPlace">%1$s停留所</string>
     <string name="journey_stopSearchFailed">停留所を読み込めませんでした。</string>
     <string name="journey_stopSearchTruncated">停留所名をもう少し長く入力してください。</string>
-    <string name="journey_taxiBoarded">車に乗りました</string>
-    <string name="journey_taxiDropped">車を降りました</string>
     <string name="journey_taxiIn">車で%1$s駅まで%2$s分、タクシー料金約%3$sウォン</string>
     <string name="journey_taxiInStop">車で%1$sまで%2$s分、タクシー料金約%3$sウォン</string>
     <string name="journey_taxiOutFailed">車のルートを読み込めませんでした。</string>
@@ -1409,17 +1407,10 @@
     <string name="transitGuide_approxNote">最も近いバスを基準にした推定です。</string>
     <string name="transitGuide_approxNoteLanes">推奨路線のうち最も近いバスを基準にした推定です。</string>
     <string name="transitGuide_approxVehicleChanged">別の車両基準に変わりました。</string>
-    <string name="transitGuide_arrivalAskNext">次の区間に進みますか？</string>
-    <string name="transitGuide_arrivalAskStop">案内を停止しますか？</string>
-    <string name="transitGuide_arrivalLater">後で</string>
     <string name="transitGuide_arrivalTitle">%1$sに到着しました。</string>
     <string name="transitGuide_arrivalTitleGuess">%1$sに到着したようです。</string>
-    <string name="transitGuide_arrived">降りたら「次の区間の案内を開始」を押してください。</string>
     <string name="transitGuide_arrivedAtBoardStop">%1$sが到着。乗車してください。</string>
     <string name="transitGuide_arrivedAtBoardStopBus">%1$s番バスが到着。乗車してください。</string>
-    <string name="transitGuide_arrivedGuess">降りていれば「次の区間の案内を開始」を押してください。</string>
-    <string name="transitGuide_arrivedGuessWalkNext">降りていれば「残りの徒歩案内を開始」を押してください。目的地まで徒歩%1$s分。</string>
-    <string name="transitGuide_arrivedWalkNext">降りたら「残りの徒歩案内を開始」を押してください。目的地まで徒歩%1$s分。</string>
     <string name="transitGuide_arrivingAtAlightStop">次の停留所、%1$sで降りてください。</string>
     <string name="transitGuide_arrivingAtAlightStopUnnamed">次の停留所で降りてください。</string>
     <string name="transitGuide_arrivingAtBoardStop">%1$sがまもなく到着します。</string>
@@ -1459,7 +1450,6 @@
     <string name="transitGuide_departed">%1$s分前に確認</string>
     <string name="transitGuide_directionCheck">方面を確認してください。</string>
     <string name="transitGuide_done">到着しました。</string>
-    <string name="transitGuide_doneWalk">公共交通区間が終わりました。目的地まで徒歩%1$s分。</string>
     <string name="transitGuide_exitBound">%1$s番出口方面</string>
     <string name="transitGuide_exitBoundSentence">%1$s番出口方面。</string>
     <string name="transitGuide_expressCheck">急行、%1$s停車の確認が必要</string>
@@ -1471,7 +1461,6 @@
     <string name="transitGuide_idlePaused">しばらく操作がなかったため、列車の照会を一時停止しました。</string>
     <string name="transitGuide_lastUpdated">%1$s 時点。</string>
     <string name="transitGuide_neverSeen">ご乗車の車両が見つかりません。別の車両に乗り換えた場合は、乗車変更を押してください。</string>
-    <string name="transitGuide_nextLeg">次: %1$s</string>
     <string name="transitGuide_noArrivalInfo">到着情報なし。</string>
     <string name="transitGuide_noCandidates">まだ到着予定の車両がありません</string>
     <string name="transitGuide_noCandidatesAboard">この駅にいる列車が見つかりません。</string>
@@ -1480,14 +1469,11 @@
     <string name="transitGuide_openStation">%1$sの詳細を見る</string>
     <string name="transitGuide_overviewLeg">地下鉄%1$s、%2$sから%3$sまで</string>
     <string name="transitGuide_overviewLegBus">%1$s番バス、%2$sから%3$sまで</string>
-    <string name="transitGuide_overviewLegDone">完了</string>
     <string name="transitGuide_overviewLegUnnamed">地下鉄、%1$sから%2$sまで</string>
     <string name="transitGuide_overviewLegUnnamedBus">バス、%1$sから%2$sまで</string>
-    <string name="transitGuide_overviewLegUpcoming">予定</string>
     <string name="transitGuide_overviewOrdinal">%1$s区間中%2$s番目の区間。</string>
     <string name="transitGuide_pickAnotherStation">別の駅を選択</string>
     <string name="transitGuide_prewalkArrived">乗車駅 %1$s に到着しました。</string>
-    <string name="transitGuide_prewalkArrivedButton">%1$s 到着</string>
     <string name="transitGuide_prewalkCancelled">公共交通案内は開始していません。</string>
     <string name="transitGuide_prewalkStart">乗車駅 %1$s まで徒歩 %2$s 分。先に徒歩案内を開始します。</string>
     <string name="transitGuide_prewalkUnavailable">徒歩案内を開始できないため、そのまま乗車待ちに進みます。</string>
@@ -1531,7 +1517,6 @@
     <string name="transitGuide_selectedVehicle">選択した車両: %1$s。</string>
     <string name="transitGuide_signalLost">車両の信号が見つかりません。</string>
     <string name="transitGuide_signalRecovered">リアルタイム信号が回復しました。</string>
-    <string name="transitGuide_startNextLeg">次の区間の案内を開始</string>
     <string name="transitGuide_startThisLeg">この区間の案内を開始</string>
     <string name="transitGuide_started">公共交通の案内を開始します。乗車区間%1$s件。</string>
     <string name="transitGuide_startedAt">%1$sまで公共交通の案内を開始します。乗車区間%2$s件。</string>

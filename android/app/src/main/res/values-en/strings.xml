@@ -994,8 +994,6 @@
     <string name="journey_stopPlace">%1$s stop</string>
     <string name="journey_stopSearchFailed">Couldn\'t load bus stops.</string>
     <string name="journey_stopSearchTruncated">Type a longer bus stop name.</string>
-    <string name="journey_taxiBoarded">I got in the car</string>
-    <string name="journey_taxiDropped">I got out of the car</string>
     <string name="journey_taxiIn">By car to %1$s Station, %2$s min, taxi fare about %3$s won</string>
     <string name="journey_taxiInStop">By car to %1$s, %2$s min, taxi fare about %3$s won</string>
     <string name="journey_taxiOutFailed">Couldn\'t load the car route.</string>
@@ -1409,17 +1407,10 @@
     <string name="transitGuide_approxNote">Estimated from the nearest bus.</string>
     <string name="transitGuide_approxNoteLanes">Estimated from the nearest bus on the recommended route.</string>
     <string name="transitGuide_approxVehicleChanged">Now tracking a different vehicle.</string>
-    <string name="transitGuide_arrivalAskNext">Move on to the next segment?</string>
-    <string name="transitGuide_arrivalAskStop">End guidance?</string>
-    <string name="transitGuide_arrivalLater">Later</string>
     <string name="transitGuide_arrivalTitle">Arrived at %1$s.</string>
     <string name="transitGuide_arrivalTitleGuess">You seem to have arrived at %1$s.</string>
-    <string name="transitGuide_arrived">After getting off, press Start next segment guidance.</string>
     <string name="transitGuide_arrivedAtBoardStop">%1$s has arrived. Board now.</string>
     <string name="transitGuide_arrivedAtBoardStopBus">Bus %1$s has arrived. Board now.</string>
-    <string name="transitGuide_arrivedGuess">If you got off, press Start next segment guidance.</string>
-    <string name="transitGuide_arrivedGuessWalkNext">If you got off, press Start remaining walk guidance. %1$s min walk to your destination.</string>
-    <string name="transitGuide_arrivedWalkNext">After getting off, press Start remaining walk guidance. %1$s min walk to your destination.</string>
     <string name="transitGuide_arrivingAtAlightStop">Get off at the next stop, %1$s.</string>
     <string name="transitGuide_arrivingAtAlightStopUnnamed">Get off at the next stop.</string>
     <string name="transitGuide_arrivingAtBoardStop">%1$s is arriving soon.</string>
@@ -1459,7 +1450,6 @@
     <string name="transitGuide_departed">seen %1$s min ago</string>
     <string name="transitGuide_directionCheck">Please check the direction.</string>
     <string name="transitGuide_done">You have arrived.</string>
-    <string name="transitGuide_doneWalk">Transit portion complete. %1$s min walk to your destination.</string>
     <string name="transitGuide_exitBound">toward Exit %1$s</string>
     <string name="transitGuide_exitBoundSentence">Toward Exit %1$s.</string>
     <string name="transitGuide_expressCheck">Express, check whether it stops at %1$s</string>
@@ -1471,7 +1461,6 @@
     <string name="transitGuide_idlePaused">There has been no activity for a while, so train lookups are paused.</string>
     <string name="transitGuide_lastUpdated">As of %1$s.</string>
     <string name="transitGuide_neverSeen">We can\'t find the vehicle you boarded. If you took a different one, press Choose a different train or bus.</string>
-    <string name="transitGuide_nextLeg">Next: %1$s</string>
     <string name="transitGuide_noArrivalInfo">No arrival information.</string>
     <string name="transitGuide_noCandidates">No arriving vehicles yet</string>
     <string name="transitGuide_noCandidatesAboard">No train at this station is showing in the list.</string>
@@ -1480,14 +1469,11 @@
     <string name="transitGuide_openStation">View details for %1$s</string>
     <string name="transitGuide_overviewLeg">Subway %1$s, %2$s to %3$s</string>
     <string name="transitGuide_overviewLegBus">Bus %1$s, %2$s to %3$s</string>
-    <string name="transitGuide_overviewLegDone">done</string>
     <string name="transitGuide_overviewLegUnnamed">Subway, %1$s to %2$s</string>
     <string name="transitGuide_overviewLegUnnamedBus">Bus, %1$s to %2$s</string>
-    <string name="transitGuide_overviewLegUpcoming">upcoming</string>
     <string name="transitGuide_overviewOrdinal">Segment %2$s of %1$s.</string>
     <string name="transitGuide_pickAnotherStation">Choose another station</string>
     <string name="transitGuide_prewalkArrived">Arrived at boarding stop %1$s.</string>
-    <string name="transitGuide_prewalkArrivedButton">Arrived at %1$s</string>
     <string name="transitGuide_prewalkCancelled">Transit guidance was not started.</string>
     <string name="transitGuide_prewalkStart">%2$s min walk to boarding stop %1$s. Walking guidance starts first.</string>
     <string name="transitGuide_prewalkUnavailable">Couldn\'t start walking guidance, so going straight to waiting for your ride.</string>
@@ -1531,7 +1517,6 @@
     <string name="transitGuide_selectedVehicle">Selected vehicle: %1$s.</string>
     <string name="transitGuide_signalLost">Vehicle signal not found.</string>
     <string name="transitGuide_signalRecovered">Live signal restored.</string>
-    <string name="transitGuide_startNextLeg">Start next segment guidance</string>
     <string name="transitGuide_startThisLeg">Start guidance for this segment</string>
     <string name="transitGuide_started">Starting transit guidance. {1, plural, one {%1$s ride segment} other {%1$s ride segments}}.</string>
     <string name="transitGuide_startedAt">Starting transit guidance to %1$s. {2, plural, one {%2$s ride segment} other {%2$s ride segments}}.</string>

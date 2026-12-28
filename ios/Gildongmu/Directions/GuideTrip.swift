@@ -133,7 +133,7 @@ extension GuideTrip {
         case .taxiIn: return carSummary(to: plan?.boardLabel, plan?.variant.taxiIn)
         case .accessWalk: return plan?.boardLabel.map { appLocalized("transitGuide.segmentWalk", $0) } ?? ""
         case .egressWalk: return plan?.egress.map { appLocalized("transitGuide.segmentWalk", $0.placeName) } ?? ""
-        case .taxiOut: return carSummary(to: plan?.destLabel, plan?.egress?.taxiOut)
+        case .taxiOut: return carSummary(to: plan?.finalDest.spokenLabel, plan?.egress?.taxiOut)
         }
     }
 

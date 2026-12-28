@@ -31,9 +31,6 @@ private struct RecoveryCase: Decodable, Sendable, CustomTestStringConvertible {
     let name: String
     let fn: String
     let expected: Expected?
-    let phase: String?
-    let untrackable: Bool?
-    let inJourney: Bool?
     let legs: [Leg]?
     let candidates: [[Leg]?]?
     let recommended: Route?
@@ -81,17 +78,12 @@ private func transitRoute(_ r: RecoveryCase.Route) -> TransitRoute {
 
 struct TransitRecoverySharedTests {
     @Test func fixtureIsLoaded() {
-        #expect(loadRecoveryCases().count >= 27)
+        #expect(loadRecoveryCases().count >= 17)
     }
 
     @Test(arguments: loadRecoveryCases())
     fileprivate func sharedCase(_ c: RecoveryCase) throws {
         switch c.fn {
-        case "offered":
-            let raw = try #require(c.phase)
-            let phase = try #require(TransitPhase(rawValue: raw))
-            #expect(.flag(transitRecoveryOffered(
-                phase: phase, untrackable: try #require(c.untrackable), inJourney: try #require(c.inJourney))) == c.expected)
         case "origin":
             let word = switch transitRecoveryOrigin(guideLeg(try #require(c.legs?.first))) {
             case .deviceFix: "deviceFix"

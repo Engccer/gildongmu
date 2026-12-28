@@ -994,8 +994,6 @@
     <string name="journey_stopPlace">parada %1$s</string>
     <string name="journey_stopSearchFailed">No se pudieron cargar las paradas.</string>
     <string name="journey_stopSearchTruncated">Escriba un nombre de parada más largo.</string>
-    <string name="journey_taxiBoarded">Ya subí al coche</string>
-    <string name="journey_taxiDropped">Ya bajé del coche</string>
     <string name="journey_taxiIn">En coche hasta la estación %1$s, %2$s min, taxi aprox. %3$s wones</string>
     <string name="journey_taxiInStop">En coche hasta %1$s, %2$s min, taxi aprox. %3$s wones</string>
     <string name="journey_taxiOutFailed">No se pudo cargar la ruta en coche.</string>
@@ -1409,17 +1407,10 @@
     <string name="transitGuide_approxNote">Estimación basada en el autobús más cercano.</string>
     <string name="transitGuide_approxNoteLanes">Estimación basada en el autobús más cercano de la línea recomendada.</string>
     <string name="transitGuide_approxVehicleChanged">Ahora se sigue otro vehículo.</string>
-    <string name="transitGuide_arrivalAskNext">¿Pasar al tramo siguiente?</string>
-    <string name="transitGuide_arrivalAskStop">¿Detener la guía?</string>
-    <string name="transitGuide_arrivalLater">Más tarde</string>
     <string name="transitGuide_arrivalTitle">Ha llegado a %1$s.</string>
     <string name="transitGuide_arrivalTitleGuess">Parece que ha llegado a %1$s.</string>
-    <string name="transitGuide_arrived">Al bajar, pulse Iniciar guía del tramo siguiente.</string>
     <string name="transitGuide_arrivedAtBoardStop">%1$s ha llegado. Suba ahora.</string>
     <string name="transitGuide_arrivedAtBoardStopBus">El autobús %1$s ha llegado. Suba ahora.</string>
-    <string name="transitGuide_arrivedGuess">Si ha bajado, pulse Iniciar guía del tramo siguiente.</string>
-    <string name="transitGuide_arrivedGuessWalkNext">Si ha bajado, pulse Iniciar guía a pie restante. %1$s min a pie hasta su destino.</string>
-    <string name="transitGuide_arrivedWalkNext">Al bajar, pulse Iniciar guía a pie restante. %1$s min a pie hasta su destino.</string>
     <string name="transitGuide_arrivingAtAlightStop">Bájese en la próxima parada, %1$s.</string>
     <string name="transitGuide_arrivingAtAlightStopUnnamed">Bájese en la próxima parada.</string>
     <string name="transitGuide_arrivingAtBoardStop">%1$s llegará pronto.</string>
@@ -1459,7 +1450,6 @@
     <string name="transitGuide_departed">visto hace %1$s min</string>
     <string name="transitGuide_directionCheck">Comprueba la dirección.</string>
     <string name="transitGuide_done">Has llegado.</string>
-    <string name="transitGuide_doneWalk">Tramo de transporte completado. %1$s min a pie hasta tu destino.</string>
     <string name="transitGuide_exitBound">hacia la salida %1$s</string>
     <string name="transitGuide_exitBoundSentence">Hacia la salida %1$s.</string>
     <string name="transitGuide_expressCheck">Expreso, comprueba si para en %1$s</string>
@@ -1471,7 +1461,6 @@
     <string name="transitGuide_idlePaused">No ha habido actividad durante un rato, así que la consulta de trenes está en pausa.</string>
     <string name="transitGuide_lastUpdated">A las %1$s.</string>
     <string name="transitGuide_neverSeen">No encontramos el vehículo en el que subiste. Si tomaste otro, usa Cambiar embarque.</string>
-    <string name="transitGuide_nextLeg">Siguiente: %1$s</string>
     <string name="transitGuide_noArrivalInfo">Sin información de llegada.</string>
     <string name="transitGuide_noCandidates">Aún no hay vehículos en camino</string>
     <string name="transitGuide_noCandidatesAboard">No aparece ningún tren en esta estación.</string>
@@ -1480,14 +1469,11 @@
     <string name="transitGuide_openStation">Ver detalles de %1$s</string>
     <string name="transitGuide_overviewLeg">Metro %1$s, de %2$s a %3$s</string>
     <string name="transitGuide_overviewLegBus">Autobús %1$s, de %2$s a %3$s</string>
-    <string name="transitGuide_overviewLegDone">completado</string>
     <string name="transitGuide_overviewLegUnnamed">Metro, de %1$s a %2$s</string>
     <string name="transitGuide_overviewLegUnnamedBus">Autobús, de %1$s a %2$s</string>
-    <string name="transitGuide_overviewLegUpcoming">pendiente</string>
     <string name="transitGuide_overviewOrdinal">Tramo %2$s de %1$s.</string>
     <string name="transitGuide_pickAnotherStation">Elegir otra estación</string>
     <string name="transitGuide_prewalkArrived">Ha llegado a la parada de embarque %1$s.</string>
-    <string name="transitGuide_prewalkArrivedButton">Llegada a %1$s</string>
     <string name="transitGuide_prewalkCancelled">La guía de transporte público no se inició.</string>
     <string name="transitGuide_prewalkStart">%2$s min a pie hasta la parada de embarque %1$s. Primero comienza la guía a pie.</string>
     <string name="transitGuide_prewalkUnavailable">No se pudo iniciar la guía a pie; se pasa directamente a la espera de embarque.</string>
@@ -1531,7 +1517,6 @@
     <string name="transitGuide_selectedVehicle">Vehículo seleccionado: %1$s.</string>
     <string name="transitGuide_signalLost">No se encuentra la señal del vehículo.</string>
     <string name="transitGuide_signalRecovered">Señal en vivo restablecida.</string>
-    <string name="transitGuide_startNextLeg">Iniciar guía del tramo siguiente</string>
     <string name="transitGuide_startThisLeg">Iniciar guía de este tramo</string>
     <string name="transitGuide_started">Iniciando la guía de transporte público. {1, plural, one {%1$s tramo} other {%1$s tramos}}.</string>
     <string name="transitGuide_startedAt">Iniciando la guía de transporte público hasta %1$s. {2, plural, one {%2$s tramo} other {%2$s tramos}}.</string>

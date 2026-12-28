@@ -51,8 +51,6 @@ class JourneyStepSharedTest {
             "startFailed" -> JourneyEvent.StageEnded(JourneyStageEnd.startFailed)
             else -> JourneyEvent.StageEnded(JourneyStageEnd.ended)
         }
-        "taxiDropped" -> JourneyEvent.TaxiDropped
-        "taxiBoarded" -> JourneyEvent.TaxiBoarded
         "rideCompleted" -> JourneyEvent.RideCompleted
         "transitStopped" -> JourneyEvent.TransitStopped
         "prepared" -> JourneyEvent.Prepared(stage(e.stage ?: ""))

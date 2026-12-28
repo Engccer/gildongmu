@@ -48,6 +48,10 @@ describe("도보 목적지 이름은 통지 언어로 판정한다(A55)", () => 
     expect(band).toContain("let beaconDest = beacon.spokenDestinationName ?? beacon.destinationLabel");
     expect(band).toContain("?? transit.spokenDestinationName ?? transit.destinationLabel)");
     expect(band).toContain("destChangeLabel: transit.pendingDestChange?.spokenLabel,");
+    // 목적지까지 자동차로 가는 구간의 줄도 같은 이름을 쓴다.
+    expect(readFileSync(join(DIR, "GuideTrip.swift"), "utf8")).toContain(
+      "case .taxiOut: return carSummary(to: plan?.finalDest.spokenLabel, plan?.egress?.taxiOut)",
+    );
     const names = readFileSync(join(DIR, "GuideOverviewSheet.swift"), "utf8");
     expect(names).toContain("TransitWalkLegText.destinationName(label: label, roman: roman, english: transitGuideIsEn) ?? label");
     expect(band).not.toMatch(/appLocalized\([^()]*beacon\.destinationLabel/);

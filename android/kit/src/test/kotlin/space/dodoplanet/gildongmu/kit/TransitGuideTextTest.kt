@@ -82,7 +82,6 @@ class TransitGuideTextTest {
             "arrivalTitle" -> transitArrivalTitleLine(e, need(c.station, "station", c), need(c.certain, "certain", c))
             "prewalkStart" -> transitPrewalkStartLine(e, need(c.station, "station", c), need(c.minutes, "minutes", c))
             "prewalkArrived" -> transitPrewalkArrivedLine(e, need(c.station, "station", c))
-            "prewalkArrivedButton" -> transitPrewalkArrivedButtonLine(e, need(c.station, "station", c))
             "openStation" -> transitOpenStationLine(e, need(c.station, "station", c))
             else -> fail("미지 fn: ${c.fn}")
         }

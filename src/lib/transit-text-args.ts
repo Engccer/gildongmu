@@ -72,7 +72,6 @@ export const TRANSIT_TEXT_ARG_NAMES: Record<string, readonly string[]> = {
   remainingWalk: ["minutes"],
   prewalkStart: ["station", "minutes"],
   prewalkArrived: ["station"],
-  prewalkArrivedButton: ["station"],
   openStation: ["station"],
 };
 

@@ -498,8 +498,6 @@
       "egressStand": "택시 승강장에서 택시로 {minutes}분, 택시 요금 약 {fare}원",
       "egressNone": "내린 역에서 자동차로 {minutes}분, 택시 요금 약 {fare}원",
       "egressLookupFailed": "출구 정보를 불러오지 못했습니다. 내린 역에서 자동차로 {minutes}분, 택시 요금 약 {fare}원",
-      "taxiDropped": "자동차에서 내렸어요",
-      "taxiBoarded": "자동차에 탔어요",
       "arrivedStation": "{station}역에 도착했습니다.",
       "taxiOutFailed": "자동차 경로를 불러오지 못했습니다.",
       "egressStartFailed": "출구까지 도보 안내를 시작하지 못했습니다.",
