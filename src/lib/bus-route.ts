@@ -13,7 +13,7 @@ import { fetchSeoulLineStops, searchSeoulRoutesByNo } from "./providers/seoul-bu
 import { fetchTagoLineStops, fetchTagoRouteInterval, searchTagoRoutesByNo } from "./providers/tago-bus";
 import { busRouteTypeEn } from "./data-terms-en";
 import { romanNameOf } from "./romanize";
-import { judgeTagoCityCoverage, tagoCityCodeOf } from "./tago-coverage";
+import { JEJU_CODE, judgeTagoCityCoverage, tagoCityCodeOf } from "./tago-coverage";
 import type { BusLine, BusLineStop, BusSource, Coord } from "./types";
 
 /** 노선이 「내 근처를 지난다」고 볼 거리(m): 같은 번호가 여러 지역에 있을 때 고르는 기준. */
@@ -134,7 +134,8 @@ export async function lookupBusRoute(q: BusRouteQuery, deps: BusRouteDeps): Prom
       local = "seoul";
     } else {
       if (fromTable && region) {
-        targets.set(fromTable, fromTable.length <= 2 ? region.province : region.city.split(" ")[0] || region.province);
+        const wholeProvince = fromTable.length <= 2 || fromTable === JEJU_CODE;
+        targets.set(fromTable, wholeProvince ? region.province : region.city.split(" ")[0] || region.province);
       }
       const near = await deps.nearbyCityCodes(coord).catch(() => [] as string[]);
       for (const code of near) if (!targets.has(code)) targets.set(code, undefined);

@@ -14,9 +14,12 @@ import {
  * 국토교통부 TAGO(국가대중교통정보센터) 시내버스 provider.
  *
  * 3종 data.go.kr API(인증: DATA_GO_KR_API_KEY 공유):
- * - A-2 BusSttnInfoInqireService/getCrdntPrxmtSttnList — 좌표 근접 정류소
- * - A-1 ArvlInfoInqireService/getSttnAcctoArvlPrearngeInfoList — 정류소별 도착예정
- * - A-3 BusRouteInfoInqireService/getRouteAcctoThrghSttnList — 노선 경유정류소
+ * - A-2 BusSttnInfo/GetCrdntPrxmtSttnList — 좌표 근접 정류소
+ * - A-1 ArvlInfo/GetSttnAcctoArvlPrearngeInfoList — 정류소별 도착예정
+ * - A-3 BusRouteInfo/GetRouteAcctoThrghSttnList — 노선 경유정류소
+ *
+ * 2026-12-30에 새 주소로 옮겼다(옛 `*InfoInqireService`는 2027-03 말 중지 예정). 기능 이름은 첫 글자가
+ * 대문자이고, 소문자로 부르면 HTTP 400이다. 응답 차이는 INTEGRATIONS §시내버스 「TAGO 새 서버」.
  *
  * envelope 모양은 공용 `datagokr-envelope`가 읽는다. 이 파일에 남은 것은 TAGO
  * 고유 정책(허용 resultCode·NODATA 통과)뿐이다. 거리 정렬은 Haversine로 직접
@@ -67,8 +70,12 @@ export function parseBusStops(
     .sort((a, b) => a.distanceMeters - b.distanceMeters);
 }
 
-/** A-1 응답 → 도착 임박 순 BusArrival[]. */
+/** 노선마다 싣는 도착 차량 수. 새 서버는 뒤차를 5대까지 준다(실측 2026-12-30): 목록이 길어지지 않게 옛 서버의 최대치로 자른다. */
+const MAX_ARRIVALS_PER_ROUTE = 2;
+
+/** A-1 응답 → 도착 임박 순 BusArrival[](노선마다 가까운 {@link MAX_ARRIVALS_PER_ROUTE}대). */
 export function parseBusArrivals(raw: unknown): BusArrival[] {
+  const perRoute = new Map<string, number>();
   return readItems(raw)
     .map((it): BusArrival => ({
       routeId: str(it.routeid),
@@ -80,7 +87,12 @@ export function parseBusArrivals(raw: unknown): BusArrival[] {
       source: "tago" as const,
     }))
     .filter((a) => a.routeNo)
-    .sort((a, b) => a.arrivalSeconds - b.arrivalSeconds);
+    .sort((a, b) => a.arrivalSeconds - b.arrivalSeconds)
+    .filter((a) => {
+      const n = (perRoute.get(a.routeId) ?? 0) + 1;
+      perRoute.set(a.routeId, n);
+      return n <= MAX_ARRIVALS_PER_ROUTE;
+    });
 }
 
 /** A-3 응답 → 순번 오름차순 BusRouteStop[]. */
@@ -99,9 +111,17 @@ export function parseBusRouteStops(raw: unknown): BusRouteStop[] {
 
 // ⚠ https 필수: http는 read ETIMEDOUT hang(71초 실측 2026-08-04, 조사 §1.2와 동일
 // 함정). 타임아웃은 fetchTago가 AbortSignal로 이중 방어한다.
-const STN_BASE = "https://apis.data.go.kr/1613000/BusSttnInfoInqireService";
-const ARV_BASE = "https://apis.data.go.kr/1613000/ArvlInfoInqireService";
-const RTE_BASE = "https://apis.data.go.kr/1613000/BusRouteInfoInqireService";
+const STN_BASE = "https://apis.data.go.kr/1613000/BusSttnInfo";
+const ARV_BASE = "https://apis.data.go.kr/1613000/ArvlInfo";
+const RTE_BASE = "https://apis.data.go.kr/1613000/BusRouteInfo";
+
+/**
+ * 새 서버에 도착 정보가 아직 없는 도시: 울산 26, 목포 36010, 여수 36020(실측 2026-12-30, 정류소 10곳씩 새 서버는
+ * 전부 0건이고 옛 서버는 도착이 있었다). 이 도시의 0건은 「버스 없음」이 아니라 옛 서버에 다시 묻고,
+ * 그것도 실패하면 조회 실패다. 새 서버가 도착을 주기 시작하면 지운다(BACKLOG §6).
+ */
+const ARRIVAL_GAP_CITIES = new Set(["26", "36010", "36020"]);
+const LEGACY_ARV_BASE = "https://apis.data.go.kr/1613000/ArvlInfoInqireService";
 
 /**
  * TAGO 한 오퍼레이션을 호출하고 표준 envelope JSON을 돌려준다.
@@ -109,6 +129,8 @@ const RTE_BASE = "https://apis.data.go.kr/1613000/BusRouteInfoInqireService";
  * HTTP·XML·게이트웨이 방어는 공용 `fetchDataGoKrJson`이 한다. 여기 남는 것은
  * **TAGO의 resultCode 정책**뿐이다: "00"/"0" 정상, NODATA류(03)는 정상 빈결과로
  * 통과, 그 외는 throw(라우트가 502로 변환 — "조회 실패"와 "정보 없음" 구분).
+ * ⚠ 코드가 없는 응답도 throw다: 새 서버는 오류를 HTTP 200 + `{"header":{"resultCode":"99"}}`로, `response` 없이
+ * 준다(실측 2026-12-30, 없는 도시코드). 통과시키면 오류가 0건이 된다.
  */
 async function fetchTago(
   base: string,
@@ -130,12 +152,20 @@ async function fetchTago(
   });
 
   const code = readResultCode(data);
-  if (code != null && code !== "00" && code !== "0") {
-    const msg = readResultMsg(data) ?? code;
+  if (code !== "00" && code !== "0") {
+    const msg = readResultMsg(data) ?? JSON.stringify(data).slice(0, 200);
     if (code === "03" || /NODATA|NO_?DATA/i.test(msg)) return data;
     throw new Error(`TAGO ${op} resultCode ${code}: ${msg}`);
   }
   return data;
+}
+
+/** 정류소 한 곳의 도착예정. 도착 정보가 없는 도시의 0건만 옛 서버에 다시 묻는다({@link ARRIVAL_GAP_CITIES}). */
+async function fetchArrivalsAt(cityCode: string, nodeId: string): Promise<BusArrival[]> {
+  const params = { cityCode, nodeId, numOfRows: 200 };
+  const arrivals = parseBusArrivals(await fetchTago(ARV_BASE, "GetSttnAcctoArvlPrearngeInfoList", params));
+  if (arrivals.length > 0 || !ARRIVAL_GAP_CITIES.has(cityCode)) return arrivals;
+  return parseBusArrivals(await fetchTago(LEGACY_ARV_BASE, "getSttnAcctoArvlPrearngeInfoList", params));
 }
 
 /**
@@ -155,7 +185,7 @@ export async function fetchTagoNearby(
   let candidates: BusStop[] = [];
   let total = Infinity;
   for (let page = 1; candidates.length < total && page <= 5; page++) {
-    const raw = await fetchTago(STN_BASE, "getCrdntPrxmtSttnList", {
+    const raw = await fetchTago(STN_BASE, "GetCrdntPrxmtSttnList", {
       gpsLati: lat,
       gpsLong: lng,
       numOfRows: PAGE,
@@ -171,15 +201,7 @@ export async function fetchTagoNearby(
     .sort((a, b) => a.distanceMeters - b.distanceMeters)
     .slice(0, 5);
 
-  const settled = await Promise.allSettled(
-    stops.map((s) =>
-      fetchTago(ARV_BASE, "getSttnAcctoArvlPrearngeInfoList", {
-        cityCode: s.cityCode,
-        nodeId: s.nodeId,
-        numOfRows: 50,
-      }),
-    ),
-  );
+  const settled = await Promise.allSettled(stops.map((s) => fetchArrivalsAt(s.cityCode, s.nodeId)));
   return stops.map((s, i) => {
     const r = settled[i];
     if (r.status === "rejected") {
@@ -187,7 +209,7 @@ export async function fetchTagoNearby(
       console.error(`[tago] 도착조회 실패 ${s.name}:`, r.reason);
       return { ...s, arrivalStatus: "unavailable" as const, arrivals: [] };
     }
-    return { ...s, arrivalStatus: "ok" as const, arrivals: parseBusArrivals(r.value) };
+    return { ...s, arrivalStatus: "ok" as const, arrivals: r.value };
   });
 }
 
@@ -197,12 +219,7 @@ export async function fetchTagoArrivals(
   nodeId: string,
 ): Promise<BusArrival[]> {
   if (!env.DATA_GO_KR_API_KEY) return [];
-  const raw = await fetchTago(ARV_BASE, "getSttnAcctoArvlPrearngeInfoList", {
-    cityCode,
-    nodeId,
-    numOfRows: 50,
-  });
-  return parseBusArrivals(raw);
+  return fetchArrivalsAt(cityCode, nodeId);
 }
 
 /**
@@ -211,7 +228,7 @@ export async function fetchTagoArrivals(
  */
 export async function fetchTagoStopsNear(lat: number, lng: number): Promise<BusStop[]> {
   if (!env.DATA_GO_KR_API_KEY) return [];
-  const raw = await fetchTago(STN_BASE, "getCrdntPrxmtSttnList", {
+  const raw = await fetchTago(STN_BASE, "GetCrdntPrxmtSttnList", {
     gpsLati: lat,
     gpsLong: lng,
     numOfRows: 100,
@@ -228,14 +245,14 @@ export async function fetchBusRouteStops(
   if (!env.DATA_GO_KR_API_KEY) return [];
   const raw = await fetchTago(
     RTE_BASE,
-    "getRouteAcctoThrghSttnList",
+    "GetRouteAcctoThrghSttnList",
     { cityCode, routeId, numOfRows: 200 },
     { next: { revalidate: 86_400 } },
   );
   return parseBusRouteStops(raw);
 }
 
-/** `getSttnNoList` 응답 → 정류장 이름 검색 건. 항목에 `citycode`가 없어 호출한 코드는 호출부가 안다. */
+/** `GetSttnNoList` 응답 → 정류장 이름 검색 건. 항목에 `citycode`가 없어 호출한 코드는 호출부가 안다. */
 export function parseTagoStopsByName(raw: unknown): JourneyStopHit[] {
   return readItems(raw)
     .map((it): JourneyStopHit => ({
@@ -249,7 +266,7 @@ export function parseTagoStopsByName(raw: unknown): JourneyStopHit[] {
 }
 
 /**
- * 정류장 이름 검색(E70-e spec §4.6): `getSttnNoList`는 부분 일치이고 요청에 좌표가 없어 첫 페이지가 가까운 순이 아니다.
+ * 정류장 이름 검색(E70-e spec §4.6): `GetSttnNoList`는 부분 일치이고 요청에 좌표가 없어 첫 페이지가 가까운 순이 아니다.
  * `totalCount`에 이를 때까지 최대 5페이지(500건, `fetchTagoNearby` 선례) 모아 돌려주고, 상한에 걸려 남았으면
  * `truncated`다(정렬은 호출부가 모두 모은 뒤에). 이름(×도시) 단위 하루 캐시.
  */
@@ -263,7 +280,7 @@ export async function searchTagoStopsByName(
   const fetchPage = (pageNo: number) =>
     fetchTago(
       STN_BASE,
-      "getSttnNoList",
+      "GetSttnNoList",
       { cityCode, nodeNm: q, numOfRows: PAGE, pageNo },
       { next: { revalidate: 86_400 } },
     );
@@ -287,7 +304,7 @@ function tagoMinutes(v: unknown): number | null {
 }
 
 /**
- * 노선 번호 검색 응답(`getRouteNoList`) → 노선 목록(E87). 부분 일치라 「1003」에 「1003(심야)」도 온다 — 번호 대조는 호출부가 한다.
+ * 노선 번호 검색 응답(`GetRouteNoList`) → 노선 목록(E87). 부분 일치라 「1003」에 「1003(심야)」도 온다 — 번호 대조는 호출부가 한다.
  * 배차 간격은 이 응답에 없다(`fetchTagoRouteInterval`).
  */
 export function parseTagoRouteList(raw: unknown, cityCode: string): BusLine[] {
@@ -312,7 +329,7 @@ export async function searchTagoRoutesByNo(cityCode: string, routeNo: string): P
   if (!env.DATA_GO_KR_API_KEY) return [];
   const raw = await fetchTago(
     RTE_BASE,
-    "getRouteNoList",
+    "GetRouteNoList",
     { cityCode, routeNo, numOfRows: 100, pageNo: 1 },
     { next: { revalidate: 86_400 } },
   );
@@ -355,16 +372,23 @@ export async function fetchTagoLineStops(
   if (!env.DATA_GO_KR_API_KEY || !line.cityCode) return { stops: [], truncated: false };
   const raw = await fetchTago(
     RTE_BASE,
-    "getRouteAcctoThrghSttnList",
+    "GetRouteAcctoThrghSttnList",
     { cityCode: line.cityCode, routeId: line.routeId, numOfRows: 500, pageNo: 1 },
     { next: { revalidate: 86_400 } },
   );
   return { stops: parseTagoLineStops(raw, line), truncated: readItems(raw).length < readTotalCount(raw) };
 }
 
-/** `getRouteInfoIem`의 평일 배차 간격(분). 0·결측·비수치는 null. */
+/**
+ * `GetRouteInfoIem`의 평일 배차 간격(분). 0·결측·비수치는 null.
+ *
+ * ⚠ 새 서버는 배차 간격을 한 칸씩 밀어 준다(실측 2026-12-30, 10개 도시 40개 노선): `intervaltime`이 빠지고 평일 값이
+ * `intervalsattime`에, 토요일 값이 `intervalsuntime`에 온다(대전 603번 옛 평일 13·토 17·일 18 → 새 토 13·일 17).
+ * `intervaltime`이 아예 없을 때만 토요일 칸을 읽으므로, 제공처가 바로잡으면 저절로 제 칸으로 돌아간다.
+ */
 export function parseTagoRouteInterval(raw: unknown): number | null {
-  const n = numF(readItems(raw)[0]?.intervaltime);
+  const it = readItems(raw)[0];
+  const n = numF(it && "intervaltime" in it ? it.intervaltime : it?.intervalsattime);
   return Number.isFinite(n) && n > 0 ? Math.round(n) : null;
 }
 
@@ -373,7 +397,7 @@ export async function fetchTagoRouteInterval(cityCode: string, routeId: string):
   if (!env.DATA_GO_KR_API_KEY) return null;
   try {
     return parseTagoRouteInterval(
-      await fetchTago(RTE_BASE, "getRouteInfoIem", { cityCode, routeId }, { next: { revalidate: 86_400 } }),
+      await fetchTago(RTE_BASE, "GetRouteInfoIem", { cityCode, routeId }, { next: { revalidate: 86_400 } }),
     );
   } catch (e) {
     console.error("[tago] 배차 간격 조회 실패", e);

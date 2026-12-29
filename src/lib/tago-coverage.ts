@@ -36,7 +36,7 @@ const PROVINCE_PREFIX: Record<string, number> = {
 
 /**
  * 시도 전체가 한 덩어리로 커버되는 곳: TAGO가 도시 단위 코드 하나로 두거나(광역시
- * 21~26·세종 12·제주 39) 서울처럼 TOPIS가 맡는다.
+ * 21~26·세종 12) 서울처럼 TOPIS가 맡는다.
  *
  * ⚠ **자치구만 보고 판단하면 광역시 소속 "군"이 빠진다**: 인천 강화·옹진, 부산 기장,
  * 울산 울주, 대구 군위는 2depth가 `~군`이라 자치구 규칙에 안 걸린다. 시도로 먼저
@@ -60,13 +60,8 @@ const WHOLE_PROVINCE_COVERED = new Set([
  *
  * ⚠ **2자리 코드는 적재하지 않는다.** `Math.floor(code / 1000)`이 0이 되어
  * `"0:세종특별시"` 같은 **어떤 입력으로도 조회되지 않는 키** 9개를 만든다. 지금 무해한
- * 이유는 그 지역을 `WHOLE_PROVINCE_COVERED`·제주 분기가 **앞에서** 잡기 때문인데,
+ * 이유는 그 지역을 `WHOLE_PROVINCE_COVERED`가 **앞에서** 잡기 때문인데,
  * 그건 우연이라 분기 순서를 바꾸는 수정이 조용히 깨울 수 있다(백로그 D5).
- *
- * ⚠ 2자리 코드가 **인접 도의 시를 물고 있어도**(코드 25 대전이 `계룡시`를 함께 든다)
- * 여기서 살릴 이유가 없다 — seed에 `34070 계룡시`(정류소 346)가 따로 있어 `34:계룡시`
- * 키는 그쪽에서 이미 생긴다. 예외 상수를 두면 **아무것도 바꾸지 않으면서 검증됐다는
- * 인상만** 남는다(리뷰가 실측으로 잡았다).
  */
 const COVERED = new Set(
   seed.cities
@@ -91,7 +86,7 @@ export function judgeTagoCityCoverage(
   // 빈 문자열로 오는데, 이 분기가 그것까지 함께 받는다.
   if (WHOLE_PROVINCE_COVERED.has(si)) return "covered";
 
-  // TAGO는 섬 전체를 `제주도`(39) 하나로 두는데 카카오 2depth는 제주시/서귀포시다.
+  // 제주 버스망은 두 시를 함께 다닌다(아래 `JEJU_CODE`).
   if (si.includes("제주")) return "covered";
 
   // 통합 시도 안의 광주 자치구를 받는다. `수원시 영통구`처럼 공백이 있으면 특례시의
@@ -110,7 +105,13 @@ export function judgeTagoCityCoverage(
   return COVERED.has(`${prefix}:${city}`) ? "covered" : "uncovered";
 }
 
-/** 시도 전체가 도시코드 하나인 곳: 광역시·세종·제주(TAGO 2자리 코드). 서울은 TOPIS라 따로 `"seoul"`. */
+/**
+ * 제주의 도시코드. 새 서버는 제주시 39010과 서귀포시 39020으로 나누지만, 두 시를 다니는 노선(201번 등)과 서귀포
+ * 정류소의 좌표 조회가 모두 39010으로 온다(실측 2026-12-30). 39020에는 수요응답형 노선이 따로 들어 있다.
+ */
+export const JEJU_CODE = "39010";
+
+/** 시도 전체가 도시코드 하나인 곳: 광역시·세종(TAGO 2자리 코드). 서울은 TOPIS라 따로 `"seoul"`. */
 const WHOLE_PROVINCE_CODE: Record<string, string> = {
   부산광역시: "21",
   대구광역시: "22",
@@ -130,7 +131,7 @@ const CITY_CODE = new Map<string, string>(
 
 /**
  * 카카오 역지오코딩의 시도·시군구 → 검색 대상 도시코드(E70-e spec §4.6-1). 서울은 `"seoul"`(TOPIS),
- * 광역시·세종·제주는 TAGO 2자리, 도의 시군은 seed의 5자리, 그 밖은 `null`.
+ * 광역시·세종은 TAGO 2자리, 제주는 {@link JEJU_CODE}, 도의 시군은 seed의 5자리, 그 밖은 `null`.
  *
  * ⚠ `null`은 "표로는 모른다"이지 "제공 안 함"이 아니다: 행정구역은 TAGO 제공 도시코드와 일대일이 아니라
  * (담양·화순 → 광주 24) 호출부가 좌표 근접 정류소의 도시코드를 따로 더한다.
@@ -139,7 +140,7 @@ export function tagoCityCodeOf(province: string, city: string): string | null {
   const si = province.trim();
   const gun = city.trim();
   if (si === "서울특별시") return "seoul";
-  if (si.includes("제주")) return "39";
+  if (si.includes("제주")) return JEJU_CODE;
   const whole = WHOLE_PROVINCE_CODE[si];
   if (whole) return whole;
   // 통합 시도 안의 광주 자치구(공백 없는 `~구`). `수원시 영통구`는 특례시 일반구라 아래에서 시 이름으로 찾는다.

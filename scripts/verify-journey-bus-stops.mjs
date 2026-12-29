@@ -109,7 +109,7 @@ function hostClass(host) {
 }
 // 정류장 이름 검색이 새로 부르는 경로(TOPIS 이름 검색·TAGO 이름 검색·TAGO 좌표 근접)만 E70-e 상한으로 센다.
 // 그 밖의 버스·공공 호출(여정 조립의 노선 운행시간 등 기존 경로)은 `bus`로 따로 센다.
-const STOP_SEARCH_PATHS = ["getStationByName", "getSttnNoList", "getCrdntPrxmtSttnList"];
+const STOP_SEARCH_PATHS = ["getStationByName", "GetSttnNoList", "GetCrdntPrxmtSttnList"];
 const CAPS = { odsay: ODSAY_CAP, tmap: TMAP_CAP, kakao: KAKAO_CAP, stop: STOP_CAP, bus: BUS_CAP };
 globalThis.fetch = async (input, init = {}) => {
   const url = String(input instanceof URL ? input : input.url ?? input);

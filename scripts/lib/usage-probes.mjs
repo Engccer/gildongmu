@@ -377,7 +377,7 @@ export const AVAILABILITY_PROBES = [
     label: "공공데이터포털",
     envKeys: ["DATA_GO_KR_API_KEY"],
     build: (env) => ({
-      url: `http://apis.data.go.kr/1613000/BusSttnInfoInqireService/getCrdntPrxmtSttnList?serviceKey=${encodeURIComponent(env.DATA_GO_KR_API_KEY)}&_type=json&gpsLati=${PROBE.lat}&gpsLong=${PROBE.lng}&numOfRows=1&pageNo=1`,
+      url: `https://apis.data.go.kr/1613000/BusSttnInfo/GetCrdntPrxmtSttnList?serviceKey=${encodeURIComponent(env.DATA_GO_KR_API_KEY)}&_type=json&gpsLati=${PROBE.lat}&gpsLong=${PROBE.lng}&numOfRows=1&pageNo=1`,
     }),
     judge: envelopeJudge((j) => j.response?.header?.resultCode, {
       ok: ["00"],
@@ -465,6 +465,7 @@ export const DEADLINES = [
   // ⚠ ODsay 키 만료 항목을 두지 않는다 — 콘솔이 "활성화 상태(기한제한 없음)"이고 구매문의 페이지도
   //    "Basic은 기간 제한 없이 무료"라고 적는다(실측 2026-09-18). 종전 2027-01-04은 2026-06 조사의
   //    "무료 6개월" 가정에서 나온 값이고 그 가정이 틀렸다. Flex 후불(2026-09-23 전환)도 기간 제한이 없다.
+  { label: "TAGO 옛 버스 서버 중지(울산·목포·여수 도착)", date: "2027-03-29" },
   { label: "네이버 API Hub 이관", date: "2027-06-30" },
   { label: "Apple 배포 인증서 만료", date: "2027-07-18" },
 ];

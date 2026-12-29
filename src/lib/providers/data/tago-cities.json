@@ -5,289 +5,280 @@
    "names": [
     "세종특별시"
    ],
-   "stops": 1570
+   "stops": 3011
   },
   {
    "code": 21,
    "names": [
     "부산광역시"
    ],
-   "stops": 8391
+   "stops": 10129
   },
   {
    "code": 22,
    "names": [
     "대구광역시"
    ],
-   "stops": 4259
+   "stops": 5920
   },
   {
    "code": 23,
    "names": [
     "인천광역시"
    ],
-   "stops": 7826
+   "stops": 7209
   },
   {
    "code": 24,
    "names": [
     "광주광역시"
    ],
-   "stops": 4285
+   "stops": 4397
   },
   {
    "code": 25,
    "names": [
-    "대전광역시",
-    "계룡시"
+    "대전광역시"
    ],
-   "stops": 3072
+   "stops": 3228
   },
   {
    "code": 26,
    "names": [
     "울산광역시"
    ],
-   "stops": 3619
-  },
-  {
-   "code": 39,
-   "names": [
-    "제주도"
-   ],
-   "stops": 4333
+   "stops": 3987
   },
   {
    "code": 31010,
    "names": [
     "수원시"
    ],
-   "stops": 2311
+   "stops": 2506
   },
   {
    "code": 31020,
    "names": [
     "성남시"
    ],
-   "stops": 1502
+   "stops": 1750
   },
   {
    "code": 31030,
    "names": [
     "의정부시"
    ],
-   "stops": 1174
+   "stops": 1354
   },
   {
    "code": 31040,
    "names": [
     "안양시"
    ],
-   "stops": 1215
+   "stops": 1462
   },
   {
    "code": 31050,
    "names": [
     "부천시"
    ],
-   "stops": 1104
+   "stops": 1571
   },
   {
    "code": 31060,
    "names": [
     "광명시"
    ],
-   "stops": 659
+   "stops": 825
   },
   {
    "code": 31070,
    "names": [
     "평택시"
    ],
-   "stops": 1649
+   "stops": 1719
   },
   {
    "code": 31080,
    "names": [
     "동두천시"
    ],
-   "stops": 850
+   "stops": 869
   },
   {
    "code": 31090,
    "names": [
     "안산시"
    ],
-   "stops": 2072
+   "stops": 2139
   },
   {
    "code": 31100,
    "names": [
     "고양시"
    ],
-   "stops": 1380
+   "stops": 1636
   },
   {
    "code": 31110,
    "names": [
     "과천시"
    ],
-   "stops": 86
+   "stops": 100
   },
   {
    "code": 31120,
    "names": [
     "구리시"
    ],
-   "stops": 576
+   "stops": 663
   },
   {
    "code": 31130,
    "names": [
     "남양주시"
    ],
-   "stops": 2174
+   "stops": 2374
   },
   {
    "code": 31140,
    "names": [
     "오산시"
    ],
-   "stops": 1008
+   "stops": 1055
   },
   {
    "code": 31150,
    "names": [
     "시흥시"
    ],
-   "stops": 1461
+   "stops": 1611
   },
   {
    "code": 31160,
    "names": [
     "군포시"
    ],
-   "stops": 258
+   "stops": 297
   },
   {
    "code": 31170,
    "names": [
     "의왕시"
    ],
-   "stops": 138
+   "stops": 163
   },
   {
    "code": 31180,
    "names": [
     "하남시"
    ],
-   "stops": 437
+   "stops": 801
   },
   {
    "code": 31190,
    "names": [
     "용인시"
    ],
-   "stops": 2841
+   "stops": 3093
   },
   {
    "code": 31200,
    "names": [
     "파주시"
    ],
-   "stops": 1961
+   "stops": 2178
   },
   {
    "code": 31210,
    "names": [
     "이천시"
    ],
-   "stops": 1398
+   "stops": 1443
   },
   {
    "code": 31220,
    "names": [
     "안성시"
    ],
-   "stops": 1654
+   "stops": 1686
   },
   {
    "code": 31230,
    "names": [
     "김포시"
    ],
-   "stops": 928
+   "stops": 1517
   },
   {
    "code": 31240,
    "names": [
     "화성시"
    ],
-   "stops": 3373
+   "stops": 3545
   },
   {
    "code": 31250,
    "names": [
     "광주시"
    ],
-   "stops": 3720
+   "stops": 3894
   },
   {
    "code": 31260,
    "names": [
     "양주시"
    ],
-   "stops": 1062
+   "stops": 1246
   },
   {
    "code": 31270,
    "names": [
     "포천시"
    ],
-   "stops": 1586
+   "stops": 1687
   },
   {
    "code": 31320,
    "names": [
     "여주시"
    ],
-   "stops": 290
+   "stops": 376
   },
   {
    "code": 31350,
    "names": [
     "연천군"
    ],
-   "stops": 786
+   "stops": 796
   },
   {
    "code": 31370,
    "names": [
     "가평군"
    ],
-   "stops": 1167
+   "stops": 1214
   },
   {
    "code": 31380,
    "names": [
     "양평군"
    ],
-   "stops": 1436
+   "stops": 1461
   },
   {
    "code": 32010,
    "names": [
     "춘천시"
    ],
-   "stops": 1882
+   "stops": 1904
   },
   {
    "code": 32020,
    "names": [
-    "원주시",
-    "횡성군"
+    "원주시"
    ],
-   "stops": 2549
+   "stops": 3144
   },
   {
    "code": 32050,
@@ -302,6 +293,20 @@
     "홍천군"
    ],
    "stops": 1231
+  },
+  {
+   "code": 32320,
+   "names": [
+    "횡성군"
+   ],
+   "stops": 712
+  },
+  {
+   "code": 32330,
+   "names": [
+    "영월군"
+   ],
+   "stops": 734
   },
   {
    "code": 32360,
@@ -322,196 +327,217 @@
    "names": [
     "청주시"
    ],
-   "stops": 2708
+   "stops": 3491
   },
   {
    "code": 33020,
    "names": [
     "충주시"
    ],
-   "stops": 1691
+   "stops": 2123
   },
   {
    "code": 33030,
    "names": [
     "제천시"
    ],
-   "stops": 1526
+   "stops": 1851
   },
   {
    "code": 33320,
    "names": [
     "보은군"
    ],
-   "stops": 838
+   "stops": 1051
   },
   {
    "code": 33330,
    "names": [
     "옥천군"
    ],
-   "stops": 947
+   "stops": 1036
   },
   {
    "code": 33340,
    "names": [
     "영동군"
    ],
-   "stops": 852
+   "stops": 854
   },
   {
    "code": 33350,
    "names": [
     "진천군"
    ],
-   "stops": 951
+   "stops": 966
   },
   {
    "code": 33360,
    "names": [
     "괴산군"
    ],
-   "stops": 1137
+   "stops": 1139
   },
   {
    "code": 33370,
    "names": [
     "음성군"
    ],
-   "stops": 943
+   "stops": 1013
   },
   {
    "code": 33380,
    "names": [
     "단양군"
    ],
-   "stops": 414
+   "stops": 421
+  },
+  {
+   "code": 33390,
+   "names": [
+    "증평군"
+   ],
+   "stops": 0
   },
   {
    "code": 34010,
    "names": [
     "천안시"
    ],
-   "stops": 2443
+   "stops": 2469
   },
   {
    "code": 34020,
    "names": [
     "공주시"
    ],
-   "stops": 1705
+   "stops": 2738
   },
   {
    "code": 34030,
    "names": [
     "보령시"
    ],
-   "stops": 1464
+   "stops": 1636
   },
   {
    "code": 34040,
    "names": [
     "아산시"
    ],
-   "stops": 2265
+   "stops": 2276
   },
   {
    "code": 34050,
    "names": [
     "서산시"
    ],
-   "stops": 1745
+   "stops": 2075
   },
   {
    "code": 34060,
    "names": [
     "논산시"
    ],
-   "stops": 1520
+   "stops": 1528
   },
   {
    "code": 34070,
    "names": [
     "계룡시"
    ],
-   "stops": 346
+   "stops": 349
   },
   {
    "code": 34310,
    "names": [
     "금산군"
    ],
-   "stops": 993
+   "stops": 940
   },
   {
    "code": 34330,
    "names": [
     "부여군"
    ],
-   "stops": 1317
+   "stops": 1354
   },
   {
    "code": 34340,
    "names": [
     "서천군"
    ],
-   "stops": 1079
+   "stops": 1097
   },
   {
    "code": 34350,
    "names": [
     "청양군"
    ],
-   "stops": 1528
+   "stops": 1411
+  },
+  {
+   "code": 34360,
+   "names": [
+    "홍성군"
+   ],
+   "stops": 0
+  },
+  {
+   "code": 34370,
+   "names": [
+    "예산군"
+   ],
+   "stops": 0
   },
   {
    "code": 34380,
    "names": [
     "태안군"
    ],
-   "stops": 1744
+   "stops": 1745
   },
   {
    "code": 34390,
    "names": [
     "당진시"
    ],
-   "stops": 2330
+   "stops": 2332
   },
   {
    "code": 35010,
    "names": [
     "전주시"
    ],
-   "stops": 2585
+   "stops": 2926
   },
   {
    "code": 35020,
    "names": [
     "군산시"
    ],
-   "stops": 1693
+   "stops": 1897
   },
   {
    "code": 35030,
    "names": [
     "익산시"
    ],
-   "stops": 2125
+   "stops": 2335
   },
   {
    "code": 35040,
    "names": [
     "정읍시"
    ],
-   "stops": 1494
+   "stops": 1498
   },
   {
    "code": 35050,
    "names": [
     "남원시"
    ],
-   "stops": 1103
+   "stops": 1182
   },
   {
    "code": 35060,
@@ -521,53 +547,60 @@
    "stops": 1514
   },
   {
+   "code": 35310,
+   "names": [
+    "완주군"
+   ],
+   "stops": 1593
+  },
+  {
    "code": 35320,
    "names": [
     "진안군"
    ],
-   "stops": 649
+   "stops": 665
   },
   {
    "code": 35330,
    "names": [
     "무주군"
    ],
-   "stops": 498
+   "stops": 501
   },
   {
    "code": 35340,
    "names": [
     "장수군"
    ],
-   "stops": 344
+   "stops": 349
   },
   {
    "code": 35350,
    "names": [
     "임실군"
    ],
-   "stops": 874
+   "stops": 895
   },
   {
    "code": 35360,
    "names": [
     "순창군"
    ],
-   "stops": 687
+   "stops": 695
   },
   {
    "code": 35370,
    "names": [
     "고창군"
    ],
-   "stops": 1140
+   "stops": 1147
   },
   {
    "code": 35380,
    "names": [
     "부안군"
    ],
-   "stops": 934
+   "stops": 954
   },
   {
    "code": 36010,
@@ -581,35 +614,35 @@
    "names": [
     "여수시"
    ],
-   "stops": 1801
+   "stops": 1975
   },
   {
    "code": 36030,
    "names": [
     "순천시"
    ],
-   "stops": 2041
+   "stops": 2406
   },
   {
    "code": 36040,
    "names": [
     "나주시"
    ],
-   "stops": 1717
+   "stops": 2319
   },
   {
    "code": 36060,
    "names": [
     "광양시"
    ],
-   "stops": 988
+   "stops": 1890
   },
   {
    "code": 36320,
    "names": [
     "곡성군"
    ],
-   "stops": 557
+   "stops": 687
   },
   {
    "code": 36330,
@@ -630,7 +663,7 @@
    "names": [
     "장흥군"
    ],
-   "stops": 821
+   "stops": 823
   },
   {
    "code": 36400,
@@ -644,28 +677,28 @@
    "names": [
     "영암군"
    ],
-   "stops": 890
+   "stops": 1007
   },
   {
    "code": 36420,
    "names": [
     "무안군"
    ],
-   "stops": 762
+   "stops": 972
   },
   {
    "code": 36430,
    "names": [
     "함평군"
    ],
-   "stops": 1043
+   "stops": 1122
   },
   {
    "code": 36450,
    "names": [
     "장성군"
    ],
-   "stops": 951
+   "stops": 967
   },
   {
    "code": 36460,
@@ -693,77 +726,77 @@
    "names": [
     "포항시"
    ],
-   "stops": 1963
+   "stops": 2055
   },
   {
    "code": 37020,
    "names": [
     "경주시"
    ],
-   "stops": 1805
+   "stops": 1968
   },
   {
    "code": 37030,
    "names": [
     "김천시"
    ],
-   "stops": 1479
+   "stops": 1493
   },
   {
    "code": 37040,
    "names": [
     "안동시"
    ],
-   "stops": 2180
+   "stops": 3285
   },
   {
    "code": 37050,
    "names": [
     "구미시"
    ],
-   "stops": 1596
+   "stops": 2192
   },
   {
    "code": 37060,
    "names": [
     "영주시"
    ],
-   "stops": 979
+   "stops": 980
   },
   {
    "code": 37070,
    "names": [
     "영천시"
    ],
-   "stops": 1805
+   "stops": 2202
   },
   {
    "code": 37080,
    "names": [
     "상주시"
    ],
-   "stops": 1576
+   "stops": 1581
   },
   {
    "code": 37090,
    "names": [
     "문경시"
    ],
-   "stops": 1076
+   "stops": 1096
   },
   {
    "code": 37100,
    "names": [
     "경산시"
    ],
-   "stops": 1661
+   "stops": 4633
   },
   {
    "code": 37320,
    "names": [
     "의성군"
    ],
-   "stops": 1023
+   "stops": 1028
   },
   {
    "code": 37330,
@@ -784,49 +817,49 @@
    "names": [
     "영덕군"
    ],
-   "stops": 855
+   "stops": 2001
   },
   {
    "code": 37360,
    "names": [
     "청도군"
    ],
-   "stops": 729
+   "stops": 730
   },
   {
    "code": 37370,
    "names": [
     "고령군"
    ],
-   "stops": 441
+   "stops": 448
   },
   {
    "code": 37380,
    "names": [
     "성주군"
    ],
-   "stops": 882
+   "stops": 915
   },
   {
    "code": 37390,
    "names": [
     "칠곡군"
    ],
-   "stops": 1161
+   "stops": 2665
   },
   {
    "code": 37400,
    "names": [
     "예천군"
    ],
-   "stops": 900
+   "stops": 4
   },
   {
    "code": 37410,
    "names": [
     "봉화군"
    ],
-   "stops": 592
+   "stops": 608
   },
   {
    "code": 37420,
@@ -847,84 +880,84 @@
    "names": [
     "창원시"
    ],
-   "stops": 2761
+   "stops": 3561
   },
   {
    "code": 38030,
    "names": [
     "진주시"
    ],
-   "stops": 1977
+   "stops": 1985
   },
   {
    "code": 38050,
    "names": [
     "통영시"
    ],
-   "stops": 843
+   "stops": 847
   },
   {
    "code": 38060,
    "names": [
     "사천시"
    ],
-   "stops": 1057
+   "stops": 0
   },
   {
    "code": 38070,
    "names": [
     "김해시"
    ],
-   "stops": 1942
+   "stops": 2570
   },
   {
    "code": 38080,
    "names": [
     "밀양시"
    ],
-   "stops": 860
+   "stops": 958
   },
   {
    "code": 38090,
    "names": [
     "거제시"
    ],
-   "stops": 1335
+   "stops": 1420
   },
   {
    "code": 38100,
    "names": [
     "양산시"
    ],
-   "stops": 1515
+   "stops": 1981
   },
   {
    "code": 38310,
    "names": [
     "의령군"
    ],
-   "stops": 718
+   "stops": 812
   },
   {
    "code": 38320,
    "names": [
     "함안군"
    ],
-   "stops": 1063
+   "stops": 1071
   },
   {
    "code": 38330,
    "names": [
     "창녕군"
    ],
-   "stops": 685
+   "stops": 686
   },
   {
    "code": 38340,
    "names": [
     "고성군"
    ],
-   "stops": 845
+   "stops": 846
   },
   {
    "code": 38350,
@@ -938,7 +971,7 @@
    "names": [
     "하동군"
    ],
-   "stops": 663
+   "stops": 666
   },
   {
    "code": 38370,
@@ -952,21 +985,35 @@
    "names": [
     "함양군"
    ],
-   "stops": 640
+   "stops": 642
   },
   {
    "code": 38390,
    "names": [
     "거창군"
    ],
-   "stops": 801
+   "stops": 823
   },
   {
    "code": 38400,
    "names": [
     "합천군"
    ],
-   "stops": 865
+   "stops": 883
+  },
+  {
+   "code": 39010,
+   "names": [
+    "제주시"
+   ],
+   "stops": 4354
+  },
+  {
+   "code": 39020,
+   "names": [
+    "서귀포시"
+   ],
+   "stops": 1660
   }
  ]
 }

@@ -17,7 +17,7 @@ import { parseServiceTime } from "../service-hours";
 const SEOUL_BASE = "http://ws.bus.go.kr/api/rest";
 // ⚠ https 필수: http는 연결만 되고 응답이 오지 않는다(read ETIMEDOUT hang,
 // 같은 요청이 https로는 0.07초. 실측 2026-08-04). 타임아웃으로 이중 방어한다.
-const TAGO_BASE = "https://apis.data.go.kr/1613000/BusRouteInfoInqireService";
+const TAGO_BASE = "https://apis.data.go.kr/1613000/BusRouteInfo";
 
 /**
  * ODsay busCityCode → TAGO cityCode. 두 체계가 달라 매핑이 불가피하다.
@@ -111,7 +111,7 @@ export function parseTagoRouteHours(raw: unknown, localId: string): ServiceHours
 async function fetchTagoRouteHours(ref: BusRouteRef): Promise<ServiceHours | null> {
   const cityCode = TAGO_CITY_CODE[ref.cityCode];
   if (!cityCode || !ref.routeNo) return null;
-  const url = new URL(`${TAGO_BASE}/getRouteNoList`);
+  const url = new URL(`${TAGO_BASE}/GetRouteNoList`);
   url.searchParams.set("serviceKey", env.DATA_GO_KR_API_KEY!);
   url.searchParams.set("_type", "json");
   url.searchParams.set("cityCode", String(cityCode));

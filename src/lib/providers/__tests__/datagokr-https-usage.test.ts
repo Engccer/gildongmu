@@ -52,3 +52,16 @@ describe("data.go.kr 호출 프로토콜 (정적 가드)", () => {
     expect(code).not.toContain(PLAINTEXT);
   });
 });
+
+describe("TAGO 옛 주소 (정적 가드)", () => {
+  // 옛 `*InfoInqireService`는 2027-03 말 중지 예정이다. 남는 자리는 새 서버에 도착 정보가 없는 도시용 상수 하나뿐이다.
+  it("옛 주소는 tago-bus의 LEGACY_ARV_BASE 한 곳에만 있다", () => {
+    const hits = dataGoKrProviders().flatMap(({ name, code }) =>
+      code
+        .split("\n")
+        .filter((l) => /1613000\/\w+InfoInqireService/.test(l))
+        .map((l) => `${name}: ${l.trim().split(" =")[0]}`),
+    );
+    expect(hits).toEqual(["tago-bus.ts: const LEGACY_ARV_BASE"]);
+  });
+});

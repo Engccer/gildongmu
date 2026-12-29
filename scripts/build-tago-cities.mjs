@@ -1,13 +1,13 @@
 /**
  * TAGO 버스 보유 도시 seed 빌드 (스펙 `2026-08-02-bus-uncovered-region-design.md` §6).
  *
- * `getCtyCodeList`는 국토부 TAGO가 **자기가 데이터를 가진 도시**를 스스로 선언한 목록이라
+ * `GetCtyCodeList`는 국토부 TAGO가 **자기가 데이터를 가진 도시**를 스스로 선언한 목록이라
  * 커버리지 판정에 추정이 끼지 않는다. 다만 코드가 있다고 데이터가 있는 건 아니어서
- * (양양군 32410은 코드만 있고 등록 정류소 0개) 도시마다 `getSttnNoList` totalCount를
+ * (양양군 32410은 코드만 있고 등록 정류소 0개) 도시마다 `GetSttnNoList` totalCount를
  * 함께 굳혀 `stops > 0`만 커버로 친다.
  *
  * 실행: node scripts/build-tago-cities.mjs
- * ⚠ data.go.kr 일 1,000회 공유 쿼터를 139콜 쓴다. 상시 실행용이 아니라 연 1회 갱신용.
+ * ⚠ 약 150콜을 쓴다. 상시 실행용이 아니라 연 1회 갱신용.
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -15,7 +15,7 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = resolve(ROOT, "src/lib/providers/data/tago-cities.json");
-const BASE = "http://apis.data.go.kr/1613000/BusSttnInfoInqireService";
+const BASE = "https://apis.data.go.kr/1613000/BusSttnInfo";
 
 /** 가드 임계: 응답 구조가 바뀌면 조용한 축소가 아니라 빌드 실패가 되게 한다. */
 const MIN_CITIES = 130;
@@ -26,7 +26,13 @@ const MIN_WITH_STOPS = 130;
  */
 const GOLDEN_PRESENT = "춘천시";
 const GOLDEN_ABSENT = "강릉시";
-const GOLDEN_ZERO = "양양군";
+/**
+ * 정류소 0이 맞는 도시(실측 2026-12-30): 양양·증평·홍성·예산은 코드만 있고 등록 정류소가 없다. 사천시(38060)는 새 서버에
+ * 도시 자체가 아직 없다(옛 서버는 1,057곳).
+ */
+const GOLDEN_ZERO = ["양양군", "증평군", "홍성군", "예산군", "사천시"];
+/** 새 서버가 모르는 도시코드에 주는 오류 문구. 네 번 모두 이 답이면 그 도시는 데이터가 없는 것이다. */
+const UNKNOWN_CITY = "요청한 리소스를 찾을 수 없습니다";
 
 function apiKey() {
   const env = readFileSync(resolve(ROOT, ".env.local"), "utf-8");
@@ -46,7 +52,11 @@ async function fetchJson(url, label) {
   if (text.trimStart().startsWith("<")) {
     throw new Error(`${label} XML 응답: 키 만료·미신청 의심: ${text.slice(0, 200)}`);
   }
-  return JSON.parse(text);
+  const json = JSON.parse(text);
+  // 오류가 HTTP 200에 `response` 없이 `{"header":{"resultCode":"99"}}`로도 온다: 통과시키면 0으로 읽힌다.
+  const code = json?.response?.header?.resultCode;
+  if (code !== "00") throw new Error(`${label} resultCode ${code}: ${text.slice(0, 200)}`);
+  return json;
 }
 
 function body(json) {
@@ -54,8 +64,8 @@ function body(json) {
 }
 
 async function cityCodes(key) {
-  const url = `${BASE}/getCtyCodeList?serviceKey=${key}&_type=json&numOfRows=500`;
-  const items = body(await fetchJson(url, "getCtyCodeList")).items?.item ?? [];
+  const url = `${BASE}/GetCtyCodeList?serviceKey=${key}&_type=json&numOfRows=500`;
+  const items = body(await fetchJson(url, "GetCtyCodeList")).items?.item ?? [];
   return Array.isArray(items) ? items : [items];
 }
 
@@ -65,7 +75,7 @@ async function stopCountOnce(key, code) {
   const p = new URLSearchParams({
     serviceKey: key, _type: "json", numOfRows: "1", cityCode: String(code),
   });
-  const json = await fetchJson(`${BASE}/getSttnNoList?${p}`, `getSttnNoList(${code})`);
+  const json = await fetchJson(`${BASE}/GetSttnNoList?${p}`, `GetSttnNoList(${code})`);
   return Number(body(json).totalCount ?? 0);
 }
 
@@ -97,10 +107,11 @@ async function stopCount(key, code) {
       last = e;
     }
   }
-  throw new Error(`getSttnNoList(${code}) 4회 실패: ${last?.message}`);
+  if (last?.message.includes(UNKNOWN_CITY)) return 0;
+  throw new Error(`GetSttnNoList(${code}) 4회 실패: ${last?.message}`);
 }
 
-/** 동시 실행 제한: 공유 쿼터를 쓰는 API라 과하게 몰지 않는다. */
+/** 동시 실행 제한과 쉼: 새 서버는 초당 호출이 많으면 HTTP 429(코드 23)를 준다(실측 2026-12-30). */
 async function mapLimit(items, limit, fn) {
   const out = new Array(items.length);
   let next = 0;
@@ -109,6 +120,7 @@ async function mapLimit(items, limit, fn) {
       while (next < items.length) {
         const i = next++;
         out[i] = await fn(items[i]);
+        await sleep(300);
       }
     }),
   );
@@ -122,7 +134,7 @@ async function main() {
 
   const cities = codes.map((c, i) => ({
     code: Number(c.citycode),
-    // "원주시/횡성군"·"대전광역시/계룡시" 묶음은 여기서 분해한다: 런타임이 구분자를
+    // 옛 서버는 "원주시/횡성군"처럼 묶어 주기도 했다. 묶음은 여기서 분해한다: 런타임이 구분자를
     // 다시 파싱하게 두면 소비자마다 규칙이 갈린다.
     names: String(c.cityname).split("/").map((s) => s.trim()).filter(Boolean),
     stops: counts[i],
@@ -137,10 +149,10 @@ async function main() {
   if (withStops.length < MIN_WITH_STOPS) {
     throw new Error(`등록 있는 도시 부족: ${withStops.length} < ${MIN_WITH_STOPS}`);
   }
-  // stops=0은 곧 미커버 판정이라 **정확히 golden 하나**여야 한다. 수치 하한(위)만으로는
+  // stops=0은 곧 미커버 판정이라 **정확히 golden 목록**이어야 한다. 수치 하한(위)만으로는
   // 일시 0이 서넛 섞여도 통과한다(실측: 134/138로 통과했고 그중 셋이 가짜 0이었다).
   const zeros = cities.filter((c) => c.stops === 0);
-  const unexpected = zeros.filter((c) => !c.names.includes(GOLDEN_ZERO));
+  const unexpected = zeros.filter((c) => !c.names.some((n) => GOLDEN_ZERO.includes(n)));
   if (unexpected.length > 0) {
     throw new Error(
       `예상 밖 stops=0: ${unexpected.map((c) => `${c.code}(${c.names.join("/")})`).join(", ")} - ` +
@@ -157,12 +169,14 @@ async function main() {
         `이 seed의 전제가 바뀐 것이니 스펙과 테스트를 함께 갱신하라`,
     );
   }
-  const zero = cities.find((c) => c.names.includes(GOLDEN_ZERO));
-  if (!zero || zero.stops !== 0) {
-    throw new Error(
-      `golden 위반: ${GOLDEN_ZERO} stops=${zero?.stops}: "코드는 있고 데이터는 없다"는 ` +
-        `상태가 사라졌다면 stops 필드의 존재 이유를 재검토하라`,
-    );
+  for (const name of GOLDEN_ZERO) {
+    const zero = cities.find((c) => c.names.includes(name));
+    if (!zero || zero.stops !== 0) {
+      throw new Error(
+        `golden 위반: ${name} stops=${zero?.stops}: 데이터가 생겼으면 GOLDEN_ZERO에서 빼고, ` +
+          `목록이 비면 stops 필드의 존재 이유를 재검토하라`,
+      );
+    }
   }
 
   writeFileSync(OUT, `${JSON.stringify({ cities }, null, 1)}\n`, "utf-8");

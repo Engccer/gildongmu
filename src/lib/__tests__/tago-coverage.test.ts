@@ -23,17 +23,15 @@ describe("judgeTagoCityCoverage", () => {
     expect(judgeTagoCityCoverage("강원특별자치도", "고성군")).toBe("uncovered");
   });
 
-  it("묶음 이름은 각각 매칭된다(원주시/횡성군)", () => {
+  it("옛 서버가 묶어 주던 도시도 각각 매칭된다(원주시·횡성군, 계룡시)", () => {
     expect(judgeTagoCityCoverage("강원특별자치도", "원주시")).toBe("covered");
     expect(judgeTagoCityCoverage("강원특별자치도", "횡성군")).toBe("covered");
-    // 계룡시는 코드 25(대전)의 묶음 이름으로도 등장하지만 그 경로는 `0:계룡시`라는
-    // 조회 불가 키였다 — 실제로 이 판정을 세우는 것은 seed의 `34070 계룡시`다.
-    // (D5의 2자리 코드 제외가 이 답을 바꾸지 않는 이유이기도 하다.)
     expect(judgeTagoCityCoverage("충청남도", "계룡시")).toBe("covered");
   });
 
-  it("등록 정류소가 0인 도시는 코드가 있어도 uncovered(양양군)", () => {
+  it("등록 정류소가 0인 도시는 코드가 있어도 uncovered(양양군, 새 서버에 아직 없는 사천시)", () => {
     expect(judgeTagoCityCoverage("강원특별자치도", "양양군")).toBe("uncovered");
+    expect(judgeTagoCityCoverage("경상남도", "사천시")).toBe("uncovered");
   });
 
   it("특별시·광역시 자치구는 covered: 서울은 TOPIS, 나머지는 TAGO 도시 단위", () => {
@@ -69,7 +67,7 @@ describe("judgeTagoCityCoverage", () => {
     expect(judgeTagoCityCoverage("세종특별자치시", "")).toBe("covered");
   });
 
-  it("제주는 TAGO가 섬 전체를 제주도 하나로 두어 2depth 이름이 어긋난다", () => {
+  it("제주는 두 시 모두 covered", () => {
     expect(judgeTagoCityCoverage("제주특별자치도", "제주시")).toBe("covered");
     expect(judgeTagoCityCoverage("제주특별자치도", "서귀포시")).toBe("covered");
   });
@@ -88,12 +86,16 @@ describe("judgeTagoCityCoverage", () => {
 });
 
 describe("tagoCityCodeOf", () => {
-  it("서울은 TOPIS 센티넬, 광역시·세종·제주는 2자리 코드", () => {
+  it("서울은 TOPIS 센티넬, 광역시·세종은 2자리 코드", () => {
     expect(tagoCityCodeOf("서울특별시", "중구")).toBe("seoul");
     expect(tagoCityCodeOf("부산광역시", "부산진구")).toBe("21");
     expect(tagoCityCodeOf("인천광역시", "강화군")).toBe("23");
     expect(tagoCityCodeOf("세종특별자치시", "")).toBe("12");
-    expect(tagoCityCodeOf("제주특별자치도", "서귀포시")).toBe("39");
+  });
+
+  it("제주는 두 시 모두 39010이다(두 시를 다니는 노선과 서귀포 정류소가 그 코드로 온다)", () => {
+    expect(tagoCityCodeOf("제주특별자치도", "제주시")).toBe("39010");
+    expect(tagoCityCodeOf("제주특별자치도", "서귀포시")).toBe("39010");
   });
 
   it("통합 시도의 광주 자치구는 24, 같은 시도의 군은 전남 seed 코드", () => {

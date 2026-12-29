@@ -92,8 +92,8 @@ export function restroomTypeEn(v: string | null | undefined): string | null {
 // ─── 버스 종류 ───
 
 /**
- * 서울 TOPIS 코드표(`seoul-bus.ts` `SEOUL_ROUTE_TYPE`)의 한글 값과 TAGO `routetp` 실측 18값(2026-12-02, 138개 도시
- * 전 노선 19,961건, 빈 값 354건은 원문 그대로 빈 값).
+ * 서울 TOPIS 코드표(`seoul-bus.ts` `SEOUL_ROUTE_TYPE`)의 한글 값과 TAGO `routetp` 실측값(전국 전 노선, 빈 값은 원문
+ * 그대로 빈 값). TAGO 새 서버(2026-12-30)는 간선·지선·급행·순환을 대부분 「일반버스」로 준다.
  */
 const BUS_ROUTE_TYPE_EN = keyed({
   간선버스: "Trunk bus",
@@ -108,6 +108,8 @@ const BUS_ROUTE_TYPE_EN = keyed({
   급행버스: "Express bus",
   광역급행버스: "Metropolitan express bus",
   시외버스: "Intercity bus",
+  "일반형 시외버스": "Standard intercity bus",
+  "직행형 시외버스": "Direct intercity bus",
   "농어촌(일반)버스": "Rural bus",
   "농어촌(좌석)버스": "Rural seated bus",
   외곽버스: "Suburban bus",

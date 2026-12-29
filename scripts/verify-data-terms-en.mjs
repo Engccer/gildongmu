@@ -15,7 +15,7 @@ import { readFileSync } from "node:fs";
 try {
   for (const line of readFileSync(".env.local", "utf8").split("\n")) {
     const m = line.match(/^([A-Z_]+)=(.*)$/);
-    if (m && !process.env[m[1]]) process.env[m[1]] = m[2];
+    if (m && !process.env[m[1]]) process.env[m[1]] = m[2].replace(/^(["'])(.*)\1$/, "$2");
   }
 } catch { /* CI 등에서는 환경변수 직접 주입 */ }
 
@@ -59,7 +59,8 @@ async function getJson(url) {
 
 /** data.go.kr 표준 봉투. resultCode 비"00"(TAGO 세션 한도 99 등)은 0건이 아니라 실패다. */
 function dataGoKrItems(d) {
-  const header = d?.response?.header;
+  // TAGO 새 서버는 오류를 `response` 없이 header만으로 준다.
+  const header = d?.response?.header ?? d?.header;
   if (header && header.resultCode !== "00") throw new Error(`resultCode ${header.resultCode} ${header.resultMsg ?? ""}`);
   const body = d?.response?.body ?? {};
   let items = body.items?.item ?? body.items ?? [];
@@ -130,12 +131,12 @@ if (ONLY.has("culture")) {
 }
 
 if (ONLY.has("bus")) {
-  const cities = JSON.parse(readFileSync("src/lib/providers/data/tago-cities.json", "utf8")).cities;
+  const cities = JSON.parse(readFileSync("src/lib/providers/data/tago-cities.json", "utf8")).cities.filter((c) => c.stops > 0);
   const types = [];
   let cityFailures = 0;
   for (const c of cities) {
     try {
-      const rows = await dataGoKrAll("https://apis.data.go.kr/1613000/BusRouteInfoInqireService/getRouteNoList", { _type: "json", cityCode: c.code });
+      const rows = await dataGoKrAll("https://apis.data.go.kr/1613000/BusRouteInfo/GetRouteNoList", { _type: "json", cityCode: c.code });
       types.push(...rows.map((r) => r.routetp));
     } catch (e) {
       cityFailures++;

@@ -11,6 +11,7 @@ import {
   parseBusStops,
   parseBusArrivals,
   parseBusRouteStops,
+  fetchTagoArrivals,
   fetchTagoNearby,
   fetchBusRouteStops,
   parseTagoRouteList,
@@ -77,6 +78,25 @@ describe("parseBusArrivals", () => {
   });
   it("빈 결과는 빈 배열", () => {
     expect(parseBusArrivals(fixture.empty)).toEqual([]);
+  });
+  it("새 서버 응답(값이 모두 문자열)을 읽고, 같은 노선의 뒤차는 가까운 두 대까지만 싣는다", () => {
+    const row = (routeid: string, routeno: string, arrtime: string) => ({
+      nodeid: "DJB8001793", nodenm: "송강전통시장", routeid, routeno, routetp: "일반버스", arrtime, arrprevstationcnt: "7", vehicletp: "저상버스",
+    });
+    const raw = {
+      response: {
+        header: { resultCode: "00" },
+        body: { items: { item: [row("A", "802", "2100"), row("A", "802", "912"), row("B", "5", "1000"), row("A", "802", "1500")] }, totalCount: 4 },
+      },
+    };
+    expect(parseBusArrivals(raw).map((a) => [a.routeNo, a.arrivalSeconds, a.prevStationCount, a.lowFloor])).toEqual([
+      ["802", 912, 7, true],
+      ["5", 1000, 7, true],
+      ["802", 1500, 7, true],
+    ]);
+  });
+  it("새 서버의 빈 결과(items.item이 빈 배열)도 빈 배열", () => {
+    expect(parseBusArrivals({ response: { header: { resultCode: "00" }, body: { items: { item: [] }, totalCount: 0 } } })).toEqual([]);
   });
 });
 
@@ -161,6 +181,41 @@ describe("fetchTagoNearby", () => {
   });
 });
 
+describe("TAGO 새 서버 (2026-12-30 이전)", () => {
+  const newEmpty = { response: { header: { resultCode: "00" }, body: { items: { item: [] }, totalCount: 0 } } };
+  const urls = (fn: ReturnType<typeof vi.fn>) => fn.mock.calls.map((c) => new URL(String(c[0])).pathname);
+  const NEW = "/1613000/ArvlInfo/GetSttnAcctoArvlPrearngeInfoList";
+  const OLD = "/1613000/ArvlInfoInqireService/getSttnAcctoArvlPrearngeInfoList";
+
+  it("새 주소와 첫 글자가 대문자인 기능 이름으로 부른다", async () => {
+    const fn = mockFetchSequence(fixture.arrivals);
+    await fetchTagoArrivals("25", "DJB8001793");
+    expect(urls(fn)).toEqual([NEW]);
+  });
+
+  it("`response` 없이 header만 온 오류는 0건이 아니라 실패다", async () => {
+    mockFetchSequence({ header: { resultCode: "99", resultMsg: "UNKNOWN_ERROR." } });
+    await expect(fetchTagoArrivals("39", "JEB405000170")).rejects.toThrow(/UNKNOWN_ERROR/);
+  });
+
+  it("도착 정보가 있는 도시의 0건은 그대로 0건이고 옛 서버를 부르지 않는다", async () => {
+    const fn = mockFetchSequence(newEmpty);
+    expect(await fetchTagoArrivals("21", "BSB1")).toEqual([]);
+    expect(urls(fn)).toEqual([NEW]);
+  });
+
+  it("도착 정보가 아직 없는 도시(울산)의 0건은 옛 서버에 다시 묻는다", async () => {
+    const fn = mockFetchSequence(newEmpty, fixture.arrivals);
+    expect(await fetchTagoArrivals("26", "USB1")).toHaveLength(2);
+    expect(urls(fn)).toEqual([NEW, OLD]);
+  });
+
+  it("그 도시에서 옛 서버도 실패하면 「버스 없음」이 아니라 조회 실패다", async () => {
+    mockFetchSequence(newEmpty, { response: { header: { resultCode: 99, resultMsg: "가용한 세션이 존재하지 않습니다. (30/30)" }, body: "" } });
+    await expect(fetchTagoArrivals("36010", "MPB1")).rejects.toThrow(/세션/);
+  });
+});
+
 describe("fetchBusRouteStops", () => {
   it("경유정류소를 순번 순으로 반환", async () => {
     mockFetchSequence(fixture.routeStops);
@@ -217,5 +272,22 @@ describe("parseTagoRouteList · parseTagoLineStops · parseTagoRouteInterval (E8
     expect(parseTagoRouteInterval(body({ intervaltime: 10 }))).toBe(10);
     expect(parseTagoRouteInterval(body({ intervaltime: 0 }))).toBeNull();
     expect(parseTagoRouteInterval(body({ routeid: "X" }))).toBeNull();
+  });
+
+  it("배차 간격: 새 서버가 한 칸 밀어 준 평일 값을 읽고, 제 칸이 오면 그 칸을 읽는다(대전 603번)", () => {
+    expect(parseTagoRouteInterval(body([{ intervalsattime: "13", intervalsuntime: "17" }]))).toBe(13);
+    expect(parseTagoRouteInterval(body([{ intervaltime: "13", intervalsattime: "17", intervalsuntime: "18" }]))).toBe(13);
+    // 평일 칸이 0으로 왔으면 정보 없음이다. 토요일 값으로 메우지 않는다.
+    expect(parseTagoRouteInterval(body([{ intervaltime: "0", intervalsattime: "17" }]))).toBeNull();
+  });
+
+  it("새 서버의 띄엄띄엄한 순번(문자열)도 숫자 순서로 세운다", () => {
+    const s = (nodeord: string, nodenm: string, updowncd: string) => ({ nodeord, nodenm, updowncd, gpslati: "36.3", gpslong: "127.4" });
+    const stops = parseTagoLineStops(body([s("11", "다", "1"), s("2", "가", "0"), s("8", "나", "0")]), ends);
+    expect(stops.map((x) => [x.name, x.towards, x.turnaround])).toEqual([
+      ["가", "부산대학병원", false],
+      ["나", "부산대학병원", true],
+      ["다", "기장교리", false],
+    ]);
   });
 });
